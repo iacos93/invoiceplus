@@ -27,6 +27,10 @@ Le regole per scrivere le voci e preparare una release sono in
   modo. Prima le due sagome differivano e, affiancate, sembravano di due
   sistemi diversi.
 
+- Anteprima PDF: lo sfondo attorno al foglio è scuro in entrambi i temi, così
+  la pagina bianca si stacca sempre allo stesso modo. Prima in tema chiaro era
+  un grigio medio e l'anteprima cambiava colore con il tema.
+
 ### Corretto
 
 - Topbar: le iniziali dell'utente nel pulsante del profilo sono blu primary su

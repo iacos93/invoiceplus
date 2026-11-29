@@ -473,7 +473,11 @@ a:hover {
      (modale dentro card) tutto poggiava sulla stessa profondita' piatta. */
   --ip-shadow-md:     0 4px 12px -2px rgba(24, 24, 27, 0.10), 0 2px 4px rgba(24, 24, 27, 0.04);
   --ip-shadow-lg:     0 18px 48px -12px rgba(24, 24, 27, 0.22), 0 6px 16px rgba(24, 24, 27, 0.08);
-  --ip-preview-bg:    #52525b;      /* fondo "carta" dell'anteprima .ip-preview__sheet */
+  /* Fondo "scrivania" attorno al foglio bianco (.ip-preview__sheet e
+     .ip-paysheet): resta scuro in entrambi i temi, così la carta si stacca
+     sempre con la stessa messa in scena e l'anteprima non cambia colore
+     passando da chiaro a scuro. Prima qui era un grigio medio (#52525b). */
+  --ip-preview-bg:    #0f0f12;
   --ip-transition:    150ms ease;
   --ip-font:          "Epilogue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --ip-display:       "Epilogue", system-ui, sans-serif;
@@ -617,7 +621,6 @@ html[data-theme="dark"] {
   --ip-focus-offset:      2px;
   --ip-shadow-md:         0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.30);
   --ip-shadow-lg:         0 22px 56px -14px rgba(0, 0, 0, 0.70), 0 8px 20px rgba(0, 0, 0, 0.45);
-  --ip-preview-bg:        #0f0f12;    /* fondo "carta" dell'anteprima */
   --ip-skeleton-bg:       #1f2739;
   --ip-skeleton-shine:    #28324a;
 
