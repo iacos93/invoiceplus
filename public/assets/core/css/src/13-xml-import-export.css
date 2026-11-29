@@ -555,7 +555,7 @@ html[data-theme="dark"] .ip-import-step__n{ background: var(--ip-text); color: v
 }
 .ip-import-card__left{ display:flex; align-items:center; gap: var(--ip-space-5); min-width:0; }
 .ip-import-card__icon{
-  flex:0 0 36px; width:36px; height:36px; border-radius:8px; display:grid; place-items:center;
+  flex:0 0 36px; width:36px; height:36px; border-radius:var(--ip-radius); display:grid; place-items:center;
   background:var(--ip-bg); border:1px solid var(--ip-border); font-size: var(--ip-text-md); color:var(--ip-text-muted);
 }
 .ip-import-card--clients .ip-import-card__icon{ color:#3d7a3e; background:#eef5ee; border-color:#d6e8d6; }
@@ -583,14 +583,14 @@ html[data-theme="dark"] .ip-import-badge.is-available{ background:#1c271d; color
 
 .ip-import-card__body{ padding:14px; display:flex; flex-direction:column; gap: var(--ip-space-5); flex:1; }
 .ip-import-drop{
-  position:relative; border:1.5px dashed var(--ip-border-strong); border-radius:8px; background:var(--ip-bg);
+  position:relative; border:1.5px dashed var(--ip-border-strong); border-radius:var(--ip-radius); background:var(--ip-bg);
   padding:16px 14px; display:flex; align-items:center; gap: var(--ip-space-6); cursor:pointer;
   transition: border-color var(--ip-transition), background var(--ip-transition), box-shadow var(--ip-transition);
 }
 .ip-import-drop:hover{ border-color:var(--ip-border-hover); background:var(--ip-hover); }
 .ip-import-drop.is-dragover{ border-color:var(--ip-text); background:var(--ip-primary-soft); border-style:solid; box-shadow:var(--ip-shadow-sm); }
 .ip-import-drop__icon{
-  flex:0 0 38px; width:38px; height:38px; border-radius:8px; display:grid; place-items:center;
+  flex:0 0 38px; width:38px; height:38px; border-radius:var(--ip-radius); display:grid; place-items:center;
   background:var(--ip-bg-card); border:1px solid var(--ip-border); font-size: var(--ip-text-md); color:var(--ip-text-muted);
 }
 .ip-import-drop__text{ min-width:0; flex:1; }
@@ -602,7 +602,7 @@ html[data-theme="dark"] .ip-import-badge.is-available{ background:#1c271d; color
 }
 .ip-import-chosen{
   display:none; align-items:center; gap: var(--ip-space-4); font-size: var(--ip-text-sm); line-height:1.3; padding:8px 10px;
-  background:var(--ip-bg-card); border:1px solid var(--ip-border); border-radius:8px;
+  background:var(--ip-bg-card); border:1px solid var(--ip-border); border-radius:var(--ip-radius);
 }
 .ip-import-chosen.is-visible{ display:flex; }
 .ip-import-chosen__name{ font-family:var(--ip-mono); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -680,11 +680,14 @@ html[data-theme="dark"] .ip-import-badge.is-available{ background:#1c271d; color
   .ip-export-groups .ip-export-type__hint{ display:none; }
 }
 
-/* card tipo — singolo bordo, mai doppio */
+/* card tipo — singolo bordo, mai doppio. Il raggio e' quello della card che le
+   contiene: gli 8px cablati qui e nelle icone/aree tratteggiate dei passi
+   disegnavano riquadri piu' arrotondati dentro una card a 4px, e il bordo
+   delle tessere sembrava di un altro componente. */
 .ip-export-group, .ip-export-group__grid{ border:0; background:transparent; }
 .ip-export-type{
   position:relative; display:flex; cursor:pointer; margin:0;
-  border:1px solid var(--ip-border); border-radius:8px; background:var(--ip-bg-card);
+  border:1px solid var(--ip-border); border-radius:var(--ip-radius); background:var(--ip-bg-card);
   padding:13px 13px 12px; min-height:110px; outline:none; box-shadow:none;
   transition: border-color var(--ip-transition), background var(--ip-transition);
 }
@@ -754,7 +757,7 @@ html[data-theme="dark"] .ip-export-badge--annual{ background:#2e2414; color:#e8a
 .ip-doc-field.is-disabled .form-control{ background:var(--ip-bg); cursor:not-allowed; }
 .ip-export-shortcuts{
   margin-top:16px; display:flex; flex-wrap:wrap; gap: var(--ip-space-4); align-items:center;
-  padding:11px 12px; background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:8px;
+  padding:11px 12px; background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:var(--ip-radius);
 }
 .ip-export-shortcuts .ip-doc-label{ margin-right:2px; white-space:nowrap; font-size: var(--ip-text-xs); letter-spacing:.06em; text-transform:uppercase; color:var(--ip-text-muted); }
 .ip-tag-button{
@@ -766,7 +769,7 @@ html[data-theme="dark"] .ip-export-badge--annual{ background:#2e2414; color:#e8a
 .ip-tag-button.is-active{ background:var(--ip-text); color:var(--ip-bg-card); border-color:var(--ip-text); }
 html[data-theme="dark"] .ip-tag-button.is-active{ background:var(--ip-text); color:var(--ip-bg); }
 #export_annual_note{
-  border-radius:8px; border:1px solid #cfe6cf; background:#eef5ee; color:#2f5e30;
+  border-radius:var(--ip-radius); border:1px solid #cfe6cf; background:#eef5ee; color:#2f5e30;
   padding:10px 12px; font-size: var(--ip-text-sm); line-height:1.45; margin-bottom:12px;
 }
 html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2a3a2b; color:#7ec780; }
@@ -784,7 +787,7 @@ html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2
   display:flex; gap: var(--ip-space-4); align-items:flex-start;
   margin:12px 0 0; padding:9px 11px; max-width:72ch;
   font-size: var(--ip-text-sm); line-height:1.5; color:var(--ip-text-muted);
-  background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:8px;
+  background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:var(--ip-radius);
 }
 .ip-import-intro__order i{ margin-top:2px; opacity:.8; }
 

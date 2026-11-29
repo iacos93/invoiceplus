@@ -1014,7 +1014,6 @@ return array (
   'invoice_aging_91_120' => '91 - 120 Days',
   'invoice_aging_above_120' => 'Above 120 Days',
   'invoice_aging_desc' => 'Overdue invoices grouped by delay bracket.',
-  'invoice_aging_meta' => 'How much is open, for how long and for which clients.',
   'aging_share_over_90' => 'Over 90 share',
   'invoice_copied' => 'Invoice copied',
   'invoice_group_name_placeholder' => 'e.g. Invoices, PA Invoices, Quotes',

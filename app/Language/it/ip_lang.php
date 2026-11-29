@@ -1031,7 +1031,6 @@ return array (
   'invoice_aging_91_120' => '91 - 120 giorni',
   'invoice_aging_above_120' => 'Oltre 120 giorni',
   'invoice_aging_desc' => 'Fatture scadute classificate per fascia di ritardo.',
-  'invoice_aging_meta' => 'Quanto è aperto, da quanto tempo e per quali clienti.',
   'aging_share_over_90' => 'Quota oltre 90',
   'invoice_copied' => 'Fattura copiata',
   'invoice_group_name_placeholder' => 'Es. Fatture, Fatture PA, Preventivi',

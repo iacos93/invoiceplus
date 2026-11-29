@@ -33,6 +33,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Report «Crediti scaduti»: il titolo della pagina resta da solo, senza la
+  frase di spiegazione sotto. Il report dice già cosa mostra e la tabella
+  porta le fasce di ritardo, quindi la riga in più rubava spazio alla testata.
+
 - Scheda fornitore: stessa impaginazione della scheda cliente. Tessera con
   partita IVA, codice fiscale, codice destinatario, IBAN e codice fornitore da
   copiare con un clic; riepilogo in quattro cifre (totale speso, pagato,
@@ -137,6 +141,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Importa dati ed Esportazione: tutti i riquadri dei passi hanno lo stesso
+  raggio della card che li contiene (4 px, `--ip-radius`). Le tessere dei tipi,
+  le icone e le aree di trascinamento avevano un raggio di 8 px cablato, quindi
+  sembravano card di un altro componente annidate dentro quella del passo.
 - Bacheca: nella riga delle prime tre finestre KPI le cifre sono sulla stessa
   linea. L'etichetta «Incassato nel periodo» andava a capo e spingeva la cifra
   centrale 16 px più in basso delle due vicine; ora l'etichetta occupa sempre

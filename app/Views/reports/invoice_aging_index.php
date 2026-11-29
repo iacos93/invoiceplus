@@ -4,7 +4,6 @@
 <?php $this->setVar('pageTitle', trans('invoice_aging')); ?>
 <?= $this->include('layout/headerbar', [
     'title' => trans('invoice_aging'),
-    'meta'  => trans('invoice_aging_meta', '', 'Quanto è aperto, da quanto tempo e per quali clienti.'),
 ]) ?>
 
 <div id="content">
