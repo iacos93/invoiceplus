@@ -132,6 +132,28 @@ class F24Model extends IpBaseModel
     }
 
     /**
+     * Totale degli F24 già pagati con scadenza nell'anno richiesto.
+     *
+     * Serve al prospetto "Utile e imposte" per il netto al netto dei pagamenti
+     * fatti. Si filtra sull'anno di scadenza, non su quello di pagamento, per
+     * allinearsi all'elenco F24: una delega del 2026 pagata a gennaio 2027
+     * resta un pagamento del 2026. L'azienda attiva e' sempre il perimetro.
+     */
+    public function paidTotalForYear(int $year): float
+    {
+        $builder = $this->db->table($this->table);
+        $builder->select('COALESCE(SUM(ip_f24.f24_amount), 0) AS paid_total', false)
+            ->where('ip_f24.f24_paid_date IS NOT NULL', null, false)
+            ->where(year_sql('ip_f24.f24_due_date'), $year);
+
+        scope_builder_to_company($builder, 'ip_f24');
+
+        $row = $builder->get()->getRowArray();
+
+        return (float) ($row['paid_total'] ?? 0);
+    }
+
+    /**
      * Allega la quietanza a una delega, purché sia ancora senza.
      *
      * Due importazioni possono leggere lo stesso elenco di deleghe libere e

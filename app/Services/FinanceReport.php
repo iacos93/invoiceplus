@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ExpenseModel;
+use App\Models\F24Model;
 use App\Models\FiscalYearModel;
 use App\Models\InvoiceModel;
 
@@ -34,7 +35,7 @@ class FinanceReport
      *     year: int, company: array, forms: array, form: string,
      *     coefficient: float, contributions: float,
      *     income: array, expenses: array, profit: float,
-     *     by_month: array, by_category: array, taxes: array,
+     *     by_month: array, by_category: array, taxes: array, f24_paid: float,
      *     fiscal_year: int, fiscal_exact: bool, fiscal_projection: bool
      * }
      */
@@ -107,34 +108,45 @@ class FinanceReport
             // documento e contributo cassa: stanno sul totale, non sulle righe.
             $profit = $income['net'] - $expenses['amount'];
 
+            // Il netto del prospetto e' cio' che resta dopo gli F24 versati,
+            // non dopo l'accantonamento stimato: la stima resta visibile come
+            // riferimento, ma non si sottrae due volte la stessa imposta.
+            $f24Paid = (new F24Model())->paidTotalForYear($year);
+
+            $taxes = (new FinanceService())->estimateTaxes(
+                $forms[$form]['mode'],
+                $income['net'],
+                $profit,
+                $fiscal['params'],
+                [
+                    'coefficient'         => $coefficient,
+                    'contributions'       => $contributions,
+                    'inps_scheme'         => $scheme,
+                    // db_bool e non !empty: da Postgre il flag arriva come
+                    // stringa "t"/"f", e !empty("f") è true — un'azienda
+                    // fuori dal regime agevolato veniva tassata al 5%
+                    // invece che al 15%.
+                    'forfettario_startup' => db_bool($company['company_forfettario_startup'] ?? false),
+                    // Solo se valorizzate: NULL vuol dire "usa la media
+                    // nazionale dell'anno", non "zero".
+                    'add_regionale'       => $this->nullableRate($company['company_add_regionale'] ?? null),
+                    'add_comunale'        => $this->nullableRate($company['company_add_comunale'] ?? null),
+                    // Voci aggiuntive della scheda azienda (INAIL, fondi...)
+                    'extras'              => $this->taxExtras($company['company_tax_extras'] ?? null),
+                ]
+            );
+
+            $taxes['net']      = FinanceService::netAfterF24($profit, $f24Paid);
+            $taxes['paid_f24'] = $f24Paid;
+
             $data = [
                 'income'      => $income,
                 'expenses'    => $expenses,
                 'profit'      => $profit,
                 'by_category' => $expenseModel->byCategory($from, $to),
                 'by_month'    => $byMonth,
-                'taxes'       => (new FinanceService())->estimateTaxes(
-                    $forms[$form]['mode'],
-                    $income['net'],
-                    $profit,
-                    $fiscal['params'],
-                    [
-                        'coefficient'         => $coefficient,
-                        'contributions'       => $contributions,
-                        'inps_scheme'         => $scheme,
-                        // db_bool e non !empty: da Postgre il flag arriva come
-                        // stringa "t"/"f", e !empty("f") è true — un'azienda
-                        // fuori dal regime agevolato veniva tassata al 5%
-                        // invece che al 15%.
-                        'forfettario_startup' => db_bool($company['company_forfettario_startup'] ?? false),
-                        // Solo se valorizzate: NULL vuol dire "usa la media
-                        // nazionale dell'anno", non "zero".
-                        'add_regionale'       => $this->nullableRate($company['company_add_regionale'] ?? null),
-                        'add_comunale'        => $this->nullableRate($company['company_add_comunale'] ?? null),
-                        // Voci aggiuntive della scheda azienda (INAIL, fondi...)
-                        'extras'              => $this->taxExtras($company['company_tax_extras'] ?? null),
-                    ]
-                ),
+                'taxes'       => $taxes,
+                'f24_paid'    => $f24Paid,
             ];
 
             cache()->save($cacheKey, $data, self::CACHE_TTL);

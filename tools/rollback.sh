@@ -87,7 +87,7 @@ esac
 from=$(git rev-parse HEAD)
 wanted=${1:-HEAD~1}
 target=$(git rev-parse --verify "$wanted^{commit}" 2>/dev/null) \
-    || die "«$wanted» non è un commit di questo repository. $NOTHING_DONE"
+    || die "«${wanted}» non è un commit di questo repository. $NOTHING_DONE"
 target_short=$(git rev-parse --short "$target")
 from_short=$(git rev-parse --short "$from")
 

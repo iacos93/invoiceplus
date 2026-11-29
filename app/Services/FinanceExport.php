@@ -19,7 +19,7 @@ class FinanceExport
 
     /**
      * Il prospetto scalare, nello stesso ordine in cui lo si legge a schermo:
-     * ricavi, costi, utile, imposte con le loro componenti, netto. Le voci di
+     * ricavi, costi, utile, imposte come riferimento, F24 pagati e netto. Le voci di
      * dettaglio sono rientrate con un trattino, perché in un CSV la gerarchia
      * non ha altro modo di sopravvivere.
      *
@@ -40,7 +40,11 @@ class FinanceExport
                 trans('of_which_deductible', '', 'di cui deducibili') . ' ' . $this->number($report['expenses']['deductible']),
             ],
             [trans('profit', '', 'Utile lordo'), $this->number($report['profit']), ''],
-            [trans('estimated_taxes', '', 'Imposte stimate'), '-' . $this->number($taxes['total']), ''],
+            [
+                trans('estimated_taxes_reference', '', 'Imposte stimate (riferimento)'),
+                $this->number($taxes['total']),
+                trans('estimated_taxes_reference_note', '', 'Non sottratte dal netto: il prospetto usa gli F24 pagati.'),
+            ],
         ];
 
         foreach ($taxes['lines'] as $line) {
@@ -51,7 +55,15 @@ class FinanceExport
             }
         }
 
-        $rows[] = [trans('net_after_tax', '', 'Netto stimato'), $this->number($taxes['net']), ''];
+        $rows[] = [
+            trans('f24_paid_year', '', 'F24 pagati') . ' ' . sprintf(
+                trans('f24_paid_note', '', 'con scadenza nel %d'),
+                (int) ($report['year'] ?? 0)
+            ),
+            '-' . $this->number($taxes['paid_f24'] ?? 0),
+            '',
+        ];
+        $rows[] = [trans('net_after_f24', '', 'Netto al netto dei F24 pagati'), $this->number($taxes['net']), ''];
 
         // La stima non si legge senza sapere con quale regime e quali parametri
         // è stata fatta: un CSV che gira per email deve portarseli dietro.

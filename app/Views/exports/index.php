@@ -24,7 +24,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('imports_expo
         <div class="ip-import-flow" role="list">
 
         <!-- ① Cosa esportare -->
-            <section role="listitem" aria-label="Passo 1: <?= esc(strip_tags(trans('export_what', '', 'Cosa esportare')), 'attr') ?>" class="ip-import-card ip-import-card--clients is-active">
+            <section role="listitem" aria-label="Passo 1: <?= esc(strip_tags(trans('export_what', '', 'Cosa esportare')), 'attr') ?>" class="ip-import-card ip-import-card--clients">
                 <div class="ip-import-card__head">
                     <div class="ip-import-card__left">
                         <div class="ip-import-card__icon" aria-hidden="true"><i class="fa fa-solid fa-layer-group"></i></div>
@@ -103,7 +103,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('imports_expo
         </section>
 
         <!-- ② Periodo -->
-            <section role="listitem" aria-label="Passo 2: <?= esc(strip_tags(trans('period', '', 'Periodo')), 'attr') ?>" class="ip-import-card ip-import-card--invoices is-active">
+            <section role="listitem" aria-label="Passo 2: <?= esc(strip_tags(trans('period', '', 'Periodo')), 'attr') ?>" class="ip-import-card ip-import-card--invoices">
                 <div class="ip-import-card__head">
                     <div class="ip-import-card__left">
                         <div class="ip-import-card__icon" aria-hidden="true"><i class="fa fa-regular fa-calendar"></i></div>
@@ -166,7 +166,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('imports_expo
         </section>
 
         <!-- ③ Formato -->
-            <section role="listitem" aria-label="Passo 3: <?= esc(strip_tags(trans('format', '', 'Formato')), 'attr') ?>" class="ip-import-card ip-import-card--items is-active">
+            <section role="listitem" aria-label="Passo 3: <?= esc(strip_tags(trans('format', '', 'Formato')), 'attr') ?>" class="ip-import-card ip-import-card--items">
                 <div class="ip-import-card__head">
                     <div class="ip-import-card__left">
                         <div class="ip-import-card__icon" aria-hidden="true"><i class="fa fa-solid fa-file-export"></i></div>

@@ -303,7 +303,7 @@ Il server di sviluppo risponde su <http://localhost:8080>.
 
 ## Versioni
 
-La prima versione pubblica è la `v0.1`; l'ultima è la `v0.15.1`, che porta la carta intestata anche nell'anteprima
+La prima versione pubblica è la `v0.1`; l'ultima è la `v0.16.0`, che calcola il Netto di «Utile e imposte» dagli F24 pagati e rifinisce la coerenza di pulsanti, card e report. La `v0.15.1` porta la carta intestata anche nell'anteprima
 a schermo. La `v0.15.0` dà la carta intestata (logo e dati
 dell'azienda) alle pagine dopo la prima di fatture, preventivi e DDT. La
 `v0.14.9` dà la serie bozze anche alla fattura nata da

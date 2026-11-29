@@ -4,7 +4,6 @@
 <?php $this->setVar('pageTitle', trans('sales_by_client')); ?>
 <?= $this->include('layout/headerbar', [
     'title' => trans('sales_by_client'),
-    'meta'  => trans('sales_by_client_meta', '', 'Chi fattura di più nel periodo, con quante fatture e quanto pesa.'),
 ]) ?>
 
 <div id="content">

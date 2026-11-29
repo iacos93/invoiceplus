@@ -4,7 +4,6 @@
 <?php $this->setVar('pageTitle', trans('payment_history')); ?>
 <?= $this->include('layout/headerbar', [
     'title' => trans('payment_history'),
-    'meta'  => trans('payment_history_meta', '', 'Cosa è entrato e quando, raggruppato per mese.'),
 ]) ?>
 
 <div id="content">

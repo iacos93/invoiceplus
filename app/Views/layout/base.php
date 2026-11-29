@@ -204,11 +204,26 @@
             <?php /* Le impostazioni stanno nella sidebar, sotto "Gestione": il
                      gear qui era una seconda porta per la stessa stanza. */ ?>
 
-            <?php $user_name = htmlsc(session('user_name')); $user_initial = mb_substr(trim($user_name), 0, 1) ?: 'U'; ?>
+            <?php
+            $user_name = htmlsc((string) session('user_name'));
+            // Due iniziali (nome e cognome) nell'avatar: con una sola lettera il
+            // cerchio da 22px sembrava sbilanciato e non si capiva di chi fosse.
+            $nameParts = preg_split('/\s+/u', trim($user_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $user_initials = '';
+            if ($nameParts !== []) {
+                $user_initials = mb_strtoupper(mb_substr($nameParts[0], 0, 1));
+                if (count($nameParts) > 1) {
+                    $user_initials .= mb_strtoupper(mb_substr($nameParts[count($nameParts) - 1], 0, 1));
+                } else {
+                    $user_initials .= mb_strtoupper(mb_substr($nameParts[0], 1, 1));
+                }
+            }
+            $user_initials = $user_initials !== '' ? $user_initials : 'U';
+            ?>
             <div class="dropdown ip-user-menu">
                 <button type="button" class="ip-user-button" data-bs-toggle="dropdown" aria-expanded="false"
                         title="<?= $user_name ?>">
-                    <span class="ip-nav-avatar" aria-hidden="true"><?= $user_initial ?></span>
+                    <span class="ip-nav-avatar" aria-hidden="true"><?= esc($user_initials) ?></span>
                     <span class="ip-topbar-user d-none d-md-inline"><?= $user_name ?></span>
                     <span class="ip-user-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                 </button>

@@ -1111,16 +1111,21 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: rgba(255, 255, 255, 0.4);
   color: #fff;
 }
+/* Stesso colore dell'avatar degli altri link della barra (primary soft su
+   primary), non bianco su bianco trasparente: sulla barra scura il cerchio
+   così non si distingueva dal pulsante. Le due iniziali restano centrate. */
 .ip-user-button .ip-nav-avatar {
   width: 22px;
   height: 22px;
   font-size: var(--ip-text-xs);
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  letter-spacing: 0;
+  background: var(--ip-primary-soft);
+  color: var(--ip-primary);
 }
 .ip-user-button:hover .ip-nav-avatar,
 .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--ip-primary);
+  color: var(--ip-on-primary);
 }
 .ip-user-button__arrow {
   display: inline-flex;

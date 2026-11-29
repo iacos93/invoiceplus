@@ -26,6 +26,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
             $revenue  = (float) $income['net'];
             $costs    = (float) $expenses['amount'];
             $taxTotal = (float) $taxes['total'];
+            $f24Paid  = (float) ($taxes['paid_f24'] ?? 0);
             $netAfter = (float) $taxes['net'];
 
             // La barra di ripartizione regge solo quando c'è un ricavo da
@@ -78,9 +79,17 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                                 <?= format_currency($profit) ?>
                             </td>
                         </tr>
+                        <?php
+                        // La stima resta nel prospetto come riferimento per
+                        // l'accantonamento, ma non e' piu' la sottrazione che
+                        // produce il netto: quella sono gli F24 versati.
+                        ?>
                         <tr>
-                            <td class="ip-prospetto__op" aria-hidden="true">&minus;</td>
-                            <th scope="row" class="ip-prospetto__label"><?= trans('estimated_taxes', '', 'Imposte stimate') ?></th>
+                            <td class="ip-prospetto__op" aria-hidden="true"></td>
+                            <th scope="row" class="ip-prospetto__label">
+                                <?= trans('estimated_taxes_reference', '', 'Imposte stimate (riferimento)') ?>
+                                <span class="ip-prospetto__note"><?= trans('estimated_taxes_reference_note', '', 'Non sottratte dal netto: il prospetto usa gli F24 pagati.') ?></span>
+                            </th>
                             <td class="ip-prospetto__amount is-tax"><?= format_currency($taxTotal) ?></td>
                         </tr>
                         <?php
@@ -101,9 +110,17 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                                 </tr>
                             <?php endforeach; ?>
                         <?php endforeach; ?>
+                        <tr>
+                            <td class="ip-prospetto__op" aria-hidden="true">&minus;</td>
+                            <th scope="row" class="ip-prospetto__label">
+                                <?= trans('f24_paid_year', '', 'F24 pagati') ?>
+                                <span class="ip-prospetto__note"><?= esc(sprintf(trans('f24_paid_note', '', 'con scadenza nel %d'), (int) $year)) ?></span>
+                            </th>
+                            <td class="ip-prospetto__amount is-tax"><?= format_currency($f24Paid) ?></td>
+                        </tr>
                         <tr class="is-result">
                             <td class="ip-prospetto__op" aria-hidden="true">=</td>
-                            <th scope="row" class="ip-prospetto__label"><?= trans('net_after_tax', '', 'Netto stimato') ?></th>
+                            <th scope="row" class="ip-prospetto__label"><?= trans('net_after_f24', '', 'Netto al netto dei F24 pagati') ?></th>
                             <td class="ip-prospetto__amount <?= $netAfter < 0 ? 'is-expense' : 'is-net' ?>">
                                 <?= format_currency($netAfter) ?>
                             </td>
@@ -114,16 +131,16 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                     <?php if ($showSplit): ?>
                         <?php
                         // Dove finiscono i ricavi dell'anno. Le tre quote sommano
-                        // per costruzione: costi + imposte + netto = ricavi.
+                        // per costruzione: costi + F24 pagati + netto = ricavi.
                         $shareCosts = $share($costs);
-                        $shareTax   = $share($taxTotal);
+                        $shareTax   = $share($f24Paid);
                         $shareNet   = $share($netAfter);
                         ?>
                         <div class="ip-split">
                             <p class="ip-doc-label"><?= trans('where_revenue_goes', '', 'Dove vanno i ricavi') ?></p>
                             <div class="ip-split__bar" role="img"
                                  aria-label="<?= esc(sprintf(
-                                     trans('split_aria', '', 'Su %s di ricavi: %s in costi, %s in imposte, %s netto.'),
+                                     trans('split_aria_f24', '', 'Su %s di ricavi: %s in costi, %s in F24 pagati, %s netto.'),
                                      format_currency($revenue),
                                      format_amount($shareCosts) . '%',
                                      format_amount($shareTax) . '%',
@@ -139,7 +156,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                                     <b><?= format_amount($shareCosts) ?>%</b>
                                 </li>
                                 <li><span class="ip-split__key is-imposte"></span>
-                                    <?= trans('taxes', '', 'Imposte') ?>
+                                    <?= trans('f24_paid_year', '', 'F24 pagati') ?>
                                     <b><?= format_amount($shareTax) ?>%</b>
                                 </li>
                                 <li><span class="ip-split__key is-netto"></span>
@@ -411,6 +428,9 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                     <p class="ip-number-help" style="margin-top:12px">
                         <?= esc($forms[$form]['note']) ?>
                     </p>
+                    <p class="ip-number-help" style="margin-top:8px">
+                        <?= trans('net_f24_note', '', 'Il netto sottrae gli F24 pagati con scadenza nell\'anno; le imposte stimate restano un riferimento.') ?>
+                    </p>
                     <div class="alert alert-warning small" style="margin-top:10px; margin-bottom:0">
                         <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
                         <?= trans('tax_disclaimer', '', 'Stima gestionale per accantonare durante l\'anno. Non tiene conto di altri redditi, detrazioni personali, acconti versati e minimi contributivi: il calcolo definitivo resta del commercialista.') ?>
@@ -423,7 +443,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                        delega si compila e si conferma nell'altra pagina. */
                     if ($taxTotal > 0):
                     ?>
-                        <a class="btn btn-primary w-100" style="margin-top:12px"
+                        <a class="btn btn-sm btn-primary w-100" style="margin-top:12px"
                            href="<?= site_url('f24/form') ?>?amount=<?= number_format($taxTotal, 2, '.', '') ?>&amp;period=<?= rawurlencode(trans('estimated_taxes', '', 'Imposte stimate') . ' ' . (int) $year) ?>">
                             <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
                             <?= trans('register_f24', '', 'Registra F24') ?>

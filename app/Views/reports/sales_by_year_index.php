@@ -4,7 +4,6 @@
 <?php $this->setVar('pageTitle', trans('sales_by_date')); ?>
 <?= $this->include('layout/headerbar', [
     'title' => trans('sales_by_date'),
-    'meta'  => trans('sales_by_year_meta', '', 'Il fatturato per trimestre, per confrontare anni e stagionalità.'),
 ]) ?>
 
 <div id="content">

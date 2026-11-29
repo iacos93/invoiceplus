@@ -514,6 +514,11 @@ hr {
   transition: all var(--ip-transition);
   border: 1px solid transparent;
 }
+/* L'allineamento di default e' sulla baseline: in un pulsante alto 30px le
+   icone Font Awesome alte 12px finivano ~1,5px sopra il centro, mentre la
+   scritta restava al centro — il pulsante sembrava sbilanciato. Middle
+   allinea il centro dell'icona a quello del testo in tutti i pulsanti. */
+.btn i, .btn svg { vertical-align: middle; }
 .btn:focus { outline: none; }
 /* Feedback tattile al click: la leggera compressione segnala l'azione senza
    ombra ne' colore aggiunti — resta coerente col linguaggio sobrio dell'app. */

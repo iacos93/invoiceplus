@@ -465,6 +465,19 @@ final class FinanceServiceTest extends CIUnitTestCase
         }
     }
 
+    /**
+     * Il netto del prospetto non e' quello della stima: sottrae gli F24 pagati.
+     * La stima resta una previsione accanto, non una seconda sottrazione.
+     */
+    public function testNetAfterF24UsesPaidAmountsOnly(): void
+    {
+        $profit = 79425.61;
+
+        $this->assertEqualsWithDelta(72819.75, FinanceService::netAfterF24($profit, 6605.86), 0.001);
+        $this->assertEqualsWithDelta($profit, FinanceService::netAfterF24($profit, 0.0), 0.001);
+        $this->assertEqualsWithDelta(-1605.86, FinanceService::netAfterF24($profit, 81031.47), 0.001);
+    }
+
     public function testRatesComeFromParametersNotFromConstants(): void
     {
         $doubled = $this->svc->estimateTaxes('corporate', 4800, 3350, $this->params([

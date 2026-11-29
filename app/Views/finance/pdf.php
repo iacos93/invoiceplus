@@ -71,8 +71,10 @@
         <td></td>
     </tr>
     <tr>
-        <td><?= trans('estimated_taxes', '', 'Imposte stimate') ?></td>
-        <td class="num">&minus;<?= format_currency($taxes['total']) ?></td>
+        <td><?= trans('estimated_taxes_reference', '', 'Imposte stimate (riferimento)') ?>
+            <span class="det"><?= trans('estimated_taxes_reference_note', '', 'Non sottratte dal netto: il prospetto usa gli F24 pagati.') ?></span>
+        </td>
+        <td class="num"><?= format_currency($taxes['total']) ?></td>
         <td></td>
     </tr>
     <?php foreach ($taxes['lines'] as $line): ?>
@@ -89,8 +91,15 @@
             </tr>
         <?php endforeach; ?>
     <?php endforeach; ?>
+    <tr>
+        <td><?= trans('f24_paid_year', '', 'F24 pagati') ?>
+            <span class="det"><?= esc(sprintf(trans('f24_paid_note', '', 'con scadenza nel %d'), (int) $year)) ?></span>
+        </td>
+        <td class="num">&minus;<?= format_currency($taxes['paid_f24'] ?? 0) ?></td>
+        <td></td>
+    </tr>
     <tr class="result">
-        <td><?= trans('net_after_tax', '', 'Netto stimato') ?></td>
+        <td><?= trans('net_after_f24', '', 'Netto al netto dei F24 pagati') ?></td>
         <td class="num <?= $taxes['net'] < 0 ? 'neg' : 'pos' ?>"><?= format_currency($taxes['net']) ?></td>
         <td></td>
     </tr>
@@ -200,6 +209,7 @@
     <?= esc($forms[$form]['note']) ?>
     <br>
     <?= trans('tax_disclaimer', '', 'Stima gestionale per accantonare durante l\'anno. Non tiene conto di altri redditi, detrazioni personali, acconti versati e minimi contributivi: il calcolo definitivo resta del commercialista.') ?>
+    <?= trans('net_f24_note', '', 'Il netto sottrae gli F24 pagati con scadenza nell\'anno; le imposte stimate restano un riferimento.') ?>
 </p>
 
 </body>

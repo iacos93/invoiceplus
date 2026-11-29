@@ -169,7 +169,7 @@ fi
 # errore comprensibile: curl risponde 404 o 400 e sembra un guasto del server.
 case "$BASE_URL" in
     http://*|https://*) ;;
-    *) die "BASE_URL in $CONF non è un indirizzo http(s): «$BASE_URL». $NOTHING_DONE" ;;
+    *) die "BASE_URL in $CONF non è un indirizzo http(s): «${BASE_URL}». $NOTHING_DONE" ;;
 esac
 case "$CRON_KEY" in
     *[[:space:]]*|*/*) die "CRON_KEY in $CONF contiene spazi o barre: non può stare in un URL. $NOTHING_DONE" ;;

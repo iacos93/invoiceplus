@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.16.0] — 2026-11-29
+
 ### Aggiunto
 
 - Modelli email: il form ha il pulsante "Anteprima", che apre in una scheda
@@ -33,9 +35,20 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
-- Report «Crediti scaduti»: il titolo della pagina resta da solo, senza la
-  frase di spiegazione sotto. Il report dice già cosa mostra e la tabella
-  porta le fasce di ritardo, quindi la riga in più rubava spazio alla testata.
+- Riconciliazione e Utile e imposte: i pulsanti «Importa estratto conto» e
+  «Registra F24» usano la stessa scala compatta degli altri pulsanti delle
+  pagine (12 px invece di 16 px), quindi non sovrastano più il riquadro che
+  li contiene.
+- Utile e imposte: il «Netto» è ora ciò che resta all'azienda dopo gli F24
+  pagati con scadenza nell'anno, non dopo l'accantonamento stimato. Le imposte
+  stimate restano in prospetto come riferimento, con la loro composizione: non
+  vengono sottratte una seconda volta. La stessa cifra compare nel PDF e nel
+  CSV. Il prospetto si aggiorna subito quando un F24 viene salvato, modificato,
+  cancellato o riceve una quietanza.
+- Report (Crediti scaduti, Storico pagamenti, Vendite per anno e Vendite per
+  cliente): il titolo della pagina resta da solo, senza la frase di spiegazione
+  sotto. Il nome del report dice già cosa mostra e la tabella porta il dettaglio,
+  quindi la riga in più rubava spazio alla testata.
 
 - Scheda fornitore: stessa impaginazione della scheda cliente. Tessera con
   partita IVA, codice fiscale, codice destinatario, IBAN e codice fornitore da
@@ -44,8 +57,8 @@ Le regole per scrivere le voci e preparare una release sono in
   contatti e IBAN stavano in un'unica tabella a metà pagina.
 
 - Scheda cliente: tolta la piastrella con le iniziali in testata. Ripeteva il
-  nome scritto accanto e sulle ragioni sociali dava sigle sbagliate («2WARE
-  S.R.L.» diventava «2S»).
+  nome scritto accanto e sulle ragioni sociali produceva sigle sbagliate,
+  prendendo le prime lettere di ogni parola invece del nome.
 
 - Colori: nel calendario le scadenze passate hanno un'icona e la parola
   «Scaduta» per lo screen reader, non solo il rosso; l'etichetta «uscita» della
@@ -141,10 +154,31 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Menu utente in alto a destra: l'avatar mostra due iniziali (nome e cognome)
+  centrate nel cerchio invece di una sola lettera, e usa il colore primario
+  dell'app come gli altri avatar della barra, non il bianco trasparente.
+- Pulsanti: le icone sono allineate al centro della scritta, non alla baseline.
+  In diversi pulsanti (Crea fattura, Aggiungi nuova riga, Importa estratto
+  conto, Salva, Sottoscrivi) l'icona stava circa 1,5 px sopra il centro e il
+  testo sembrava più basso; ora le due parti coincidono in tutti i pulsanti.
+- Anteprima fattura elettronica (foglio AssoSoftware): le celle dell'intestazione
+  cedente/cessionario vanno a capo sui valori lunghi (indirizzo, codice fiscale,
+  regime) invece di uscire dal bordo, e su schermo stretto il foglio scorre in
+  orizzontale invece di essere ritagliato. Il file del foglio è stato rinominato
+  da `FoglioStileAssoSoftware.xsl` a `Foglio_di_stile_AssoSoftware.xsl`, in linea
+  col nome del foglio ministeriale; i file salvati col vecchio nome restano
+  riconosciuti.
 - Importa dati ed Esportazione: tutti i riquadri dei passi hanno lo stesso
   raggio della card che li contiene (4 px, `--ip-radius`). Le tessere dei tipi,
   le icone e le aree di trascinamento avevano un raggio di 8 px cablato, quindi
-  sembravano card di un altro componente annidate dentro quella del passo.
+  sembravano card di un altro componente annidate dentro quella del passo. In
+  Esportazione anche il bordo delle tre card dei passi è tornato a
+  `--ip-border`: la classe `is-active` lo colorava di `--ip-border-strong` solo
+  lì, come se quei passi fossero selezionati.
+- Importa dati ed Esportazione: anche i colori delle testate seguono quelli
+  delle altre card. Lo sfondo non sfuma più verso il canvas ma resta
+  `--ip-bg-card`, e le icone dei passi usano il primario dell'app invece di
+  tinte verdi, blu e viola scritte a mano (che nel tema scuro non cambiavano).
 - Bacheca: nella riga delle prime tre finestre KPI le cifre sono sulla stessa
   linea. L'etichetta «Incassato nel periodo» andava a capo e spingeva la cifra
   centrale 16 px più in basso delle due vicine; ora l'etichetta occupa sempre

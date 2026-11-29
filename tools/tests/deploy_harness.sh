@@ -139,9 +139,14 @@ setup() {
 run_deploy() {
     d=$1
     path=$2
+    keep=${3:-0}
     (
         cd "$d/app" || exit 1
-        printf '' | PATH="$path" PHP_LOG="$d/php.log" SYS_LOG="$d/sys.log" ./tools/deploy.sh 2>&1
+        if [ "$keep" = 1 ]; then
+            printf '' | PATH="$path" PHP_LOG="$d/php.log" SYS_LOG="$d/sys.log" DEPLOY_KEEP_ROLLBACK_COPY=1 ./tools/deploy.sh 2>&1
+        else
+            printf '' | PATH="$path" PHP_LOG="$d/php.log" SYS_LOG="$d/sys.log" ./tools/deploy.sh 2>&1
+        fi
     )
 }
 
@@ -149,7 +154,7 @@ echo "== 1. la copia nasce prima del pull, senza i backup"
 d="$T/d1"; setup "$d"; old=$(cat "$d.old")
 mkdir -p "$d/app/writable/cache"
 printf 'cache\n' > "$d/app/writable/cache/FactoriesCache_config"
-out=$(run_deploy "$d" "$T/bin:$PATH"); rc=$?
+out=$(run_deploy "$d" "$T/bin:$PATH" 1); rc=$?
 chk "1.1 exit" "$rc" 0
 has "Copia di sicurezza per il rollback" "$out"
 copy="$d/release-pre-$old"
@@ -162,14 +167,14 @@ chk "1.7 copia del commit di partenza" "$(git -C "$copy" rev-parse --short HEAD)
 chk "1.8 codice aggiornato" "$(git -C "$d/app" rev-parse --short HEAD)" "$(git -C "$d/seed" rev-parse --short HEAD)"
 has "Per tornare indietro: tools/rollback.sh" "$out"
 chk "1.9 cache delle configurazioni rimossa" "$([ -e "$d/app/writable/cache/FactoriesCache_config" ] && echo presente || echo assente)" "assente"
-has "La copia di prima del pull è in $copy" "$out"
+has "Resta $copy" "$out"
 
 echo "== 2. copia già presente per lo stesso commit: riusata, non riscritta"
 d="$T/d2"; setup "$d"; old=$(cat "$d.old")
 mkdir -p "$d/release-pre-$old"
 printf 'x\n' > "$d/release-pre-$old/.env"
 printf 'mio\n' > "$d/release-pre-$old/marker"
-out=$(run_deploy "$d" "$T/bin:$PATH"); rc=$?
+out=$(run_deploy "$d" "$T/bin:$PATH" 1); rc=$?
 chk "2.1 exit" "$rc" 0
 has "Esiste già" "$out"
 chk "2.2 marcatore intatto" "$(cat "$d/release-pre-$old/marker")" "mio"
@@ -186,7 +191,7 @@ chk "3.2 codice intatto" "$(git -C "$d/app" rev-parse HEAD)" "$head"
 echo "== 4. senza rsync: ripiego con tar, stessa esclusione"
 d="$T/d4"; setup "$d"; old=$(cat "$d.old")
 chk "4.0 rsync fuori dal PATH" "$(PATH="$T/bin2" command -v rsync || echo assente)" "assente"
-out=$(run_deploy "$d" "$T/bin2"); rc=$?
+out=$(run_deploy "$d" "$T/bin2" 1); rc=$?
 chk "4.1 exit" "$rc" 0
 copy="$d/release-pre-$old"
 chk "4.2 copia con .env" "$([ -f "$copy/.env" ] && echo si || echo no)" "si"
@@ -236,6 +241,14 @@ has "nessun worker è ripartito" "$out"
 has "dopo 2 s nessun worker è ripartito" "$out"
 has "spark queue:status" "$out"
 unset PGREP_PIDS PGREP_STATE KILL_LOG DEPLOY_QUEUE_RESTART_WAIT
+
+echo "== 9. di default la copia di sicurezza non resta sul server"
+d="$T/d9"; setup "$d"; old=$(cat "$d.old")
+out=$(run_deploy "$d" "$T/bin:$PATH"); rc=$?
+chk "9.1 exit" "$rc" 0
+chk "9.2 copia rimossa" "$([ -e "$d/release-pre-$old" ] && echo presente || echo assente)" "assente"
+has "Nessuna copia release-pre resta sul server" "$out"
+has "DEPLOY_KEEP_ROLLBACK_COPY=1" "$out"
 
 echo
 echo "risultato: $PASS ok, $FAIL falliti"

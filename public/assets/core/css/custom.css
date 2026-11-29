@@ -1415,6 +1415,11 @@ hr {
   transition: all var(--ip-transition);
   border: 1px solid transparent;
 }
+/* L'allineamento di default e' sulla baseline: in un pulsante alto 30px le
+   icone Font Awesome alte 12px finivano ~1,5px sopra il centro, mentre la
+   scritta restava al centro — il pulsante sembrava sbilanciato. Middle
+   allinea il centro dell'icona a quello del testo in tutti i pulsanti. */
+.btn i, .btn svg { vertical-align: middle; }
 .btn:focus { outline: none; }
 /* Feedback tattile al click: la leggera compressione segnala l'azione senza
    ombra ne' colore aggiunti — resta coerente col linguaggio sobrio dell'app. */
@@ -8685,16 +8690,21 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: rgba(255, 255, 255, 0.4);
   color: #fff;
 }
+/* Stesso colore dell'avatar degli altri link della barra (primary soft su
+   primary), non bianco su bianco trasparente: sulla barra scura il cerchio
+   così non si distingueva dal pulsante. Le due iniziali restano centrate. */
 .ip-user-button .ip-nav-avatar {
   width: 22px;
   height: 22px;
   font-size: var(--ip-text-xs);
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  letter-spacing: 0;
+  background: var(--ip-primary-soft);
+  color: var(--ip-primary);
 }
 .ip-user-button:hover .ip-nav-avatar,
 .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--ip-primary);
+  color: var(--ip-on-primary);
 }
 .ip-user-button__arrow {
   display: inline-flex;
@@ -11878,7 +11888,10 @@ html[data-theme="dark"] .ip-import-step__n{ background: var(--ip-text); color: v
   list-style:none; margin:0; padding:0;
   display:flex; flex-direction:column; gap: var(--ip-space-6);
 }
-.ip-import-card.is-active{ border-color:var(--ip-border-strong); }
+/* Le card dei passi non hanno uno stato "attivo": sono tutte parti dello stesso
+   flusso. La vecchia classe is-active colorava il loro bordo di --ip-border-strong
+   solo in Esportazione, mentre le card dell'Importa e le tessere interne restano
+   a --ip-border: sembravano pannelli selezionati senza che nulla le selezionasse. */
 .ip-import-card__titles{ min-width:0; }
 .ip-import-card__title{
   font-size: var(--ip-text-md); font-weight:650; margin:0; line-height:1.25;
@@ -11902,22 +11915,21 @@ html[data-theme="dark"] .ip-import-step__n{ background: var(--ip-text); color: v
 .ip-import-card__head{
   display:flex; align-items:center; justify-content:space-between; gap: var(--ip-space-5);
   padding:12px 14px; border-bottom:1px solid var(--ip-border-soft);
-  background: linear-gradient(to bottom, var(--ip-bg-card), var(--ip-bg));
+  /* Stessa testata piatta delle altre card (.card > .card-header): la sfumatura
+   verso --ip-bg faceva scendere il fondo della testata al colore del canvas,
+   quindi in Importa/Esporta l'header sembrava di un pannello diverso. */
+  background: var(--ip-bg-card);
   border-radius: var(--ip-radius) var(--ip-radius) 0 0;
 }
 .ip-import-card__left{ display:flex; align-items:center; gap: var(--ip-space-5); min-width:0; }
+/* La targa d'identità dell'header usa gli stessi colori di .card-header-icon
+   nelle altre card: verde, blu, viola e arancio cablati per passo facevano
+   sembrare queste testate di un'altra applicazione, e in scuro i valori di
+   ripiego non seguivano i token del tema. */
 .ip-import-card__icon{
   flex:0 0 36px; width:36px; height:36px; border-radius:var(--ip-radius); display:grid; place-items:center;
-  background:var(--ip-bg); border:1px solid var(--ip-border); font-size: var(--ip-text-md); color:var(--ip-text-muted);
+  background:var(--ip-primary-soft); border:1px solid transparent; font-size: var(--ip-text-md); color:var(--ip-primary);
 }
-.ip-import-card--clients .ip-import-card__icon{ color:#3d7a3e; background:#eef5ee; border-color:#d6e8d6; }
-.ip-import-card--invoices .ip-import-card__icon{ color:#31708f; background:#edf3f7; border-color:#d4e4ed; }
-.ip-import-card--items .ip-import-card__icon{ color:#5b4bc2; background:#f1eefe; border-color:#ddd6f5; }
-.ip-import-card--payments .ip-import-card__icon{ color:#b65a1f; background:#fdf4e6; border-color:#f5dec2; }
-html[data-theme="dark"] .ip-import-card--clients .ip-import-card__icon{ color:#7ec780; background:#1c271d; border-color:#2a3a2b; }
-html[data-theme="dark"] .ip-import-card--invoices .ip-import-card__icon{ color:#7ab4d4; background:#192430; border-color:#233548; }
-html[data-theme="dark"] .ip-import-card--items .ip-import-card__icon{ color:#b3a6ef; background:#211d33; border-color:#302a4a; }
-html[data-theme="dark"] .ip-import-card--payments .ip-import-card__icon{ color:#e8a13d; background:#2e2414; border-color:#4a3518; }
 
 .ip-import-card__file{
   font-family:var(--ip-mono); font-size: var(--ip-text-sm); font-weight:500; letter-spacing:-.01em; line-height:1.2;

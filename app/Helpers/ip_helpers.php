@@ -2403,17 +2403,24 @@ if (!function_exists('invalidate_finance_cache')) {
      * Da chiamare quando si salvano fatture o spese, cosi' il report si
      * ricalcola alla prossima visita invece di mostrare dati vecchi.
      * Invalida tutti gli anni disponibili (corrente + vicini) perche' una
-     * fattura retrodatata potrebbe cambiare un anno precedente.
+     * fattura retrodatata potrebbe cambiare un anno precedente. L'anno passato
+     * dall'F24 si aggiunge a quelli: una delega puo' essere di un anno diverso.
      */
-    function invalidate_finance_cache(): void
+    function invalidate_finance_cache(?int $year = null): void
     {
         $companyId = active_company_id();
         $cache     = cache();
 
-        // Invalida l'anno corrente e i 2 anni adiacenti (per retrodatazioni)
+        // Invalida l'anno corrente e i 2 anni adiacenti (per retrodatazioni).
+        // Con un anno esplicito si invalida anche l'anno di scadenza dell'F24,
+        // che puo' essere diverso da quelli considerati di default.
         $currentYear = (int) date('Y');
-        for ($year = $currentYear - 1; $year <= $currentYear + 1; $year++) {
-            $cache->delete("finance_{$companyId}_{$year}");
+        $years       = $year === null
+            ? range($currentYear - 1, $currentYear + 1)
+            : [$year, $currentYear - 1, $currentYear, $currentYear + 1];
+
+        foreach (array_unique($years) as $y) {
+            $cache->delete("finance_{$companyId}_{$y}");
         }
     }
 }

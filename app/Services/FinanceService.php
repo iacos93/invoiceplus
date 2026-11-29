@@ -188,6 +188,19 @@ class FinanceService
     }
 
     /**
+     * Netto del prospetto quando a essere sottratti sono gli F24 pagati.
+     *
+     * L'accantonamento stimato resta una previsione e non viene sottratto una
+     * seconda volta: il pagamento e' la stessa imposta, non un costo nuovo.
+     * Chi legge il prospetto vede quindi quanto e' rimasto all'azienda dopo
+     * le deleghe versate, con la stima lasciata accanto come riferimento.
+     */
+    public static function netAfterF24(float $profit, float $paidF24): float
+    {
+        return $profit - $paidF24;
+    }
+
+    /**
      * Voci contributive aggiuntive normalizzate per il calcolo.
      *
      * I dati arrivano dalla scheda azienda (JSON) o dal chiamante: qui si

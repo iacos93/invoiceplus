@@ -80,7 +80,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                         <span></span>
                     </p>
 
-                    <button type="submit" class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">
                         <i class="fa fa-solid fa-upload" aria-hidden="true"></i> <?= trans('import_statement', '', 'Importa estratto conto') ?>
                     </button>
                 </div>

@@ -131,6 +131,9 @@ class F24 extends BaseController
 
                 if ($savedId > 0) {
                     $this->removeStored($replaced);
+                    // Il prospetto "Utile e imposte" scala gli F24 pagati: una
+                    // delega salvata o modificata lo rende subito vecchio.
+                    invalidate_finance_cache((int) substr((string) ($dbArray['f24_due_date'] ?? ''), 0, 4));
 
                     return redirect()->to('/f24');
                 }
@@ -530,6 +533,7 @@ class F24 extends BaseController
         // backup notturno di writable/uploads continuerebbe a portarseli.
         if ($this->model->delete($id)) {
             $this->removeStored([$item['f24_file'] ?? null, $item['f24_receipt_file'] ?? null]);
+            invalidate_finance_cache((int) substr((string) ($item['f24_due_date'] ?? ''), 0, 4));
         }
         session()->setFlashdata('alert_success', 'F24 eliminato correttamente');
 
