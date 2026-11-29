@@ -33,6 +33,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Anteprima PDF in tema scuro: la cornice attorno al foglio non è più chiara.
+  L'iframe del documento ereditava `color-scheme: dark` e il browser dipingeva
+  il proprio canvas di bianco opaco, quindi tra il riquadro scuro e il foglio
+  restava una fascia chiara; ora il documento dichiara sempre lo schema chiaro,
+  perché la carta è bianca in entrambi i temi.
+
 - Topbar: le iniziali dell'utente nel pulsante del profilo sono blu primary su
   un cerchio chiaro in tema chiaro, bianche su un cerchio traslucido in tema
   scuro. Prima erano blu scuro su uno sfondo quasi trasparente e si leggevano

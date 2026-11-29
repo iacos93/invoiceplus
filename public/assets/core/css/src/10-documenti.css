@@ -711,6 +711,12 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   min-height: 320px;
   border: 0;
   background: transparent;
+  /* Il documento dentro l'iframe è sempre carta chiara, anche in tema scuro.
+     Senza questo l'iframe eredita color-scheme: dark e il browser dipinge il
+     proprio canvas di bianco opaco: il margine attorno al foglio (la colonna
+     è più larga dei 210 mm) restava una cornice chiara dentro il riquadro
+     scuro, e l'anteprima sembrava cambiare colore con il tema. */
+  color-scheme: light;
 }
 
 .ip-preview__side .card:last-child { margin-bottom: 0; }
