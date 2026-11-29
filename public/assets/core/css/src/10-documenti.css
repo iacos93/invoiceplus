@@ -1113,21 +1113,34 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
 }
-/* Stesso colore dell'avatar degli altri link della barra (primary soft su
-   primary), non bianco su bianco trasparente: sulla barra scura il cerchio
-   così non si distingueva dal pulsante. Le due iniziali restano centrate. */
+/* Iniziali del pulsante profilo. In tema chiaro riprendono l'accento blu
+   dell'app: la barra resta scura anche in questo tema, quindi il cerchio deve
+   essere chiaro e opaco — il vecchio --ip-primary-soft era un velo quasi
+   trasparente e il blu scuro si leggeva male. In hover si invertono, bianco su
+   blu, come gli altri pulsanti primary. */
 .ip-user-button .ip-nav-avatar {
   width: 22px;
   height: 22px;
   font-size: var(--ip-text-xs);
   letter-spacing: 0;
-  background: var(--ip-primary-soft);
+  background: var(--ip-bg-card);
   color: var(--ip-primary);
 }
 .ip-user-button:hover .ip-nav-avatar,
 .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
   background: var(--ip-primary);
   color: var(--ip-on-primary);
+}
+/* In tema scuro l'accento e' già chiaro e si legge direttamente sulla barra:
+   si torna al velo bianco usato dagli altri avatar della topbar. */
+html[data-theme="dark"] .ip-user-button .ip-nav-avatar {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+html[data-theme="dark"] .ip-user-button:hover .ip-nav-avatar,
+html[data-theme="dark"] .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
 }
 .ip-user-button__arrow {
   display: inline-flex;

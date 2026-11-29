@@ -9,7 +9,25 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- Liste: in coda alle tabelle con paginazione c'è il selettore «Righe per
+  pagina» (il valore configurato, 15, 25, 50 o 100). La scelta vale per tutte
+  le liste, conserva gli altri filtri e riporta alla prima pagina; prima si
+  poteva cambiare solo da Impostazioni > Generali.
+
+### Modificato
+
+- Pulsante «Opzioni» delle liste: mostra solo l'ingranaggio, senza la freccina
+  del menu a tendina. Prima le due icone affiancate sembravano due comandi
+  diversi; la tendina si apre comunque al click.
+
 ### Corretto
+
+- Topbar: le iniziali dell'utente nel pulsante del profilo sono blu primary su
+  un cerchio chiaro in tema chiaro, bianche su un cerchio traslucido in tema
+  scuro. Prima erano blu scuro su uno sfondo quasi trasparente e si leggevano
+  male sulla barra scura.
 
 - Liste: il pulsante «Opzioni» delle righe ha ora uno sfondo opaco come la card
   e non prende più il colore della riga in hover, così il bordo e il testo
@@ -22,6 +40,11 @@ Le regole per scrivere le voci e preparare una release sono in
 - Anteprima XML con foglio AssoSoftware: il foglio di stile ha il nome con cui lo
   distribuisce AssoInvoice (`Foglio_di_stile_AssoSoftware.xsl`) e la tabella
   resta leggibile con indirizzi lunghi e su schermi stretti.
+
+- Anteprima XML con foglio AssoSoftware: i riferimenti documentali (contratto,
+  ordine, DDT e simili) non sono più righe della tabella degli articoli, ma una
+  sezione «Tipologia / Dettagli» che la precede. Prima il foglio li stampava
+  come articoli senza quantità né prezzo, insieme a una riga di trattini.
 
 - Anteprima e verifica XML (scheda «XML grezzo»): i pulsanti «Copia» e «A capo»
   non funzionavano dopo una navigazione parziale (pjax), perché lo script

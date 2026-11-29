@@ -72,6 +72,95 @@ XML;
         $this->assertSame('FPR12', $s['formato']);
     }
 
+    /**
+     * XML con un contratto e una sola riga: verifica che il foglio AssoSoftware
+     * non spacci i riferimenti documentali per articoli.
+     */
+    private function xmlConContratto(): string
+    {
+        return <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12">
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <ProgressivoInvio>00001</ProgressivoInvio>
+      <FormatoTrasmissione>FPR12</FormatoTrasmissione>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <DatiAnagrafici><Anagrafica><Denominazione>Rossi Srl</Denominazione></Anagrafica></DatiAnagrafici>
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <DatiAnagrafici><Anagrafica><Denominazione>Verdi SpA</Denominazione></Anagrafica></DatiAnagrafici>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Numero>2025/0001</Numero>
+        <Data>2025-04-10</Data>
+        <ImportoTotaleDocumento>122.00</ImportoTotaleDocumento>
+      </DatiGeneraliDocumento>
+      <DatiContratto>
+        <IdDocumento>8868853</IdDocumento>
+        <Data>2025-12-12</Data>
+        <CodiceCIG>B9937C8EA1</CodiceCIG>
+      </DatiContratto>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>Consulenza</Descrizione>
+        <Quantita>1.00</Quantita>
+        <PrezzoUnitario>100.00</PrezzoUnitario>
+        <PrezzoTotale>100.00</PrezzoTotale>
+        <AliquotaIVA>22.00</AliquotaIVA>
+      </DettaglioLinee>
+      <DatiRiepilogo>
+        <AliquotaIVA>22.00</AliquotaIVA>
+        <ImponibileImporto>100.00</ImponibileImporto>
+        <Imposta>22.00</Imposta>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+  </FatturaElettronicaBody>
+</p:FatturaElettronica>
+XML;
+    }
+
+    public function testAnteprimaAssoSoftwareSeparaiRiferimentiDagliArticoli(): void
+    {
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'asso');
+
+        $this->assertTrue($result['ok'], $result['error'] ?? '');
+
+        $html = (string) ($result['html'] ?? '');
+        $doc  = new \DOMDocument();
+        @$doc->loadHTML($html);
+        $xpath = new \DOMXPath($doc);
+
+        // Nella tabella degli articoli c'e' solo la riga dell'articolo.
+        $tabellaArticoli = null;
+        foreach ($xpath->query('//table[.//th[normalize-space(.)="Cod. articolo"]]') as $table) {
+            $tabellaArticoli = $table;
+        }
+
+        $this->assertNotNull($tabellaArticoli);
+        $righe = $xpath->query('./tbody/tr', $tabellaArticoli);
+        $this->assertSame(1, $righe->length);
+        $this->assertStringContainsString('Consulenza', (string) $righe->item(0)->textContent);
+
+        // Il contratto sta nella sua sezione, non tra gli articoli.
+        $tabellaRiferimenti = null;
+        foreach ($xpath->query('//table[.//th[normalize-space(.)="Tipologia"]]') as $table) {
+            $tabellaRiferimenti = $table;
+        }
+
+        $this->assertNotNull($tabellaRiferimenti);
+        $this->assertStringContainsString('Contratto', (string) $tabellaRiferimenti->textContent);
+        $this->assertStringContainsString('8868853 del 12-12-2025 CIG: B9937C8EA1', (string) $tabellaRiferimenti->textContent);
+        $this->assertStringNotContainsString('------------------------', $html);
+    }
+
     public function testXmlVuotoTornaVuoto(): void
     {
         $s = (new FatturaPreview())->summary('');

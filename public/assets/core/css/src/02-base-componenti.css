@@ -1206,6 +1206,12 @@ input[type="radio"]:disabled {
   outline-offset: var(--ip-focus-offset);
   box-shadow: none;
 }
+/* Il pulsante «Opzioni» mostra solo l'ingranaggio: il caret di Bootstrap
+   segnalava la tendina, ma affiancato all'ingranaggio sembrava una seconda
+   icona, non una parte dello stesso comando. Il click apre comunque il menu. */
+.options.btn-group > .dropdown-toggle::after {
+  display: none;
+}
 .options.btn-group .dropdown-menu { min-width: 180px; }
 .options.btn-group .dropdown-menu > li > a > i.fa.fa-margin { width: 16px; text-align: center; }
 .options.btn-group .dropdown-menu > li > form { margin: 0; }

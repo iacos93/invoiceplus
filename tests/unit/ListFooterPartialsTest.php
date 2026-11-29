@@ -2,20 +2,39 @@
 
 namespace Tests\Unit;
 
+use App\Models\SettingModel;
+use CodeIgniter\Config\Services;
 use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\Mock\MockCache;
 
 /**
- * Coda delle liste (piede totali e barra esportazioni) con l'elenco vuoto.
+ * Coda delle liste (piede totali, barra esportazioni e paginazione).
  *
  * Con zero righe la pagina ripeteva gli zeri in tre punti — riepilogo in
  * testa, piede della tabella, importi sotto ogni mese — mentre l'empty-state
- * diceva già che non c'era nulla. Il piede e la barra di esportazione ora
- * spariscono; i totali tornano appena la lista ha una riga.
+ * diceva già che non c'era nulla. Il piede, la barra di esportazione e il
+ * footer del pager ora spariscono; tornano appena la lista ha una riga.
  *
  * @internal
  */
 final class ListFooterPartialsTest extends CIUnitTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Il footer legge il numero di righe corrente con list_per_page(), che
+        // passa da get_setting(): cache vuota, senza database.
+        $cache = new MockCache();
+        $cache->save('ip_settings_all', []);
+        Services::injectMock('cache', $cache);
+
+        $prop = (new \ReflectionClass(SettingModel::class))->getProperty('settingsCache');
+        $prop->setValue(null, null);
+
+        Services::request()->setGlobal('get', []);
+    }
+
     /**
      * @param array<string, mixed> $options
      */
@@ -64,5 +83,55 @@ final class ListFooterPartialsTest extends CIUnitTestCase
         $this->assertStringContainsString('ip-list-export', $html);
         $this->assertStringContainsString('Fatture in XLS', $html);
         $this->assertStringContainsString('exports', $html);
+    }
+
+    /**
+     * @param int  $total
+     * @param int  $pages
+     */
+    private function renderPagerFooter(int $total, int $pages): string
+    {
+        $pager = new class ($total, $pages) {
+            public function __construct(private int $total, private int $pages)
+            {
+            }
+
+            public function getTotal(string $group = 'default'): int
+            {
+                return $this->total;
+            }
+
+            public function getPageCount(string $group = 'default'): int
+            {
+                return $this->pages;
+            }
+
+            public function links(string $group = 'default', string $template = 'ip_pager'): string
+            {
+                return '';
+            }
+        };
+
+        $renderer = \Config\Services::renderer(null, null, false);
+        $renderer->setData(['pager' => $pager]);
+        $html = $renderer->render('layout/pager_footer', ['group' => 'ip_clients']);
+
+        return (string) preg_replace('/<!--\s*DEBUG-VIEW.*?-->/s', '', $html);
+    }
+
+    public function testPagerFooterIsNotRenderedForAnEmptyList(): void
+    {
+        $this->assertSame('', trim($this->renderPagerFooter(0, 0)));
+    }
+
+    public function testPagerFooterShowsRowCountSelectorEvenOnASinglePage(): void
+    {
+        $html = $this->renderPagerFooter(12, 1);
+
+        $this->assertStringContainsString('Righe per pagina', $html);
+        $this->assertStringContainsString('id="ip-per-page-select"', $html);
+        $this->assertStringContainsString('value="15" selected', $html);
+        $this->assertStringContainsString('value="50"', $html);
+        $this->assertStringContainsString('ipNavigate', $html);
     }
 }

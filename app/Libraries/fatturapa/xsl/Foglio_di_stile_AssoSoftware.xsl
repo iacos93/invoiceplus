@@ -208,6 +208,41 @@
 
   </xsl:template>
 
+  <!-- I riferimenti documentali senza RiferimentoNumeroLinea non sono
+       articoli: il foglio AssoSoftware li metteva nella tabella delle
+       righe come se fossero articoli, con una riga di trattini. Questa
+       versione li mostra in una sezione propria, come il foglio
+       ministeriale. -->
+  <xsl:template name="RiferimentoDocumento">
+    <xsl:param name="Etichetta" />
+    <tr>
+      <td><xsl:value-of select="$Etichetta" /></td>
+      <td>
+        <xsl:value-of select="IdDocumento" />
+        <xsl:if test="Data">
+          <xsl:text> del </xsl:text>
+          <xsl:call-template name="FormatDateIta">
+            <xsl:with-param name="DateTime" select="Data" />
+          </xsl:call-template>
+        </xsl:if>
+        <xsl:if test="CodiceCUP">
+          <xsl:text> CUP: </xsl:text>
+          <xsl:value-of select="CodiceCUP" />
+        </xsl:if>
+        <xsl:if test="CodiceCIG">
+          <xsl:text> CIG: </xsl:text>
+          <xsl:value-of select="CodiceCIG" />
+        </xsl:if>
+        <xsl:if test="CodiceCommessaConvenzione">
+          <div class="tx-xsmall">
+            <xsl:text>Commessa/convenzione: </xsl:text>
+            <xsl:value-of select="CodiceCommessaConvenzione" />
+          </div>
+        </xsl:if>
+      </td>
+    </tr>
+  </xsl:template>
+
   <xsl:template match="DatiDDT"> 
 	  <xsl:variable name="descri_DAO" >
 		
@@ -2017,6 +2052,67 @@
             </table>
           </xsl:if>
 
+          <!-- Riferimenti documentali senza numero di riga: non sono
+               articoli e vanno in una sezione propria, non nella tabella
+               degli articoli. -->
+          <xsl:if test="count(DatiGenerali/DatiOrdineAcquisto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
+                  count(DatiGenerali/DatiContratto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
+                  count(DatiGenerali/DatiDDT[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
+                  count(DatiGenerali/DatiFattureCollegate[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
+                  count(DatiGenerali/DatiConvenzione[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
+                  count(DatiGenerali/DatiRicezione[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) > 0">
+            <div class="separa"> </div>
+            <table class="tbFoglio">
+              <thead>
+                <tr>
+                  <th>Tipologia</th>
+                  <th>Dettagli</th>
+                </tr>
+              </thead>
+              <tbody>
+                <xsl:for-each select="DatiGenerali/DatiOrdineAcquisto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <xsl:call-template name="RiferimentoDocumento">
+                    <xsl:with-param name="Etichetta" select="'Ordine di acquisto'" />
+                  </xsl:call-template>
+                </xsl:for-each>
+                <xsl:for-each select="DatiGenerali/DatiContratto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <xsl:call-template name="RiferimentoDocumento">
+                    <xsl:with-param name="Etichetta" select="'Contratto'" />
+                  </xsl:call-template>
+                </xsl:for-each>
+                <xsl:for-each select="DatiGenerali/DatiConvenzione[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <xsl:call-template name="RiferimentoDocumento">
+                    <xsl:with-param name="Etichetta" select="'Convenzione'" />
+                  </xsl:call-template>
+                </xsl:for-each>
+                <xsl:for-each select="DatiGenerali/DatiRicezione[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <xsl:call-template name="RiferimentoDocumento">
+                    <xsl:with-param name="Etichetta" select="'Ricezione'" />
+                  </xsl:call-template>
+                </xsl:for-each>
+                <xsl:for-each select="DatiGenerali/DatiFattureCollegate[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <xsl:call-template name="RiferimentoDocumento">
+                    <xsl:with-param name="Etichetta" select="'Fattura collegata'" />
+                  </xsl:call-template>
+                </xsl:for-each>
+                <xsl:for-each select="DatiGenerali/DatiDDT[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']">
+                  <tr>
+                    <td>DDT</td>
+                    <td>
+                      <xsl:text>DDT </xsl:text>
+                      <xsl:value-of select="NumeroDDT" />
+                      <xsl:if test="DataDDT">
+                        <xsl:text> del </xsl:text>
+                        <xsl:call-template name="FormatDateIta">
+                          <xsl:with-param name="DateTime" select="DataDDT" />
+                        </xsl:call-template>
+                      </xsl:if>
+                    </td>
+                  </tr>
+                </xsl:for-each>
+              </tbody>
+            </table>
+          </xsl:if>
           <div class="separa"> </div>
 
           <xsl:choose>
@@ -2102,67 +2198,6 @@
                 <tbody>
 
 
-                  <xsl:if test="count(DatiGenerali/DatiOrdineAcquisto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) + 
-				  count(DatiGenerali/DatiContratto[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) +
-				  count(DatiGenerali/DatiDDT[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)='']) +
-				  count(DatiGenerali/DatiFattureCollegate[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)='']) +
-				  count(DatiGenerali/DatiConvenzione[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''])+
-				  count(DatiGenerali/DatiRicezione[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''])  > 0 " >
-
-
-                    <!-- Verifica che DatiOrdineAcquisto non siano senza riferimento numero linea in questo modo bisogna creare la linea di info 	  -->
-                    <xsl:for-each select="DatiGenerali/DatiOrdineAcquisto[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''] " >
-
-                      <xsl:call-template name="DatiCorrelati" select=".">
-                        <xsl:with-param name="Prefix"   select='"Vs.Ord. "'/>
-                      </xsl:call-template >
-                    </xsl:for-each>
-
-                    <!-- Verifica che DatiContratto non siano senza riferimento numero linea in questo modo bisogna creare la linea di info 	  -->
-
-                    <xsl:for-each select="DatiGenerali/DatiContratto[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''] " >
-                      <xsl:call-template name="DatiCorrelati" select=".">
-                        <xsl:with-param name="Prefix"   select='"Contratto "'/>
-                      </xsl:call-template >
-
-                    </xsl:for-each>
-
-                    <!-- Verifica che DatiConvenzione non siano senza riferimento numero linea in questo modo bisogna creare la linea di info 	  -->
-
-                    <xsl:for-each select="DatiGenerali/DatiConvenzione[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''] " >
-                      <xsl:call-template name="DatiCorrelati" select="." >
-                        <xsl:with-param name="Prefix"   select='"Convenzione "'/>
-                       
-                      </xsl:call-template >
-
-                    </xsl:for-each>
-
-                    <!-- Verifica che DatiRicezione non siano senza riferimento numero linea in questo modo bisogna creare la linea di info 	  -->
-                    <xsl:for-each select="DatiGenerali/DatiRicezione[not(./RiferimentoNumeroLinea) or  normalize-space(./RiferimentoNumeroLinea)=''] " >
-                      <xsl:call-template name="DatiCorrelati" select=".">
-                        <xsl:with-param name="Prefix"   select='"Ricezione "'/>
-                      </xsl:call-template >
-
-                    </xsl:for-each>
-
-                    <!-- Verifica che DatiFattureCollegate non siano senza riferimento numero linea in questo modo bisogna creare la linea di info 	  -->
-
-                    <xsl:for-each select="DatiGenerali/DatiFattureCollegate[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)=''] " >
-
-                      <xsl:call-template name="DatiCorrelati" select=".">
-                        <xsl:with-param name="Prefix"   select='"Fatt.Coll. "'/>
-                      </xsl:call-template >
-
-                    </xsl:for-each>
-
-                    <xsl:for-each select="DatiGenerali/DatiDDT[not(./RiferimentoNumeroLinea) or normalize-space(./RiferimentoNumeroLinea)=''] ">
-                      <xsl:apply-templates select="."/>	<!-- apply DatiDDT template -->
-                    </xsl:for-each>
-
-                    <xsl:call-template name="AltraDescrizioneLinea">
-                      <xsl:with-param name="textDescrizione" select = '"------------------------"' />
-                    </xsl:call-template>
-                  </xsl:if>
 
 
 

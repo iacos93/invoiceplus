@@ -2425,15 +2425,59 @@ if (!function_exists('invalidate_finance_cache')) {
     }
 }
 
+if (!function_exists('list_per_page_options')) {
+    /**
+     * Valori proposti dal dropdown «righe per pagina» delle liste.
+     *
+     * Il valore configurato fa sempre parte dell'elenco, anche se e' fuori
+     * dalla scala standard: altrimenti la scelta corrente non comparirebbe
+     * nel selettore e sembrerebbe che la lista usi un altro numero.
+     *
+     * @return list<int>
+     */
+    function list_per_page_options(int $configured = 15): array
+    {
+        $values = [$configured > 0 ? $configured : 15, 15, 25, 50, 100];
+        $values = array_values(array_unique($values));
+        sort($values, SORT_NUMERIC);
+
+        return $values;
+    }
+}
+
+if (!function_exists('list_per_page_from')) {
+    /**
+     * Risolve il numero di righe per pagina da richiesta e impostazione.
+     *
+     * Il parametro GET per_page non e' fiducioso: senza whitelist un URL
+     * costruito a mano potrebbe chiedere milioni di righe e trasformare una
+     * lista in una query senza limite. Pura, cosi' si puo' provare senza
+     * request ne' database.
+     */
+    function list_per_page_from(?int $requested, int $configured): int
+    {
+        $default = $configured > 0 ? $configured : 15;
+
+        if ($requested !== null && in_array($requested, list_per_page_options($default), true)) {
+            return $requested;
+        }
+
+        return $default;
+    }
+}
+
 if (!function_exists('list_per_page')) {
     /**
-     * Elementi per pagina nelle liste, dall'impostazione "Numero di elementi
-     * nelle liste" (default_list_limit). Caduta a 15 se vuota/non valida.
+     * Elementi per pagina nelle liste: impostazione "Numero di elementi nelle
+     * liste" (default_list_limit), eventualmente sovrascritta dal parametro
+     * GET per_page scelto nel footer della tabella. Caduta a 15 se non valida.
      */
     function list_per_page(): int
     {
-        $v = (int) get_setting('default_list_limit', 15);
-        return $v > 0 ? $v : 15;
+        $configured = (int) get_setting('default_list_limit', 15);
+        $requested  = service('request')->getGet('per_page');
+
+        return list_per_page_from($requested === null ? null : (int) $requested, $configured);
     }
 }
 

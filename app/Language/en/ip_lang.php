@@ -1154,6 +1154,7 @@ return array (
   'riba_none' => 'No invoice to present: you need issued documents, with an open balance and not already in a batch.',
   'rows' => 'Rows',
   'rows_optional_hint' => 'You can add more even after saving.',
+  'rows_per_page' => 'Rows per page',
   'sales_by_client_desc' => 'Sales and number of invoices per client in the selected period.',
   'sales_by_year_desc' => 'Sales by year and quarter, with or without taxes.',
   'scheda_azienda' => 'company tab',

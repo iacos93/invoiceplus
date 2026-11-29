@@ -1164,6 +1164,7 @@ return array (
   'riba_none' => 'Nessuna fattura da presentare: servono documenti emessi, con saldo aperto e non già inseriti in una distinta.',
   'rows' => 'Righe',
   'rows_optional_hint' => 'Puoi aggiungerne altre anche dopo aver salvato.',
+  'rows_per_page' => 'Righe per pagina',
   'sales_by_client_desc' => 'Vendite e numero fatture per cliente nel periodo selezionato.',
   'sales_by_year_desc' => 'Vendite per anno e trimestre, con o senza imposte.',
   'scheda_azienda' => 'scheda azienda',

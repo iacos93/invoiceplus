@@ -20,13 +20,49 @@ if (!isset($pager) || empty($group)) {
     return;
 }
 
-// Nessun footer se il pager ha una sola pagina: il card-footer resterebbe
-// vuoto (e con il suo bordo) anche quando non c'e' alcuna paginazione da
-// mostrare, ingolfando la card di una riga inutile.
-if (method_exists($pager, 'getPageCount') && $pager->getPageCount($group) <= 1) {
+// Con zero righe non c'e' nulla da paginare: il footer resterebbe vuoto, con
+// il solo bordo, sotto l'empty-state. Con una riga o piu' invece il footer
+// compare anche a pagina singola, perche' contiene il selettore del numero di
+// righe: il pager da solo non stamperebbe nulla (vedi layout/pager.php).
+if (method_exists($pager, 'getTotal') && (int) $pager->getTotal($group) < 1) {
     return;
 }
+
+$perPageOptions = list_per_page_options();
+$perPage        = list_per_page();
 ?>
-<div class="card-footer ip-table-card-footer d-flex justify-content-end">
+<div class="card-footer ip-table-card-footer">
+    <div class="ip-per-page">
+        <label for="ip-per-page-select"><?= esc(trans('rows_per_page', '', 'Righe per pagina')) ?></label>
+        <select id="ip-per-page-select" class="form-control form-control-sm simple-select"
+                data-minimum-results-for-search="Infinity">
+            <?php foreach ($perPageOptions as $option): ?>
+                <option value="<?= $option ?>"<?= $option === $perPage ? ' selected' : '' ?>><?= $option ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
     <?= $pager->links($group, 'ip_pager') ?>
 </div>
+<script>
+(function () {
+    var select = document.getElementById('ip-per-page-select');
+    if (!select || typeof ipOn !== 'function') { return; }
+
+    ipOn(select, 'change', function () {
+        var params = new URLSearchParams(window.location.search);
+        params.set('per_page', select.value);
+        // Cambiando il numero di righe la pagina corrente non ha piu' senso:
+        // si riparte dalla prima, eliminando page e page_<gruppo>.
+        Array.from(params.keys()).forEach(function (key) {
+            if (key === 'page' || key.indexOf('page_') === 0) { params.delete(key); }
+        });
+
+        var url = window.location.origin + window.location.pathname + '?' + params.toString();
+        if (typeof window.ipNavigate === 'function') {
+            window.ipNavigate(url, { scroll: 'keep' });
+        } else {
+            window.location.href = url;
+        }
+    });
+})();
+</script>

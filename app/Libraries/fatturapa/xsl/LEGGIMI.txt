@@ -21,8 +21,8 @@ scelgono dalla barra in alto alla pagina. Entrambi sono installati.
 
 
 2) AssoSoftware  —  Foglio_di_stile_AssoSoftware.xsl
-   115.034 byte
-   sha256 3db65ca7102d0f9b6cd0e20f082cb83f29d157f6f40a47e4408d575c4e11b29b
+   116.214 byte
+   sha256 f6fd1730ab998fdf6c5423abf65fe9fde89df180b8206fe5620d342ead258a87
 
    AssoSoftware non lo pubblica come file scaricabile a se'. Questa copia e'
    stata estratta dal pacchetto dell'estensione Firefox "Visualizzatore di
@@ -33,6 +33,13 @@ scelgono dalla barra in alto alla pagina. Entrambi sono installati.
    (https://www.assosoftware.it/servizi-offerti/assoinvoice/).
 
    Copre i namespace FatturaPA 1.0, 1.1 e 1.2.
+
+   Il foglio contiene una modifica locale (29 novembre 2026): i riferimenti
+   documentali senza RiferimentoNumeroLinea (contratto, ordine, DDT, ...) e il
+   separatore di trattini non sono piu' righe della tabella degli articoli,
+   ma una sezione "Tipologia / Dettagli" prima di quella degli articoli. Chi
+   sostituisce il file con una versione nuova dell'originale deve applicare
+   di nuovo la modifica, descritta nel template "RiferimentoDocumento".
 
 
 Aggiornare o sostituire un foglio

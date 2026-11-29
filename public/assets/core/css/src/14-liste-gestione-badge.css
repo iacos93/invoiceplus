@@ -19,13 +19,6 @@
 .ip-table-card .options.btn-group > .dropdown-toggle > .fa {
   font-size: var(--ip-text-md);
 }
-.ip-table-card .options.btn-group > .dropdown-toggle::after {
-  margin-left: 6px;
-  border-top-width: 5px;
-  border-right-width: 4px;
-  border-left-width: 4px;
-  vertical-align: 2px;
-}
 /* Intestazione della colonna Opzioni: visivamente nascosta ma letta dagli
    screen reader, così non è lei a dettare la larghezza della colonna. */
 .ip-table-card table:has(td .options.btn-group) > thead > tr > th:last-child {

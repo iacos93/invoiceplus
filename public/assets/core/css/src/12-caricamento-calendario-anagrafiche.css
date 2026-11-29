@@ -917,6 +917,20 @@ button.ip-calendar-event-more:focus-visible {
   color: var(--ip-text-muted);
   white-space: nowrap;
 }
+/* Selettore «righe per pagina»: etichetta e controllo compatti, a sinistra del
+   pager. .ip-select e' width:100% per i campi dei form: qui va limitato al
+   contenuto, altrimenti nel footer occupava mezza card. */
+.ip-per-page {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ip-space-3);
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+}
+.ip-per-page .ip-select {
+  width: auto;
+  min-width: 64px;
+}
 .ip-pager .pagination {
   margin: 0;
   /* Bootstrap definisce l'attivo con --bs-pagination-active-bg hardcoded
