@@ -244,7 +244,13 @@
    minimo Spese e Saldo finivano dietro lo scroll orizzontale; quattro colonne
    di importi ci stanno, purché il padding laterale resti contenuto. Su
    schermi più stretti .table-responsive fa comunque da rete. */
-.ip-finance-month td { padding: 9px 12px; vertical-align: middle; }
+/* vertical-align: middle qui non bastava: `.ip-items-table tbody td`
+   (10-documenti.css) ha una specificità maggiore e riportava le celle in
+   alto, così i nomi dei mesi restavano ~5 px sopra il centro della riga e la
+   cifra con la barra partiva dal bordo superiore. Il selettore include
+   tbody per pareggiare quella specificità: a parità vince questo file, che
+   viene dopo. */
+.ip-finance-month tbody td { padding: 9px 12px; vertical-align: middle; }
 .ip-finance-month__name {
   white-space: nowrap;
   font-weight: 500;
@@ -317,8 +323,13 @@
    Gli importi stanno sulla cella e non dentro .ip-finance-month__amount: quella
    classe porta display:block, che su un <td> lo toglie dal layout tabellare e
    sfascia la riga. */
-.ip-finance-month__foot > * {
+/* Selettore più specifico di `.ip-items-table tfoot td`, che porta padding e
+   allineamento in alto pensati per la riga "aggiungi riga" del documento:
+   qui il footer è solo testo e le cifre devono stare sulla linea della cella
+   "Totale" (che è un th e veniva centrato), non 2 px più in basso. */
+.ip-finance-month tfoot tr.ip-finance-month__foot > * {
   padding: 11px 12px;
+  vertical-align: middle;
   border-top: 2px solid var(--ip-border-strong);
   font-weight: 600;
 }

@@ -137,6 +137,22 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Bacheca: nella riga delle prime tre finestre KPI le cifre sono sulla stessa
+  linea. L'etichetta «Incassato nel periodo» andava a capo e spingeva la cifra
+  centrale 16 px più in basso delle due vicine; ora l'etichetta occupa sempre
+  due righe, così il numero parte dallo stesso punto in ogni card della riga.
+- Liste (fatture, preventivi, spese, clienti, prodotti, attività e le altre):
+  le intestazioni di colonna sono centrate nella riga come le celle sotto,
+  invece di appoggiarsi al bordo inferiore. Bootstrap 5.3 allinea in basso la
+  testata delle tabelle, quindi con una sola riga di testo l'etichetta finiva
+  circa 4 px sotto il centro ottico: in tutte le liste sembrava scivolata
+  verso la riga dei dati.
+- Utile e imposte: nella tabella dei mesi le celle non sono più allineate in
+  alto. La regola che centrava le celle veniva superata da quella delle tabelle
+  documento (`.ip-items-table tbody td` per il corpo e `tfoot td` per il
+  totale), così il nome del mese stava 5 px sopra il centro, la cifra con la
+  barra partiva dal bordo superiore e le cifre del totale erano 2 px più in
+  basso della voce «Totale». Ora corpo e piede della tabella sono centrati.
 - Bacheca, grafico dell'Indice di redditività: la banda che si tinge al passaggio
   del mouse su un mese era più corta del riquadro (mancavano margine sopra e
   sotto); ora si estende su tutta l'altezza con 4 px di margine per lato, come

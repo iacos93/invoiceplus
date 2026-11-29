@@ -246,12 +246,12 @@
   display: flex;
   flex-direction: column;
 }
-/* La cifra (e il dettaglio che la segue) si appoggiano al fondo della
-   card: così i numeri grossi di una riga di KPI condividono la stessa
-   linea di base, indipendentemente dal numero di righe di nota (IVA ne ha
-   tre, "Saldo da incassare" nessuna). L'etichetta resta in alto, il vuoto
-   si apre tra etichetta e cifra invece che sotto la nota. */
-.ip-window-body-kpi-main .card-value { margin-top: auto; }
+/* La cifra non si ancora più al fondo: la regola margin-top:auto veniva
+   comunque sovrascritta dal margine della cifra nel media query più sotto,
+   e con l'altezza naturale dell'etichetta i numeri di una riga di KPI non
+   cadevano sulla stessa linea. L'allineamento lo dà ora l'etichetta su due
+   righe fisse (vedi la regola più sotto): la cifra parte sempre dallo stesso
+   punto, la nota e il vuoto restano sotto. */
 .ip-window-body-kpi-main .card-subtext { padding-top: 2px; }
 .ip-window-body--kpi .ip-window-trend {
   flex: 0 0 auto;
@@ -352,6 +352,14 @@
   font-size: var(--ip-text-xs);
   font-weight: 600;
   letter-spacing: .08em;
+}
+/* Etichetta alta sempre due righe: "Incassato nel periodo" va a capo,
+   "Totale fatturato" no, e con l'altezza naturale della label la cifra della
+   card centrale scendeva di 16 px rispetto alle due vicine. In una riga di
+   KPI i numeri devono stare sulla stessa linea; lo spazio in più resta fra
+   etichetta e cifra, dove non si nota. */
+.ip-window-body--kpi .card-label {
+  min-height: calc(2 * 1.5 * var(--ip-text-xs));
 }
 /* Sottotitoli KPI e Indice: stessa voce di annotazione, cifre tabulari. */
 .ip-window-body--kpi .card-subtext,

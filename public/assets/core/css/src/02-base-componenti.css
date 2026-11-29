@@ -348,6 +348,11 @@ hr {
   font-size: var(--ip-text-base);
   margin-bottom: 0;
 }
+/* Bootstrap 5.3 allinea in basso la testata (.table > thead
+   { vertical-align: bottom }). Con una sola riga di testo e il padding
+   simmetrico delle celle l'etichetta cadeva ~4 px sotto il centro ottico
+   della testata, mentre le celle del corpo sono centrate (regola qui sotto):
+   in tutte le liste le intestazioni sembravano scivolare verso il bordo. */
 .table > thead > tr > th {
   font-weight: 600;
   color: var(--ip-text-muted);
@@ -356,6 +361,7 @@ hr {
   font-size: var(--ip-text-sm);
   border-bottom: 1px solid var(--ip-border);
   background: var(--ip-bg);
+  vertical-align: middle;
 }
 .table > tbody > tr > td {
   border-top: 1px solid var(--ip-border-soft);

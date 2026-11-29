@@ -1249,6 +1249,11 @@ hr {
   font-size: var(--ip-text-base);
   margin-bottom: 0;
 }
+/* Bootstrap 5.3 allinea in basso la testata (.table > thead
+   { vertical-align: bottom }). Con una sola riga di testo e il padding
+   simmetrico delle celle l'etichetta cadeva ~4 px sotto il centro ottico
+   della testata, mentre le celle del corpo sono centrate (regola qui sotto):
+   in tutte le liste le intestazioni sembravano scivolare verso il bordo. */
 .table > thead > tr > th {
   font-weight: 600;
   color: var(--ip-text-muted);
@@ -1257,6 +1262,7 @@ hr {
   font-size: var(--ip-text-sm);
   border-bottom: 1px solid var(--ip-border);
   background: var(--ip-bg);
+  vertical-align: middle;
 }
 .table > tbody > tr > td {
   border-top: 1px solid var(--ip-border-soft);
@@ -6200,12 +6206,12 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   display: flex;
   flex-direction: column;
 }
-/* La cifra (e il dettaglio che la segue) si appoggiano al fondo della
-   card: così i numeri grossi di una riga di KPI condividono la stessa
-   linea di base, indipendentemente dal numero di righe di nota (IVA ne ha
-   tre, "Saldo da incassare" nessuna). L'etichetta resta in alto, il vuoto
-   si apre tra etichetta e cifra invece che sotto la nota. */
-.ip-window-body-kpi-main .card-value { margin-top: auto; }
+/* La cifra non si ancora più al fondo: la regola margin-top:auto veniva
+   comunque sovrascritta dal margine della cifra nel media query più sotto,
+   e con l'altezza naturale dell'etichetta i numeri di una riga di KPI non
+   cadevano sulla stessa linea. L'allineamento lo dà ora l'etichetta su due
+   righe fisse (vedi la regola più sotto): la cifra parte sempre dallo stesso
+   punto, la nota e il vuoto restano sotto. */
 .ip-window-body-kpi-main .card-subtext { padding-top: 2px; }
 .ip-window-body--kpi .ip-window-trend {
   flex: 0 0 auto;
@@ -6306,6 +6312,14 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   font-size: var(--ip-text-xs);
   font-weight: 600;
   letter-spacing: .08em;
+}
+/* Etichetta alta sempre due righe: "Incassato nel periodo" va a capo,
+   "Totale fatturato" no, e con l'altezza naturale della label la cifra della
+   card centrale scendeva di 16 px rispetto alle due vicine. In una riga di
+   KPI i numeri devono stare sulla stessa linea; lo spazio in più resta fra
+   etichetta e cifra, dove non si nota. */
+.ip-window-body--kpi .card-label {
+  min-height: calc(2 * 1.5 * var(--ip-text-xs));
 }
 /* Sottotitoli KPI e Indice: stessa voce di annotazione, cifre tabulari. */
 .ip-window-body--kpi .card-subtext,
@@ -9066,7 +9080,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    minimo Spese e Saldo finivano dietro lo scroll orizzontale; quattro colonne
    di importi ci stanno, purché il padding laterale resti contenuto. Su
    schermi più stretti .table-responsive fa comunque da rete. */
-.ip-finance-month td { padding: 9px 12px; vertical-align: middle; }
+/* vertical-align: middle qui non bastava: `.ip-items-table tbody td`
+   (10-documenti.css) ha una specificità maggiore e riportava le celle in
+   alto, così i nomi dei mesi restavano ~5 px sopra il centro della riga e la
+   cifra con la barra partiva dal bordo superiore. Il selettore include
+   tbody per pareggiare quella specificità: a parità vince questo file, che
+   viene dopo. */
+.ip-finance-month tbody td { padding: 9px 12px; vertical-align: middle; }
 .ip-finance-month__name {
   white-space: nowrap;
   font-weight: 500;
@@ -9139,8 +9159,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    Gli importi stanno sulla cella e non dentro .ip-finance-month__amount: quella
    classe porta display:block, che su un <td> lo toglie dal layout tabellare e
    sfascia la riga. */
-.ip-finance-month__foot > * {
+/* Selettore più specifico di `.ip-items-table tfoot td`, che porta padding e
+   allineamento in alto pensati per la riga "aggiungi riga" del documento:
+   qui il footer è solo testo e le cifre devono stare sulla linea della cella
+   "Totale" (che è un th e veniva centrato), non 2 px più in basso. */
+.ip-finance-month tfoot tr.ip-finance-month__foot > * {
   padding: 11px 12px;
+  vertical-align: middle;
   border-top: 2px solid var(--ip-border-strong);
   font-weight: 600;
 }
