@@ -1183,10 +1183,13 @@ input[type="radio"]:disabled {
 .panel .panel-body .btn-secondary.btn-sm,
 .card .card-body .btn-default.btn-sm,
 .card .card-body .btn-secondary.btn-sm { margin: 2px 4px 2px 0; }
-/* Options dropdown globale: stile ghost coerente con il pulsante "Altro"
-   dell'headerbar, e larghezza minima per il menu. */
+/* Options dropdown globale: sfondo opaco come la card, e larghezza minima per
+   il menu. Da trasparente, il pulsante delle righe prendeva il primary-soft
+   della riga in hover e sembrava cambiare colore insieme a lei, con il bordo
+   chiaro e il testo muto privi di una superficie propria che li distinguesse.
+   L'hover del pulsante resta invece segnalato da --ip-hover più sotto. */
 .options.btn-group > .btn-secondary.dropdown-toggle {
-  background: transparent;
+  background: var(--ip-bg-card);
   border: 1px solid var(--ip-border);
   color: var(--ip-text-muted);
   box-shadow: none;

@@ -20,11 +20,12 @@
 ?>
 <script>
 (function () {
-    if (window.ipHighlightXml) {
-        return;
-    }
-
-    window.ipHighlightXml = function (scope) {
+    // Non uscire in anticipo: su navigazione parziale (pjax) questo script viene
+    // rieseguito, e un early return lascerebbe i nuovi blocchi senza listener.
+    // La definizione di ipHighlightXml e' idempotente, l'init e' protetto per
+    // blocco da data-ip-xml-ready.
+    if (!window.ipHighlightXml) {
+        window.ipHighlightXml = function (scope) {
         (scope || document).querySelectorAll('[data-ip-xml-block] code').forEach(function (code) {
             if (code.dataset.highlighted) {
                 return;
@@ -41,14 +42,14 @@
             code.dataset.highlighted = '1';
         });
     };
+    }
 
     // L'API Clipboard richiede un contesto sicuro (https o localhost): in
     // http, o su un browser vecchio, si ripiega sulla selezione temporanea.
-    function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-            return navigator.clipboard.writeText(text);
-        }
-
+    // Se la Clipboard API esiste ma il permesso viene negato (alcuni browser
+    // embedded, iframe, policy), si tenta comunque il fallback execCommand
+    // prima di arrendersi: altrimenti il pulsante sembra morto.
+    function fallbackCopy(text) {
         return new Promise(function (resolve, reject) {
             const area = document.createElement('textarea');
             area.value = text;
@@ -56,13 +57,29 @@
             area.style.position = 'fixed';
             area.style.top = '-1000px';
             document.body.appendChild(area);
+            area.focus();
             area.select();
 
-            const done = document.execCommand && document.execCommand('copy');
+            let done = false;
+            try {
+                done = !!(document.execCommand && document.execCommand('copy'));
+            } catch (e) {
+                done = false;
+            }
             document.body.removeChild(area);
 
             done ? resolve() : reject(new Error('copia non disponibile'));
         });
+    }
+
+    function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(text).catch(function () {
+                return fallbackCopy(text);
+            });
+        }
+
+        return fallbackCopy(text);
     }
 
     function init() {
@@ -92,8 +109,19 @@
                             copy.classList.remove('is-done');
                         }, 1600);
                     }).catch(function () {
-                        // Niente clipboard: il testo resta selezionabile a mano,
-                        // un messaggio d'errore qui non aggiungerebbe nulla.
+                        // Clipboard non disponibile (permessi, contesto non
+                        // sicuro, browser embedded): seleziono il testo del
+                        // blocco per permettere la copia manuale con Ctrl/Cmd+C.
+                        try {
+                            const range = document.createRange();
+                            range.selectNodeContents(code);
+                            const sel = window.getSelection();
+                            sel.removeAllRanges();
+                            sel.addRange(range);
+                            code.focus();
+                        } catch (e) {
+                            // Ignora: il testo resta comunque selezionabile a mano.
+                        }
                     });
                 }
 

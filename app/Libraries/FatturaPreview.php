@@ -52,7 +52,7 @@ class FatturaPreview
             // AssoSoftware non pubblica il foglio come file a se': viene
             // distribuito dentro l'applicazione AssoInvoice, da cui va estratto
             // e copiato qui con questo nome.
-            'file'   => 'FoglioStileAssoSoftware.xsl',
+            'file'   => 'Foglio_di_stile_AssoSoftware.xsl',
             'match'  => '/asso.*\.xsl$/i',
             'source' => 'https://www.assosoftware.it/servizi-offerti/assoinvoice/',
         ],
@@ -248,7 +248,8 @@ class FatturaPreview
             . '#fattura-elettronica table.tbTitolo{width:100% !important;max-width:100% !important;}'
             // Le due celle dell'intestazione avevano altezza fissa: un blocco
             // con più righe (indirizzo, regime, codice fiscale) usciva dal bordo.
-            . '#fattura-elettronica .tdHead{height:auto !important;padding:7px 9px !important;}'
+            . '#fattura-elettronica .tdHead{height:auto !important;padding:7px 9px !important;vertical-align:top !important;}'
+            . '#fattura-elettronica .tdHead{word-break:break-word;overflow-wrap:anywhere;}'
             . '#fattura-elettronica .headContent{margin-left:0 !important;}'
             . '#fattura-elettronica .headerLabel{display:block;margin-bottom:2px;}'
             . '#fattura-elettronica table.tbFoglio th{font-size:11.5px !important;line-height:1.3;'
@@ -293,7 +294,7 @@ class FatturaPreview
             . '#fattura-elettronica .tdHead,'
             . '#fattura-elettronica #tbHeader,'
             . '#fattura-elettronica table.tbFoglio tbody{border-color:#000 !important;}}'
-            . '@media (max-width:768px){body{padding:10px 6px;}#fattura-elettronica div.page{padding:20px 14px !important;margin:10px 0 20px 0 !important;}#fattura-elettronica.page{padding:18px 14px !important;}#fattura-elettronica h1{font-size:20px;}}'
+            . '@media (max-width:768px){body{padding:10px 6px;}#fattura-elettronica div.page{padding:20px 14px !important;margin:10px 0 20px 0 !important;}#fattura-elettronica.page{padding:18px 14px !important;overflow-x:auto;}#fattura-elettronica h1{font-size:20px;}#fattura-elettronica table.tbFoglio{font-size:11px;}}'
             . '@media print{body{background:#fff;padding:0;}#fattura-elettronica div.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:20px 0 !important;}#fattura-elettronica.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:0 !important;}}'
             . '</style>';
 

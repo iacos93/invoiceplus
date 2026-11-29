@@ -9,6 +9,28 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- Liste: il pulsante «Opzioni» delle righe ha ora uno sfondo opaco come la card
+  e non prende più il colore della riga in hover, così il bordo e il testo
+  restano distinguibili senza sembrare che il pulsante cambi colore con la riga.
+
+- Topbar: il pulsante del profilo utente usa gli stessi colori (contorno chiaro,
+  sfondo trasparente a riposo) del pulsante «Installa app», così i due comandi
+  affiancati risultano coerenti.
+
+- Anteprima XML con foglio AssoSoftware: il foglio di stile ha il nome con cui lo
+  distribuisce AssoInvoice (`Foglio_di_stile_AssoSoftware.xsl`) e la tabella
+  resta leggibile con indirizzi lunghi e su schermi stretti.
+
+- Anteprima e verifica XML (scheda «XML grezzo»): i pulsanti «Copia» e «A capo»
+  non funzionavano dopo una navigazione parziale (pjax), perché lo script
+  usciva in anticipo non appena `window.ipHighlightXml` era già definito e i
+  nuovi blocchi restavano senza listener. Ora l'inizializzazione è protetta per
+  blocco (`data-ip-xml-ready`) e viene sempre eseguita. La copia usa il
+  fallback `execCommand` quando la Clipboard API viene negata, e in caso di
+  blocco seleziona il testo per permettere la copia manuale.
+
 ## [v0.16.0] — 2026-11-29
 
 ### Aggiunto

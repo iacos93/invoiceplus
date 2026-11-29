@@ -20,7 +20,7 @@ scelgono dalla barra in alto alla pagina. Entrambi sono installati.
    http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2
 
 
-2) AssoSoftware  —  FoglioStileAssoSoftware.xsl
+2) AssoSoftware  —  Foglio_di_stile_AssoSoftware.xsl
    115.034 byte
    sha256 3db65ca7102d0f9b6cd0e20f082cb83f29d157f6f40a47e4408d575c4e11b29b
 

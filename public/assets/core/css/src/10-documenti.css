@@ -1094,11 +1094,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   gap: var(--ip-space-4);
   height: 32px;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  /* Stessi colori del pulsante «Installa app»: contorno chiaro su barra scura,
+     sfondo trasparente a riposo. */
+  border: 1px solid rgba(255, 255, 255, 0.35);
   /* Stesso raggio del controllo IPSelect del filtro anno (--ip-radius-sm):
      due bottoni affiancati con angoli diversi si notano. */
   border-radius: var(--ip-radius-sm);
-  background-color: rgba(255, 255, 255, 0.08);
+  background: transparent;
   color: var(--ip-navbar-text);
   font-size: var(--ip-text-sm);
   font-weight: 500;
@@ -1107,8 +1109,8 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 }
 .ip-user-button:hover,
 .ip-user-button[aria-expanded="true"] {
-  background-color: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: var(--ip-navbar-hover);
+  border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
 }
 /* Stesso colore dell'avatar degli altri link della barra (primary soft su
