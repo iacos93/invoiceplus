@@ -350,7 +350,10 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 .ip-topbar-link:hover { background: var(--ip-hover); color: var(--ip-text); }
 .ip-topbar-link .ip-nav-avatar { background: var(--ip-primary-soft); color: var(--ip-primary); }
 .ip-topbar-link:hover .ip-nav-avatar { background: var(--ip-primary); color: var(--ip-on-primary); }
-.ip-topbar-user { font-weight: 500; }
+/* Il nome nel pulsante profilo segue il peso del pulsante, uguale a quello di
+   «Installa app»: il 500 fisso faceva sembrare le due etichette di due pesi
+   diversi anche con la stessa sagoma. */
+.ip-topbar-user { font-weight: inherit; }
 /* Navigazione del portale guest (a fianco del brand) */
 .ip-guest-nav {
   display: flex;

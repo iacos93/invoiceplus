@@ -1265,11 +1265,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-secret-copy.is-copied .fa::before { content: "\f00c"; }
 
 
-/* Pulsante «Installa app» nella barra (PWA): compare solo se il browser offre
-   l'installazione (vedi layout/pwa_head.php). Contorno chiaro sulla barra
-   scura, così non compete con le azioni di pagina; su schermo stretto resta
-   la sola icona. */
-.ip-install-btn {
+/* I due comandi in coda alla barra (Installa app e profilo) condividono la
+   stessa sagoma: prima differivano in raggio, padding, gap, peso del testo e
+   interlinea, e affiancati sembravano presi da due sistemi diversi. Il testo
+   resta centrato in verticale da align-items + la stessa interlinea dei due,
+   non da un line-height diverso tra pulsanti. */
+.ip-install-btn,
+.ip-user-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1281,10 +1283,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   color: var(--ip-navbar-text);
   font-size: var(--ip-text-sm);
   font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
 }
+/* «Installa app» compare solo se il browser offre l'installazione (vedi
+   layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
 .ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: rgba(255, 255, 255, .6); color: #fff; }
 .ip-install-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }

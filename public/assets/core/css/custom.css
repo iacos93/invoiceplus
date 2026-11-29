@@ -4356,7 +4356,10 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 .ip-topbar-link:hover { background: var(--ip-hover); color: var(--ip-text); }
 .ip-topbar-link .ip-nav-avatar { background: var(--ip-primary-soft); color: var(--ip-primary); }
 .ip-topbar-link:hover .ip-nav-avatar { background: var(--ip-primary); color: var(--ip-on-primary); }
-.ip-topbar-user { font-weight: 500; }
+/* Il nome nel pulsante profilo segue il peso del pulsante, uguale a quello di
+   «Installa app»: il 500 fisso faceva sembrare le due etichette di due pesi
+   diversi anche con la stessa sagoma. */
+.ip-topbar-user { font-weight: inherit; }
 /* Navigazione del portale guest (a fianco del brand) */
 .ip-guest-nav {
   display: flex;
@@ -8674,27 +8677,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 
 /* ---- menu utente in topbar ---- */
 
-/* Stesso trattamento del filtro anno: sono i due comandi della barra, e
-   prima uno sembrava un bottone e l'altro un link. */
-.ip-user-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ip-space-4);
-  height: 32px;
-  padding: 0 10px;
-  /* Stessi colori del pulsante «Installa app»: contorno chiaro su barra scura,
-     sfondo trasparente a riposo. */
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  /* Stesso raggio del controllo IPSelect del filtro anno (--ip-radius-sm):
-     due bottoni affiancati con angoli diversi si notano. */
-  border-radius: var(--ip-radius-sm);
-  background: transparent;
-  color: var(--ip-navbar-text);
-  font-size: var(--ip-text-sm);
-  font-weight: 500;
-  line-height: 1;
-  transition: background-color var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
-}
+/* La sagoma del pulsante (bordo, raggio, padding, interlinea) e' comune a
+   «Installa app» e sta in 15-movimento-rifiniture.css; qui restano solo gli
+   stati e i contenuti propri del menu utente. */
 .ip-user-button:hover,
 .ip-user-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
@@ -14303,11 +14288,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-secret-copy.is-copied .fa::before { content: "\f00c"; }
 
 
-/* Pulsante «Installa app» nella barra (PWA): compare solo se il browser offre
-   l'installazione (vedi layout/pwa_head.php). Contorno chiaro sulla barra
-   scura, così non compete con le azioni di pagina; su schermo stretto resta
-   la sola icona. */
-.ip-install-btn {
+/* I due comandi in coda alla barra (Installa app e profilo) condividono la
+   stessa sagoma: prima differivano in raggio, padding, gap, peso del testo e
+   interlinea, e affiancati sembravano presi da due sistemi diversi. Il testo
+   resta centrato in verticale da align-items + la stessa interlinea dei due,
+   non da un line-height diverso tra pulsanti. */
+.ip-install-btn,
+.ip-user-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -14319,10 +14306,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   color: var(--ip-navbar-text);
   font-size: var(--ip-text-sm);
   font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
 }
+/* «Installa app» compare solo se il browser offre l'installazione (vedi
+   layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
 .ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: rgba(255, 255, 255, .6); color: #fff; }
 .ip-install-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }

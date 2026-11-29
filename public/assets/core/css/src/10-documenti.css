@@ -1086,27 +1086,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 
 /* ---- menu utente in topbar ---- */
 
-/* Stesso trattamento del filtro anno: sono i due comandi della barra, e
-   prima uno sembrava un bottone e l'altro un link. */
-.ip-user-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ip-space-4);
-  height: 32px;
-  padding: 0 10px;
-  /* Stessi colori del pulsante «Installa app»: contorno chiaro su barra scura,
-     sfondo trasparente a riposo. */
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  /* Stesso raggio del controllo IPSelect del filtro anno (--ip-radius-sm):
-     due bottoni affiancati con angoli diversi si notano. */
-  border-radius: var(--ip-radius-sm);
-  background: transparent;
-  color: var(--ip-navbar-text);
-  font-size: var(--ip-text-sm);
-  font-weight: 500;
-  line-height: 1;
-  transition: background-color var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
-}
+/* La sagoma del pulsante (bordo, raggio, padding, interlinea) e' comune a
+   «Installa app» e sta in 15-movimento-rifiniture.css; qui restano solo gli
+   stati e i contenuti propri del menu utente. */
 .ip-user-button:hover,
 .ip-user-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
