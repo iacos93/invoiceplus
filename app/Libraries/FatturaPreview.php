@@ -205,10 +205,11 @@ class FatturaPreview
      * coerente col timbro "ANTEPRIMA" ruotato gia' presente nella barra
      * sopra l'iframe.
      *
-     * Il canvas usa lo stesso grigio neutro delle superfici dell'app
-     * (#e7e7ec in chiaro, #16161a in scuro via prefers-color-scheme) cosi'
-     * il foglio si stacca senza introdurre colori nuovi. Il foglio stesso e'
-     * bianco con ombra morbida, come il PDF che si scarica da /invoices/preview.
+     * Il canvas e' trasparente: dietro si vede il fondo dell'iframe, che e'
+     * la scrivania del tema (--ip-preview-bg, come nell'anteprima PDF). Il
+     * documento non conosce il tema, quindi il titolo fuori dal foglio usa un
+     * grigio che si legge sia sul fondo chiaro sia su quello scuro. Il foglio
+     * resta bianco con ombra morbida.
      *
      * Il tag viene anteposto senza cercare <head>/<body>: un <style> in testa
      * a un frammento HTML e' comunque valido e applicato dal parser del
@@ -220,13 +221,13 @@ class FatturaPreview
         // Rispetta fedelmente il modello ministeriale dell'Agenzia delle Entrate
         // e lo standard AssoSoftware, posizionandoli su una pagina A4 chiara e pulita.
         $style = '<style>'
-            . 'html{background:#f0f2f5;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
+            . 'html{background:transparent;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
             . 'body{margin:0;padding:24px 16px;box-sizing:border-box;'
-            . 'font-family:Arial,Helvetica,sans-serif;background:#f0f2f5;color:#000;}'
+            . 'font-family:Arial,Helvetica,sans-serif;background:transparent;color:#000;}'
             . '/* Agenzia delle Entrate */'
             . '#fattura-container{width:100%;max-width:1100px;margin:0 auto;box-sizing:border-box;}'
             . '#fattura-elettronica{width:100% !important;max-width:1100px !important;margin:0 auto !important;box-sizing:border-box !important;}'
-            . '#fattura-elettronica h1{color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;text-align:left;padding:15px 0 10px 0;margin:0;font-size:26px;font-weight:bold;}'
+            . '#fattura-elettronica h1{color:#6b7280;font-family:Arial,Helvetica,sans-serif;text-align:left;padding:15px 0 10px 0;margin:0;font-size:26px;font-weight:bold;}'
             . '#fattura-elettronica div.page{background-color:#ffffff !important;border:1px solid #cccccc !important;border-radius:3px !important;box-shadow:0 2px 12px rgba(0,0,0,0.12) !important;margin:16px 0 32px 0 !important;padding:36px 40px !important;box-sizing:border-box !important;}'
             . '#fattura-elettronica table{max-width:100%;border-collapse:collapse;}'
             // AssoSoftware. Ha lo stesso scheletro dell'AdE (#fattura-elettronica,
@@ -295,7 +296,7 @@ class FatturaPreview
             . '#fattura-elettronica #tbHeader,'
             . '#fattura-elettronica table.tbFoglio tbody{border-color:#000 !important;}}'
             . '@media (max-width:768px){body{padding:10px 6px;}#fattura-elettronica div.page{padding:20px 14px !important;margin:10px 0 20px 0 !important;}#fattura-elettronica.page{padding:18px 14px !important;overflow-x:auto;}#fattura-elettronica h1{font-size:20px;}#fattura-elettronica table.tbFoglio{font-size:11px;}}'
-            . '@media print{body{background:#fff;padding:0;}#fattura-elettronica div.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:20px 0 !important;}#fattura-elettronica.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:0 !important;}}'
+            . '@media print{body{background:#fff;padding:0;}#fattura-elettronica h1{color:#1a1a1a;}#fattura-elettronica div.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:20px 0 !important;}#fattura-elettronica.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:0 !important;}}'
             . '</style>';
 
         if (preg_match('/<\\/head\\s*>/i', $html)) {

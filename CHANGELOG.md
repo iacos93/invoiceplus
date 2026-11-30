@@ -36,9 +36,11 @@ Le regole per scrivere le voci e preparare una release sono in
   modo. Prima le due sagome differivano e, affiancate, sembravano di due
   sistemi diversi.
 
-- Anteprima PDF: lo sfondo attorno al foglio è scuro in entrambi i temi, così
-  la pagina bianca si stacca sempre allo stesso modo. Prima in tema chiaro era
-  un grigio medio e l'anteprima cambiava colore con il tema.
+- Anteprime dei documenti (fatture, preventivi, DDT, XML e riquadro dei
+  pagamenti): lo sfondo attorno al foglio segue il tema, grigio chiaro in tema
+  chiaro e quasi nero in tema scuro; il foglio resta bianco. Prima la
+  cornice dell'anteprima PDF era scura anche in tema chiaro e quella dell'XML
+  chiara anche in tema scuro.
 
 ### Corretto
 

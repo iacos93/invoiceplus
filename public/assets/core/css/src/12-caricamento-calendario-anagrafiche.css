@@ -792,11 +792,12 @@ button.ip-calendar-event-more:focus-visible {
    prende tutta la larghezza disponibile. */
 .ip-account-layout--wide { grid-template-columns: minmax(0, 1fr); }
 
-/* Il foglio: carta bianca su un fondo scuro, la stessa messa in scena
-   dell'anteprima PDF (.ip-preview__sheet), in piccolo. Il fondo scuro serve a
+/* Il foglio: carta bianca sulla scrivania del tema, la stessa messa in scena
+   dell'anteprima PDF (.ip-preview__sheet), in piccolo. Il fondo serve a
    dire "questa e' la stampa, non un altro riquadro del form". */
 .ip-paysheet {
   padding: 14px;
+  border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   background: var(--ip-preview-bg);
 }
@@ -805,12 +806,12 @@ button.ip-calendar-event-more:focus-visible {
   border-radius: 2px;
   background: #fff;
   color: #18181b;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
 .ip-paysheet__label {
   display: block;
   margin-bottom: 8px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
   font-weight: 600;
   letter-spacing: .04em;

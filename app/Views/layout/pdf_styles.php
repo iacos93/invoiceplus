@@ -128,7 +128,7 @@ html.ip-sheet-embedded body {
     margin: 0 auto;
     padding: 16mm 15mm 8mm;
     background: #fff;
-    box-shadow: 0 1mm 4mm rgba(0, 0, 0, 0.35);
+    box-shadow: 0 1mm 4mm rgba(0, 0, 0, 0.18);
 }
 
 /* Fogli dell'anteprima. Il template produce un flusso continuo; il PDF lo
@@ -153,7 +153,7 @@ html.ip-sheet-embedded body.doc-paged {
     padding: 16mm 15mm 8mm;
     margin: 0 auto 10mm;
     background: #fff;
-    box-shadow: 0 1mm 4mm rgba(0, 0, 0, 0.35);
+    box-shadow: 0 1mm 4mm rgba(0, 0, 0, 0.18);
     overflow: hidden;
 }
 .doc-page:last-child { margin-bottom: 0; }

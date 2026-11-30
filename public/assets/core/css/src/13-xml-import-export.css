@@ -135,7 +135,11 @@
   width: 100%;
   min-height: 800px;
   border: 0;
-  background: #fff;
+  /* La stessa scrivania dell'anteprima PDF: il documento dentro e'
+     trasparente e disegna solo i suoi fogli bianchi. color-scheme chiaro,
+     o in tema scuro il browser gli stende sotto un canvas opaco. */
+  background: var(--ip-preview-bg);
+  color-scheme: light;
 }
 .ip-xml-empty {
   display: flex;
