@@ -59,7 +59,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('delivery_notes
                         <td class="ip-hide-on-mobile">
                             <div class="options btn-group">
                                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                                    <i class="fa fa-solid fa-cog" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
+                                    <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li><a href="<?= site_url('delivery_notes/view/' . (int) $n['delivery_note_id']) ?>"><i class="fa fa-solid fa-eye fa-margin" aria-hidden="true"></i> <?= trans('view', '', 'Vista') ?></a></li>

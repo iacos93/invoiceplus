@@ -57,8 +57,8 @@ $actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/quot
     . '<button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> '
     . trans('quote_to_invoice', '', 'Converti in fattura') . '</button></form>'
     . '<div class="dropdown">'
-    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
-    . '<i class="fa fa-solid fa-cog" aria-hidden="true"></i></button><ul class="dropdown-menu dropdown-menu-end">'
+    . '<button type="button" class="btn btn-sm btn-secondary ip-icon-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
+    . '<i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i></button><ul class="dropdown-menu dropdown-menu-end">'
     . '<li><a href="' . site_url('delivery_notes/from/quote/' . $quote_id) . '">'
     . '<i class="fa fa-solid fa-truck fa-margin" aria-hidden="true"></i> ' . trans('create_delivery_note', '', 'Crea DDT') . '</a></li>'
     . '<li><form action="' . site_url('quotes/ajax/copy_quote') . '" method="POST">' . csrf_field()

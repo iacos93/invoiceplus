@@ -181,7 +181,7 @@
                                         <div class="options btn-group">
                                             <button type="button" class="btn btn-secondary btn-sm dropdown-toggle"
                                                data-bs-toggle="dropdown">
-                                                <i class="fa fa-solid fa-cog" aria-hidden="true"></i> <?= trans('options') ?>
+                                                <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options') ?>
                                             </button>
                                             <ul class="dropdown-menu">
                                                 <li>

@@ -18,6 +18,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Pulsante delle azioni di riga (fatture, spese, clienti e le altre liste): i
+  tre puntini al posto dell'ingranaggio, che nell'applicazione indica le
+  impostazioni. Anche il menu nella testata di un preventivo usa i puntini.
+
 - Pulsante «Altre azioni» con i tre puntini (aziende, e fatture e preventivi
   su schermo stretto): senza la freccina del menu a tendina accanto.
 
@@ -41,10 +45,6 @@ Le regole per scrivere le voci e preparare una release sono in
   pulsante, con lo stesso margine sopra, sotto e a sinistra, uguale in tema
   chiaro e scuro; su schermo stretto restano tassello e freccia.
 
-- Pulsante «Opzioni» delle liste: mostra solo l'ingranaggio, senza la freccina
-  del menu a tendina. Prima le due icone affiancate sembravano due comandi
-  diversi; la tendina si apre comunque al click.
-
 - Topbar: «Installa app» e il pulsante del profilo condividono bordo, raggio,
   padding, interlinea e peso del testo, con le etichette centrate allo stesso
   modo. Prima le due sagome differivano e, affiancate, sembravano di due
@@ -57,6 +57,9 @@ Le regole per scrivere le voci e preparare una release sono in
   chiara anche in tema scuro.
 
 ### Corretto
+
+- Pulsante delle azioni di riga: l'icona è di nuovo al centro del riquadro;
+  stava 3 px a sinistra.
 
 - Spazio fra icona e testo nei pulsanti: 6 px anche nei filtri a schede
   (Clienti/Fornitori e simili) e nei pulsanti accanto a un campo, dove le due

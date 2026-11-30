@@ -1206,9 +1206,9 @@ input[type="radio"]:disabled {
   outline-offset: var(--ip-focus-offset);
   box-shadow: none;
 }
-/* Il pulsante «Opzioni» mostra solo l'ingranaggio: il caret di Bootstrap
-   segnalava la tendina, ma affiancato all'ingranaggio sembrava una seconda
-   icona, non una parte dello stesso comando. Il click apre comunque il menu. */
+/* Il pulsante «Opzioni» mostra solo i tre puntini: il caret di Bootstrap
+   segnalava la tendina, ma affiancato all'icona sembrava un secondo simbolo,
+   non una parte dello stesso comando. Il click apre comunque il menu. */
 .options.btn-group > .dropdown-toggle::after {
   display: none;
 }

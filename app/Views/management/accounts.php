@@ -52,7 +52,7 @@ $renderRows = static function (array $nodes, int $level = 0) use (&$renderRows, 
         $html .= '<div class="options btn-group">'
             . '<button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown"'
             . ' aria-expanded="false" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
-            . '<i class="fa fa-solid fa-cog" aria-hidden="true"></i> ' . trans('options', '', 'Opzioni')
+            . '<i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> ' . trans('options', '', 'Opzioni')
             . '</button>'
             . '<ul class="dropdown-menu dropdown-menu-end">'
             . '<li><a href="' . site_url('management/accounts/form/' . $id) . '">'

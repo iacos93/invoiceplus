@@ -1526,18 +1526,25 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   margin-left: 0;
   border-radius: var(--ip-radius-sm);
 }
-/* Il pulsante delle righe e' di sola icona: un quadrato. */
+/* Il pulsante delle righe e' di sola icona (i tre puntini): un quadrato. */
 #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle {
   width: var(--ip-control-h-sm);
   min-width: var(--ip-control-h-sm);
   padding: 0;
+  /* La scritta resta nel markup a corpo zero: senza azzerare il gap, i 6px
+     fra icona e testo restavano e l'icona stava 3px a sinistra del centro. */
+  gap: 0;
   font-size: 0;
 }
+/* Gli altri menu a soli puntini (aziende, testata del preventivo): stesso
+   quadrato delle righe. */
+#main-content .btn.ip-icon-menu { width: var(--ip-control-h-sm); padding: 0; gap: 0; }
 /* Sul tocco l'area resta quella da dito (vedi 07-scheda-cliente): il selettore
    qui sopra e' piu' specifico e la riporterebbe a 30px. */
 @media (pointer: coarse) {
   :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn),
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
+  #main-content .btn.ip-icon-menu { width: 44px; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }
 }
 

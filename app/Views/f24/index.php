@@ -62,7 +62,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                         <td class="ip-hide-on-mobile">
                             <div class="options btn-group">
                                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                                    <i class="fa fa-solid fa-cog" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
+                                    <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li><a href="<?= site_url('f24/form/' . (int) $f['f24_id']) ?>"><i class="fa fa-regular fa-edit fa-margin" aria-hidden="true"></i> <?= trans('edit', '', 'Modifica') ?></a></li>

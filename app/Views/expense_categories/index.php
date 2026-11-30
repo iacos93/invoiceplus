@@ -36,7 +36,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . ip_resource_url('expense
                         <td data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
                             <div class="options btn-group">
                                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                                    <i class="fa fa-solid fa-cog" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
+                                    <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li><a href="<?= ip_resource_url('expense_categories', 'form', (int) $c['expense_category_id']) ?>"><i class="fa fa-regular fa-edit fa-margin" aria-hidden="true"></i> <?= trans('edit', '', 'Modifica') ?></a></li>
