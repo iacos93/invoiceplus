@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.17.0] — 2026-11-30
+
 ### Aggiunto
 
 - Liste: in coda alle tabelle con paginazione c'è il selettore «Righe per
@@ -54,7 +56,11 @@ Le regole per scrivere le voci e preparare una release sono in
   pagamenti): lo sfondo attorno al foglio segue il tema, grigio chiaro in tema
   chiaro e quasi nero in tema scuro; il foglio resta bianco. Prima la
   cornice dell'anteprima PDF era scura anche in tema chiaro e quella dell'XML
-  chiara anche in tema scuro.
+  chiara anche in tema scuro, con una fascia bianca fra il riquadro e il
+  foglio del PDF.
+
+- Dipendenze aggiornate: predis 3.8.0 (Redis) e, per lo sviluppo, PHPUnit
+  13.4.8, PHPStan 2.3.7 e PHP-Parser 5.10.0.
 
 ### Corretto
 
@@ -74,30 +80,16 @@ Le regole per scrivere le voci e preparare una release sono in
   all'altezza della finestra. Prima restava alto 480 px anche sugli schermi
   grandi.
 
-- Anteprima PDF in tema scuro: la cornice attorno al foglio non è più chiara.
-  L'iframe del documento ereditava `color-scheme: dark` e il browser dipingeva
-  il proprio canvas di bianco opaco, quindi tra il riquadro scuro e il foglio
-  restava una fascia chiara; ora il documento dichiara sempre lo schema chiaro,
-  perché la carta è bianca in entrambi i temi.
-
-- Topbar: le iniziali dell'utente nel pulsante del profilo sono blu primary su
-  un cerchio chiaro in tema chiaro, bianche su un cerchio traslucido in tema
-  scuro. Prima erano blu scuro su uno sfondo quasi trasparente e si leggevano
-  male sulla barra scura.
-
 - Liste: il pulsante «Opzioni» delle righe ha ora uno sfondo opaco come la card
   e non prende più il colore della riga in hover, così il bordo e il testo
   restano distinguibili senza sembrare che il pulsante cambi colore con la riga.
 
-- Topbar: il pulsante del profilo utente usa gli stessi colori (contorno chiaro,
-  sfondo trasparente a riposo) del pulsante «Installa app», così i due comandi
-  affiancati risultano coerenti.
+- Anteprima XML con foglio Invoice+ (basato su AssoSoftware): il file ha il
+  nome con cui lo distribuisce AssoInvoice
+  (`Foglio_di_stile_AssoSoftware.xsl`) e la tabella resta leggibile con
+  indirizzi lunghi e su schermi stretti.
 
-- Anteprima XML con foglio AssoSoftware: il foglio di stile ha il nome con cui lo
-  distribuisce AssoInvoice (`Foglio_di_stile_AssoSoftware.xsl`) e la tabella
-  resta leggibile con indirizzi lunghi e su schermi stretti.
-
-- Anteprima XML con foglio AssoSoftware: i riferimenti documentali (contratto,
+- Anteprima XML con foglio Invoice+: i riferimenti documentali (contratto,
   ordine, DDT e simili) non sono più righe della tabella degli articoli, ma una
   sezione «Tipologia / Dettagli» che la precede. Prima il foglio li stampava
   come articoli senza quantità né prezzo, insieme a una riga di trattini.
