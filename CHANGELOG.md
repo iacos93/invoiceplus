@@ -18,6 +18,15 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Testi di pulsanti, badge e campi centrati in verticale: il carattere
+  dell'interfaccia li disegnava circa un pixel sopra il centro, visibile
+  accanto alle icone. La correzione sta nelle metriche del font e vale in
+  tutta l'applicazione.
+
+- Pulsante del profilo: le iniziali stanno in un tassello blu incassato nel
+  pulsante, con lo stesso margine sopra, sotto e a sinistra, uguale in tema
+  chiaro e scuro; su schermo stretto restano tassello e freccia.
+
 - Pulsante «Opzioni» delle liste: mostra solo l'ingranaggio, senza la freccina
   del menu a tendina. Prima le due icone affiancate sembravano due comandi
   diversi; la tendina si apre comunque al click.

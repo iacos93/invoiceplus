@@ -79,7 +79,7 @@
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url("../fonts/epilogue-latin.woff2?v=fa9eb750") format("woff2");
+  src: url("../fonts/epilogue-latin.woff2?v=d3cdf248") format("woff2");
 }
 
 @font-face {
@@ -8695,34 +8695,31 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
 }
-/* Iniziali del pulsante profilo. In tema chiaro riprendono l'accento blu
-   dell'app: la barra resta scura anche in questo tema, quindi il cerchio deve
-   essere chiaro e opaco — il vecchio --ip-primary-soft era un velo quasi
-   trasparente e il blu scuro si leggeva male. In hover si invertono, bianco su
-   blu, come gli altri pulsanti primary. */
+/* Iniziali del pulsante profilo: un tassello incassato nel pulsante, con lo
+   stesso spazio sopra, sotto e a sinistra e l'angolo corto degli altri
+   comandi. Il cerchio che galleggiava nel padding sembrava appoggiato per
+   caso. Blu del marchio pieno in entrambi i temi, perche' la barra e' scura
+   in entrambi: il bianco sopra regge il contrasto. */
+.ip-topbar .ip-user-button {
+  gap: var(--ip-space-4);
+  padding-left: 3px;
+}
 .ip-user-button .ip-nav-avatar {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ip-radius-sm);
+  background: #1E73B8;
+  color: #fff;
   font-size: var(--ip-text-xs);
-  letter-spacing: 0;
-  background: var(--ip-bg-card);
-  color: var(--ip-primary);
+  letter-spacing: .02em;
 }
 .ip-user-button:hover .ip-nav-avatar,
 .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
-  background: var(--ip-primary);
-  color: var(--ip-on-primary);
+  background: #2181CE;
 }
-/* In tema scuro l'accento e' già chiaro e si legge direttamente sulla barra:
-   si torna al velo bianco usato dagli altri avatar della topbar. */
-html[data-theme="dark"] .ip-user-button .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-html[data-theme="dark"] .ip-user-button:hover .ip-nav-avatar,
-html[data-theme="dark"] .ip-user-button[aria-expanded="true"] .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.26);
-  color: #fff;
+/* Sotto i 768px il nome sparisce e restano tassello e freccia. */
+@media (max-width: 767.98px) {
+  .ip-topbar .ip-user-button { padding-right: 8px; }
 }
 .ip-user-button__arrow {
   display: inline-flex;
