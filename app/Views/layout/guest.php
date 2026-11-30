@@ -44,7 +44,9 @@ $is_public_view = !empty($public_view);
        foglio dell'app e' custom.css, unico e in core/. */
     ?>
     <!-- Tema -->
-    <link rel="stylesheet" href="<?php _core_asset('css/custom.css'); ?>">
+    <?php /* Stessa scelta di layout/base: in produzione il foglio ridotto. */ ?>
+    <?php $ip_css = (defined('ENVIRONMENT') && ENVIRONMENT === 'production') ? 'css/custom.min.css' : 'css/custom.css'; ?>
+    <link rel="stylesheet" href="<?php _core_asset($ip_css); ?>">
 
     <?php if (get_setting('monospace_amounts') == 1) { ?>
         <link rel="stylesheet" href="<?php _theme_asset('css/monospace.css'); ?>">

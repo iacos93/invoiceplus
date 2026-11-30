@@ -233,6 +233,67 @@
   #main-content .ip-item-row__total { padding-top: 0; }
 }
 
+/* ---- mesi e totali delle liste ---- */
+
+/* Griglia dei mesi su quattro righe e totali su tre: il primo documento
+   cominciava a quattro quinti dello schermo. I mesi diventano una riga che
+   scorre e i totali stanno tutti in vista su due. */
+@media (max-width: 575.98px) {
+  #main-content .ip-period-nav { gap: var(--ip-space-5); padding-block: var(--ip-space-5); }
+  #main-content .ip-period-nav-months {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  #main-content .ip-period-nav-months::-webkit-scrollbar { display: none; }
+  /* Quattro voci e un pezzo della quinta: il taglio dice che si scorre. */
+  #main-content .ip-period-nav-months > .ip-period-month { flex: 0 0 76px; width: 76px; }
+  /* Le istruzioni parlano di Shift e Ctrl, che qui non ci sono. */
+  #main-content .ip-period-hint { display: none; }
+
+  #main-content .ip-period-nav .ip-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ip-space-5) var(--ip-space-4);
+    width: 100%;
+    margin: 0;
+  }
+  #main-content .ip-period-nav .ip-summary-item,
+  #main-content .ip-period-nav .ip-summary-item:first-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    margin: 0;
+  }
+  #main-content .ip-period-nav .ip-summary-label {
+    font-size: var(--ip-text-xs);
+    line-height: 1.25;
+    letter-spacing: 0;
+    /* In maiuscolo «Totale imponibile netto» prendeva tre righe su un terzo
+       di schermo. */
+    text-transform: none;
+  }
+  #main-content .ip-period-nav .ip-summary-value { font-size: var(--ip-text-md); white-space: nowrap; }
+}
+
+/* ---- telefono in orizzontale ---- */
+
+/* Topbar e testata fisse si prendevano un terzo di 375px: la testata scorre
+   via con la pagina. La sua altezza vale zero anche per chi si ancora sotto
+   di lei (intestazioni delle tabelle); !important perche' il valore misurato
+   e' scritto da script sull'elemento radice. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  :root { --ip-headerbar-height: 0px !important; }
+  #headerbar { position: static; }
+}
+
 /* ---- tabelle larghe ---- */
 
 /* Mesi e trimestri non diventano schede: il confronto per colonna e' il loro

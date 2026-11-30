@@ -45,7 +45,9 @@
        foglio dell'app e' custom.css, unico e in core/. */
     ?>
     <!-- Tema -->
-    <link rel="stylesheet" href="<?php _core_asset('css/custom.css'); ?>">
+    <?php /* Stessa scelta di layout/base: in produzione il foglio ridotto. */ ?>
+    <?php $ip_css = (defined('ENVIRONMENT') && ENVIRONMENT === 'production') ? 'css/custom.min.css' : 'css/custom.css'; ?>
+    <link rel="stylesheet" href="<?php _core_asset($ip_css); ?>">
 </head>
 <body class="auth-page">
 

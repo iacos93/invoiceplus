@@ -9,6 +9,18 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Modificato
+
+- Telefono, liste di fatture, preventivi e spese: i mesi stanno su una riga
+  che scorre e i totali su due, così l'elenco comincia molto più in alto.
+- Telefono in orizzontale: la testata di pagina scorre via con il contenuto,
+  invece di restare fissa e occupare un terzo dello schermo.
+
+### Corretto
+
+- Pagina di accesso e portale clienti: in produzione caricano il foglio di
+  stile ridotto, circa 100 KB in meno da scaricare.
+
 ## [v0.18.0] — 2026-11-30
 
 ### Modificato

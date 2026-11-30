@@ -247,6 +247,15 @@ $navBase = site_url($base_url);
     }
     nav.dataset.bound = '1';
 
+    // Su telefono i mesi stanno su una riga che scorre: con un mese scelto la
+    // riga si porta su quello. Si muove solo la riga (scrollIntoView
+    // sposterebbe anche la pagina); con tutto l'anno resta dall'inizio.
+    var activeMonth = nav.querySelector('.ip-period-month.is-active');
+    if (activeMonth && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft += activeMonth.getBoundingClientRect().left - nav.getBoundingClientRect().left
+            - (nav.clientWidth - activeMonth.offsetWidth) / 2;
+    }
+
     // Le istruzioni della selezione multipla compaiono solo ora che lo
     // script c'è: senza, i mesi sarebbero link a un mese solo.
     var hint = document.getElementById('ip-period-hint');
