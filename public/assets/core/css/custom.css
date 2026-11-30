@@ -14547,6 +14547,15 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
    sommerebbe. */
 :is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
+/* I filtri a segmenti e i pulsanti attaccati a un campo restano fuori dalla
+   sagoma comune, ma la distanza fra icona e scritta e' la stessa: prima 4 e
+   3px contro i 6 di tutti gli altri. */
+:is(#main-content, .modal) :is(.index-options, .input-group) > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 /* [hidden] deve continuare a nascondere nonostante il display qui sopra. */
 :is(#main-content, .modal) .btn[hidden] { display: none; }
 /* La freccia dei pulsanti divisi e' stretta: i due pezzi sono un comando solo. */

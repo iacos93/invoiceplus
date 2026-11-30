@@ -58,6 +58,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Spazio fra icona e testo nei pulsanti: 6 px anche nei filtri a schede
+  (Clienti/Fornitori e simili) e nei pulsanti accanto a un campo, dove le due
+  cose erano più strette che nel resto dell'applicazione.
+
 - Anteprima XML con foglio Invoice+: le colonne si adattano al contenuto e la
   descrizione degli articoli prende lo spazio maggiore; importi e date non
   vanno a capo e le intestazioni non si spezzano a metà parola. Prima su un
