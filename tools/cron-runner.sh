@@ -169,4 +169,10 @@ run_cli      email_tracks $WEEK         600   "$PHP_BIN" spark email:prune
 # database temporaneo e confrontato. Una prova a settimana lasciava sei dump su
 # sette mai provati. Fallisce se serve un utente senza permesso di
 # creazione database; in quel caso la pagina "Stato del sistema" lo dice.
+# La frequenza da sola non basta: ogni job tiene il proprio orario, e una
+# verifica rimasta alle 20 proverebbe il dump delle 23 quasi un giorno dopo.
+# Se il backup è più nuovo dell'ultima prova riuscita, la prova è dovuta ora.
+if [ "$(cat "${LOG_DIR}/backup.last" 2>/dev/null || echo 0)" -gt "$(cat "${LOG_DIR}/verify.last" 2>/dev/null || echo 0)" ]; then
+    rm -f "${LOG_DIR}/verify.last"
+fi
 run_cli      verify       $DAY         1800   "$PHP_BIN" spark backup:verify
