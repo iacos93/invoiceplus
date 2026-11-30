@@ -44,6 +44,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Anteprima XML, scheda «XML grezzo»: il riquadro del codice si adatta
+  all'altezza della finestra. Prima restava alto 480 px anche sugli schermi
+  grandi.
+
 - Anteprima PDF in tema scuro: la cornice attorno al foglio non è più chiara.
   L'iframe del documento ereditava `color-scheme: dark` e il browser dipingeva
   il proprio canvas di bianco opaco, quindi tra il riquadro scuro e il foglio

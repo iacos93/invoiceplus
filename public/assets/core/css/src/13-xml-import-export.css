@@ -189,6 +189,12 @@
   white-space: pre;
 }
 .ip-xml-code code { font-family: inherit; }
+/* Nell'anteprima il codice e' il contenuto della pagina: occupa l'altezza
+   della finestra (meno topbar, testata e barre del visualizzatore) invece del
+   riquadro fisso da 480 px della verifica, che su uno schermo alto lasciava
+   mezzo vuoto sotto. Si ferma al bordo della finestra cosi' la barra di
+   scorrimento orizzontale resta a portata. */
+.ip-xml-panel .ip-xml-block .ip-xml-code { max-height: max(480px, calc(100vh - 290px)); }
 .xml-comment { color: var(--ip-text-muted); font-style: italic; }
 .xml-prolog { color: var(--ip-text-muted); }
 .xml-tag { color: var(--ip-primary); font-weight: 600; }
