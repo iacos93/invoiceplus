@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.18.0] — 2026-11-30
+
 ### Modificato
 
 - La linea sfumata sotto la barra in alto diventa una barra di caricamento:
