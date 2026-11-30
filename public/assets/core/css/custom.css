@@ -3845,12 +3845,16 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
     display: block;
     width: 100%;
   }
+  /* Righe di un elenco, non schede staccate: bordo, angoli e 10px di stacco
+     attorno a ogni record costavano uno o due record per schermata, dentro una
+     card che il bordo ce l'ha già. Un filo fra le righe basta a separarle. */
   .ip-table-card table.ip-table-card-collapse tbody tr {
-    border: 1px solid var(--ip-border-soft);
-    border-radius: var(--ip-radius-sm);
-    margin-bottom: 10px;
-    padding: 4px 0;
+    border-bottom: 1px solid var(--ip-border-soft);
+    padding: 9px var(--ip-card-pad-x);
     background: var(--ip-bg-card);
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:last-child {
+    border-bottom: 0;
   }
   .ip-table-card table.ip-table-card-collapse tbody td {
     display: flex;
@@ -3866,8 +3870,44 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .ip-table-card table.ip-table-card-collapse tbody td:last-child {
-    border-bottom: none;
+  /* Liste senza ruoli dichiarati (data-cell): una riga "etichetta … valore"
+     per colonna faceva 230px a record. Le celle stanno a due a due, con
+     l'etichetta piccola sopra il valore; la prima, che nomina il record,
+     prende tutta la larghezza e non ha bisogno di etichetta. */
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row):not(:has(td[data-cell])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--ip-space-4) var(--ip-space-6);
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row):not(:has(td[data-cell])) > td {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:first-child::before,
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:has(.options)::before {
+    content: none;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:has(.options) {
+    grid-column: 2;
+    justify-self: end;
+    align-self: end;
+  }
+  /* Il dato assente non occupa un riquadro per dire che non c'è. */
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row) > td:has(> .ip-cell-empty:only-child) {
+    display: none;
   }
   /* Celle vuote (es. la colonna posizione nella riga Totale dei report):
      in modalita' card diventerebbero una riga alta 33px con solo il bordo
@@ -3887,6 +3927,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   .ip-table-card table.ip-table-card-collapse tbody td::before {
     content: attr(data-label);
     font-weight: 600;
+    line-height: 1.4;
     font-size: var(--ip-text-sm);
     color: var(--ip-text-muted);
     text-align: left;
@@ -3923,7 +3964,6 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 2px 12px;
-    padding: 10px 12px;
   }
   /* :not(.ip-hide-on-mobile) — senza, questa regola (più specifica e più in
      basso) rimetteva in pagina proprio le colonne che il blocco qui sopra
@@ -9318,8 +9358,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 @media (max-width: 575.98px) {
   .ip-table-card table.ip-table-card-collapse tbody td.ip-fyear-irpef-col,
   .ip-table-card table.ip-table-card-collapse tbody td.ip-fyear-profile-col {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-column: 1 / -1;
     gap: var(--ip-space-3);
   }
   .ip-fyear-profile-col .ip-fyear-bar { width: 100%; }
@@ -12338,15 +12377,9 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
   color: var(--ip-success-text);
 }
 
-/* Scheda compatta su telefono: cella azioni (lista costi, che non ha una
-   colonna Stato) al posto dello stato, accanto al fornitore; la partita IVA
-   del fornitore resta nella vista tabellare. */
+/* Scheda compatta su telefono: la partita IVA del fornitore resta nella
+   vista tabellare. */
 @media (max-width: 575.98px) {
-  .ip-table-card table.ip-table-card-collapse tbody td[data-cell="actions"] {
-    grid-column: 2;
-    grid-row: 2;
-    text-align: right;
-  }
   .ip-table-card table.ip-table-card-collapse tbody td[data-cell="client"] small,
   .ip-table-card table.ip-table-card-collapse tbody td[data-cell="client"] br {
     display: none;
@@ -13034,9 +13067,9 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
 }
 
 @media (max-width: 767.98px) {
-  /* Sotto i 768px la colonna agganciata occuperebbe metà schermo: si lascia
-     scorrere tutta la tabella, che è il comportamento normale di
-     .table-responsive. */
+  /* Sotto i 768px la colonna agganciata, larga 230px, occuperebbe metà
+     schermo: si lascia scorrere tutta la tabella. Sul telefono la riaggancia,
+     ristretta, il foglio 16-mobile. */
   .ip-bilancino__name { position: static; }
   .ip-bilancino-kpi { grid-template-columns: 1fr 1fr; }
   .ip-bilancino-kpi__value { font-size: var(--ip-text-2xl); }
@@ -14587,3 +14620,332 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }
 }
 
+/* -----------------------------------------------------------------------------
+   Telefono e dito
+   --------------------------------------------------------------------------
+   Correzioni nate misurando tutte le pagine a 375px. Stanno in coda perche'
+   ribaltano regole di parti diverse: le due condizioni sono la larghezza
+   (impaginazione) e il puntatore grossolano (bersagli tattili), che non
+   coincidono — un tablet largo si usa comunque con le dita. */
+
+/* ---- scheda cliente e fornitore ---- */
+
+/* La griglia a due colonne dei codici dichiara 360px di minima con un
+   selettore :has, piu' specifico della regola mobile che la azzerava: a 375px
+   la pagina intera scorreva di lato di 26px. */
+@media (max-width: 767.98px) {
+  .ip-client-codes,
+  .ip-client-codes:has(.ip-fisc-code:nth-child(3)) { min-width: 0; }
+}
+
+@media (max-width: 575.98px) {
+
+  /* Due colonne da 140px spezzavano partita IVA e codice fiscale a due cifre
+     dalla fine. */
+  .ip-client-codes,
+  .ip-client-codes:has(.ip-fisc-code:nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
+
+  /* Nelle schede delle liste il collegamento e' un inline-block: i puntini
+     della cella non lo riguardano e un nome lungo veniva mozzato a meta'
+     lettera contro il timbro di stato. */
+  #main-content .ip-table-card-collapse td > a {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+
+  /* Collegamenti nelle righe: 24px bastano come bersaglio, e il respiro di
+     4px sopra e sotto allungava ogni riga di una decina di pixel. */
+  #main-content .ip-table-card-collapse tbody td > a:not(.badge) {
+    min-height: 24px;
+    padding-block: 2px;
+  }
+
+  /* Accanto a un'etichetta il numero sta sulla sua riga di base, non
+     appeso in alto nei 24px del bersaglio. */
+  #main-content .ip-table-card-collapse tbody td[data-cell="due"] > a { display: inline-flex; align-items: center; }
+
+  /* Una nota lunga ha la riga intera, sotto il resto. */
+  #main-content .ip-table-card-collapse tbody tr > td[data-cell="note"] { grid-column: 1 / -1; font-size: var(--ip-text-sm); }
+
+  /* Le righe di spiegazione sotto un valore non vanno a capo nella tabella
+     larga; in mezza riga di telefono uscivano dalla pagina. */
+  #main-content .ip-table-card-collapse td .ip-cell-sub { white-space: normal; }
+
+  /* Menu o comando della riga in una terza colonna, centrato sull'altezza:
+     per le liste che sul telefono non possono rinunciare alle azioni. */
+  #main-content .ip-table-card-collapse tbody tr:has(> td[data-cell="menu"]) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  #main-content .ip-table-card-collapse tbody tr > td[data-cell="menu"] {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    align-self: center;
+    justify-self: end;
+  }
+  /* Un comando con la scritta resta di sola icona; il nome rimane nel
+     markup, per chi la pagina la ascolta. */
+  #main-content .ip-table-card-collapse td[data-cell="menu"] .btn {
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    padding-inline: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  #main-content .ip-table-card-collapse td[data-cell="menu"] .btn .fa { margin: 0; font-size: var(--ip-text-md); }
+
+  /* La colonna destra delle righe si allinea a destra: la regola che rimette
+     in pagina le celle le voleva tutte a sinistra e, piu' specifica, vinceva
+     anche su importo, stato e saldo. */
+  #main-content .ip-table-card-collapse tbody td[data-cell="amount"],
+  #main-content .ip-table-card-collapse tbody td[data-cell="status"],
+  #main-content .ip-table-card-collapse tbody td[data-cell="balance"] { text-align: right; }
+
+  /* Un valore che si spiega da solo (il metodo di pagamento). */
+  #main-content .ip-table-card-collapse tbody td.ip-cell-nolabel::before { content: none !important; }
+
+  /* ---- testata di pagina ---- */
+
+  /* La testata resta agganciata in alto, quindi ogni sua riga e' tolta al
+     contenuto: azioni e totale, forzati a tutta larghezza, ne occupavano
+     quattro. Ora stanno accanto al titolo o fra loro quando c'e' posto, e
+     vanno a capo solo se non ci stanno. */
+  #headerbar { padding: 10px 16px; gap: var(--ip-space-4) var(--ip-space-6); }
+  #headerbar .headerbar-title { margin-right: auto; font-size: var(--ip-text-xl); }
+  #headerbar .headerbar-item,
+  #headerbar .headerbar-item.pull-right,
+  #headerbar .headerbar-item.float-end { width: auto; max-width: 100%; }
+  #headerbar .headerbar-total:not(:has(.ip-riba-account-select)) {
+    width: auto;
+    margin-right: var(--ip-space-4);
+  }
+
+  /* ---- calendario ---- */
+
+  /* Sette colonne in 341px: i titoli degli eventi non si leggono comunque, e
+     la griglia a 640px obbligava a scorrere di lato per vedere il venerdi'.
+     Ogni scadenza diventa un trattino colorato e tutta la casella apre il
+     riquadro del giorno, che ha titoli e importi per intero. */
+  #main-content .ip-calendar-grid { min-width: 0; width: 100%; table-layout: fixed; }
+  #main-content .ip-calendar-grid thead th { padding-inline: 2px; text-align: center; }
+  #main-content .ip-calendar-cell {
+    position: relative;
+    height: 52px;
+    padding: 4px 3px;
+    text-align: center;
+    vertical-align: top;
+  }
+  #main-content .ip-calendar-cell .ip-calendar-event {
+    display: block;
+    height: 4px;
+    margin: 3px 4px 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 2px;
+    background: var(--ip-success);
+    font-size: 0;
+    pointer-events: none;
+  }
+  #main-content .ip-calendar-cell .ip-calendar-event--f24 { background: var(--ip-warning-text); }
+  #main-content .ip-calendar-cell .ip-calendar-event--task { background: var(--ip-primary); }
+  #main-content .ip-calendar-cell .ip-calendar-event.is-overdue { background: var(--ip-danger); }
+  #main-content .ip-calendar-cell .ip-calendar-event__icon { display: none; }
+  #main-content .ip-calendar-cell .ip-calendar-event-more { display: none; }
+  /* L'area del numero copre la casella: non position sul bottone, altrimenti
+     lo pseudo-elemento resterebbe grande quanto la cifra. */
+  #main-content .ip-calendar-cell button.ip-calendar-daynum { position: static; }
+  #main-content .ip-calendar-cell:not(.is-today) button.ip-calendar-daynum { width: 100%; text-align: center; }
+  #main-content .ip-calendar-cell button.ip-calendar-daynum::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+}
+
+/* ---- righe del documento ---- */
+
+/* Nove colonne di campi non stanno in un telefono: la tabella scorreva di
+   lato per 830px e prezzo, IVA e totale restavano fuori dallo schermo.
+   Sotto i 768px ogni riga diventa una scheda a sei tracce, con il nome del
+   campo sopra il controllo (data-label, perche' l'intestazione sparisce).
+   Gli ID nei selettori servono a battere le larghezze di colonna. */
+@media (max-width: 767.98px) {
+  #main-content .ip-items-table:has(.ip-item-row, [data-doc-items-body], #ddt_items_body) {
+    display: block;
+    min-width: 0;
+  }
+  #main-content .ip-items-table:has(.ip-item-row, [data-doc-items-body], #ddt_items_body) > thead { display: none; }
+  #main-content .ip-items-table:has(.ip-item-row, [data-doc-items-body], #ddt_items_body) > tbody { display: block; }
+  #main-content .ip-items-table > tbody > tr.ip-item-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--ip-space-5) var(--ip-space-4);
+    padding-block: var(--ip-space-6);
+    border-bottom: 1px solid var(--ip-border);
+  }
+  #main-content .ip-items-table > tbody > tr.ip-item-row > td {
+    display: block;
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  #main-content .ip-item-row > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--ip-space-2);
+    font-size: var(--ip-text-sm);
+    font-weight: 600;
+    color: var(--ip-text-muted);
+  }
+
+  /* Comandi della riga in cima: ordine a sinistra, cestino a destra. */
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__handle {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+  }
+  #main-content .ip-item-row__reorder { margin-top: 0; }
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__actions {
+    grid-column: 5 / -1;
+    grid-row: 1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  #main-content .ip-item-row__remove { margin: 0; min-width: 44px; min-height: 44px; }
+
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__num--qty,
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__unit,
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__num--price { grid-column: span 2; }
+
+  /* Sconto per unita' e sconto percentuale affiancati. */
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__num--discount {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--ip-space-4);
+  }
+  #main-content .ip-items-table__num--discount::before { grid-column: 1 / -1; }
+  #main-content .ip-items-table__num--discount .ip-item-row__desc { margin-top: 0; }
+
+  /* Nel DDT quantita' e unita' si dividono la riga a meta'. */
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__num:not([class*="--"]),
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__num:not([class*="--"]) ~ .ip-items-table__tax {
+    grid-column: span 3;
+  }
+
+  #main-content .ip-items-table__unit .ip-select,
+  #main-content .ip-items-table__tax .ip-select { max-width: none; }
+  /* Con un terzo di riga la "x" lascerebbe tre lettere dell'unita'. */
+  #main-content .ip-items-table__unit .ip-select__clear { display: none; }
+
+  #main-content .ip-items-table > tbody > tr.ip-item-row > .ip-items-table__total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  #main-content .ip-items-table__total::before { margin-bottom: 0; }
+  #main-content .ip-item-row__total { padding-top: 0; }
+}
+
+/* ---- tabelle larghe ---- */
+
+/* Mesi e trimestri non diventano schede: il confronto per colonna e' il loro
+   senso. Scorrono nel proprio riquadro, ma la colonna che dice di che riga si
+   tratta resta ferma. */
+@media (max-width: 575.98px) {
+  /* 230px di voce su 341 lasciavano in vista un mese solo. */
+  #main-content .ip-bilancino:not(.ip-bilancino--assign, .ip-bilancino--plan) .ip-bilancino__name {
+    position: sticky;
+    min-width: 136px;
+    max-width: 150px;
+    white-space: normal;
+    box-shadow: inset -1px 0 0 var(--ip-border);
+  }
+  /* Le tinte delle righe di totale sono velature: sulla cella ferma, che ha
+     i numeri che le scorrono sotto, serve un fondo pieno sotto la velatura. */
+  #main-content .ip-bilancino tr:is(.is-subtotal, .is-result) > .ip-bilancino__name {
+    background: linear-gradient(var(--ip-primary-soft), var(--ip-primary-soft)), var(--ip-bg-card);
+  }
+  #main-content .ip-bilancino tr.is-unassigned > .ip-bilancino__name {
+    background: linear-gradient(var(--ip-warning-bg), var(--ip-warning-bg)), var(--ip-bg-card);
+  }
+  #main-content .ip-finance-month > * > tr > :first-child:not([colspan]),
+  #main-content .ip-sales-year-table > thead > tr:first-child > th:first-child,
+  #main-content .ip-sales-year-table > tbody > tr > td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--ip-bg-card);
+    box-shadow: inset -1px 0 0 var(--ip-border);
+  }
+  /* Sopra le altre intestazioni, che le passano sotto scorrendo. */
+  #main-content .ip-sales-year-table > thead > tr:first-child > th:first-child { z-index: 6; }
+  /* Due colonne ferme, ai due lati, lasciavano un trimestre e mezzo in vista:
+     il totale torna a scorrere con gli altri. */
+  #main-content .ip-sales-year-table .ip-year-total { position: static; }
+  #main-content .ip-sales-year-table > tbody > tr > td:first-child {
+    min-width: 132px;
+    max-width: 150px;
+    white-space: normal;
+  }
+}
+
+/* ---- bersagli tattili ---- */
+
+@media (pointer: coarse) {
+  /* iOS ingrandisce la pagina sotto i 16px; la ricerca in topbar non e' un
+     .form-control e sfuggiva alla regola generale. */
+  .ip-topbar .ip-global-search__input { font-size: 16px; text-overflow: ellipsis; }
+
+  #main-content .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #main-content .btn.dropdown-toggle-split { min-width: 44px; }
+
+  #main-content .ip-period-month,
+  #main-content .ip-subnav__item,
+  #main-content .nav-tabs .nav-link,
+  #main-content .nav-pills .nav-link { min-height: 44px; }
+  #main-content .ip-subnav__item,
+  #main-content .nav-tabs .nav-link,
+  #main-content .nav-pills .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ip-space-3);
+  }
+  #main-content .ip-quick-range__btn { min-height: 40px; }
+
+  /* Pulsanti di sola icona: il disegno resta della sua misura, cresce l'area
+     che risponde al tocco. */
+  #main-content .ip-window-btn,
+  #main-content .ip-fisc-code__copy,
+  #main-content .ip-period-hint__btn { position: relative; }
+  #main-content .ip-window-btn::after,
+  #main-content .ip-fisc-code__copy::after,
+  #main-content .ip-period-hint__btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  /* Le due icone delle finestre sono accostate: l'area cresce in verticale e
+     si ferma a meta' dello spazio fra loro, per non rubarsi il tocco. */
+  #main-content .ip-window-btn::after { inset: -9px -3px; }
+
+  #main-content .ip-item-row__handle,
+  #main-content .ip-item-row__move { min-width: 44px; min-height: 44px; }
+
+  #main-content .form-check-input[type="checkbox"],
+  #main-content .form-check-input[type="radio"] { width: 20px; height: 20px; }
+}

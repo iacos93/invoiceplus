@@ -450,8 +450,7 @@
 @media (max-width: 575.98px) {
   .ip-table-card table.ip-table-card-collapse tbody td.ip-fyear-irpef-col,
   .ip-table-card table.ip-table-card-collapse tbody td.ip-fyear-profile-col {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-column: 1 / -1;
     gap: var(--ip-space-3);
   }
   .ip-fyear-profile-col .ip-fyear-bar { width: 100%; }

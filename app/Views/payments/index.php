@@ -89,23 +89,23 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form'
                                    aria-label="<?= esc(trans('bulk_select_row_payments', '', 'Seleziona il pagamento') . ' #' . (int) $payment['payment_id'], 'attr') ?>">
                         </label>
                     </td>
-                    <td data-label="<?= esc(trans('status', '', 'Stato')) ?>">
+                    <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
                         <span class="badge ip-status <?= esc($paymentStatus['class'], 'attr') ?>"><?= esc($paymentStatus['label']) ?></span>
                     </td>
-                    <td data-label="<?= esc(trans('date')) ?>"><?= esc(date_from_mysql($payment['payment_date'])) ?></td>
-                    <td data-label="<?= esc(trans('invoice')) ?>">
+                    <td data-cell="due" data-label="<?= esc(trans('date')) ?>"><?= esc(date_from_mysql($payment['payment_date'])) ?></td>
+                    <td data-cell="number" data-label="<?= esc(trans('invoice')) ?>">
                         <a href="<?= site_url('invoices/view/' . $payment['invoice_id']) ?>">
                             <span class="ip-num"><?= esc($payment['invoice_number']) ?></span>
                         </a>
                     </td>
-                    <td data-label="<?= esc(trans('client')) ?>">
+                    <td data-cell="client" data-label="<?= esc(trans('client')) ?>">
                         <a href="<?= site_url('clients/view/' . $payment['client_id']) ?>">
                             <?= esc(format_client($payment)) ?>
                         </a>
                     </td>
-                    <td class="amount" data-label="<?= esc(trans('amount')) ?>"><?= format_currency($payment['payment_amount']) ?></td>
-                    <td data-label="<?= esc(trans('payment_method')) ?>"><?= esc($payment['payment_method_name']) ?></td>
-                    <td data-label="<?= esc(trans('options')) ?>">
+                    <td class="amount" data-cell="amount" data-label="<?= esc(trans('amount')) ?>"><?= format_currency($payment['payment_amount']) ?></td>
+                    <td class="ip-cell-nolabel" data-cell="balance" data-label="<?= esc(trans('payment_method')) ?>"><?= esc($payment['payment_method_name']) ?></td>
+                    <td data-cell="menu" data-label="<?= esc(trans('options')) ?>">
                         <div class="options btn-group">
                             <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
                                 <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options') ?>

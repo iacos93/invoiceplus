@@ -85,15 +85,9 @@
   color: var(--ip-success-text);
 }
 
-/* Scheda compatta su telefono: cella azioni (lista costi, che non ha una
-   colonna Stato) al posto dello stato, accanto al fornitore; la partita IVA
-   del fornitore resta nella vista tabellare. */
+/* Scheda compatta su telefono: la partita IVA del fornitore resta nella
+   vista tabellare. */
 @media (max-width: 575.98px) {
-  .ip-table-card table.ip-table-card-collapse tbody td[data-cell="actions"] {
-    grid-column: 2;
-    grid-row: 2;
-    text-align: right;
-  }
   .ip-table-card table.ip-table-card-collapse tbody td[data-cell="client"] small,
   .ip-table-card table.ip-table-card-collapse tbody td[data-cell="client"] br {
     display: none;
@@ -781,9 +775,9 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
 }
 
 @media (max-width: 767.98px) {
-  /* Sotto i 768px la colonna agganciata occuperebbe metà schermo: si lascia
-     scorrere tutta la tabella, che è il comportamento normale di
-     .table-responsive. */
+  /* Sotto i 768px la colonna agganciata, larga 230px, occuperebbe metà
+     schermo: si lascia scorrere tutta la tabella. Sul telefono la riaggancia,
+     ristretta, il foglio 16-mobile. */
   .ip-bilancino__name { position: static; }
   .ip-bilancino-kpi { grid-template-columns: 1fr 1fr; }
   .ip-bilancino-kpi__value { font-size: var(--ip-text-2xl); }

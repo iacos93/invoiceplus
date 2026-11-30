@@ -169,7 +169,7 @@ $transportDt = $model->formValue('transport_datetime');
 
 <template id="ddt_row_template">
     <tr class="ip-item-row">
-        <td class="ip-items-table__desc">
+        <td class="ip-items-table__desc" data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>">
             <input type="text" class="form-control input-sm" data-field="item_name"
                    placeholder="<?= esc(trans('item', '', 'Articolo'), 'attr') ?>"
                    aria-label="<?= esc(trans('item', '', 'Articolo'), 'attr') ?>">
@@ -177,11 +177,11 @@ $transportDt = $model->formValue('transport_datetime');
                       placeholder="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"
                       aria-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"></textarea>
         </td>
-        <td class="ip-items-table__num">
+        <td class="ip-items-table__num" data-label="<?= esc(trans('quantity', '', 'Qtà'), 'attr') ?>">
             <input type="text" class="form-control input-sm amount" data-field="item_quantity" value="1"
                    aria-label="<?= esc(trans('quantity', '', 'Qtà'), 'attr') ?>">
         </td>
-        <td class="ip-items-table__tax">
+        <td class="ip-items-table__tax" data-label="<?= esc(trans('unit', '', 'Unità'), 'attr') ?>">
             <input type="text" class="form-control input-sm" data-field="item_unit"
                    placeholder="<?= esc(trans('unit', '', 'pz'), 'attr') ?>"
                    aria-label="<?= esc(trans('product_unit', '', 'Unità di misura'), 'attr') ?>">

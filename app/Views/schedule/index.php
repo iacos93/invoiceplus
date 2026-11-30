@@ -64,7 +64,7 @@
                         <?php foreach ($bucket['rows'] as $row): ?>
                             <?php $days = (int) $row['days_overdue']; ?>
                             <tr>
-                                <td data-label="<?= esc(trans('due_date', '', 'Scadenza')) ?>">
+                                <td data-cell="number" data-label="<?= esc(trans('due_date', '', 'Scadenza')) ?>">
                                     <span class="<?= $days > 0 ? 'text-danger fw-semibold' : '' ?>">
                                         <?= esc(date_from_mysql($row['invoice_date_due'])) ?>
                                     </span>
@@ -78,20 +78,20 @@
                                         <?php endif; ?>
                                     </span>
                                 </td>
-                                <td data-label="<?= esc(trans('invoice', '', 'Fattura')) ?>">
+                                <td data-cell="due" data-label="<?= esc(trans('invoice', '', 'Fattura')) ?>">
                                     <a href="<?= site_url('invoices/view/' . (int) $row['invoice_id']) ?>">
                                         <?= esc($row['invoice_number'] ?: '#' . $row['invoice_id']) ?>
                                     </a>
                                 </td>
-                                <td data-label="<?= esc(trans('client', '', 'Cliente')) ?>">
+                                <td data-cell="client" data-label="<?= esc(trans('client', '', 'Cliente')) ?>">
                                     <a href="<?= site_url('clients/view/' . (int) $row['client_id']) ?>">
                                         <?= esc(format_client($row)) ?>
                                     </a>
                                 </td>
-                                <td class="amount" data-label="<?= esc(trans('total', '', 'Totale')) ?>"><?= format_currency($row['invoice_total']) ?></td>
-                                <td class="amount" data-label="<?= esc(trans('paid', '', 'Pagato')) ?>"><?= format_currency($row['invoice_paid']) ?></td>
-                                <td class="amount" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>"><strong><?= format_currency($row['invoice_balance']) ?></strong></td>
-                                <td data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
+                                <td class="amount ip-hide-on-mobile" data-label="<?= esc(trans('total', '', 'Totale')) ?>"><?= format_currency($row['invoice_total']) ?></td>
+                                <td class="amount ip-hide-on-mobile" data-label="<?= esc(trans('paid', '', 'Pagato')) ?>"><?= format_currency($row['invoice_paid']) ?></td>
+                                <td class="amount" data-cell="amount" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>"><strong><?= format_currency($row['invoice_balance']) ?></strong></td>
+                                <td data-cell="menu" data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
                                     <div class="btn-group btn-group-sm">
                                         <a class="btn btn-secondary"
                                            href="<?= site_url('payments/form?invoice_id=' . (int) $row['invoice_id']) ?>">

@@ -204,7 +204,7 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                 </button>
             </span>
         </td>
-        <td class="ip-items-table__code">
+        <td class="ip-items-table__code" data-label="<?= esc(trans('item_code', '', 'Codice'), 'attr') ?>">
             <?php /* Il suggerimento sta nel title e non nel placeholder: la
                      colonna è stretta apposta e "Cod. articolo / MEPA" vi si
                      leggeva tagliato ("Cod. a"). L'intestazione dice già
@@ -213,7 +213,7 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                    title="<?= esc(trans('item_code_placeholder', '', 'Cod. articolo / MEPA'), 'attr') ?>"
                    aria-label="<?= esc(trans('item_code', '', 'Codice'), 'attr') ?>">
         </td>
-        <td class="ip-items-table__desc">
+        <td class="ip-items-table__desc" data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>">
             <?php /* Legami della riga che nessun controllo visibile tocca ma che
                      devono sopravvivere al salvataggio: il prodotto di origine e
                      (solo fatture) l'attivita', che al salvataggio il controller
@@ -249,11 +249,11 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                 </select>
             <?php endif; ?>
         </td>
-        <td class="ip-items-table__num ip-items-table__num--qty">
+        <td class="ip-items-table__num ip-items-table__num--qty" data-label="<?= esc(trans('quantity_short', '', 'Q.tà'), 'attr') ?>">
             <input type="text" class="form-control input-sm amount" data-field="item_quantity" value="1"
                    aria-label="<?= esc(trans('quantity', '', 'Qtà'), 'attr') ?>">
         </td>
-        <td class="ip-items-table__unit">
+        <td class="ip-items-table__unit" data-label="<?= esc(trans('product_unit', '', 'Unità'), 'attr') ?>">
             <select class="form-control input-sm simple-select" data-field="item_product_unit_id"
                     data-placeholder="<?= esc(trans('none', '', 'Nessuna'), 'attr') ?>" data-allow-clear="true"
                     aria-label="<?= esc(trans('product_unit', '', 'Unità di misura'), 'attr') ?>">
@@ -261,11 +261,11 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                 <?= view('layout/unit_options', ['unit_groups' => $unit_groups]) ?>
             </select>
         </td>
-        <td class="ip-items-table__num ip-items-table__num--price">
+        <td class="ip-items-table__num ip-items-table__num--price" data-label="<?= esc(trans('price', '', 'Prezzo'), 'attr') ?>">
             <input type="text" class="form-control input-sm amount" data-field="item_price" placeholder="0"
                    aria-label="<?= esc(trans('price', '', 'Prezzo'), 'attr') ?>">
         </td>
-        <td class="ip-items-table__num ip-items-table__num--discount">
+        <td class="ip-items-table__num ip-items-table__num--discount" data-label="<?= esc(trans('discount', '', 'Sconto'), 'attr') ?>">
             <input type="text" class="form-control input-sm amount" data-field="item_discount_amount" placeholder="0"
                    title="<?= esc(trans('item_discount', '', 'Sconto per unità'), 'attr') ?>"
                    aria-label="<?= esc(trans('item_discount', '', 'Sconto per unità'), 'attr') ?>">
@@ -273,7 +273,7 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                    title="<?= esc(trans('item_discount_percent', '', 'Sconto %'), 'attr') ?>"
                    aria-label="<?= esc(trans('item_discount_percent', '', 'Sconto %'), 'attr') ?>">
         </td>
-        <td class="ip-items-table__tax">
+        <td class="ip-items-table__tax" data-label="<?= esc(trans('tax_rate', '', 'IVA'), 'attr') ?>">
             <select class="form-control input-sm simple-select" data-field="item_tax_rate_id"
                     aria-label="<?= esc(trans('tax_rate', '', 'Aliquota'), 'attr') ?>">
                 <option value="0" data-percent="0" <?= check_select($defaultItemTaxRateId, 0) ?>><?= trans('none', '', 'Nessuna') ?></option>
@@ -285,7 +285,7 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                 <?php endforeach; ?>
             </select>
         </td>
-        <td class="ip-items-table__total">
+        <td class="ip-items-table__total" data-label="<?= esc(trans('total', '', 'Totale'), 'attr') ?>">
             <span class="ip-item-row__total">—</span>
         </td>
         <td class="ip-items-table__actions">

@@ -11,6 +11,23 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Telefono, righe di fatture, preventivi e DDT: sotto i 768px ogni riga è
+  una scheda con il nome sopra ciascun campo; prima la tabella scorreva di
+  lato e prezzo, IVA e totale restavano fuori dallo schermo.
+- Telefono, liste: i record sono righe di un elenco, separate da un filo, e
+  ne stanno molti di più per schermata. Pagamenti e scadenzario mostrano ogni
+  record in tre righe con il comando di fianco; negli altri elenchi i campi
+  stanno a due a due invece che uno sotto l'altro.
+- Telefono, tabelle per mese e per trimestre: la prima colonna resta ferma
+  mentre si scorrono le altre.
+- Telefono, testata di pagina: titolo, totale e pulsanti condividono la riga
+  quando ci stanno, quindi resta più spazio al contenuto.
+- Telefono, calendario: il mese sta nello schermo senza scorrere di lato; le
+  scadenze sono trattini colorati e toccando il giorno si apre il riquadro con
+  titoli e importi.
+- Schermi tattili: aree di tocco più grandi per paginazione, mesi, schede,
+  sezioni del controllo di gestione, caselle di spunta, comandi delle righe e
+  icone della Bacheca.
 - La verifica del ripristino gira ogni giorno, subito dopo il backup (prima
   una volta a settimana): `tools/cron-runner.sh` si aggiorna con il codice,
   senza modifiche al crontab. «Stato del sistema» avvisa solo se un dump
@@ -19,6 +36,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Telefono, schede cliente e fornitore: la pagina non scorre più di lato e
+  partita IVA e codice fiscale stanno su una riga.
+- Telefono, spese: il menu della riga non copre più lo stato; importi, stati
+  e saldi delle liste sono allineati a destra.
+- Telefono: la ricerca in alto non ingrandisce più la pagina su iPhone e nelle
+  liste i nomi lunghi finiscono con i puntini.
 - Importi scritti con del testo (spese, pagamenti, prodotti, attività): il
   form torna con un avviso. Prima il salvataggio di una spesa rispondeva con
   un errore 500.

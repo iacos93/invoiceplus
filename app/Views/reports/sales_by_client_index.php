@@ -135,8 +135,8 @@
                         $rowShare = $share($rowNet);
                         ?>
                         <tr>
-                            <td class="ip-rank<?= $i < 3 ? ' is-podium' : '' ?>" data-label="<?= esc(trans('position', '', 'Posizione'), 'attr') ?>"><?= $i + 1 ?></td>
-                            <td class="ip-rank-name" data-label="<?= esc(trans('client'), 'attr') ?>">
+                            <td class="ip-hide-on-mobile ip-rank<?= $i < 3 ? ' is-podium' : '' ?>" data-label="<?= esc(trans('position', '', 'Posizione'), 'attr') ?>"><?= $i + 1 ?></td>
+                            <td class="ip-rank-name" data-cell="number" data-label="<?= esc(trans('client'), 'attr') ?>">
                                 <a class="ip-rank-client ip-report-client"
                                    href="<?= site_url('clients/view/' . (int) ($row['client_id'] ?? 0)) ?>"><?= esc(format_client($row)) ?></a>
                                 <?php if ($rowShare > 0): ?>
@@ -146,10 +146,10 @@
                                     </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="ip-share-pct" data-label="<?= esc(trans('share', '', 'Quota'), 'attr') ?>"><?= format_amount($rowShare) ?>%</td>
-                            <td class="amount" data-label="<?= esc(trans('invoice_count'), 'attr') ?>"><?= (int) ($row['invoice_count'] ?? 0) ?></td>
-                            <td class="amount" data-label="<?= esc(trans('sales'), 'attr') ?>"><?= format_currency($rowNet) ?></td>
-                            <td class="amount" data-label="<?= esc(trans('sales_with_tax'), 'attr') ?>"><?= format_currency($row['sales_with_tax'] ?? 0) ?></td>
+                            <td class="ip-share-pct" data-cell="status" data-label="<?= esc(trans('share', '', 'Quota'), 'attr') ?>"><?= format_amount($rowShare) ?>%</td>
+                            <td class="amount" data-cell="due" data-label="<?= esc(trans('invoice_count'), 'attr') ?>"><?= (int) ($row['invoice_count'] ?? 0) ?></td>
+                            <td class="amount" data-cell="balance" data-label="<?= esc(trans('sales'), 'attr') ?>"><?= format_currency($rowNet) ?></td>
+                            <td class="amount" data-cell="amount" data-label="<?= esc(trans('sales_with_tax'), 'attr') ?>"><?= format_currency($row['sales_with_tax'] ?? 0) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr class="ip-report-total">

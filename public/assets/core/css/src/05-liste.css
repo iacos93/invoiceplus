@@ -304,12 +304,16 @@
     display: block;
     width: 100%;
   }
+  /* Righe di un elenco, non schede staccate: bordo, angoli e 10px di stacco
+     attorno a ogni record costavano uno o due record per schermata, dentro una
+     card che il bordo ce l'ha già. Un filo fra le righe basta a separarle. */
   .ip-table-card table.ip-table-card-collapse tbody tr {
-    border: 1px solid var(--ip-border-soft);
-    border-radius: var(--ip-radius-sm);
-    margin-bottom: 10px;
-    padding: 4px 0;
+    border-bottom: 1px solid var(--ip-border-soft);
+    padding: 9px var(--ip-card-pad-x);
     background: var(--ip-bg-card);
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:last-child {
+    border-bottom: 0;
   }
   .ip-table-card table.ip-table-card-collapse tbody td {
     display: flex;
@@ -325,8 +329,44 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .ip-table-card table.ip-table-card-collapse tbody td:last-child {
-    border-bottom: none;
+  /* Liste senza ruoli dichiarati (data-cell): una riga "etichetta … valore"
+     per colonna faceva 230px a record. Le celle stanno a due a due, con
+     l'etichetta piccola sopra il valore; la prima, che nomina il record,
+     prende tutta la larghezza e non ha bisogno di etichetta. */
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row):not(:has(td[data-cell])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--ip-space-4) var(--ip-space-6);
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row):not(:has(td[data-cell])) > td {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:first-child::before,
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:has(.options)::before {
+    content: none;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(:has(td[data-cell])) > td:has(.options) {
+    grid-column: 2;
+    justify-self: end;
+    align-self: end;
+  }
+  /* Il dato assente non occupa un riquadro per dire che non c'è. */
+  .ip-table-card table.ip-table-card-collapse tbody tr:not(.empty-row) > td:has(> .ip-cell-empty:only-child) {
+    display: none;
   }
   /* Celle vuote (es. la colonna posizione nella riga Totale dei report):
      in modalita' card diventerebbero una riga alta 33px con solo il bordo
@@ -346,6 +386,7 @@
   .ip-table-card table.ip-table-card-collapse tbody td::before {
     content: attr(data-label);
     font-weight: 600;
+    line-height: 1.4;
     font-size: var(--ip-text-sm);
     color: var(--ip-text-muted);
     text-align: left;
@@ -382,7 +423,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 2px 12px;
-    padding: 10px 12px;
   }
   /* :not(.ip-hide-on-mobile) — senza, questa regola (più specifica e più in
      basso) rimetteva in pagina proprio le colonne che il blocco qui sopra

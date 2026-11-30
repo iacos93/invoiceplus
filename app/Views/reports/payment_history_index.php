@@ -141,17 +141,17 @@
                             </tr>
                         <?php endif; ?>
                         <tr>
-                            <td data-label="<?= esc(trans('date'), 'attr') ?>"><?= esc(date_from_mysql($row['payment_date'])) ?></td>
-                            <td data-label="<?= esc(trans('invoice'), 'attr') ?>">
+                            <td data-cell="due" data-label="<?= esc(trans('date'), 'attr') ?>"><?= esc(date_from_mysql($row['payment_date'])) ?></td>
+                            <td data-cell="client" data-label="<?= esc(trans('invoice'), 'attr') ?>">
                                 <a class="ip-num" href="<?= site_url('invoices/view/' . (int) $row['invoice_id']) ?>"><?= esc($row['invoice_number']) ?></a>
                             </td>
-                            <td data-label="<?= esc(trans('client'), 'attr') ?>">
+                            <td data-cell="number" data-label="<?= esc(trans('client'), 'attr') ?>">
                                 <a class="ip-report-client"
                                    href="<?= site_url('clients/view/' . (int) ($row['client_id'] ?? 0)) ?>"><?= esc(format_client($row)) ?></a>
                             </td>
-                            <td data-label="<?= esc(trans('payment_method'), 'attr') ?>"><?= esc($row['payment_method_name'] ?? '') ?></td>
-                            <td data-label="<?= esc(trans('notes'), 'attr') ?>"><?= esc($row['payment_note'] ?? '') ?></td>
-                            <td class="amount" data-label="<?= esc(trans('amount'), 'attr') ?>"><?= format_currency($row['payment_amount']) ?></td>
+                            <td class="ip-cell-nolabel" data-cell="balance" data-label="<?= esc(trans('payment_method'), 'attr') ?>"><?= esc($row['payment_method_name'] ?? '') ?></td>
+                            <td data-cell="note" data-label="<?= esc(trans('notes'), 'attr') ?>"><?= esc($row['payment_note'] ?? '') ?></td>
+                            <td class="amount" data-cell="amount" data-label="<?= esc(trans('amount'), 'attr') ?>"><?= format_currency($row['payment_amount']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr class="ip-report-total">

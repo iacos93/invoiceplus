@@ -273,7 +273,7 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                         // spariva dietro un trattino, come se fosse saldata.
                         ?>
                         <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Da pagare')) ?>"><?= round($open, 2) != 0.0 ? format_currency($open) : '—' ?></td>
-                        <td data-cell="actions" data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
+                        <td data-cell="menu" data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
                             <div class="options btn-group">
                                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
                                     <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i> <?= trans('options', '', 'Opzioni') ?>
