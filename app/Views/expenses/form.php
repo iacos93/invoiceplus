@@ -141,21 +141,33 @@ $expense_actions .= header_actions();
                         <label class="ip-doc-label" for="expense_amount"><?= trans('subtotal', '', 'Imponibile') ?></label>
                         <input type="text" name="expense_amount" id="expense_amount" class="form-control amount"
                                value="<?= esc(format_amount($model->formValue('expense_amount'))) ?>">
+                        <?php if (!empty($errors['expense_amount'])): ?>
+                            <span class="ip-field-error" role="alert"><?= esc($errors['expense_amount']) ?></span>
+                        <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="expense_tax"><?= trans('tax', '', 'IVA') ?></label>
                         <input type="text" name="expense_tax" id="expense_tax" class="form-control amount"
                                value="<?= esc(format_amount($model->formValue('expense_tax'))) ?>">
+                        <?php if (!empty($errors['expense_tax'])): ?>
+                            <span class="ip-field-error" role="alert"><?= esc($errors['expense_tax']) ?></span>
+                        <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="expense_total"><?= trans('total', '', 'Totale') ?></label>
                         <input type="text" name="expense_total" id="expense_total" class="form-control amount"
                                value="<?= esc(format_amount($model->formValue('expense_total'))) ?>">
+                        <?php if (!empty($errors['expense_total'])): ?>
+                            <span class="ip-field-error" role="alert"><?= esc($errors['expense_total']) ?></span>
+                        <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="expense_paid"><?= trans('paid', '', 'Pagato') ?></label>
                         <input type="text" name="expense_paid" id="expense_paid" class="form-control amount"
                                value="<?= esc(format_amount($model->formValue('expense_paid'))) ?>">
+                        <?php if (!empty($errors['expense_paid'])): ?>
+                            <span class="ip-field-error" role="alert"><?= esc($errors['expense_paid']) ?></span>
+                        <?php endif; ?>
                     </div>
                     <?php if (!empty($bank_accounts)): ?>
                         <div class="ip-doc-field">

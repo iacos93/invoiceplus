@@ -19,6 +19,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Importi scritti con del testo (spese, pagamenti, prodotti, attività): il
+  form torna con un avviso. Prima il salvataggio di una spesa rispondeva con
+  un errore 500.
+- Anteprima XML con foglio dell'Agenzia delle Entrate: non chiede più
+  un'immagine inesistente (errore 404 a ogni apertura).
+- Messaggi di controllo dei campi in italiano anche dove il modulo non ne ha
+  uno proprio: prima comparivano in inglese.
 - Stato del sistema: dettagli, riquadri «Cosa fare» e note usano tutta la
   larghezza disponibile; prima andavano a capo con mezza riga libera.
 

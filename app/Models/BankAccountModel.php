@@ -66,6 +66,12 @@ class BankAccountModel extends IpBaseModel
             'min_length'    => 'Il BIC è di 8 o 11 caratteri',
             'max_length'    => 'Il BIC è di 8 o 11 caratteri',
         ],
+        'bank_account_opening_balance' => [
+            'decimal' => 'Il saldo di apertura non è un numero',
+        ],
+        'bank_account_opening_date' => [
+            'valid_date' => 'La data del saldo di apertura non è valida',
+        ],
         // Nessun messaggio qui: valid_sia_code() descrive da sé che cosa non va
         // (cinque caratteri alfanumerici, senza la O), e un testo generico al
         // suo posto nasconderebbe proprio il caso da correggere.

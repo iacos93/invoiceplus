@@ -43,9 +43,10 @@ class ExpenseModel extends IpBaseModel
     protected $validationRules = [
         'expense_date'   => 'required',
         'supplier_name'  => 'required',
-        'expense_amount' => 'required',
-        'expense_tax'    => 'permit_empty',
-        'expense_total'  => 'required',
+        'expense_amount' => 'required|valid_amount',
+        'expense_tax'    => 'permit_empty|valid_amount',
+        'expense_total'  => 'required|valid_amount',
+        'expense_paid'   => 'permit_empty|valid_amount',
     ];
 
     public function validationRulesLegacy(): array

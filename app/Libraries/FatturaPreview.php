@@ -317,6 +317,12 @@ class FatturaPreview
             . '@media print{body{background:#fff;padding:0;}#fattura-elettronica h1{color:#1a1a1a;}#fattura-elettronica div.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:20px 0 !important;}#fattura-elettronica.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:0 !important;}}'
             . '</style>';
 
+        // Il foglio ministeriale chiede come filigrana il logo dello SdI con
+        // un indirizzo relativo: il file non c'è e il documento non è nostro,
+        // quindi ogni anteprima faceva una richiesta finita in 404. Si toglie
+        // la dichiarazione dall'HTML prodotto, senza toccare il .xsl.
+        $html = (string) preg_replace('/background:\s*url\(\s*[\'"]?logo_sdi_trasparente\.jpg[^;}]*;?/i', '', $html);
+
         if (preg_match('/<\\/head\\s*>/i', $html)) {
             return (string) preg_replace('/<\\/head\\s*>/i', $style . '</head>', $html, 1);
         }

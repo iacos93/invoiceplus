@@ -147,6 +147,9 @@
                                        value="<?= esc(old('purchase_price', format_amount($model->formValue('purchase_price')))) ?>">
                                 <span class="ip-input-suffix__mark"><?= htmlsc(get_setting('currency_symbol')) ?></span>
                             </div>
+                            <?php if (!empty($errors['purchase_price'])): ?>
+                                <span class="ip-field-error" role="alert"><?= esc($errors['purchase_price']) ?></span>
+                            <?php endif; ?>
                         </div>
 
                     </div>

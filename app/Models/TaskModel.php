@@ -30,7 +30,7 @@ class TaskModel extends IpBaseModel
     protected $validationRules = [
         'task_name'        => 'required',
         'task_description' => 'permit_empty',
-        'task_price'       => 'required',
+        'task_price'       => 'required|valid_amount',
         'task_finish_date' => 'required',
         'project_id'       => 'required|is_natural_no_zero',
         'task_status'      => 'permit_empty',

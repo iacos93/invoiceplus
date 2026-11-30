@@ -108,6 +108,30 @@ final class ExpenseWritesTest extends CIUnitTestCase
     }
 
     /**
+     * Testo in un importo: il form torna con l'avviso. Prima arrivava alla
+     * colonna numerica e la pagina rispondeva 500.
+     */
+    public function testImportoNonNumericoTornaAlFormSenzaScrivere(): void
+    {
+        foreach (['expense_amount', 'expense_tax', 'expense_total', 'expense_paid'] as $campo) {
+            $prima = $this->conta();
+
+            $risposta = $this->inviaConToken('/expenses/form', array_merge([
+                'expense_date'   => date('Y-m-d'),
+                'supplier_name'  => 'Fornitore Collaudo Testo',
+                'expense_amount' => '100,00',
+                'expense_tax'    => '22,00',
+                'expense_total'  => '122,00',
+                'expense_paid'   => '0',
+            ], [$campo => 'abc']), '/expenses/form');
+
+            $this->assertSame(200, $risposta->response()->getStatusCode(), $campo);
+            $this->assertStringContainsString('non è un numero', html_entity_decode((string) $risposta->response()->getBody()), $campo);
+            $this->assertSame($prima, $this->conta(), $campo . ': la spesa non va scritta');
+        }
+    }
+
+    /**
      * Fornitore digitato a mano senza sceglierlo dalla tendina: deve nascere
      * in anagrafica e la spesa deve puntarci, altrimenti la scheda fornitore
      * resta senza movimenti.

@@ -104,4 +104,31 @@ class FiscalRules
 
         return true;
     }
+
+    /**
+     * Un importo che, tolti i separatori del sistema, è davvero un numero.
+     *
+     * standardize_amount() cambia solo punti e virgole: "abc" resta "abc" e
+     * arrivava così alla colonna numerica, dove PostgreSQL risponde con
+     * un'eccezione e la pagina con un errore 500. Il controllo vale sia per il
+     * testo come scritto nel form sia per quello già normalizzato.
+     *
+     * Il valore vuoto passa: la presenza la decide 'required'/'permit_empty'.
+     *
+     * @param mixed $str
+     */
+    public function valid_amount($str, ?string &$error = null): bool
+    {
+        if ($str === null || (is_string($str) && trim($str) === '')) {
+            return true;
+        }
+
+        if (is_scalar($str) && is_numeric(standardize_amount(trim((string) $str)))) {
+            return true;
+        }
+
+        $error = 'L\'importo non è un numero: usa solo cifre e il separatore decimale (per esempio 1250,50).';
+
+        return false;
+    }
 }

@@ -275,10 +275,11 @@ class Payments extends BaseController
 
         $total = 0.0;
         foreach ($rows as $row) {
-            if ($row['payment_amount'] === '' || $row['payment_method_id'] <= 0) {
+            if ($row['payment_amount'] === '' || $row['payment_method_id'] <= 0
+                || ! is_numeric(standardize_amount($row['payment_amount']))) {
                 $this->paymentModel->formValues = $post;
 
-                return $this->renderForm(null, ['payment_amount' => 'Ogni quota della ripartizione deve avere importo e metodo di pagamento']);
+                return $this->renderForm(null, ['payment_amount' => 'Ogni quota della ripartizione deve avere un importo numerico e un metodo di pagamento']);
             }
             $total += abs((float) standardize_amount($row['payment_amount']));
         }

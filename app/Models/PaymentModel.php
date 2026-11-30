@@ -37,7 +37,7 @@ class PaymentModel extends IpBaseModel
         return [
             'invoice_id'   => 'required',
             'payment_date' => 'required',
-            'payment_amount' => 'required',
+            'payment_amount' => 'required|valid_amount',
             // Facoltativi, ma vanno elencati: dbArrayFromPost() tiene solo le
             // chiavi presenti qui, e senza queste metodo e nota del pagamento
             // si perdevano a ogni salvataggio dal form.
