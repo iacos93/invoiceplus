@@ -45,10 +45,14 @@ class FatturaPreview
             'match'  => '/(ordinaria|fatturapa).*\.xsl$/i',
             'source' => 'https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/',
         ],
+        // La chiave e il nome del file restano quelli d'origine (indirizzi
+        // ?style=asso, riconoscimento del .xsl); a video si chiama Invoice+
+        // perche' il foglio e' modificato qui e ridisegnato dall'anteprima:
+        // presentarlo come "AssoSoftware" lo faceva passare per l'originale.
         'asso' => [
-            'label'  => 'AssoSoftware',
-            'badge'  => 'Gestionale',
-            'desc'   => 'Layout compatto per aziende',
+            'label'  => 'Invoice+',
+            'badge'  => 'Compatto',
+            'desc'   => 'Basato sul foglio AssoSoftware, con modifiche',
             // AssoSoftware non pubblica il foglio come file a se': viene
             // distribuito dentro l'applicazione AssoInvoice, da cui va estratto
             // e copiato qui con questo nome.
@@ -263,11 +267,25 @@ class FatturaPreview
             . '#fattura-elettronica th.perc,#fattura-elettronica th.perc2,'
             . '#fattura-elettronica th.import,#fattura-elettronica th.import2,'
             . '#fattura-elettronica th.ximport{text-align:right !important;}'
-            // Colonne da 80px per date e prezzi: "Data documento" e "Prezzo
-            // unitario" finivano su due righe mentre accanto restava spazio.
-            . '#fattura-elettronica th.data{width:96px !important;}'
-            . '#fattura-elettronica th.import2{width:96px !important;}'
-            . '#fattura-elettronica th.import{width:108px !important;}'
+            // Larghezze secondo il contenuto. Il foglio impone table-layout
+            // fixed e misure in pixel per ogni colonna numerica: alla
+            // descrizione restava l'avanzo (78px su un portatile, meno del
+            // codice articolo) e le intestazioni si spezzavano a metà parola.
+            // Con il layout automatico le colonne di cifre si stringono sul
+            // dato, che non va mai a capo, e la descrizione prende il resto.
+            . '#fattura-elettronica table.tbFoglio{table-layout:auto !important;}'
+            . '#fattura-elettronica table.tbFoglio th{width:auto !important;overflow-wrap:normal;word-break:normal;}'
+            . '#fattura-elettronica table.tbFoglio td{overflow-wrap:break-word;}'
+            . '#fattura-elettronica table.tbFoglio td.import,'
+            . '#fattura-elettronica table.tbFoglio td.import2,'
+            . '#fattura-elettronica table.tbFoglio td.ximport,'
+            . '#fattura-elettronica table.tbFoglio td.data{white-space:nowrap;}'
+            // Tabella degli articoli (l'unica con la colonna quantità): la
+            // seconda colonna è la descrizione. Il codice, spesso una stringa
+            // senza spazi, può invece spezzarsi ovunque.
+            . '#fattura-elettronica table.tbFoglio:has(th.import2) th:nth-child(2){width:40% !important;}'
+            . '#fattura-elettronica table.tbFoglio:has(th.import2) th:first-child{width:14% !important;}'
+            . '#fattura-elettronica table.tbFoglio:has(th.import2) td:first-child{overflow-wrap:anywhere;}'
             // Design del foglio. La griglia nera piena su ogni cella pesava più
             // delle cifre: linee interne in un neutro freddo, contorno un filo
             // più fermo, intestazioni su una tinta sola invece di grigio e

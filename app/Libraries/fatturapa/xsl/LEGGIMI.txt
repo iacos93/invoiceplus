@@ -20,7 +20,10 @@ scelgono dalla barra in alto alla pagina. Entrambi sono installati.
    http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2
 
 
-2) AssoSoftware  —  Foglio_di_stile_AssoSoftware.xsl
+2) Invoice+ (basato su AssoSoftware)  —  Foglio_di_stile_AssoSoftware.xsl
+   Nell'interfaccia si chiama "Invoice+": il foglio e' modificato (vedi sotto)
+   e non va presentato come l'originale. Il nome del file resta questo.
+
    116.214 byte
    sha256 f6fd1730ab998fdf6c5423abf65fe9fde89df180b8206fe5620d342ead258a87
 

@@ -18,6 +18,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Anteprima XML: il foglio di stile mostrato come «AssoSoftware» ora si chiama
+  «Invoice+» (etichetta «Compatto»), perché è modificato rispetto
+  all'originale; l'origine AssoSoftware resta indicata nel suggerimento sul
+  pulsante.
+
 - Testi di pulsanti, badge e campi centrati in verticale: il carattere
   dell'interfaccia li disegnava circa un pixel sopra il centro, visibile
   accanto alle icone. La correzione sta nelle metriche del font e vale in
@@ -43,6 +48,11 @@ Le regole per scrivere le voci e preparare una release sono in
   chiara anche in tema scuro.
 
 ### Corretto
+
+- Anteprima XML con foglio Invoice+: le colonne si adattano al contenuto e la
+  descrizione degli articoli prende lo spazio maggiore; importi e date non
+  vanno a capo e le intestazioni non si spezzano a metà parola. Prima su un
+  portatile la descrizione era più stretta del codice articolo.
 
 - Anteprima XML, scheda «XML grezzo»: il riquadro del codice si adatta
   all'altezza della finestra. Prima restava alto 480 px anche sugli schermi
