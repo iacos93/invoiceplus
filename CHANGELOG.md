@@ -11,6 +11,18 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Telefono: il pulsante del menu ha la stessa forma degli altri comandi della
+  barra in alto e a menu aperto diventa una «X»; prima restava un cerchio
+  acceso anche dopo il tocco.
+- Telefono, testate: le azioni secondarie passano nel menu «…» o restano di
+  sola icona (scheda cliente, anteprima del preventivo, modifica di fatture e
+  preventivi, anagrafiche).
+- Telefono, Bacheca: indicatori a due a due, grafici da aprire con la freccia
+  ed elenchi recenti limitati alle ultime cinque voci, in forma compatta.
+- «Assegna voci» mostra 25 documenti per pagina, con «Mostra tutte» per
+  assegnare una voce a tutto in un colpo; sul telefono le righe sono compatte.
+- Storico pagamenti: i mesi si richiudono toccando l'intestazione; sul
+  telefono parte aperto solo il più recente.
 - Telefono, liste di fatture, preventivi e spese: i mesi stanno su una riga
   che scorre e i totali su due, così l'elenco comincia molto più in alto.
 - Telefono in orizzontale: la testata di pagina scorre via con il contenuto,
@@ -18,6 +30,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Telefono, Bacheca: negli elenchi recenti il nome del cliente non compariva
+  e ogni documento occupava mezza schermata.
 - Pagina di accesso e portale clienti: in produzione caricano il foglio di
   stile ridotto, circa 100 KB in meno da scaricare.
 

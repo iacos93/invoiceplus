@@ -130,12 +130,27 @@ $title = esc(format_client($client)) . ' <span class="ip-client-type-title">' . 
 // Azioni rapide: creare una fattura o un preventivo per QUESTO cliente era
 // possibile solo passando dal menu laterale e riselezionando il cliente da
 // capo nel form — qui il client_id viene preselezionato (?client_id=).
-$actions = '<div class="btn-group btn-group-sm">'
-    . '<a href="' . site_url('invoices/form_create') . '?client_id=' . (int) $client['client_id'] . '" class="btn btn-secondary"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> ' . trans('create_invoice', '', 'Nuova fattura') . '</a>'
-    . '<a href="' . site_url('quotes/form_create') . '?client_id=' . (int) $client['client_id'] . '" class="btn btn-secondary"><i class="fa fa-regular fa-file" aria-hidden="true"></i> ' . trans('create_quote', '', 'Nuovo preventivo') . '</a>'
-    . '<a href="' . site_url('clients/form/' . $client['client_id']) . '" class="btn btn-secondary"><i class="fa fa-regular fa-edit" aria-hidden="true"></i> ' . trans('edit') . '</a>'
-    . '</div>'
-    . '<form action="' . site_url('clients/delete/' . $client['client_id']) . '" method="POST" style="display:inline-block">' . csrf_field() . '<button type="button" class="btn btn-danger btn-sm" data-bs-toggle="confirm" data-confirm-title="' . esc(trans('confirm', '', 'Conferma')) . '" data-confirm-body="' . esc(trans('delete_client_warning')) . '" data-confirm-ok="' . esc(trans('delete', '', 'Elimina')) . '" data-confirm-danger="1"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> ' . trans('delete') . '</button></form>';
+// Su telefono «Modifica» ed «Elimina» stanno nel menu: in testata restano le
+// due azioni che si usano davvero, su una riga.
+$id = (int) $client['client_id'];
+
+$deleteButton = static function (string $class) use ($id): string {
+    return '<form action="' . site_url('clients/delete/' . $id) . '" method="POST">' . csrf_field()
+        . '<button type="button" class="' . $class . '" data-bs-toggle="confirm" data-confirm-title="' . esc(trans('confirm', '', 'Conferma')) . '" data-confirm-body="' . esc(trans('delete_client_warning')) . '" data-confirm-ok="' . esc(trans('delete', '', 'Elimina')) . '" data-confirm-danger="1"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> ' . trans('delete') . '</button></form>';
+};
+
+$actions = '<div class="ip-doc-actions">'
+    . '<a href="' . site_url('invoices/form_create') . '?client_id=' . $id . '" class="btn btn-sm btn-secondary"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> ' . trans('create_invoice', '', 'Nuova fattura') . '</a>'
+    . '<a href="' . site_url('quotes/form_create') . '?client_id=' . $id . '" class="btn btn-sm btn-secondary"><i class="fa fa-regular fa-file" aria-hidden="true"></i> ' . trans('create_quote', '', 'Nuovo preventivo') . '</a>'
+    . '<a href="' . site_url('clients/form/' . $id) . '" class="btn btn-sm btn-secondary ip-phone-hide"><i class="fa fa-regular fa-edit" aria-hidden="true"></i> ' . trans('edit') . '</a>'
+    . '<div class="ip-phone-hide">' . $deleteButton('btn btn-sm btn-danger') . '</div>'
+    . '<div class="dropdown ip-phone-only">'
+    . '<button type="button" class="btn btn-sm btn-secondary ip-icon-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '">'
+    . '<i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i></button><ul class="dropdown-menu dropdown-menu-end">'
+    . '<li><a href="' . site_url('clients/form/' . $id) . '"><i class="fa fa-regular fa-edit fa-margin" aria-hidden="true"></i> ' . trans('edit') . '</a></li>'
+    . '<li>' . $deleteButton('dropdown-button') . '</li>'
+    . '</ul></div>'
+    . '</div>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => $title, 'actions' => $actions]) ?>
 

@@ -93,11 +93,18 @@ $winHead = static function (string $windowId, string $title, ?string $url = null
         : '<h2 class="ip-window-title">' . esc($title) . '</h2>';
     $count = $count !== null ? '<span class="ip-window-count">' . esc($count) . '</span>' : '';
 
+    // Su telefono i due grafici partono chiusi: il pulsante che li apre
+    // esiste solo per loro e solo a quella larghezza (vedi 16-mobile.css).
+    $fold = str_starts_with($windowId, 'graf_')
+        ? '<button type="button" class="ip-window-btn ip-window-fold" aria-expanded="false" aria-label="' . esc(trans('dashboard_show_chart', '', 'Mostra il grafico'), 'attr') . '"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></button>'
+        : '';
+
     return '<header class="ip-window-header">'
         . '<span class="card-header-icon"><i class="fa ' . esc($icon) . '" aria-hidden="true"></i></span>'
         . $titleTag
         . $count
         . '<span class="ip-window-actions">'
+        . $fold
         . '<button type="button" class="ip-window-btn ip-window-expand" title="' . esc(trans('dashboard_expand', '', 'Espandi')) . '" aria-label="' . esc(trans('dashboard_expand', '', 'Espandi')) . '"><i class="fa fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></button>'
         . '<button type="button" class="ip-window-btn ip-window-hide" title="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '" aria-label="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '"><i class="fa fa-solid fa-times" aria-hidden="true"></i></button>'
         . '</span></header>';
@@ -1322,6 +1329,13 @@ $windowsToggle .= '</div></div>';
             var hideBtn = w.querySelector('.ip-window-hide');
             var expBtn = w.querySelector('.ip-window-expand');
 
+            var foldBtn = w.querySelector('.ip-window-fold');
+            if (foldBtn) {
+                foldBtn.addEventListener('click', function () {
+                    var open = w.classList.toggle('is-open');
+                    foldBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+            }
             if (hideBtn) {
                 hideBtn.addEventListener('click', function () { setHidden(id, true); });
             }

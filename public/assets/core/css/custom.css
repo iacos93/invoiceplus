@@ -4138,11 +4138,6 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   background: rgba(255, 255, 255, 0.26);
   color: #fff;
 }
-.ip-topbar .ip-sidebar-toggle { color: var(--ip-navbar-text); }
-.ip-topbar .ip-sidebar-toggle:hover {
-  background: var(--ip-navbar-hover);
-  color: #fff;
-}
 /* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: qui
    l'anello prende il colore del testo della barra e regge in entrambi i temi,
    perche' la topbar non cambia colore. Il token e' ridichiarato sui singoli
@@ -4273,21 +4268,47 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 /* Toggle hamburger: visibile solo su mobile (<lg), quando la sidebar è
    off-canvas. Su desktop la sidebar è sempre aperta. */
 .ip-sidebar-toggle {
+  /* Stessa sagoma di «Installa app» e del pulsante utente: un cerchio fra due
+     riquadri col bordo sembrava un comando di un'altra applicazione. */
+  position: relative;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: var(--ip-radius);
   background: transparent;
-  color: var(--ip-text-muted);
+  color: var(--ip-navbar-text);
   font-size: var(--ip-text-lg);
   cursor: pointer;
-  transition: background var(--ip-transition), color var(--ip-transition);
+  transition: background var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
 }
-.ip-sidebar-toggle:hover { background: var(--ip-hover); color: var(--ip-text); }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 1px; }
+/* Il disegno resta di 32px, il tocco ne prende 44. */
+@media (pointer: coarse) {
+  .ip-sidebar-toggle::after { content: ""; position: absolute; inset: -7px; }
+}
+/* Solo dove il puntatore sa sorvolare: col dito il fondo restava acceso dopo
+   il tocco, anche a menu richiuso. */
+@media (hover: hover) {
+  .ip-sidebar-toggle:hover {
+    background: var(--ip-navbar-hover);
+    border-color: rgba(255, 255, 255, .6);
+    color: #fff;
+  }
+}
+.ip-sidebar-toggle[aria-expanded="true"] {
+  background: var(--ip-navbar-hover);
+  border-color: rgba(255, 255, 255, .6);
+  color: #fff;
+}
+.ip-sidebar-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+/* A menu aperto il pulsante lo chiude, e lo dice. */
+.ip-sidebar-toggle .ip-sidebar-toggle__close,
+.ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
+.ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__close { display: inline-block; }
 @media (min-width: 992px) { .ip-sidebar-toggle { display: none; } }
 /* Marchio: una piastrella blu con le righe di una fattura, l'ultima delle
    quali finisce in un "+" — la voce in più, cioè la parte "plus" del nome —
@@ -5942,10 +5963,6 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
     min-height: 44px;
     display: flex;
     align-items: center;
-  }
-  .ip-sidebar-toggle {
-    width: 44px;
-    height: 44px;
   }
   #submenu .nav-link {
     min-height: 44px;
@@ -14917,6 +14934,179 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   :root { --ip-headerbar-height: 0px !important; }
   #headerbar { position: static; }
+}
+
+/* ---- testate: cosa si ritira sul telefono ---- */
+
+/* !important: la sagoma comune dei pulsanti impone il proprio display con un
+   selettore piu' specifico, e il comando da nascondere restava in vista. */
+@media (min-width: 576px) {
+  #main-content .ip-phone-only,
+  #main-content .ip-window-fold { display: none !important; }
+}
+@media (max-width: 575.98px) {
+  #main-content .ip-phone-hide { display: none !important; }
+  /* Resta l'icona; la scritta rimane il nome del comando per chi ascolta. */
+  #main-content .ip-phone-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #main-content #headerbar .btn:has(> .ip-phone-sr) { min-width: 44px; justify-content: center; gap: 0; }
+}
+
+/* ---- bacheca ---- */
+
+/* Sei indicatori in colonna e due elenchi da dieci righe facevano dodici
+   schermate. Gli indicatori stanno a due a due, i grafici si aprono a
+   richiesta e gli elenchi recenti mostrano le ultime cinque voci in forma
+   compatta: il resto e' dietro «Vedi tutte». */
+@media (max-width: 575.98px) {
+  #main-content .ip-dash-windows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #main-content .ip-dash-windows .card-header-icon,
+  #main-content .ip-dash-windows .ip-window-expand,
+  #main-content .ip-window-split .ip-window-expand { display: none; }
+  #main-content .ip-dash-windows .ip-window-header { padding: 6px 10px; }
+  #main-content .ip-dash-windows .ip-window-title { min-width: 0; font-size: var(--ip-text-xs); }
+  #main-content .ip-dash-windows .ip-window-actions { margin-left: auto; }
+  #main-content .ip-dash-windows .ip-window-body--kpi {
+    flex-direction: column;
+    gap: var(--ip-space-3);
+    padding: 10px;
+  }
+  #main-content .ip-dash-windows .ip-window-body--kpi .card-value { font-size: var(--ip-text-2xl); }
+  /* In colonna la base di 92px pensata per la larghezza diventava altezza
+     vuota sotto ogni indicatore. */
+  #main-content .ip-dash-windows .ip-window-body--kpi .ip-window-trend { flex: 0 0 auto; width: auto; align-items: flex-start; }
+  #main-content .ip-dash-windows .ip-window--wide .card-header-icon { display: inline-flex; }
+  /* In mezza card voce e cifra non stanno affiancate. */
+  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  #main-content .ip-window[data-window^="graf_"]:not(.is-open) > :not(.ip-window-header) { display: none; }
+  #main-content .ip-window.is-open .ip-window-fold i { transform: rotate(180deg); }
+
+  #main-content .ip-recent-table tbody tr:nth-child(n+6):nth-child(n+6) { display: none; }
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px var(--ip-space-6);
+    margin: 0;
+    padding: 9px var(--ip-card-pad-x);
+    border: 0;
+    border-bottom: 1px solid var(--ip-border-soft);
+    border-radius: 0;
+  }
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td::before { content: none; }
+  #main-content .ip-recent-table tbody tr > td:nth-child(3) { grid-area: 1 / 1; }
+  #main-content .ip-recent-table tbody tr > td:nth-child(5) { grid-area: 1 / 2; justify-self: end; }
+  #main-content .ip-recent-table tbody tr > td:nth-child(4) {
+    grid-area: 2 / 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #main-content .ip-recent-table tbody tr > td:nth-child(1) { grid-area: 2 / 2; justify-self: end; }
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td:nth-child(2) {
+    grid-area: 3 / 1 / 4 / -1;
+    font-size: var(--ip-text-sm);
+    color: var(--ip-text-muted);
+  }
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td:nth-child(2)::before {
+    content: attr(data-label) " ";
+    font-weight: 400;
+    font-size: inherit;
+  }
+  #main-content .ip-recent-table .ip-row-meta { display: inline; }
+}
+
+/* ---- assegna voci ---- */
+
+.ip-assign-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ip-space-4);
+  margin-top: var(--ip-space-6);
+}
+.ip-assign-pages__status {
+  margin-right: auto;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+}
+
+/* Cinque o sei colonne in un telefono: casella a sinistra, poi documento e
+   importo, sotto la controparte e la data. */
+@media (max-width: 575.98px) {
+  #main-content .ip-bilancino--assign,
+  #main-content .ip-bilancino--assign > tbody { display: block; }
+  /* Dell'intestazione resta solo «seleziona tutto». */
+  #main-content .ip-bilancino--assign > thead,
+  #main-content .ip-bilancino--assign > thead > tr { display: block; }
+  #main-content .ip-bilancino--assign > thead th { display: none; }
+  #main-content .ip-bilancino--assign > thead th.ip-bilancino__check { display: block; width: auto; }
+  #main-content .ip-bilancino--assign > tbody > tr {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px var(--ip-space-4);
+    padding-block: var(--ip-space-5);
+    border-bottom: 1px solid var(--ip-border-soft);
+  }
+  #main-content .ip-bilancino--assign > tbody > tr > td { padding: 0; border: 0; background: transparent; text-align: left; }
+  #main-content .ip-bilancino--assign > thead th.ip-bilancino__check { padding-inline: 0; background: transparent; }
+  #main-content .ip-bilancino--assign > tbody > tr > td:nth-child(1) { grid-area: 1 / 1 / 4 / 2; }
+  #main-content .ip-assign--invoices > tbody > tr > td:nth-child(2) { grid-area: 1 / 2; }
+  #main-content .ip-assign--invoices > tbody > tr > td:nth-child(6) { grid-area: 1 / 3; text-align: right; }
+  #main-content .ip-assign--invoices > tbody > tr > td:nth-child(4) { grid-area: 2 / 2 / 3 / 4; }
+  #main-content .ip-assign--invoices > tbody > tr > td:nth-child(3) { grid-area: 3 / 2; color: var(--ip-text-muted); }
+  #main-content .ip-assign--invoices > tbody > tr > td:nth-child(5) { grid-area: 3 / 3; text-align: right; }
+  #main-content .ip-assign--expenses > tbody > tr > td:nth-child(3) { grid-area: 1 / 2; }
+  #main-content .ip-assign--expenses > tbody > tr > td:nth-child(5) { grid-area: 1 / 3; text-align: right; }
+  #main-content .ip-assign--expenses > tbody > tr > td:nth-child(4) { grid-area: 2 / 2 / 3 / 4; }
+  #main-content .ip-assign--expenses > tbody > tr > td:nth-child(2) { grid-area: 3 / 2; color: var(--ip-text-muted); }
+}
+
+/* ---- storico pagamenti ---- */
+
+.ip-month-row.is-foldable { cursor: pointer; }
+.ip-month-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ip-text-muted);
+}
+.ip-month-toggle[hidden] { display: none; }
+.ip-month-toggle i { transition: transform var(--ip-transition); }
+.ip-month-toggle[aria-expanded="false"] i { transform: rotate(-90deg); }
+@media screen {
+  /* Gli ID servono a battere il display delle righe-scheda su telefono. */
+  #main-content .ip-report-results table tbody tr.ip-month-closed { display: none; }
+}
+@media (pointer: coarse) {
+  #main-content .ip-month-toggle { width: 44px; height: 44px; margin-block: -10px; }
 }
 
 /* ---- tabelle larghe ---- */

@@ -31,7 +31,7 @@ $actions = '<div class="ip-doc-actions">'
     // Anteprima: azione secondaria. In questa testata l'azione enfatizzata e'
     // Salva; con due pulsanti pieni (blu e verde) nessuno dei due diceva cosa
     // fare per prima.
-    . '<a class="btn btn-sm btn-secondary" href="' . site_url('invoices/view/' . (int) $invoice['invoice_id']) . '"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> ' . trans('view', '', 'Anteprima') . '</a>';
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('invoices/view/' . (int) $invoice['invoice_id']) . '"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('view', '', 'Anteprima') . '</span></a>';
 
 // Azioni secondarie raggruppate nel menu "Altro": cosi' la barra resta
 // leggibile anche quando la fattura abilita tutti gli allegati

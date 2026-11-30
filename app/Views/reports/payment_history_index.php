@@ -131,6 +131,13 @@
                             <tr class="ip-month-row">
                                 <td colspan="6">
                                     <span class="ip-month-head">
+                                        <?php /* Compare solo con JavaScript (lo script in fondo
+                                                 toglie `hidden`): senza, i mesi restano tutti
+                                                 aperti come prima. */ ?>
+                                        <button type="button" class="ip-month-toggle" aria-expanded="true" hidden
+                                                aria-label="<?= esc(sprintf(trans('month_toggle', '', 'Mostra o nascondi %s'), ($monthNames[$mNum] ?? '') . ' ' . $mYear), 'attr') ?>">
+                                            <i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i>
+                                        </button>
                                         <span class="ip-month-label"><?= esc(($monthNames[$mNum] ?? '') . ' ' . $mYear) ?></span>
                                         <span class="ip-month-count"><?= $monthCounts[$monthKey] === 1
                                             ? trans('n_payment_one', '', '1 pagamento')
@@ -167,5 +174,42 @@
     <?php endif; ?>
 
 </div>
+
+<script>
+/* Mesi richiudibili. Un anno di incassi sono decine di schermate sul telefono:
+   lì parte aperto solo il mese più recente, su schermo largo tutti. Le righe
+   di un mese sono quelle fra la sua intestazione e la successiva. In stampa
+   tornano tutte (vedi 16-mobile.css). */
+(function () {
+    "use strict";
+
+    var narrow = window.matchMedia("(max-width: 575.98px)").matches;
+
+    document.querySelectorAll(".ip-month-row").forEach(function (head, index) {
+        var button = head.querySelector(".ip-month-toggle");
+        if (!button) { return; }
+
+        var rows = [];
+        for (var row = head.nextElementSibling;
+             row && !row.classList.contains("ip-month-row") && !row.classList.contains("ip-report-total");
+             row = row.nextElementSibling) {
+            rows.push(row);
+        }
+
+        function show(open) {
+            button.setAttribute("aria-expanded", open ? "true" : "false");
+            rows.forEach(function (r) { r.classList.toggle("ip-month-closed", !open); });
+        }
+
+        button.hidden = false;
+        head.classList.add("is-foldable");
+        // Tutta l'intestazione risponde, non solo la freccia.
+        head.addEventListener("click", function () {
+            show(button.getAttribute("aria-expanded") !== "true");
+        });
+        show(!narrow || index === 0);
+    });
+})();
+</script>
 
 <?= $this->endSection() ?>

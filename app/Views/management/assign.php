@@ -17,6 +17,41 @@ $yearLabel = trans('management_assign', '', 'Assegna voci') . ' · ' . $year;
 $hasRevenue = $revenue_accounts !== [];
 $hasCosts   = $cost_accounts !== [];
 
+// Il piede di ciascun elenco: pagina precedente e successiva, e la via per
+// vederli per intero. Il parametro dell'altro elenco si conserva.
+$pageUrl = static function (string $param, int $page) use ($pages): string {
+    $query = [];
+    foreach ($pages as $info) {
+        $query[$info['param']] = $info['param'] === $param ? $page : $info['page'];
+    }
+
+    return site_url('management/assign') . '?' . http_build_query($query);
+};
+
+$pageFooter = static function (string $list) use ($pages, $show_all, $per_page, $pageUrl): string {
+    $info = $pages[$list];
+
+    if ($info['total'] <= $per_page) {
+        return '';
+    }
+
+    $link = static fn (string $url, string $label): string => '<a class="btn btn-sm btn-secondary" href="' . esc($url, 'attr') . '">' . esc($label) . '</a>';
+
+    $html = '<nav class="ip-assign-pages" aria-label="' . esc(trans('pagination', '', 'Pagine'), 'attr') . '">';
+
+    if ($show_all) {
+        return $html . $link(site_url('management/assign'), trans('management_assign_paged', '', 'Torna alle pagine')) . '</nav>';
+    }
+
+    $html .= '<span class="ip-assign-pages__status">'
+        . esc(sprintf(trans('page_x_of_y', '', 'Pagina %1$d di %2$d'), $info['page'], $info['last'])) . '</span>';
+    $html .= $info['page'] > 1 ? $link($pageUrl($info['param'], $info['page'] - 1), trans('management_assign_prev', '', 'Precedenti')) : '';
+    $html .= $info['page'] < $info['last'] ? $link($pageUrl($info['param'], $info['page'] + 1), trans('management_assign_next', '', 'Successive')) : '';
+    $html .= $link(site_url('management/assign') . '?tutte=1', sprintf(trans('management_assign_all', '', 'Mostra tutte (%d)'), $info['total']));
+
+    return $html . '</nav>';
+};
+
 $selectOptions = static function (array $options, string $empty): string {
     $html = '<option value="">' . esc($empty) . '</option>';
     foreach ($options as $id => $label) {
@@ -51,7 +86,7 @@ $selectOptions = static function (array $options, string $empty): string {
             <div class="ip-doc-section__head">
                 <span class="ip-doc-step"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i></span>
                 <h2 class="ip-doc-section__title"><?= trans('management_assign_invoices', '', 'Fatture con righe da assegnare') ?></h2>
-                <span class="ip-doc-section__hint"><?= count($invoices) ?></span>
+                <span class="ip-doc-section__hint"><?= (int) $pages['invoices']['total'] ?></span>
             </div>
             <div class="ip-doc-section__body">
                 <?php if ($invoices === []): ?>
@@ -90,7 +125,7 @@ $selectOptions = static function (array $options, string $empty): string {
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-hover ip-bilancino ip-bilancino--assign">
+                            <table class="table table-hover ip-bilancino ip-bilancino--assign ip-assign--invoices">
                                 <thead>
                                 <tr>
                                     <th scope="col" class="ip-bilancino__check">
@@ -120,6 +155,7 @@ $selectOptions = static function (array $options, string $empty): string {
                                 </tbody>
                             </table>
                         </div>
+                        <?= $pageFooter('invoices') ?>
 
                     </form>
                 <?php endif; ?>
@@ -130,7 +166,7 @@ $selectOptions = static function (array $options, string $empty): string {
             <div class="ip-doc-section__head">
                 <span class="ip-doc-step"><i class="fa fa-solid fa-shopping-cart" aria-hidden="true"></i></span>
                 <h2 class="ip-doc-section__title"><?= trans('management_assign_expenses', '', 'Spese da assegnare') ?></h2>
-                <span class="ip-doc-section__hint"><?= count($expenses) ?></span>
+                <span class="ip-doc-section__hint"><?= (int) $pages['expenses']['total'] ?></span>
             </div>
             <div class="ip-doc-section__body">
                 <?php if ($expenses === []): ?>
@@ -169,7 +205,7 @@ $selectOptions = static function (array $options, string $empty): string {
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-hover ip-bilancino ip-bilancino--assign">
+                            <table class="table table-hover ip-bilancino ip-bilancino--assign ip-assign--expenses">
                                 <thead>
                                 <tr>
                                     <th scope="col" class="ip-bilancino__check">
@@ -197,6 +233,7 @@ $selectOptions = static function (array $options, string $empty): string {
                                 </tbody>
                             </table>
                         </div>
+                        <?= $pageFooter('expenses') ?>
 
                     </form>
                 <?php endif; ?>

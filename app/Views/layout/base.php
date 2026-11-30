@@ -147,7 +147,8 @@
         <div class="ip-topbar-left">
             <button type="button" class="ip-sidebar-toggle" id="ip-sidebar-toggle"
                     aria-label="<?= esc(trans('menu')) ?>" aria-expanded="false" aria-controls="ip-sidebar">
-                <i class="fa fa-solid fa-bars" aria-hidden="true"></i>
+                <i class="fa fa-solid fa-bars ip-sidebar-toggle__open" aria-hidden="true"></i>
+                <i class="fa fa-solid fa-xmark ip-sidebar-toggle__close" aria-hidden="true"></i>
             </button>
 
             <?php /* Sotto i 576px il nome è nascosto via CSS (non ci sta):

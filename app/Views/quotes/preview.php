@@ -45,20 +45,26 @@ if ((int) get_setting('mark_quotes_sent_pdf') === 1 && $is_draft) {
     $actions .= '<form method="post" action="' . site_url('quotes/mark_sent/' . $quote_id) . '" class="d-inline">'
         . csrf_field()
         . '<button type="submit" class="btn btn-sm btn-secondary">'
-        . '<i class="fa fa-solid fa-paper-plane" aria-hidden="true"></i> '
-        . esc(trans('mark_as_sent', '', 'Segna come inviato')) . '</button></form>';
+        . '<i class="fa fa-solid fa-paper-plane" aria-hidden="true"></i> <span class="ip-phone-sr">'
+        . esc(trans('mark_as_sent', '', 'Segna come inviato')) . '</span></button></form>';
 }
 // Invio per email: stessa schermata della fattura, con template, mittente e
 // allegato PDF del preventivo.
 $actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/quote/' . $quote_id) . '">'
-    . '<i class="fa fa-solid fa-envelope" aria-hidden="true"></i> ' . trans('email_quote', '', 'Invia preventivo') . '</a>'
-    . '<form action="' . site_url('quotes/ajax/quote_to_invoice') . '" method="POST">' . csrf_field()
+    . '<i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('email_quote', '', 'Invia preventivo') . '</span></a>'
+    // Su telefono la conversione passa nel menu: in testata occupava una riga
+    // da sola.
+    . '<form class="ip-phone-hide" action="' . site_url('quotes/ajax/quote_to_invoice') . '" method="POST">' . csrf_field()
     . '<input type="hidden" name="quote_id" value="' . $quote_id . '">'
     . '<button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> '
     . trans('quote_to_invoice', '', 'Converti in fattura') . '</button></form>'
     . '<div class="dropdown">'
     . '<button type="button" class="btn btn-sm btn-secondary ip-icon-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
     . '<i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i></button><ul class="dropdown-menu dropdown-menu-end">'
+    . '<li class="ip-phone-only"><form action="' . site_url('quotes/ajax/quote_to_invoice') . '" method="POST">' . csrf_field()
+    . '<input type="hidden" name="quote_id" value="' . $quote_id . '">'
+    . '<button type="submit" class="dropdown-button"><i class="fa fa-regular fa-file-text fa-margin" aria-hidden="true"></i> '
+    . trans('quote_to_invoice', '', 'Converti in fattura') . '</button></form></li>'
     . '<li><a href="' . site_url('delivery_notes/from/quote/' . $quote_id) . '">'
     . '<i class="fa fa-solid fa-truck fa-margin" aria-hidden="true"></i> ' . trans('create_delivery_note', '', 'Crea DDT') . '</a></li>'
     . '<li><form action="' . site_url('quotes/ajax/copy_quote') . '" method="POST">' . csrf_field()

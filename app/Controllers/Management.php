@@ -21,6 +21,9 @@ use App\Services\ManagementReport;
  */
 class Management extends BaseController
 {
+    /** Righe per pagina in «Assegna voci». */
+    private const ASSIGN_PER_PAGE = 25;
+
     protected CostingAccountModel $accounts;
     protected CostingBudgetModel $budgets;
 
@@ -324,13 +327,35 @@ class Management extends BaseController
 
         // Documenti dell'anno con almeno una riga/spesa non assegnata: sono
         // gli unici su cui l'assegnazione ha qualcosa da fare.
-        $unassignedInvoices = $this->invoicesMissingAccount($year);
-        $unassignedExpenses = $this->expensesMissingAccount($year);
+        // A pagine: con un anno ancora da classificare i due elenchi insieme
+        // superavano le trecento righe. «Mostra tutte» resta per chi assegna
+        // una voce sola a tutto in un colpo.
+        $showAll = $request->getGet('tutte') === '1';
+        $pages   = [];
+        $lists   = [];
+
+        foreach (['invoices' => 'pf', 'expenses' => 'ps'] as $list => $param) {
+            $total = $list === 'invoices'
+                ? $this->countInvoicesMissingAccount($year)
+                : $this->countExpensesMissingAccount($year);
+            $last  = $showAll ? 1 : max(1, (int) ceil($total / self::ASSIGN_PER_PAGE));
+            $page  = min($last, max(1, (int) $request->getGet($param)));
+            $limit = $showAll ? null : self::ASSIGN_PER_PAGE;
+            $skip  = ($page - 1) * self::ASSIGN_PER_PAGE;
+
+            $lists[$list] = $list === 'invoices'
+                ? $this->invoicesMissingAccount($year, $limit, $skip)
+                : $this->expensesMissingAccount($year, $limit, $skip);
+            $pages[$list] = ['page' => $page, 'last' => $last, 'total' => $total, 'param' => $param];
+        }
 
         return view('management/assign', [
             'year'               => $year,
-            'invoices'           => $unassignedInvoices,
-            'expenses'           => $unassignedExpenses,
+            'invoices'           => $lists['invoices'],
+            'expenses'           => $lists['expenses'],
+            'pages'              => $pages,
+            'show_all'           => $showAll,
+            'per_page'           => self::ASSIGN_PER_PAGE,
             'revenue_accounts'   => $this->accounts->options(CostingAccountModel::TYPE_REVENUE),
             'cost_accounts'      => $this->costAccountOptions(),
         ]);
@@ -404,9 +429,10 @@ class Management extends BaseController
      *
      * @return list<array<string, mixed>>
      */
-    private function invoicesMissingAccount(int $year): array
+    private function invoicesMissingAccount(int $year, ?int $limit = null, int $offset = 0): array
     {
         $scope = company_scope_sql('i');
+        $page  = $this->limitSql($limit, $offset);
 
         return $this->db()->query("
             SELECT i.invoice_id, i.invoice_number, i.invoice_date_created,
@@ -425,8 +451,23 @@ class Management extends BaseController
               AND i.invoice_status_id <> 1
               AND ii.costing_account_id IS NULL{$scope}
             GROUP BY i.invoice_id, i.invoice_number, i.invoice_date_created, c.client_name
-            ORDER BY i.invoice_date_created DESC, i.invoice_id DESC
+            ORDER BY i.invoice_date_created DESC, i.invoice_id DESC{$page}
         ", [$year])->getResultArray();
+    }
+
+    /** Quante fatture elenca invoicesMissingAccount(): stesse condizioni. */
+    private function countInvoicesMissingAccount(int $year): int
+    {
+        $scope = company_scope_sql('i');
+
+        return (int) $this->db()->query("
+            SELECT COUNT(DISTINCT i.invoice_id) AS n
+            FROM ip_invoices i
+            JOIN ip_invoice_items ii ON ii.invoice_id = i.invoice_id
+            WHERE EXTRACT(YEAR FROM i.invoice_date_created) = ?
+              AND i.invoice_status_id <> 1
+              AND ii.costing_account_id IS NULL{$scope}
+        ", [$year])->getRow()->n;
     }
 
     /**
@@ -434,17 +475,37 @@ class Management extends BaseController
      *
      * @return list<array<string, mixed>>
      */
-    private function expensesMissingAccount(int $year): array
+    private function expensesMissingAccount(int $year, ?int $limit = null, int $offset = 0): array
     {
         $scope = company_scope_sql('ip_expenses');
+        $page  = $this->limitSql($limit, $offset);
 
         return $this->db()->query("
             SELECT expense_id, expense_date, expense_number, supplier_name, expense_total
             FROM ip_expenses
             WHERE EXTRACT(YEAR FROM expense_date) = ?
               AND costing_account_id IS NULL{$scope}
-            ORDER BY expense_date DESC, expense_id DESC
+            ORDER BY expense_date DESC, expense_id DESC{$page}
         ", [$year])->getResultArray();
+    }
+
+    /** Quante spese elenca expensesMissingAccount(): stesse condizioni. */
+    private function countExpensesMissingAccount(int $year): int
+    {
+        $scope = company_scope_sql('ip_expenses');
+
+        return (int) $this->db()->query("
+            SELECT COUNT(*) AS n
+            FROM ip_expenses
+            WHERE EXTRACT(YEAR FROM expense_date) = ?
+              AND costing_account_id IS NULL{$scope}
+        ", [$year])->getRow()->n;
+    }
+
+    /** Coda LIMIT/OFFSET, valida su PostgreSQL e MariaDB; solo interi. */
+    private function limitSql(?int $limit, int $offset): string
+    {
+        return $limit === null ? '' : sprintf(' LIMIT %d OFFSET %d', $limit, max(0, $offset));
     }
 
     /**

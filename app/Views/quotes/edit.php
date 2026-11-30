@@ -26,7 +26,7 @@ $actions = '<div class="ip-doc-actions">'
     . '<span class="headerbar-total__amount">' . format_currency($quote['quote_total'] ?? 0) . '</span>'
     . '</div>'
     // Azione primaria sempre visibile: l'anteprima del preventivo.
-    . '<a class="btn btn-sm btn-secondary" href="' . site_url('quotes/view/' . $quote['quote_id']) . '"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> ' . trans('view', '', 'Anteprima') . '</a>';
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('quotes/view/' . $quote['quote_id']) . '"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('view', '', 'Anteprima') . '</span></a>';
 
 // Azioni secondarie nel menu "Altro": converte/copia/elimina affollavano
 // l'headerbar di bottoni ridondanti con la fattura.

@@ -88,11 +88,6 @@
   background: rgba(255, 255, 255, 0.26);
   color: #fff;
 }
-.ip-topbar .ip-sidebar-toggle { color: var(--ip-navbar-text); }
-.ip-topbar .ip-sidebar-toggle:hover {
-  background: var(--ip-navbar-hover);
-  color: #fff;
-}
 /* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: qui
    l'anello prende il colore del testo della barra e regge in entrambi i temi,
    perche' la topbar non cambia colore. Il token e' ridichiarato sui singoli
@@ -223,21 +218,47 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 /* Toggle hamburger: visibile solo su mobile (<lg), quando la sidebar è
    off-canvas. Su desktop la sidebar è sempre aperta. */
 .ip-sidebar-toggle {
+  /* Stessa sagoma di «Installa app» e del pulsante utente: un cerchio fra due
+     riquadri col bordo sembrava un comando di un'altra applicazione. */
+  position: relative;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: var(--ip-radius);
   background: transparent;
-  color: var(--ip-text-muted);
+  color: var(--ip-navbar-text);
   font-size: var(--ip-text-lg);
   cursor: pointer;
-  transition: background var(--ip-transition), color var(--ip-transition);
+  transition: background var(--ip-transition), border-color var(--ip-transition), color var(--ip-transition);
 }
-.ip-sidebar-toggle:hover { background: var(--ip-hover); color: var(--ip-text); }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 1px; }
+/* Il disegno resta di 32px, il tocco ne prende 44. */
+@media (pointer: coarse) {
+  .ip-sidebar-toggle::after { content: ""; position: absolute; inset: -7px; }
+}
+/* Solo dove il puntatore sa sorvolare: col dito il fondo restava acceso dopo
+   il tocco, anche a menu richiuso. */
+@media (hover: hover) {
+  .ip-sidebar-toggle:hover {
+    background: var(--ip-navbar-hover);
+    border-color: rgba(255, 255, 255, .6);
+    color: #fff;
+  }
+}
+.ip-sidebar-toggle[aria-expanded="true"] {
+  background: var(--ip-navbar-hover);
+  border-color: rgba(255, 255, 255, .6);
+  color: #fff;
+}
+.ip-sidebar-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+/* A menu aperto il pulsante lo chiude, e lo dice. */
+.ip-sidebar-toggle .ip-sidebar-toggle__close,
+.ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
+.ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__close { display: inline-block; }
 @media (min-width: 992px) { .ip-sidebar-toggle { display: none; } }
 /* Marchio: una piastrella blu con le righe di una fattura, l'ultima delle
    quali finisce in un "+" — la voce in più, cioè la parte "plus" del nome —

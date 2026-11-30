@@ -362,10 +362,6 @@
     display: flex;
     align-items: center;
   }
-  .ip-sidebar-toggle {
-    width: 44px;
-    height: 44px;
-  }
   #submenu .nav-link {
     min-height: 44px;
     display: flex;
