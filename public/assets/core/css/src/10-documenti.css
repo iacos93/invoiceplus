@@ -1251,6 +1251,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
      bersaglio tattile, e quattro di loro stanno comunque in 194 px su 350. */
   #headerbar .ip-doc-actions .btn { min-width: 44px; }
 }
+/* Sotto i 768px «Altre azioni» e' i tre puntini: la freccia accanto sarebbe
+   un secondo simbolo per lo stesso menu. Con la scritta, sopra, resta. */
+@media (max-width: 767.98px) {
+  .ip-more-toggle.dropdown-toggle::after { display: none; }
+}
 /* Le voci che sono form POST (CSRF) dentro il menu: niente margine che
    spaccherebbe la riga, la voce (il button) gestisce larghezza e hover. */
 .ip-doc-actions .dropdown-menu form { margin: 0; }

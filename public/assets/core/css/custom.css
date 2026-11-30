@@ -8846,6 +8846,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
      bersaglio tattile, e quattro di loro stanno comunque in 194 px su 350. */
   #headerbar .ip-doc-actions .btn { min-width: 44px; }
 }
+/* Sotto i 768px «Altre azioni» e' i tre puntini: la freccia accanto sarebbe
+   un secondo simbolo per lo stesso menu. Con la scritta, sopra, resta. */
+@media (max-width: 767.98px) {
+  .ip-more-toggle.dropdown-toggle::after { display: none; }
+}
 /* Le voci che sono form POST (CSRF) dentro il menu: niente margine che
    spaccherebbe la riga, la voce (il button) gestisce larghezza e hover. */
 .ip-doc-actions .dropdown-menu form { margin: 0; }
@@ -12260,9 +12265,6 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
    e quindi nel nome accessibile; la colonna passa da ~117 a ~56 px. */
 .ip-table-card .options.btn-group > .dropdown-toggle {
   font-size: 0;
-  min-width: 40px;
-  min-height: 32px;
-  padding: 6px 10px;
 }
 .ip-table-card .options.btn-group > .dropdown-toggle > .fa {
   font-size: var(--ip-text-md);
@@ -14518,5 +14520,59 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   color: var(--ip-info-text) !important;
   background: var(--ip-info-bg) !important;
   border-color: color-mix(in srgb, var(--ip-info-text) 55%, transparent);
+}
+
+
+/* -----------------------------------------------------------------------------
+   Una sola sagoma per i pulsanti di azione
+   -----------------------------------------------------------------------------
+   Testata, card, tabelle, finestre di dialogo: stessa altezza, stesso corpo,
+   stesso raggio, icona e testo centrati con la stessa spaziatura. Prima il
+   risultato dipendeva da quali classi aveva la vista (.btn o .btn-sm, <a> o
+   <button>) e convivevano 12 e 13px, 30 e 32px, angoli vivi e arrotondati.
+   Restano fuori l'accesso (pulsante grande a tutta larghezza), .btn-lg, i
+   filtri a segmenti (.index-options, che sono schede e non comandi) e i
+   pulsanti attaccati a un campo, che ne seguono l'altezza. */
+:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ip-control-h-sm);
+  padding: 0 12px;
+  border-radius: var(--ip-radius-sm);
+  font-size: var(--ip-text-sm);
+  line-height: 1.5;
+}
+/* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
+   sommerebbe. */
+:is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
+/* [hidden] deve continuare a nascondere nonostante il display qui sopra. */
+:is(#main-content, .modal) .btn[hidden] { display: none; }
+/* La freccia dei pulsanti divisi e' stretta: i due pezzi sono un comando solo. */
+:is(#main-content, .modal) .btn-group > .btn.dropdown-toggle-split { padding-inline: 7px; }
+/* Dentro un gruppo i pezzi restano uniti: si arrotondano solo le estremita'. */
+:is(#main-content, .modal) .btn-group:not(.index-options) > .btn:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; }
+:is(#main-content, .modal) .btn-group:not(.index-options) > .btn:has(~ .btn) { border-start-end-radius: 0; border-end-end-radius: 0; }
+/* «Salva» e «Annulla» invece sono due comandi distinti: separati come tutti
+   gli altri pulsanti della testata. */
+#headerbar .btn-group:has(> [name="btn_cancel"]) { gap: 6px; }
+#headerbar .btn-group:has(> [name="btn_cancel"]) > .btn {
+  margin-left: 0;
+  border-radius: var(--ip-radius-sm);
+}
+/* Il pulsante delle righe e' di sola icona: un quadrato. */
+#main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle {
+  width: var(--ip-control-h-sm);
+  min-width: var(--ip-control-h-sm);
+  padding: 0;
+  font-size: 0;
+}
+/* Sul tocco l'area resta quella da dito (vedi 07-scheda-cliente): il selettore
+   qui sopra e' piu' specifico e la riporterebbe a 30px. */
+@media (pointer: coarse) {
+  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn),
+  #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
+  #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }
 }
 

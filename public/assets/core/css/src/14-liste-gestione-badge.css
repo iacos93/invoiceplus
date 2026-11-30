@@ -12,9 +12,6 @@
    e quindi nel nome accessibile; la colonna passa da ~117 a ~56 px. */
 .ip-table-card .options.btn-group > .dropdown-toggle {
   font-size: 0;
-  min-width: 40px;
-  min-height: 32px;
-  padding: 6px 10px;
 }
 .ip-table-card .options.btn-group > .dropdown-toggle > .fa {
   font-size: var(--ip-text-md);

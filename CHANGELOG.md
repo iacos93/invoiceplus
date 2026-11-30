@@ -18,6 +18,15 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- Pulsante «Altre azioni» con i tre puntini (aziende, e fatture e preventivi
+  su schermo stretto): senza la freccina del menu a tendina accanto.
+
+- Pulsanti di azione uguali in tutta l'applicazione (testata, card, tabelle e
+  finestre di dialogo): stessa altezza, stesso corpo del testo, stessi angoli
+  e stessa distanza fra icona e scritta; il pulsante delle righe è un quadrato
+  alto come gli altri, e «Salva» e «Annulla» sono separati. Su schermi tattili
+  restano le aree da 44 px.
+
 - Anteprima XML: il foglio di stile mostrato come «AssoSoftware» ora si chiama
   «Invoice+» (etichetta «Compatto»), perché è modificato rispetto
   all'originale; l'origine AssoSoftware resta indicata nel suggerimento sul

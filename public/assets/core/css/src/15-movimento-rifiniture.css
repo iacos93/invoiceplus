@@ -1478,3 +1478,57 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-color: color-mix(in srgb, var(--ip-info-text) 55%, transparent);
 }
 
+
+/* -----------------------------------------------------------------------------
+   Una sola sagoma per i pulsanti di azione
+   -----------------------------------------------------------------------------
+   Testata, card, tabelle, finestre di dialogo: stessa altezza, stesso corpo,
+   stesso raggio, icona e testo centrati con la stessa spaziatura. Prima il
+   risultato dipendeva da quali classi aveva la vista (.btn o .btn-sm, <a> o
+   <button>) e convivevano 12 e 13px, 30 e 32px, angoli vivi e arrotondati.
+   Restano fuori l'accesso (pulsante grande a tutta larghezza), .btn-lg, i
+   filtri a segmenti (.index-options, che sono schede e non comandi) e i
+   pulsanti attaccati a un campo, che ne seguono l'altezza. */
+:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ip-control-h-sm);
+  padding: 0 12px;
+  border-radius: var(--ip-radius-sm);
+  font-size: var(--ip-text-sm);
+  line-height: 1.5;
+}
+/* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
+   sommerebbe. */
+:is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
+/* [hidden] deve continuare a nascondere nonostante il display qui sopra. */
+:is(#main-content, .modal) .btn[hidden] { display: none; }
+/* La freccia dei pulsanti divisi e' stretta: i due pezzi sono un comando solo. */
+:is(#main-content, .modal) .btn-group > .btn.dropdown-toggle-split { padding-inline: 7px; }
+/* Dentro un gruppo i pezzi restano uniti: si arrotondano solo le estremita'. */
+:is(#main-content, .modal) .btn-group:not(.index-options) > .btn:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; }
+:is(#main-content, .modal) .btn-group:not(.index-options) > .btn:has(~ .btn) { border-start-end-radius: 0; border-end-end-radius: 0; }
+/* «Salva» e «Annulla» invece sono due comandi distinti: separati come tutti
+   gli altri pulsanti della testata. */
+#headerbar .btn-group:has(> [name="btn_cancel"]) { gap: 6px; }
+#headerbar .btn-group:has(> [name="btn_cancel"]) > .btn {
+  margin-left: 0;
+  border-radius: var(--ip-radius-sm);
+}
+/* Il pulsante delle righe e' di sola icona: un quadrato. */
+#main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle {
+  width: var(--ip-control-h-sm);
+  min-width: var(--ip-control-h-sm);
+  padding: 0;
+  font-size: 0;
+}
+/* Sul tocco l'area resta quella da dito (vedi 07-scheda-cliente): il selettore
+   qui sopra e' piu' specifico e la riporterebbe a 30px. */
+@media (pointer: coarse) {
+  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn),
+  #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
+  #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }
+}
+

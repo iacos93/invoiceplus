@@ -176,7 +176,7 @@ if ($is_draft) {
 }
 
 $actions .= '<div class="dropdown">'
-    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"'
+    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle" data-bs-toggle="dropdown" aria-expanded="false"'
     . ' title="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '"'
     . ' aria-label="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '">'
     . '<i class="fa fa-solid fa-ellipsis-h d-md-none" aria-hidden="true"></i><span class="d-none d-md-inline">' . esc(trans('more_actions', '', 'Altre azioni')) . '</span>'

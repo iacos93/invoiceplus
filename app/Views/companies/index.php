@@ -67,7 +67,7 @@ $deleteModals = [];
                                 </a>
                                 <?php if (!$isActive): ?>
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-secondary dropdown-toggle" type="button"
+                                        <button class="btn btn-sm btn-secondary" type="button"
                                                 data-bs-toggle="dropdown" aria-expanded="false"
                                                 aria-label="<?= esc(trans('more_actions', '', 'Altre azioni'), 'attr') ?>">
                                             <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i>
