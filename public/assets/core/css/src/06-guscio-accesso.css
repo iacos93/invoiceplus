@@ -24,43 +24,46 @@
   min-height: 56px;
   z-index: var(--ip-z-dropdown);
   background: var(--ip-navbar-bg);
-  /* La chiusura e' a due livelli: un filo pieno larghezza-intera (il token
-     --ip-navbar-border, gia' definito per light/dark ma prima inutilizzato)
-     che garantisce sempre uno stacco netto dal contenuto, anche su viewport
-     larghi dove la ricerca globale e il menu utente occupano tutta la barra.
-     Sopra, la "scia" del marchio (::after) resta l'accento cromatico: i tre
-     blu dell'aeroplanino di carta partono dal logo e sfumano verso destra.
-     Prima la scia si dissolveva nel nulla al 58% della barra e il filo pieno
-     non c'era: sui monitor larghi la meta' destra della topbar restava senza
-     nessun bordo, col solo box-shadow a reggere la separazione. */
+  /* Un filo pieno a tutta larghezza garantisce lo stacco dal contenuto anche
+     sui monitor larghi; sopra, durante la navigazione, scorre la barra di
+     caricamento (::after). */
   border-bottom: 1px solid var(--ip-navbar-border);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   display: flex;
   align-items: center;
 }
-/* Scia del brand: gli stessi esadecimali del logo (#1E73B8/#2181CE/#429AE1),
-   forti sotto il marchio e sfumati verso destra fino a fondersi col filo
-   neutro sottostante (non più fino al trasparente: così la transizione
-   dal blu al bordo grigio e' continua, invece di lasciare un vuoto a meta'
-   barra). ::after (non un secondo bordo) perché un gradiente non si puo'
-   dipingere su un border-bottom. La mask verticale la fa "evaporare" verso
-   il basso, così resta una scia morbida sopra al filo netto, non un
-   duplicato rigido. */
+/* Barra di caricamento, sul bordo inferiore della testata. A riposo non si
+   vede; lo stato lo scrive ip-skeleton.js in data-loading. La durata del
+   carico non si conosce, quindi "run" avanza veloce e poi rallenta senza
+   arrivare in fondo; "done" completa la corsa e svanisce. Si anima solo
+   transform, che non ricalcola l'impaginazione. Nei blu del marchio, che
+   sulla barra scura reggono in entrambi i temi. */
 .ip-topbar::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -1px;
   height: 3px;
-  background: linear-gradient(90deg,
-    #429AE1 0%,
-    #2181CE 18%,
-    var(--ip-navbar-border) 70%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0) 100%);
-          mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(90deg, #2181CE, #429AE1);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
   pointer-events: none;
-  z-index: 1;
+}
+.ip-topbar[data-loading="run"]::after {
+  transform: scaleX(.9);
+  opacity: 1;
+  transition: transform 8s cubic-bezier(.05, .7, .1, 1);
+}
+.ip-topbar[data-loading="done"]::after {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: transform .2s ease-out, opacity .25s ease .2s;
+}
+/* Senza movimento resta il segnale: la barra compare intera e se ne va. */
+@media (prefers-reduced-motion: reduce) {
+  .ip-topbar[data-loading]::after { transform: scaleX(1); transition: none; }
 }
 /* Barra scura + sidebar chiara: e' l'impaginazione dell'InvoicePlane originale
    (navbar-inverse #333c4a sopra, rail chiaro a sinistra). Dentro la barra la

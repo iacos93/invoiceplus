@@ -79,6 +79,43 @@
         return false;
     }
 
+    /* Barra di caricamento della testata: parte subito, a differenza
+       dell'overlay, perché è discreta e non copre niente. Lo stile sta nel
+       CSS, qui si scrive solo lo stato. */
+    var progressTimer = null;
+
+    function progressBar() {
+        return document.querySelector('.ip-topbar');
+    }
+
+    function resetProgress() {
+        var bar = progressBar();
+        clearTimeout(progressTimer);
+        if (bar) { bar.removeAttribute('data-loading'); }
+    }
+
+    function startProgress() {
+        var bar = progressBar();
+        if (!bar) { return; }
+        resetProgress();
+        // La lettura forza il ricalcolo: senza, una seconda navigazione
+        // riprenderebbe dal punto della prima invece che da zero.
+        void bar.offsetWidth;
+        bar.setAttribute('data-loading', 'run');
+        progressTimer = setTimeout(finishProgress, SAFETY_MS);
+    }
+
+    function finishProgress() {
+        var bar = progressBar();
+        if (!bar || bar.getAttribute('data-loading') !== 'run') { return; }
+        clearTimeout(progressTimer);
+        bar.setAttribute('data-loading', 'done');
+        progressTimer = setTimeout(resetProgress, 500);
+    }
+
+    // Per la navigazione parziale, che non passa dal browser.
+    window.ipProgress = { start: startProgress, done: finishProgress };
+
     function pageOverlay() {
         return document.getElementById('ip-page-skeleton');
     }
@@ -104,6 +141,7 @@
     // dello scadere del tempo il timer muore con il documento e non si vede
     // nulla. Un nuovo click riprogramma l'attesa (vince l'ultima navigazione).
     function schedulePageSkeleton() {
+        startProgress();
         clearTimeout(navShowTimer);
         navShowTimer = setTimeout(function () {
             navShowTimer = null;
@@ -128,6 +166,7 @@
         var el = pageOverlay();
         if (el) { el.hidden = true; }
         setMainBusy(false);
+        finishProgress();
         clearTimeout(navSafety);
         navSafety = null;
     }
@@ -211,6 +250,7 @@
         if (e.persisted) {
             cancelPageSkeleton();
             hidePageSkeleton();
+            resetProgress();
         } else {
             // Nuova pagina (o primo caricamento): eventuale focus sul
             // contenuto e stato busy ripuliti.

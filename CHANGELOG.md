@@ -11,6 +11,9 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- La linea sfumata sotto la barra in alto diventa una barra di caricamento:
+  scorre mentre si cambia pagina e sparisce quando è arrivata; a riposo resta
+  il filo di separazione.
 - Telefono, righe di fatture, preventivi e DDT: sotto i 768px ogni riga è
   una scheda con il nome sopra ciascun campo; prima la tabella scorreva di
   lato e prezzo, IVA e totale restavano fuori dallo schermo.

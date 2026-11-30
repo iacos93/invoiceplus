@@ -482,6 +482,9 @@
        ------------------------------------------------------------------ */
 
     function setBusy(busy) {
+        if (window.ipProgress) {
+            window.ipProgress[busy ? 'start' : 'done']();
+        }
         var main = document.getElementById(MAIN_ID);
         if (!main) {
             return;
