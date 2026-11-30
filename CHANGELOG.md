@@ -9,6 +9,19 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Modificato
+
+- La verifica del ripristino gira ogni giorno, subito dopo il backup (prima
+  una volta a settimana): `tools/cron-runner.sh` si aggiorna con il codice,
+  senza modifiche al crontab. «Stato del sistema» avvisa solo se un dump
+  resta non provato e l'ultima verifica ha più di due giorni; prima bastava
+  un backup nuovo, quindi l'avviso restava acceso quasi sempre.
+
+### Corretto
+
+- Stato del sistema: dettagli, riquadri «Cosa fare» e note usano tutta la
+  larghezza disponibile; prima andavano a capo con mezza riga libera.
+
 ## [v0.17.0] — 2026-11-30
 
 ### Aggiunto

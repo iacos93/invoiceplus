@@ -332,9 +332,38 @@ final class SystemStatusTest extends CIUnitTestCase
     }
 
     /**
-     * La verifica vale per il dump provato: un backup nuovo non è coperto.
+     * Un backup nuovo non è coperto: se da giorni nessuna verifica passa,
+     * l'automazione si è fermata.
      */
     public function testNuovoBackupNonAncoraVerificatoEAvviso(): void
+    {
+        $vecchio = $this->backups . '/backup_20261109_030000.dump';
+        $nuovo   = $this->backups . '/backup_20261110_030000.dump';
+
+        file_put_contents($vecchio, 'x');
+        file_put_contents($nuovo, 'x');
+
+        touch($vecchio, $this->now - 5 * 86400);
+        touch($nuovo, $this->now - 3600);
+
+        $this->marker([
+            'time'   => $this->now - 3 * 86400,
+            'file'   => basename($vecchio),
+            'tables' => 12,
+            'ok'     => true,
+        ]);
+
+        $check = $this->stato()->restoreCheck();
+
+        $this->assertSame(SystemStatus::WARNING, $check['state']);
+        $this->assertStringContainsString(basename($nuovo), $check['detail']);
+    }
+
+    /**
+     * Il dump di un aggiornamento nasce fuori orario: finché la verifica
+     * quotidiana è recente non è un problema da segnalare.
+     */
+    public function testNuovoBackupInAttesaDelProssimoGiroERegolare(): void
     {
         $vecchio = $this->backups . '/backup_20261109_030000.dump';
         $nuovo   = $this->backups . '/backup_20261110_030000.dump';
@@ -354,8 +383,8 @@ final class SystemStatusTest extends CIUnitTestCase
 
         $check = $this->stato()->restoreCheck();
 
-        $this->assertSame(SystemStatus::WARNING, $check['state']);
-        $this->assertStringContainsString(basename($nuovo), $check['detail']);
+        $this->assertSame(SystemStatus::OK, $check['state']);
+        $this->assertStringContainsString('prossimo giro', $check['detail']);
     }
 
     public function testVerificaTroppoVecchiaEAvviso(): void

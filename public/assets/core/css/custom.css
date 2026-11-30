@@ -13728,7 +13728,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   color: var(--ip-text);
   font-size: var(--ip-text-base);
   line-height: 1.5;
-  max-width: 62ch;
 }
 
 /* Tacche: una per controllo, nell'ordine della lista (guasti, avvisi,
@@ -13881,9 +13880,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   font-size: var(--ip-text-base);
   line-height: 1.5;
   color: var(--ip-text);
-  /* Un dettaglio con un percorso o un messaggio di errore lungo non deve
-     allargare la riga oltre la lettura comoda. */
-  max-width: 78ch;
+  /* Percorsi e messaggi di errore lunghi vanno a capo solo al bordo della
+     colonna: un tetto in caratteri spezzava le frasi con mezza riga libera. */
   overflow-wrap: anywhere;
 }
 
@@ -13909,7 +13907,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-status-row__hint {
   margin: var(--ip-space-4) 0 0;
   padding: var(--ip-space-4) var(--ip-space-6);
-  max-width: 78ch;
   font-size: var(--ip-text-base);
   line-height: 1.55;
   color: var(--ip-text);
@@ -13953,7 +13950,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   align-items: center;
   gap: var(--ip-space-4) var(--ip-space-6);
   margin-top: var(--ip-space-4);
-  max-width: 78ch;
 }
 .ip-status-row__actions-note {
   flex: 1 1 260px;
@@ -13965,7 +13961,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 
 .ip-status-footnote {
   margin: var(--ip-space-7) 0 var(--ip-space-9);
-  max-width: 78ch;
   font-size: var(--ip-text-sm);
   line-height: 1.5;
   color: var(--ip-text-muted);

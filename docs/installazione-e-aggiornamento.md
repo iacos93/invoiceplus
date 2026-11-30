@@ -486,8 +486,7 @@ php spark backup:verify --file writable/backups/backup_20261111_030000.dump
 
 Esce con `0` se il ripristino coincide, con `1` se qualcosa non torna, e in
 entrambi i casi scrive l'esito in `writable/cron/backup_verify.json`: la pagina
-**Gestione > Stato del sistema** lo legge e segnala anche il caso in cui esista
-un dump più recente non ancora provato.
+**Gestione > Stato del sistema** lo legge.
 
 Serve un utente del database con permesso di creare database — `CREATEDB` su
 PostgreSQL, `CREATE` su MySQL/MariaDB. Se non vuoi darlo all'utente
@@ -499,8 +498,9 @@ database temporaneo viene eliminato sempre, anche quando il ripristino
 fallisce. Su un database grande il comando può durare qualche minuto: è
 normale.
 
-`tools/cron-runner.sh` lo esegue una volta a settimana, subito dopo il backup
-del giorno. In crontab il PATH è ridotto: se `php` non è raggiungibile, imposta
+`tools/cron-runner.sh` lo esegue ogni giorno, subito dopo il backup: non
+serve lanciarlo a mano. La pagina «Stato del sistema» avvisa se esiste un dump
+non ancora provato e l'ultima verifica ha più di due giorni. In crontab il PATH è ridotto: se `php` non è raggiungibile, imposta
 `PHP_BIN` in `writable/cron-runner.conf`, dove stanno anche `BASE_URL` e
 `CRON_KEY`.
 

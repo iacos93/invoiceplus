@@ -31,6 +31,14 @@ final class SystemStatus
     public const RESTORE_MAX_AGE = 30 * 86400;
 
     /**
+     * Quanto un dump nuovo può aspettare la sua prova. Il cron-runner la fa una
+     * volta al giorno e ogni aggiornamento produce un dump fuori orario: avere
+     * un file non ancora provato è normale, lo è meno se da due giorni nessuna
+     * verifica passa.
+     */
+    public const RESTORE_PENDING_MAX_AGE = 2 * 86400;
+
+    /**
      * Sotto questi valori il disco è un problema immediato o imminente.
      * La soglia è assoluta: una percentuale bassa su un disco grande non è
      * di per sé un rischio, mentre 800 MB liberi lo sono su qualunque disco.
@@ -308,13 +316,15 @@ final class SystemStatus
         $backup      = $this->newestFiles($this->backupDir, 'backup_*');
         $piuRecente  = $backup[0][0] ?? '';
 
-        if ($piuRecente !== '' && basename($piuRecente) !== $file) {
+        $inAttesa = $piuRecente !== '' && basename($piuRecente) !== $file;
+
+        if ($inAttesa && $eta > self::RESTORE_PENDING_MAX_AGE) {
             return [
                 'key'    => 'restore',
                 'label'  => 'Verifica del ripristino',
                 'state'  => self::WARNING,
-                'detail' => 'C\'è un dump più recente non ancora verificato: ' . basename($piuRecente),
-                'hint'   => 'La verifica vale per il dump che è stato provato, non per quelli successivi. Rilancia `php spark backup:verify`.',
+                'detail' => 'Ultima verifica ' . self::age($eta) . ', c\'è un dump più recente non ancora provato: ' . basename($piuRecente),
+                'hint'   => 'Il cron-runner prova il ripristino ogni giorno dopo il backup: se non succede, guarda le righe `verify` in writable/cron/cron.log oppure lancia `php spark backup:verify`.',
             ];
         }
 
@@ -332,7 +342,8 @@ final class SystemStatus
             'key'    => 'restore',
             'label'  => 'Verifica del ripristino',
             'state'  => self::OK,
-            'detail' => 'Ultima verifica ' . self::age($eta) . ': ' . $file . ', ' . $tabelle . ' tabelle confrontate',
+            'detail' => 'Ultima verifica ' . self::age($eta) . ': ' . $file . ', ' . $tabelle . ' tabelle confrontate'
+                . ($inAttesa ? '. Il dump più recente sarà provato al prossimo giro' : ''),
             'hint'   => '',
         ];
     }

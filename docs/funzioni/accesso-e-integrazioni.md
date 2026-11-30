@@ -83,8 +83,8 @@ Gli endpoint di manutenzione sono pubblici ma protetti da una **cron key**
 | `GET /cron/digest/<key>` | email settimanale con le scadenze |
 | `GET /cron/backup/<key>` | dump del database in `writable/backups` |
 
-Il runner lancia anche due comandi CLI: `php spark backup:verify` prova il
-ripristino dell'ultimo dump e `php spark email:prune` elimina le righe di
+Il runner lancia anche due comandi CLI: `php spark backup:verify` prova ogni
+giorno il ripristino dell'ultimo dump e `php spark email:prune` elimina le righe di
 tracciamento email più vecchie di un anno o di documenti eliminati.
 
 `tools/cron-runner.sh` è il modo consigliato di schedularli: una sola riga di
