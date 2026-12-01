@@ -543,7 +543,12 @@
                 <svg class="ip-brand-mark ip-brand-mark--foot" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <?= $this->include('layout/brand_mark') ?>
                 </svg>
-                <span><?= esc($app_title) ?> <em><?= esc(trans('sidebar_version', '', 'fatturazione')) ?></em></span>
+                <span class="ip-sidebar-foot__text">
+                    <span><?= esc($app_title) ?> <em><?= esc(trans('sidebar_version', '', 'fatturazione')) ?></em></span>
+                    <?php if ($app_version = \App\Libraries\AppVersion::fromChangelog()): ?>
+                    <span class="ip-sidebar-foot__version"><?= esc($app_version) ?></span>
+                    <?php endif; ?>
+                </span>
             </p>
         </div>
     </nav>

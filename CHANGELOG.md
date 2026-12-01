@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- Il piede del menu laterale mostra il numero di versione installata.
+
 ## [v0.19.0] — 2026-12-01
 
 ### Modificato

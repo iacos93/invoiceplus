@@ -4602,6 +4602,13 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   font-weight: 500;
 }
 .ip-sidebar-foot em { font-style: normal; color: var(--ip-text-muted); }
+/* Il numero di versione sta sotto la firma, nel monospazio degli
+   identificativi: di fianco, la colonna non bastava e spezzava il nome. */
+.ip-sidebar-foot__text { display: flex; flex-direction: column; min-width: 0; }
+.ip-sidebar-foot__version {
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-xs);
+}
 /* Il piè di pagina tiene il margine largo di prima (5px): lì il segno è un
    richiamo piccolo e deve restare allineato al testo che lo segue. */
 .ip-brand-mark--foot { width: 15px; height: 15px; padding: 5px; opacity: 0.75; }
