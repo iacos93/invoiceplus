@@ -29,7 +29,7 @@ final class QuoteDecision
         }
 
         return $decision === self::APPROVE
-            ? trans('quote_not_approvable', '', 'Il preventivo non e piu in uno stato approvabile.')
-            : trans('quote_not_rejectable', '', 'Il preventivo non e piu in uno stato rifiutabile.');
+            ? trans('quote_not_approvable', '', 'Il preventivo non è più in uno stato approvabile.')
+            : trans('quote_not_rejectable', '', 'Il preventivo non è più in uno stato rifiutabile.');
     }
 }

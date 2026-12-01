@@ -498,10 +498,12 @@ html[data-theme="dark"] .ip-bilancino__section > th {
   font-size: var(--ip-text-sm);
   font-variant-numeric: tabular-nums;
 }
-/* Le tabelle di assegnazione riusano la tipografia del Bilancino ma hanno
-   cinque colonne, non quindici: il min-width da 1080px le allargava oltre la
-   colonna e spingeva righe e imponibile fuori vista, dietro lo scroll. */
-.ip-bilancino--assign { min-width: 0; }
+/* Le tabelle di assegnazione e il piano dei conti riusano la tipografia del
+   Bilancino ma hanno poche colonne, non quindici: il min-width da 1080px le
+   allargava oltre la colonna. Nel piano dei conti la pagina scorreva di lato
+   anche a 1280px e le opzioni restavano fuori vista. */
+.ip-bilancino--assign,
+.ip-bilancino--plan { min-width: 0; }
 /* Tutta la riga seleziona la fattura: il cursore lo dice. */
 tr.is-selectable { cursor: pointer; }
 tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }

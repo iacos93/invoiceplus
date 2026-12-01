@@ -1178,11 +1178,6 @@ input[type="radio"]:disabled {
 #content > .row + .row,
 #content .panel + .form-actions,
 #content .card + .form-actions { margin-top: 4px; }
-/* Azione rapida dashboard: distanziamento coerente dei bottoni in card */
-.panel .panel-body .btn-default.btn-sm,
-.panel .panel-body .btn-secondary.btn-sm,
-.card .card-body .btn-default.btn-sm,
-.card .card-body .btn-secondary.btn-sm { margin: 2px 4px 2px 0; }
 /* Options dropdown globale: sfondo opaco come la card, e larghezza minima per
    il menu. Da trasparente, il pulsante delle righe prendeva il primary-soft
    della riga in hover e sembrava cambiare colore insieme a lei, con il bordo

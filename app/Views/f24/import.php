@@ -1,12 +1,12 @@
 <?= $this->extend('layout/base') ?>
 <?= $this->section('content') ?>
 
-<?php $this->setVar('pageTitle', trans('import_f24_receipts', '', 'Importa quietanze F24')); ?>
+<?php $this->setVar('pageTitle', trans('import_f24_receipts_title', '', 'Importa quietanze F24')); ?>
 <?php
 $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">' . trans('back', '', 'Torna agli F24') . '</a>'
     . '<button type="submit" form="f24_import_form" class="btn btn-sm btn-success"><i class="fa fa-solid fa-upload" aria-hidden="true"></i> ' . trans('import', '', 'Importa') . '</button>';
 ?>
-<?= $this->include('layout/headerbar', ['title' => trans('import_f24_receipts', '', 'Importa quietanze F24'), 'actions' => $actions]) ?>
+<?= $this->include('layout/headerbar', ['title' => trans('import_f24_receipts_title', '', 'Importa quietanze F24'), 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form ip-import-layout">
     <?php if ($results !== null): ?>

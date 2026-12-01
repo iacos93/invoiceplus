@@ -2088,11 +2088,6 @@ input[type="radio"]:disabled {
 #content > .row + .row,
 #content .panel + .form-actions,
 #content .card + .form-actions { margin-top: 4px; }
-/* Azione rapida dashboard: distanziamento coerente dei bottoni in card */
-.panel .panel-body .btn-default.btn-sm,
-.panel .panel-body .btn-secondary.btn-sm,
-.card .card-body .btn-default.btn-sm,
-.card .card-body .btn-secondary.btn-sm { margin: 2px 4px 2px 0; }
 /* Options dropdown globale: sfondo opaco come la card, e larghezza minima per
    il menu. Da trasparente, il pulsante delle righe prendeva il primary-soft
    della riga in hover e sembrava cambiare colore insieme a lei, con il bordo
@@ -12924,10 +12919,12 @@ html[data-theme="dark"] .ip-bilancino__section > th {
   font-size: var(--ip-text-sm);
   font-variant-numeric: tabular-nums;
 }
-/* Le tabelle di assegnazione riusano la tipografia del Bilancino ma hanno
-   cinque colonne, non quindici: il min-width da 1080px le allargava oltre la
-   colonna e spingeva righe e imponibile fuori vista, dietro lo scroll. */
-.ip-bilancino--assign { min-width: 0; }
+/* Le tabelle di assegnazione e il piano dei conti riusano la tipografia del
+   Bilancino ma hanno poche colonne, non quindici: il min-width da 1080px le
+   allargava oltre la colonna. Nel piano dei conti la pagina scorreva di lato
+   anche a 1280px e le opzioni restavano fuori vista. */
+.ip-bilancino--assign,
+.ip-bilancino--plan { min-width: 0; }
 /* Tutta la riga seleziona la fattura: il cursore lo dice. */
 tr.is-selectable { cursor: pointer; }
 tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }

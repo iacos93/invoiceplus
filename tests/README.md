@@ -95,7 +95,8 @@ un salto silenzioso.
 PHPUnit non esegue il JavaScript: tema chiaro/scuro, ricerca nelle liste e
 scorciatoie da tastiera vivono solo nel browser. `tests/browser` usa Playwright
 per guidare Chrome sull'applicazione avviata da `php spark serve` e copre
-accesso, cambio tema persistente, filtro in elenco e `Ctrl+K`.
+accesso, cambio tema persistente, filtro in elenco, `Ctrl+K`, l'impaginazione
+di tutte le pagine a 1280 e 375px e i flussi di Sicurezza account.
 
 In locale serve un database di prova con l'utente `admin@example.com` e la
 password `e2e-password` (o `E2E_EMAIL` / `E2E_PASSWORD`), più Redis per sessioni
@@ -192,6 +193,8 @@ motivo nel messaggio. La prova completa, con php-fpm, resta quella in locale.
 
 ## Convenzioni
 
+- Ogni chiave passata a `trans()` va aggiunta a tutte le lingue:
+  `TranslationKeysTest` lo controlla.
 - Le classi derivano da `CodeIgniter\Test\CIUnitTestCase`, e i test che toccano
   il database usano anche `DatabaseTestTrait`.
 - I metadata vanno scritti come **attributi**, non come annotazioni nei docblock:

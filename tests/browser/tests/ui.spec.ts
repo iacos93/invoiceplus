@@ -1,0 +1,218 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { login } from './helpers';
+
+/**
+ * Le regole di impaginazione di CLAUDE.md, misurate su tutte le pagine.
+ *
+ * Sono difetti che non producono errori e che nessuno vede finché non apre
+ * quella pagina a quella larghezza: una pagina che scorre di lato sul
+ * telefono, un pulsante più basso del campo accanto, una tendina di un pixel
+ * più corta degli altri campi. Qui si misurano le scatole, non l'aspetto: i
+ * contrasti dei due temi restano da guardare a occhio.
+ */
+const PAGINE = [
+    '/dashboard', '/security',
+    '/clients/status/active', '/clients/form', '/suppliers/status/active', '/suppliers/form',
+    '/quotes/status/all', '/quotes/form_create',
+    '/invoices/status/all', '/invoices/form_create', '/invoices/archive', '/invoices/import',
+    '/payments', '/payments/form', '/payments/online_logs',
+    '/expenses', '/expenses/form', '/expenses/import',
+    '/delivery_notes', '/delivery_notes/form',
+    '/f24', '/f24/form', '/f24/import', '/riba',
+    '/products', '/products/form', '/families', '/families/form', '/units', '/units/form',
+    '/tasks/status/all', '/tasks/form', '/projects', '/projects/form',
+    '/schedule', '/calendar', '/reconciliation', '/finance',
+    '/management', '/management/cashflow', '/management/accounts', '/management/budget', '/management/assign',
+    '/import/form', '/reports', '/reports/invoice_aging', '/reports/payment_history',
+    '/reports/sales_by_client', '/reports/sales_by_year',
+    '/settings', '/invoice_groups', '/invoice_groups/form', '/tax_rates', '/tax_rates/form',
+    '/fiscal_years', '/fiscal_years/form', '/bank_accounts', '/bank_accounts/form',
+    '/expense_categories', '/payment_methods', '/custom_fields', '/custom_fields/form',
+    '/email_templates', '/email_templates/form', '/email_senders',
+    '/companies', '/companies/form', '/users', '/users/form',
+    '/mcp/settings', '/system/status',
+    '/imports_exports', '/exports', '/first_steps', '/invoices/recurring', '/sdi/settings',
+    '/payment_methods/form', '/email_senders/form', '/expense_categories/form',
+    '/management/accounts/form',
+];
+
+/** Righe che nascono vuote e si riempiono con un clic. */
+const RIGHE_AGGIUNTE: Record<string, string> = {
+    '/payments/form': '#payment_split_add',
+    '/companies/form': '#tax-extra-add',
+};
+
+/** Schede di un documento, raggiunte dal primo collegamento dell'elenco. */
+const DETTAGLI: Array<[string, RegExp]> = [
+    ['/clients/status/all', /\/clients\/view\/\d+/],
+    ['/suppliers/status/all', /\/suppliers\/view\/\d+/],
+    ['/invoices/status/all?year=0', /\/invoices\/(view|edit)\/\d+/],
+    ['/quotes/status/all?year=0', /\/quotes\/(view|edit)\/\d+/],
+];
+
+async function difetti(page: Page, tocco: boolean): Promise<string[]> {
+    return page.evaluate((tocco) => {
+        const visibile = (e: Element): boolean => {
+            const r = e.getBoundingClientRect();
+
+            return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+        };
+        const nome = (e: Element): string => {
+            const testo = (e.textContent || e.getAttribute('aria-label') || e.getAttribute('name') || '').trim().replace(/\s+/g, ' ');
+
+            return `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${[...e.classList].slice(0, 3).join('.')} «${testo.slice(0, 30)}»`;
+        };
+        const trovati: string[] = [];
+        const radice = document.documentElement;
+
+        for (const tema of ['light', 'dark']) {
+            radice.dataset.theme = tema;
+            radice.setAttribute('data-bs-theme', tema);
+
+            if (radice.scrollWidth > radice.clientWidth) {
+                trovati.push(`scorrimento orizzontale di ${radice.scrollWidth - radice.clientWidth}px (tema ${tema})`);
+            }
+        }
+
+        const contenuto = document.querySelector('#main-content');
+        if (!contenuto) {
+            return [...trovati, 'manca #main-content'];
+        }
+
+        // Le sagome comuni: 30px i pulsanti, 44 sotto il dito.
+        const minima = tocco ? 44 : 30;
+        const esclusi = '.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn';
+
+        for (const b of contenuto.querySelectorAll('.btn')) {
+            if (visibile(b) && !b.matches(esclusi) && b.getBoundingClientRect().height < minima - 0.5) {
+                trovati.push(`pulsante alto ${b.getBoundingClientRect().height}px invece di ${minima}: ${nome(b)}`);
+            }
+        }
+
+        // Le tendine sono campi: 36px come gli altri, 30 le compatte.
+        for (const s of contenuto.querySelectorAll('.ip-select__control')) {
+            const attesa = s.closest('.ip-select--sm') ? 30 : 36;
+
+            if (!tocco && visibile(s) && Math.abs(s.getBoundingClientRect().height - attesa) > 0.5) {
+                trovati.push(`tendina alta ${s.getBoundingClientRect().height}px invece di ${attesa}: ${nome(s)}`);
+            }
+        }
+
+        // Un pulsante in fila con un campo ne prende l'altezza (.ip-field-row).
+        const campi = [...contenuto.querySelectorAll(
+            'input.form-control, select.form-control:not(.ip-select__native), .form-select, .ip-select__control'
+        )].filter(visibile);
+
+        for (const b of contenuto.querySelectorAll('.btn')) {
+            if (!visibile(b) || b.matches(esclusi)) {
+                continue;
+            }
+
+            const rb = b.getBoundingClientRect();
+            const vicino = campi.find((c) => {
+                const rc = c.getBoundingClientRect();
+                const sovrapposti = Math.min(rb.bottom, rc.bottom) - Math.max(rb.top, rc.top);
+                const distanza = Math.max(rc.left - rb.right, rb.left - rc.right);
+
+                return sovrapposti > Math.min(rb.height, rc.height) * 0.6 && distanza >= -1 && distanza < 40;
+            });
+
+            if (vicino && Math.abs(rb.height - vicino.getBoundingClientRect().height) > 1) {
+                trovati.push(`pulsante di ${rb.height}px accanto a un campo di ${vicino.getBoundingClientRect().height}px: ${nome(b)}`);
+            }
+        }
+
+        // Due pulsanti affiancati hanno la stessa altezza e non si toccano: un
+        // margine dato a uno solo dei due alza la riga, e l'altro si stira.
+        const pulsanti = [...contenuto.querySelectorAll('.btn')].filter(
+            (b) => visibile(b) && !b.matches(esclusi) && !b.closest('.btn-group, .input-group')
+        );
+
+        pulsanti.forEach((a, i) => {
+            for (const b of pulsanti.slice(i + 1)) {
+                if (a.parentElement !== b.parentElement) {
+                    continue;
+                }
+
+                const ra = a.getBoundingClientRect();
+                const rb = b.getBoundingClientRect();
+                const sovrapposti = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+                const distanza = Math.max(rb.left - ra.right, ra.left - rb.right);
+
+                if (sovrapposti <= Math.min(ra.height, rb.height) * 0.6 || distanza > 40) {
+                    continue;
+                }
+
+                if (Math.abs(ra.height - rb.height) > 1) {
+                    trovati.push(`pulsanti affiancati alti ${ra.height} e ${rb.height}px: ${nome(a)} e ${nome(b)}`);
+                } else if (distanza >= -1 && distanza < 3) {
+                    trovati.push(`pulsanti attaccati: ${nome(a)} e ${nome(b)}`);
+                }
+            }
+        });
+
+        return trovati;
+    }, tocco);
+}
+
+for (const [etichetta, larghezza, tocco] of [['desktop', 1280, false], ['telefono', 375, true]] as const) {
+    test.describe(etichetta, () => {
+        // Il service worker servirebbe asset vecchi da una visita precedente.
+        test.use({ viewport: { width: larghezza, height: 860 }, hasTouch: tocco, isMobile: tocco, serviceWorkers: 'block' });
+
+        test(`impaginazione di tutte le pagine (${etichetta})`, async ({ page }) => {
+            test.setTimeout(240_000);
+
+            const errori: string[] = [];
+            let corrente = '';
+            page.on('pageerror', (e) => errori.push(`${corrente}: errore JavaScript: ${e.message}`));
+
+            await login(page);
+
+            const percorsi = [...PAGINE];
+
+            for (const [elenco, modello] of DETTAGLI) {
+                await page.goto(elenco);
+                const collegamenti = await page.locator('#main-content a[href]').evaluateAll(
+                    (a) => a.map((e) => (e as HTMLAnchorElement).pathname)
+                );
+                const primo = collegamenti.find((c) => modello.test(c));
+
+                if (primo) {
+                    percorsi.push(primo);
+                }
+            }
+
+            for (const percorso of percorsi) {
+                corrente = percorso;
+                const risposta = await page.goto(percorso);
+
+                if (!risposta || risposta.status() >= 400) {
+                    errori.push(`${percorso}: risposta ${risposta?.status()}`);
+                    continue;
+                }
+
+                // Un rimando altrove misurerebbe un'altra pagina, e il controllo
+                // resterebbe verde senza aver guardato quella richiesta.
+                const arrivo = new URL(page.url()).pathname;
+
+                if (arrivo !== percorso.split('?')[0]) {
+                    errori.push(`${percorso}: rimanda a ${arrivo}`);
+                    continue;
+                }
+
+                if (RIGHE_AGGIUNTE[percorso]) {
+                    await page.click(RIGHE_AGGIUNTE[percorso]);
+                }
+
+                // Le animazioni d'ingresso spostano le scatole mentre si misura.
+                await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+
+                errori.push(...(await difetti(page, tocco)).map((d) => `${percorso}: ${d}`));
+            }
+
+            expect(errori, errori.join('\n')).toEqual([]);
+        });
+    });
+}

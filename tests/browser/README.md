@@ -13,7 +13,19 @@ farebbe una persona, sull'applicazione avviata da `php spark serve`.
 - `Ctrl+K` / `Cmd+K` che porta il focus nella ricerca globale;
 - menu utente che si apre senza spostarsi (un'animazione su `transform` lo
   faceva saltare);
-- barra dei mesi: istruzioni dietro la «i» e pagina ferma al cambio mese.
+- barra dei mesi: istruzioni dietro la «i» e pagina ferma al cambio mese;
+- impaginazione di tutte le pagine a 1280 e 375px (`ui.spec.ts`): nessuno
+  scorrimento orizzontale nei due temi, pulsanti e tendine alle altezze di
+  sistema, pulsanti in fila con un campo alti come il campo, pulsanti affiancati
+  della stessa altezza e non attaccati. Una pagina nuova va
+  aggiunta all'elenco nel file;
+- Sicurezza account (`security.spec.ts`): attivazione e disattivazione della
+  verifica in due passaggi, codici di recupero, registrazione, accesso ed
+  eliminazione di una passkey con l'autenticatore virtuale di Chromium.
+
+I test girano uno alla volta (`workers: 1`): condividono lo stesso utente, che
+`security.spec.ts` modifica e rimette com'era. Se l'utente di prova ha già la
+verifica in due passaggi attiva, quel test viene saltato.
 
 ## In locale
 

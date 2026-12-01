@@ -30,6 +30,13 @@ Le regole per scrivere le voci e preparare una release sono in
 - I pulsanti in fila con un campo ne hanno la stessa altezza: Sicurezza
   account, «Assegna voci», ripartizione di un incasso e voci d'imposta
   dell'azienda.
+- Interfaccia in inglese: quasi cento scritte restavano in italiano (stato del
+  sistema, primi passi, quietanze F24, solleciti, esportazioni, ripartizione
+  degli incassi e altre).
+- Controllo di gestione: «Piano dei conti» non scorre più di lato, e le opzioni
+  di ogni voce restano in vista.
+- Pulsanti affiancati dentro una scheda tutti della stessa altezza: in «Importa
+  / Esporta» «Esportazione» era più alto di «Utile e imposte».
 
 ## [v0.19.0] — 2026-12-01
 

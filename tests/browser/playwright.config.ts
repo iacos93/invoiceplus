@@ -17,6 +17,10 @@ export default defineConfig({
     timeout: 30_000,
     expect: { timeout: 10_000 },
     fullyParallel: false,
+    // Un file alla volta: usano tutti lo stesso utente, e mentre security.spec
+    // gli attiva la verifica in due passaggi gli altri non riuscirebbero ad
+    // accedere.
+    workers: 1,
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
     use: {
         baseURL,

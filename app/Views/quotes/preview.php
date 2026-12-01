@@ -46,7 +46,7 @@ if ((int) get_setting('mark_quotes_sent_pdf') === 1 && $is_draft) {
         . csrf_field()
         . '<button type="submit" class="btn btn-sm btn-secondary">'
         . '<i class="fa fa-solid fa-paper-plane" aria-hidden="true"></i> <span class="ip-phone-sr">'
-        . esc(trans('mark_as_sent', '', 'Segna come inviato')) . '</span></button></form>';
+        . esc(trans('mark_as_sent_quote', '', 'Segna come inviato')) . '</span></button></form>';
 }
 // Invio per email: stessa schermata della fattura, con template, mittente e
 // allegato PDF del preventivo.

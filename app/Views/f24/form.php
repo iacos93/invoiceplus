@@ -80,7 +80,7 @@
                         <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
-                        <label class="ip-doc-label" for="f24_receipt_file"><?= trans('f24_receipt', '', 'Quietanza (PDF)') ?></label>
+                        <label class="ip-doc-label" for="f24_receipt_file"><?= trans('f24_receipt_pdf', '', 'Quietanza (PDF)') ?></label>
                         <input type="file" name="f24_receipt_file" id="f24_receipt_file" class="ip-file-input"
                                accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png"
                                data-help="<?= esc(trans('f24_receipt_help', '', 'La ricevuta del versamento. Per caricarne molte insieme usa Importa quietanze.'), 'attr') ?>">
