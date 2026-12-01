@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.22.0] — 2026-12-01
+
 ### Aggiunto
 
 - Copia dei backup fuori dal server su uno storage S3 compatibile (per esempio
