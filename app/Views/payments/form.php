@@ -144,7 +144,7 @@ $title = $payment_id ? trans('edit') . ' ' . trans('payment') : trans('new_payme
                                 <i class="fa fa-plus" aria-hidden="true"></i> <?= trans('payment_split_add', '', 'Aggiungi metodo') ?>
                             </button>
                             <template id="payment_split_tpl">
-                                <div class="payment-split-row">
+                                <div class="payment-split-row ip-field-row">
                                     <input type="text" name="split_amount[]" class="form-control payment-split-amount" aria-label="<?= esc(trans('amount')) ?>" placeholder="<?= esc(trans('amount')) ?>">
                                     <select name="split_method[]" class="form-control simple-select" aria-label="<?= esc(trans('payment_method')) ?>">
                                         <option value="0"><?= trans('select_payment_method') ?></option>
@@ -152,7 +152,7 @@ $title = $payment_id ? trans('edit') . ' ' . trans('payment') : trans('new_payme
                                             <option value="<?= esc($payment_method['payment_method_id']) ?>"><?= esc($payment_method['payment_method_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <button type="button" class="btn btn-secondary btn-sm payment-split-remove" aria-label="<?= esc(trans('delete')) ?>"><i class="fa fa-trash-can" aria-hidden="true"></i></button>
+                                    <button type="button" class="btn btn-secondary btn-sm payment-split-remove ip-field-icon" aria-label="<?= esc(trans('delete')) ?>"><i class="fa fa-trash-can" aria-hidden="true"></i></button>
                                 </div>
                             </template>
                         </div>

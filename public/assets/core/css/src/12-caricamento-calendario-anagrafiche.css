@@ -629,7 +629,7 @@ button.ip-calendar-event-more:focus-visible {
    della riga invece che al centro. */
 .ip-tax-extra-row {
   display: grid;
-  grid-template-columns: minmax(200px, 320px) 130px 190px 150px 34px 1fr;
+  grid-template-columns: minmax(200px, 320px) 130px 190px 150px var(--ip-control-h) 1fr;
   gap: var(--ip-space-6);
   align-items: center;
   margin-bottom: 8px;

@@ -251,7 +251,7 @@
                                       all'indice 0 e la deducibilità si spostava di riga. */ ?>
                             <div id="tax-extras-rows">
                                 <?php foreach (array_values($taxExtras) as $i => $extra): ?>
-                                    <div class="ip-tax-extra-row">
+                                    <div class="ip-tax-extra-row ip-field-row">
                                         <input type="text" name="tax_extra_name[<?= $i ?>]" class="form-control" aria-label="<?= esc(trans('tax_extra_name', '', 'Nome della voce'), 'attr') ?>"
                                                placeholder="<?= esc(trans('tax_extra_name_placeholder', '', 'INAIL, fondo pensione…'), 'attr') ?>"
                                                value="<?= esc($extra['name'] ?? '') ?>">
@@ -278,7 +278,7 @@
                                                    <?= !empty($extra['deductible']) ? 'checked' : '' ?>>
                                             <span class="form-check-label"><?= trans('tax_extra_deductible', '', 'Deducibile') ?></span>
                                         </label>
-                                        <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove"
+                                        <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove ip-field-icon"
                                                 title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
                                             <i class="fa fa-solid fa-times" aria-hidden="true"></i>
                                         </button>
@@ -292,7 +292,7 @@
                         </div>
                     </div>
                     <template id="tax-extra-row-template">
-                        <div class="ip-tax-extra-row">
+                        <div class="ip-tax-extra-row ip-field-row">
                             <input type="text" name="tax_extra_name[__i__]" class="form-control" aria-label="<?= esc(trans('tax_extra_name', '', 'Nome della voce'), 'attr') ?>"
                                    placeholder="<?= esc(trans('tax_extra_name_placeholder', '', 'INAIL, fondo pensione…'), 'attr') ?>">
                             <div class="ip-input-suffix">
@@ -309,7 +309,7 @@
                                 <input type="checkbox" class="form-check-input" name="tax_extra_deductible[__i__]" value="1">
                                 <span class="form-check-label"><?= trans('tax_extra_deductible', '', 'Deducibile') ?></span>
                             </label>
-                            <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove"
+                            <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove ip-field-icon"
                                     title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
                                 <i class="fa fa-solid fa-times" aria-hidden="true"></i>
                             </button>

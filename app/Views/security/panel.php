@@ -180,7 +180,7 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
                         </li>
                         <li class="ip-sec-row ip-step">
                             <h3 class="ip-step__title"><label for="mfa_code"><?= trans('mfa_step_code', '', 'Inserisci il codice a 6 cifre') ?></label></h3>
-                            <form method="post" action="<?= site_url('security/totp/confirm') ?>" class="ip-sec-form">
+                            <form method="post" action="<?= site_url('security/totp/confirm') ?>" class="ip-sec-form ip-field-row">
                                 <?= csrf_field() ?>
                                 <input type="text" name="mfa_code" id="mfa_code" class="form-control ip-code-input"
                                        placeholder="000000" required autocomplete="one-time-code"
@@ -220,7 +220,7 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
                         <form method="post" action="<?= site_url('security/totp/disable') ?>" class="ip-factor-danger__form">
                             <?= csrf_field() ?>
                             <label for="mfa_disable_code"><?= trans('mfa_disable_code_help', '', 'Codice o codice di recupero') ?></label>
-                            <div class="ip-sec-form">
+                            <div class="ip-sec-form ip-field-row">
                                 <input type="text" name="mfa_code" id="mfa_disable_code" class="form-control ip-code-input"
                                        required autocomplete="one-time-code" maxlength="10">
                                 <button type="submit" class="btn btn-sm btn-danger">
@@ -303,7 +303,7 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
 
                 <form id="ip-passkey-register" class="ip-sec-row ip-passkey-register">
                     <label for="passkey_name"><?= trans('passkey_name_label', '', 'Nome della nuova passkey') ?></label>
-                    <div class="ip-sec-form">
+                    <div class="ip-sec-form ip-field-row">
                         <input type="text" name="passkey_name" id="passkey_name" class="form-control"
                                placeholder="<?= esc(trans('passkey_name_placeholder', '', 'Nome del dispositivo (es. iPhone di Marco)'), 'attr') ?>" maxlength="100">
                         <button type="button" class="btn btn-sm btn-primary ip-passkey-btn" id="ip-passkey-add"

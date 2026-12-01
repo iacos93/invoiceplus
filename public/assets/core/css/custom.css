@@ -2258,7 +2258,7 @@ input[type="radio"]:disabled {
   align-items: center;
   gap: var(--ip-space-3);
   width: 100%;
-  height: calc(1.5em + .75rem + 2px);
+  height: var(--ip-control-h);
   padding: .375rem .75rem;
   font-family: inherit;
   font-size: var(--ip-text-md);
@@ -5378,10 +5378,6 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   font-family: var(--ip-mono);
   letter-spacing: 0.18em;
 }
-/* In fila con un campo il pulsante ne prende l'altezza: a 30px accanto a 36
-   la riga sembrava disallineata. La catena lunga serve a superare la
-   sagoma comune dei pulsanti, definita piu' avanti con un ID. */
-#main-content .ip-security .ip-sec-form > .btn.btn { min-height: var(--ip-control-h); }
 .ip-sec-invite {
   display: flex;
   flex-wrap: wrap;
@@ -5661,8 +5657,6 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 @media (pointer: coarse) {
   .ip-secret-line button,
   .ip-factor-danger summary { min-height: 44px; }
-  .ip-sec-form > .form-control,
-  #main-content .ip-security .ip-sec-form > .btn.btn { min-height: 44px; }
   .ip-secret-line button { min-width: 44px; }
 }
 /* Stampa: solo i codici, niente sidebar ne' pulsanti. */
@@ -10970,7 +10964,7 @@ button.ip-calendar-event-more:focus-visible {
    della riga invece che al centro. */
 .ip-tax-extra-row {
   display: grid;
-  grid-template-columns: minmax(200px, 320px) 130px 190px 150px 34px 1fr;
+  grid-template-columns: minmax(200px, 320px) 130px 190px 150px var(--ip-control-h) 1fr;
   gap: var(--ip-space-6);
   align-items: center;
   margin-bottom: 8px;
@@ -12930,7 +12924,6 @@ html[data-theme="dark"] .ip-bilancino__section > th {
   font-size: var(--ip-text-sm);
   font-variant-numeric: tabular-nums;
 }
-.ip-assign-bar .btn { margin-bottom: 2px; }
 /* Le tabelle di assegnazione riusano la tipografia del Bilancino ma hanno
    cinque colonne, non quindici: il min-width da 1080px le allargava oltre la
    colonna e spingeva righe e imponibile fuori vista, dietro lo scroll. */
@@ -14713,6 +14706,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   font-size: var(--ip-text-sm);
   line-height: 1.5;
 }
+/* Stessa regola per i pulsanti in fila con un campo ma staccati (.ip-field-row
+   sul contenitore della riga): a 30px accanto a 36 sembravano disallineati.
+   La classe ripetuta pareggia la specificita' della sagoma comune qui sopra.
+   Il cestino di sola icona (.ip-field-icon) diventa un quadrato. */
+:is(#main-content, .modal) .ip-field-row > .btn.btn { min-height: var(--ip-control-h); }
+:is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: var(--ip-control-h); padding-inline: 0; }
 /* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
    sommerebbe. */
 :is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
@@ -14759,6 +14758,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
   #main-content .btn.ip-icon-menu { width: 44px; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }
+  /* Sul tocco salgono insieme, campo compreso. */
+  :is(#main-content, .modal) .ip-field-row .form-control,
+  :is(#main-content, .modal) .ip-field-row .ip-select__control,
+  :is(#main-content, .modal) .ip-field-row > .btn.btn { height: 44px; min-height: 44px; }
+  :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: 44px; }
 }
 
 /* -----------------------------------------------------------------------------

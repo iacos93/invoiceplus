@@ -105,7 +105,7 @@ $selectOptions = static function (array $options, string $empty): string {
                                  pulsante stanno insieme. Con il pulsante in fondo
                                  bisognava scegliere la voce qui, spuntare e poi
                                  scorrere oltre tutte le righe per applicarla. */ ?>
-                        <div class="ip-assign-bar" data-assign-bar="invoices">
+                        <div class="ip-assign-bar ip-field-row" data-assign-bar="invoices">
                             <div class="ip-assign-bar__field">
                                 <label class="ip-doc-label" for="invoice_account"><?= trans('management_revenue_account', '', 'Voce di ricavo') ?></label>
                                 <select name="account_id" id="invoice_account" class="form-control simple-select" required>
@@ -185,7 +185,7 @@ $selectOptions = static function (array $options, string $empty): string {
                                  pulsante stanno insieme. Con il pulsante in fondo
                                  bisognava scegliere la voce qui, spuntare e poi
                                  scorrere oltre tutte le righe per applicarla. */ ?>
-                        <div class="ip-assign-bar" data-assign-bar="expenses">
+                        <div class="ip-assign-bar ip-field-row" data-assign-bar="expenses">
                             <div class="ip-assign-bar__field">
                                 <label class="ip-doc-label" for="expense_account"><?= trans('management_cost_account', '', 'Voce di costo') ?></label>
                                 <select name="account_id" id="expense_account" class="form-control simple-select" required>
