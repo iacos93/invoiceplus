@@ -1,0 +1,6 @@
+Schemi ufficiali della comunicazione delle liquidazioni periodiche IVA (IVP18), non modificati,
+scaricati il 1° dicembre 2026 dalla pagina «Specifiche tecniche» dell'Agenzia delle Entrate:
+https://www.agenziaentrate.gov.it/portale/schede/comunicazioni/liquidazioni-periodiche-iva/st-comunicazione-delle-liquidazioni-periodiche-iva
+- comunicazioneIvp_2018_v1.xsd: il file pubblicato da solo (più recente di quello nello zip);
+- gli altri: dall'archivio «Specifiche IVP18.zip».
+La firma XML (xmldsig) si legge da ../../fatturapa/schema/xmldsig-core-schema.xsd, senza usare la rete.

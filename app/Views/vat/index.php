@@ -65,13 +65,39 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                     <label class="ip-doc-label" for="opening_credit"><?= esc(sprintf(trans('vat_opening_credit', '', 'Credito IVA dal %d'), $year - 1)) ?></label>
                     <input type="text" inputmode="decimal" name="opening_credit" id="opening_credit" class="form-control" value="<?= esc(format_amount($opening)) ?>">
                 </div>
+                            <?php if (!$forfettario): ?>
+                    <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="declarant"><?= trans('lipe_declarant', '', 'Codice fiscale del dichiarante (LIPE, per le società)') ?></label>
+                        <input type="text" name="declarant" id="declarant" class="form-control" maxlength="16" value="<?= esc($declarant) ?>">
+                    </div>
+                    <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="declarant_role"><?= trans('lipe_role', '', 'Codice carica del dichiarante') ?></label>
+                        <input type="number" name="declarant_role" id="declarant_role" class="form-control" min="1" max="15" value="<?= (int) $role ?>">
+                    </div>
+                <?php endif; ?>
             </div>
-            <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
+<div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
         
         </form>
             </div>
         </section>
-        <div class="card ip-table-card">
+        <?php if (!$forfettario): ?>
+        <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('lipe_title', '', 'Comunicazione delle liquidazioni (LIPE)') ?></h2></div>
+            <div class="ip-doc-section__body">
+                <p class="ip-number-help"><?= trans('lipe_help', '', 'Scarica l\'XML del trimestre, controllalo, firmalo e trasmettilo dal portale «Fatture e Corrispettivi». Non gestisce liquidazione di gruppo, subfornitura, versamenti auto UE e crediti d\'imposta.') ?></p>
+                <div class="ip-form-actions">
+                    <?php for ($quarter = 1; $quarter <= 4; $quarter++): ?>
+                        <a class="btn btn-sm btn-secondary" data-no-pjax href="<?= site_url('vat/lipe/' . $quarter . '?year=' . (int) $year) ?>">
+                            <i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= esc(sprintf(trans('quarter_n', '', '%d° trimestre'), $quarter)) ?>
+                        </a>
+                    <?php endfor; ?>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
                 <span class="card-header-icon"><i class="fa fa-solid fa-percent" aria-hidden="true"></i></span>

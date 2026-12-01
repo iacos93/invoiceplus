@@ -1924,4 +1924,10 @@ return array (
   'vat_help' => 'Management summary: sales by issue date, purchases by document date. The pro rata year-end adjustment is not computed. Registers follow the document date even with cash accounting.',
   'vat_cash' => 'VAT cash accounting',
   'expense_payment_date' => 'Payment date (when the paid amount changes)',
+  'lipe_needs_declarant' => 'For a company, enter the declarant\'s tax code in the VAT settings.',
+  'lipe_invalid' => 'The file does not pass the official schema: check the VAT number and tax codes.',
+  'lipe_declarant' => 'Declarant tax code (LIPE, companies)',
+  'lipe_role' => 'Declarant role code',
+  'lipe_title' => 'Periodic VAT communication (LIPE)',
+  'lipe_help' => 'Download the quarter XML, check it, sign it and send it through the Revenue Agency portal. Group settlement, subcontracting, EU car payments and tax credits are not handled.',
 );

@@ -19,7 +19,18 @@ use App\Libraries\Sdi\SdiPayloadGuard;
  */
 class FatturaXml
 {
-    private const XSD = APPPATH . 'Libraries/fatturapa/schema/FatturaPA_1.2.1.xsd';
+    private const SCHEMA_DIR = APPPATH . 'Libraries/fatturapa/schema/';
+
+    /** Dall'11 gennaio 2027 vale lo schema 1.2.4. */
+    private const SCHEMA_124_FROM = '2027-01-11';
+
+    /** Lo schema ufficiale in vigore alla data indicata (oggi se manca). */
+    public static function schemaPath(?string $date = null): string
+    {
+        $version = ($date ?? date('Y-m-d')) >= self::SCHEMA_124_FROM ? '1.2.4' : '1.2.3';
+
+        return self::SCHEMA_DIR . 'FatturaPA_' . $version . '.xsd';
+    }
 
     /**
      * Motivo dell'ultimo extract() andato a vuoto per un limite di sicurezza
@@ -62,8 +73,10 @@ class FatturaXml
      */
     public function validate(string $xml): array
     {
-        if (!is_file(self::XSD)) {
-            return ['valid' => false, 'errors' => ['Schema XSD non disponibile: ' . self::XSD]];
+        $schema = self::schemaPath();
+
+        if (!is_file($schema)) {
+            return ['valid' => false, 'errors' => ['Schema XSD non disponibile: ' . $schema]];
         }
 
         $previous = libxml_use_internal_errors(true);
@@ -86,11 +99,17 @@ class FatturaXml
         // a w3.org (che risponde lento o in 429 e bloccava l'invio allo SdI).
         $previousLoader = libxml_get_external_entity_loader();
         libxml_set_external_entity_loader(static function (?string $public, string $system) {
+            // Lo schema ufficiale importa la firma XML da w3.org: si legge la
+            // copia locale. Ogni altro indirizzo di rete resta chiuso.
+            if (str_ends_with($system, 'xmldsig-core-schema.xsd')) {
+                return self::SCHEMA_DIR . 'xmldsig-core-schema.xsd';
+            }
+
             return preg_match('#^(https?|ftp)://#i', $system) ? null : $system;
         });
 
         try {
-            $valid = $doc->schemaValidate(self::XSD);
+            $valid = $doc->schemaValidate($schema);
         } finally {
             libxml_set_external_entity_loader($previousLoader);
         }

@@ -491,7 +491,7 @@ class FatturaPA {
 		// ripiegava ogni volta sull'XML minimale di riserva.
 		$doc = new \DOMDocument();
 		$doc->preserveWhiteSpace = true;
-		$doc->load(self::_filepath('schema/FatturaPA_1.2.1.xsd'));
+		$doc->load(self::_filepath('schema/FatturaPA_1.2.3.xsd'));
 		if (!file_exists(self::_filepath('schema/schema.xml')))
 		{
 			$doc->save(self::_filepath('schema/schema.xml'));

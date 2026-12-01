@@ -103,7 +103,11 @@ dell'anno precedente si impostano in cima alla pagina.
 - IVA per cassa (casella in cima alla pagina): debito sugli incassi, credito
   sui pagamenti alle spese, e comunque dopo un anno. Le spese pagate prima che
   si registrasse la data del pagamento contano alla data del documento.
-- Non produce la comunicazione delle liquidazioni (LIPE).
+- **LIPE**: in fondo alle impostazioni si scarica l'XML di ogni trimestre,
+  controllato sullo schema ufficiale; va firmato e trasmesso dal portale
+  dell'Agenzia. Per le società serve il codice fiscale del dichiarante. Non
+  sono gestiti liquidazione di gruppo, subfornitura, versamenti auto UE e
+  crediti d'imposta.
 
 ## Bollo
 

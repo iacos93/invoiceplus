@@ -280,6 +280,19 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testLaLipeSiScaricaDalleLiquidazioni(): void
+    {
+        $this->testDb->table('ip_companies')->where('company_id', 1)->update([
+            'company_vat_id' => 'IT01234567890', 'company_tax_code' => 'RSSMRA80A01F205X', 'company_form' => 'semplificato',
+        ]);
+
+        $response = $this->withSession($this->sessione())->get('/vat/lipe/1?year=2026');
+
+        $this->assertSame(200, $response->response()->getStatusCode());
+        $this->assertStringContainsString('<iv:CodiceFornitura>IVP18</iv:CodiceFornitura>', (string) $response->response()->getBody());
+        $this->assertStringContainsString('LIPE', $this->pagina('/vat?year=2026'));
+    }
+
     private function pagina(string $url): string
     {
         return (string) $this->withSession($this->sessione())->get($url)->response()->getBody();

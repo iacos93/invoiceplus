@@ -1,4 +1,5 @@
-- FatturaPA_1.2.1.xsd: file XSD ufficiale scaricato da qui https://www.fatturapa.gov.it/export/fatturazione/it/normativa/f-2.htm
-- schema.xml: schema pulito generato dal costruttore della classe FatturaPA partendo dal file FatturaPA_1.2.1.xsd; da eliminare se si vuole rigenerare
-- Il file 1.2.1 non conosce i codici introdotti dopo: agli elenchi sono stati aggiunti a mano TipoDocumento TD16-TD29, Natura N2.1-N2.2, N3.1-N3.6, N6.1-N6.9 e ModalitaPagamento MP23.
-  Il resto dello schema è invariato. Va sostituito con la versione ufficiale aggiornata appena possibile.
+- FatturaPA_1.2.3.xsd e FatturaPA_1.2.4.xsd: schemi ufficiali della fattura ordinaria, non modificati, scaricati il 1° dicembre 2026 da
+  https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/
+  La 1.2.3 vale dal 1° aprile 2025, la 1.2.4 dall'11 gennaio 2027: FatturaXml sceglie in base alla data.
+- schema.xml: copia della 1.2.3 che il costruttore della classe FatturaPA usa per l'ordine dei nodi; da eliminare e rigenerare se cambia.
+- xmldsig-core-schema.xsd: importato dagli schemi ufficiali con un indirizzo di w3.org; la validazione lo legge da qui, senza usare la rete.

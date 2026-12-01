@@ -1942,4 +1942,10 @@ return array (
   'vat_help' => 'Riepilogo gestionale: vendite per data di emissione, acquisti per data del documento. Non calcola il conguaglio del pro rata. I registri seguono la data del documento anche per cassa.',
   'vat_cash' => 'IVA per cassa',
   'expense_payment_date' => 'Data del pagamento (se cambi il pagato)',
+  'lipe_needs_declarant' => 'Per una società indica il codice fiscale del dichiarante nelle impostazioni IVA.',
+  'lipe_invalid' => 'Il file non supera lo schema ufficiale: controlla partita IVA e codici fiscali.',
+  'lipe_declarant' => 'Codice fiscale del dichiarante (LIPE, per le società)',
+  'lipe_role' => 'Codice carica del dichiarante',
+  'lipe_title' => 'Comunicazione delle liquidazioni (LIPE)',
+  'lipe_help' => 'Scarica l\'XML del trimestre, controllalo, firmalo e trasmettilo dal portale «Fatture e Corrispettivi». Non gestisce liquidazione di gruppo, subfornitura, versamenti auto UE e crediti d\'imposta.',
 );

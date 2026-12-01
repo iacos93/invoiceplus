@@ -180,6 +180,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     // --- Modulo: finance (utile e imposte) ---
     $routes->get('vat', 'Vat::index');
     $routes->post('vat/save', 'Vat::save');
+    $routes->get('vat/lipe/(:num)', 'Vat::lipe/$1');
     $routes->get('vat/register/(:segment)', 'Vat::register/$1');
     $routes->get('finance', 'Finance::index');
     $routes->get('finance/export/(:any)', 'Finance::export/$1');

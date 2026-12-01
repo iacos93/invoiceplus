@@ -9,6 +9,17 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- Liquidazione IVA: esportazione XML della comunicazione delle liquidazioni
+  periodiche (LIPE) per trimestre, controllata sullo schema ufficiale.
+
+### Modificato
+
+- La validazione dell'XML usa gli schemi ufficiali della fattura ordinaria,
+  1.2.3 oggi e 1.2.4 dall'11 gennaio 2027, al posto del vecchio 1.2.1
+  completato a mano.
+
 ## [v0.22.1] — 2026-12-01
 
 ### Corretto

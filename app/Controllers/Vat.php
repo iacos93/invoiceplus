@@ -6,7 +6,9 @@ use App\Libraries\CsvWriter;
 use App\Libraries\VatReport;
 use App\Models\F24Model;
 use App\Models\SettingModel;
+use App\Services\LipeXmlService;
 use App\Services\VatService;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 /**
  * Registri IVA e liquidazione periodica dell'azienda attiva.
@@ -47,12 +49,92 @@ class Vat extends BaseController
             'advance'     => $advance,
             'suggested'   => $suggested,
             'cash'        => $cash,
+            'declarant'   => (string) get_setting($this->key('vat_declarant'), ''),
+            'role'        => (int) get_setting($this->key('vat_declarant_role'), 1),
             'year'        => $year,
             'periodicity' => $periodicity,
             'opening'     => $opening,
             'periods'     => $periods,
             'forfettario' => (active_company()['company_form'] ?? '') === 'forfettario',
         ]);
+    }
+
+    /**
+     * XML della comunicazione delle liquidazioni (LIPE) di un trimestre, con
+     * gli stessi parametri della pagina.
+     */
+    public function lipe(int $quarter)
+    {
+        $company = active_company() ?: [];
+
+        if ($quarter < 1 || $quarter > 4 || ($company['company_form'] ?? '') === 'forfettario') {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $year        = $this->year();
+        $periodicity = $this->periodicity();
+        $report      = new VatReport();
+        $periods     = $report->settlement(
+            $year,
+            $periodicity,
+            (float) get_setting($this->key('vat_credit_' . $year), 0),
+            (float) get_setting($this->key('vat_advance_' . $year), 0),
+            (float) get_setting($this->key('vat_prorata_' . $year), 100),
+            (int) get_setting($this->key('vat_cash'), 0) === 1
+        );
+        $taxable = [];
+
+        foreach (VatService::periods($year, $periodicity) as $period) {
+            // Le autofatture non sono operazioni attive: il loro imponibile
+            // sta già fra gli acquisti.
+            $sales = array_filter($report->sales($period['from'], $period['to']), static fn(array $row): bool => empty($row['self']));
+
+            $taxable[$period['index']] = [
+                'active'  => round(array_sum(array_column($sales, 'taxable')), 2),
+                'passive' => round(array_sum(array_column($report->purchases($period['from'], $period['to']), 'taxable')), 2),
+            ];
+        }
+
+        $vatId  = self::code((string) ($company['company_vat_id'] ?? ''));
+        $header = [
+            'tax_code'  => self::code((string) ($company['company_tax_code'] ?? '')) ?: $vatId,
+            'vat_id'    => $vatId,
+            'year'      => $year,
+            'declarant' => (string) get_setting($this->key('vat_declarant'), ''),
+            'role'      => (string) get_setting($this->key('vat_declarant_role'), '1'),
+        ];
+
+        $back = redirect()->to('/vat?year=' . $year);
+
+        // Una società ha un codice fiscale numerico e vuole chi la rappresenta.
+        if (ctype_digit($header['tax_code']) && $header['declarant'] === '') {
+            session()->setFlashdata('alert_error', trans('lipe_needs_declarant', '', 'Per una società indica il codice fiscale del dichiarante nelle impostazioni IVA.'));
+
+            return $back;
+        }
+
+        $service = new LipeXmlService();
+        $xml     = $service->build($header, $quarter, LipeXmlService::modules($periods, $taxable, $quarter, $periodicity));
+        $errors  = $service->validate($xml);
+
+        if ($errors !== []) {
+            session()->setFlashdata('alert_error', trans('lipe_invalid', '', 'Il file non supera lo schema ufficiale: controlla partita IVA e codici fiscali.') . ' ' . implode(' ', array_slice($errors, 0, 2)));
+
+            return $back;
+        }
+
+        return $this->response
+            ->setContentType('application/xml; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . LipeXmlService::filename($header['tax_code'], $year, $quarter) . '"')
+            ->setBody($xml);
+    }
+
+    /** Partita IVA o codice fiscale senza prefisso del paese né spazi. */
+    private static function code(string $value): string
+    {
+        $value = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $value) ?? '');
+
+        return preg_match('/^IT(\d{11})$/', $value, $match) ? $match[1] : $value;
     }
 
     /** Salva periodicità e credito iniziale: sono dell'azienda e dell'anno. */
@@ -83,6 +165,9 @@ class Vat extends BaseController
         $settings->setSetting($this->key('vat_prorata_' . $year), min(100.0, max(0.0, $proRata)));
 
         $settings->setSetting($this->key('vat_cash'), $request->getPost('cash') ? 1 : 0);
+        $settings->setSetting($this->key('vat_declarant'), self::code((string) $request->getPost('declarant')));
+        $role = (int) $request->getPost('declarant_role');
+        $settings->setSetting($this->key('vat_declarant_role'), $role >= 1 && $role <= 15 && $role !== 10 ? $role : 1);
 
         session()->setFlashdata('alert_success', trans('vat_settings_saved', '', 'Impostazioni IVA salvate'));
 
