@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\CsvWriter;
+use App\Libraries\VatReport;
+use App\Models\F24Model;
+use App\Models\SettingModel;
+use App\Services\VatService;
+
+/**
+ * Registri IVA e liquidazione periodica dell'azienda attiva.
+ */
+class Vat extends BaseController
+{
+    public function index()
+    {
+        $year        = $this->year();
+        $periodicity = $this->periodicity();
+        $opening     = (float) get_setting($this->key('vat_credit_' . $year), 0);
+
+        $periods = (new VatReport())->settlement($year, $periodicity, $opening);
+        $f24     = array_column(
+            (new F24Model())->scopeToCompany()->whereIn('f24_period', array_column($periods, 'label'))->findAll(),
+            null,
+            'f24_period'
+        );
+
+        return view('vat/index', [
+            'f24'         => $f24,
+            'year'        => $year,
+            'periodicity' => $periodicity,
+            'opening'     => $opening,
+            'periods'     => $periods,
+            'forfettario' => (active_company()['company_form'] ?? '') === 'forfettario',
+        ]);
+    }
+
+    /** Salva periodicità e credito iniziale: sono dell'azienda e dell'anno. */
+    public function save()
+    {
+        $request = service('request');
+
+        if ($request->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $year   = $this->year((int) $request->getPost('year'));
+        $credit = trim((string) $request->getPost('opening_credit'));
+        $credit = $credit === '' ? 0.0 : (float) standardize_amount($credit);
+
+        $settings = new SettingModel();
+        $settings->setSetting(
+            $this->key('vat_periodicity'),
+            $request->getPost('periodicity') === VatService::QUARTERLY ? VatService::QUARTERLY : VatService::MONTHLY
+        );
+        $settings->setSetting($this->key('vat_credit_' . $year), max(0.0, $credit));
+
+        session()->setFlashdata('alert_success', trans('vat_settings_saved', '', 'Impostazioni IVA salvate'));
+
+        return redirect()->to('/vat?year=' . $year);
+    }
+
+    /** Registro di un periodo: vendite o acquisti, a video o in CSV. */
+    public function register(string $side)
+    {
+        if (!in_array($side, ['sales', 'purchases'], true)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $year        = $this->year();
+        $periodicity = $this->periodicity();
+        $periods     = VatService::periods($year, $periodicity);
+        $index       = (int) service('request')->getGet('period');
+        $period      = $periods[$index - 1] ?? null;
+        $from        = $period['from'] ?? $year . '-01-01';
+        $to          = $period['to'] ?? $year . '-12-31';
+        $report      = new VatReport();
+        $rows        = $side === 'sales' ? $report->sales($from, $to) : $report->purchases($from, $to);
+
+        if (service('request')->getGet('format') === 'csv') {
+            return $this->csv($side, $rows, $from, $to);
+        }
+
+        return view('vat/register', [
+            'side'        => $side,
+            'year'        => $year,
+            'periodicity' => $periodicity,
+            'periods'     => $periods,
+            'index'       => $period ? $index : 0,
+            'rows'        => $rows,
+        ]);
+    }
+
+    private function csv(string $side, array $rows, string $from, string $to)
+    {
+        $headers = [
+            trans('date', '', 'Data'), trans('number', '', 'Numero'),
+            $side === 'sales' ? trans('client', '', 'Cliente') : trans('supplier', '', 'Fornitore'),
+            trans('vat_id', '', 'Partita IVA'),
+        ];
+        $headers = array_merge($headers, $side === 'sales'
+            ? [trans('vat_rate', '', 'Aliquota'), trans('vat_nature', '', 'Natura'), trans('taxable', '', 'Imponibile'), trans('vat', '', 'IVA'), trans('vat_regime', '', 'Esigibilità')]
+            : [trans('taxable', '', 'Imponibile'), trans('vat', '', 'IVA'), trans('vat_percent_deductible', '', '% detraibile'), trans('vat_deductible', '', 'IVA detraibile')]);
+
+        $money = static fn(float $value): string => number_format($value, 2, ',', '');
+        $lines = [];
+
+        foreach ($rows as $row) {
+            $head    = [date_from_mysql($row['date']), $row['number'], $row['party'], $row['vat_id']];
+            $lines[] = array_merge($head, $side === 'sales'
+                ? [$row['rate'] === null ? '' : $money($row['rate']), (string) $row['natura'], $money($row['taxable']), $money($row['tax']), $row['regime']]
+                : [$money($row['taxable']), $money($row['tax']), $money($row['percent']), $money($row['deductible'])]);
+        }
+
+        $name = ($side === 'sales' ? 'registro_vendite' : 'registro_acquisti') . "_{$from}_{$to}.csv";
+
+        return $this->response
+            ->setContentType('text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $name . '"')
+            ->setBody(CsvWriter::toString($headers, $lines));
+    }
+
+    private function year(int $requested = 0): int
+    {
+        $requested = $requested ?: (int) service('request')->getGet('year');
+
+        return $requested >= 2000 && $requested <= 2100 ? $requested : (selected_year() ?: (int) date('Y'));
+    }
+
+    private function periodicity(): string
+    {
+        return get_setting($this->key('vat_periodicity'), '') === VatService::QUARTERLY
+            ? VatService::QUARTERLY
+            : VatService::MONTHLY;
+    }
+
+    /** Chiave di impostazione propria dell'azienda attiva. */
+    private function key(string $name): string
+    {
+        return $name . '_c' . (int) active_company_id();
+    }
+}

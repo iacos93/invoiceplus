@@ -38,6 +38,9 @@ class ExpenseModel extends IpBaseModel
         'expense_date_created',
         // Voce del piano dei conti del Bilancino.
         'costing_account_id',
+        // Distinta di bonifico in cui la spesa è stata inserita.
+        'sepa_flow_ref',
+        'sepa_flow_date',
     ];
 
     protected $validationRules = [

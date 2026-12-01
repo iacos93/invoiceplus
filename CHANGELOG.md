@@ -11,10 +11,37 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Aggiunto
 
+- «Magazzino» (sotto Prodotti): carichi, scarichi e inventari, scorta minima e
+  valore al costo. Le quantità fatturate si scalano da sole dalla data del
+  primo movimento.
+- «Bonifici SEPA» (sotto Spese): si scelgono le spese da pagare e si scarica
+  la distinta pain.001 per l'home banking; le spese in distinta non si
+  ripropongono. Il primo file va verificato con la banca.
+- Fattura proforma: da un preventivo, «Altro > PDF proforma», con numerazione
+  propria (PF-n/anno) e l'avvertenza che non vale ai fini fiscali.
+- Autofatture TD16–TD19 dalla scheda di una spesa: numerazione propria, XML
+  controllato sullo schema, data di invio. Entrano nei registri IVA fra le
+  vendite e gli acquisti. L'invio allo SdI si fa dal portale dell'Agenzia o
+  dall'intermediario.
+- Pagamento a rate: da una fattura, «Altro > Rate», si crea il piano in parti
+  uguali o si correggono date e importi. Le rate compaiono nel PDF, nell'XML
+  (TP01, una scadenza per rata) e nel flusso RiBa; la scadenza della fattura
+  segue la prima rata aperta.
+- «IVA» (in Analisi): liquidazione mensile o trimestrale con credito
+  riportato, interessi dei trimestrali, scadenze, codici tributo e delega F24;
+  registri di vendite e acquisti per periodo, anche in CSV.
+- Categorie di spesa: quota di IVA detraibile (100% se non indicata).
+- «Bollo» (sotto F24): importo dovuto per trimestre sulle fatture
+  emesse, codice tributo, scadenza e registrazione della delega. I trimestri
+  senza delega compaiono in Calendario e nel riepilogo delle scadenze.
 - Il piede del menu laterale mostra il numero di versione installata.
 
 ### Modificato
 
+- «Utile e imposte»: il pannello «Stima imposte» si apre con l'importo
+  stimato, la sua incidenza sull'imponibile e «Registra F24»; azienda e forma
+  stanno su tutta la larghezza e la spiegazione del calcolo si apre da «Come è
+  calcolata».
 - La pagina di accesso è ridisegnata: titolo e pulsante «Accedi», pulsante per
   mostrare la password, «Hai dimenticato la password?» accanto al campo,
   pulsanti alti quanto i campi, marchio visibile anche sul telefono e, a
@@ -27,6 +54,9 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- La validazione dell'XML non segnala più come errati i tipi documento da TD16
+  in poi, le Nature N2.x, N3.x e N6.x e la modalità di pagamento MP23: lo
+  schema incluso era precedente a questi codici.
 - Sicurezza account: copiando la chiave segreta l'icona conferma la copia; in
   inglese non restano più scritte in italiano.
 - Barra in alto: la scorciatoia «⌘ K» / «Ctrl K» è centrata nel suo riquadro e

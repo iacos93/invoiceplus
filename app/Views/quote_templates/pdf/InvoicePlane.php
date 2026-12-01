@@ -101,23 +101,29 @@ if ($quoteStatusId === 4) {
     </tr>
 </table>
 
+<?php $proforma = $proforma ?? null; ?>
 <h1 class="doc-title">
-    <?= trans('quote') ?>
-    <span class="doc-number"><?= htmlsc((string) ($quote['quote_number'] ?? '')) ?></span>
+    <?= $proforma ? trans('proforma_invoice', '', 'Fattura proforma') : trans('quote') ?>
+    <span class="doc-number"><?= htmlsc((string) ($proforma['number'] ?? $quote['quote_number'] ?? '')) ?></span>
 </h1>
+<?php if ($proforma): ?>
+<div class="block">
+    <div class="block-body"><?= trans('proforma_disclaimer', '', 'Documento non valido ai fini fiscali. La fattura sarà emessa al momento del pagamento.') ?></div>
+</div>
+<?php endif; ?>
 
 <table class="layout doc-meta">
     <tr>
-        <td><div class="k"><?= trans('quote_date', '', 'Data') ?></div></td>
-        <td><div class="k"><?= trans('expires', '', 'Scadenza') ?></div></td>
+        <td><div class="k"><?= $proforma ? trans('date', '', 'Data') : trans('quote_date', '', 'Data') ?></div></td>
+        <td><div class="k"><?= $proforma ? trans('quote') : trans('expires', '', 'Scadenza') ?></div></td>
         <?php /* Larghezza esplicita: con tre celle la tabella a larghezze fisse
                  distribuiva il 25% avanzato e la seconda colonna finiva a 33%,
                  mentre nella fattura (quattro celle) sta a 25%. */ ?>
         <td class="text-end doc-meta-amount"><div class="k"><?= trans('total') ?></div></td>
     </tr>
     <tr>
-        <td><div class="v"><?= date_from_mysql($quote['quote_date_created'] ?? '', true) ?></div></td>
-        <td><div class="v"><?= date_from_mysql($quote['quote_date_expires'] ?? '', true) ?></div></td>
+        <td><div class="v"><?= date_from_mysql($proforma['date'] ?? $quote['quote_date_created'] ?? '', true) ?></div></td>
+        <td><div class="v"><?= $proforma ? htmlsc((string) ($quote['quote_number'] ?? '')) : date_from_mysql($quote['quote_date_expires'] ?? '', true) ?></div></td>
         <td class="text-end doc-meta-amount"><div class="v is-accent"><?= format_currency($amounts['quote_total'] ?? 0) ?></div></td>
     </tr>
 </table>

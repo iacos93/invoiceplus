@@ -200,6 +200,48 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   top: calc(var(--ip-navbar-height) + var(--ip-headerbar-height) + var(--ip-space-7));
 }
 
+/* Riquadro "Stima imposte": una cifra, il suo gesto, poi i dettagli. */
+.ip-fin-estimate {
+  margin: 0;
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-5xl);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ip-text);
+}
+.ip-fin-estimate__rate {
+  margin: var(--ip-space-1) 0 0;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+}
+.ip-finance-side .ip-fin-estimate__action { margin-top: var(--ip-space-5); }
+.ip-fin-regime__name,
+.ip-fin-regime__form {
+  margin: var(--ip-space-3) 0 0;
+  font-size: var(--ip-text-base);
+}
+.ip-fin-regime__name { font-weight: 600; }
+.ip-fin-regime__form { margin-top: 0; color: var(--ip-text-muted); }
+.ip-finance-side .ip-fin-caveat { margin-top: 0; }
+.ip-fin-method summary {
+  width: fit-content;
+  min-height: var(--ip-control-h-sm);
+  display: list-item;
+  line-height: var(--ip-control-h-sm);
+  cursor: pointer;
+  font-size: var(--ip-text-sm);
+  font-weight: 600;
+}
+.ip-fin-method summary:focus-visible {
+  outline: var(--ip-focus-ring);
+  outline-offset: var(--ip-focus-offset);
+  border-radius: var(--ip-radius-sm);
+}
+@media (pointer: coarse) {
+  .ip-fin-method summary { min-height: 44px; line-height: 44px; }
+}
+
 /* Importi negativi nelle tabelle di ricavi e cassa: --ip-danger-text è la
    tinta prevista nei due temi, text-danger è il rosso di Bootstrap che sul
    fondo scuro resta sotto il contrasto minimo. */
@@ -1554,3 +1596,10 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: 44px; }
 }
 
+
+/* Liquidazione IVA: campo con il suo pulsante in fila, filtri dei periodi che
+   vanno a capo invece di allargare la pagina sul telefono. */
+.ip-inline-field { display: flex; gap: var(--ip-space-3); align-items: center; }
+.ip-inline-field > .form-control { min-width: 0; flex: 1; }
+.ip-inline-field > .btn { flex: none; }
+.ip-vat-periods { display: flex; flex-wrap: wrap; gap: var(--ip-space-3); margin-bottom: var(--ip-space-5); }

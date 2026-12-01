@@ -360,48 +360,38 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                 </div>
                 <div class="card-body">
 
-                    <p class="ip-doc-label" style="margin-bottom:8px"><?= trans('applied_regime', '', 'Regime applicato') ?></p>
-                    <dl class="ip-preview__totals">
-                        <?php if (!empty($company['company_name'])): ?>
-                            <dt><?= trans('company', '', 'Azienda') ?></dt>
-                            <dd><?= esc($company['company_name']) ?></dd>
-                        <?php endif; ?>
-                        <dt><?= trans('company_form', '', 'Forma aziendale') ?></dt>
-                        <dd><?= esc($forms[$form]['label']) ?></dd>
-                        <?php if ($forms[$form]['mode'] === 'flat'): ?>
-                            <dt><?= trans('coefficient', '', 'Coefficiente di redditività') ?></dt>
-                            <dd><?= format_amount($coefficient) ?>%</dd>
-                        <?php endif; ?>
-                        <?php if ($forms[$form]['mode'] !== 'corporate'): ?>
-                            <dt><?= trans('contributions', '', 'Aliquota contributi') ?></dt>
-                            <dd><?= format_amount($contributions) ?>%</dd>
-                        <?php endif; ?>
-                    </dl>
-                    <p class="ip-number-help" style="margin-top:8px">
-                        <?= trans('regime_comes_from_company', '', 'Il regime è quello dell\'azienda: per cambiarlo vai nella') ?>
-                        <a href="<?= site_url('companies') ?>"><?= trans('scheda_azienda', '', 'scheda azienda') ?></a>.
-                    </p>
+                    <?php /* Prima la risposta (quanto mettere da parte) e il gesto
+                             che ne segue; il come ci si arriva viene sotto. Con la
+                             prosa davanti, il pulsante finiva fuori dallo schermo
+                             in un pannello che resta fermo mentre si scorre. */ ?>
+                    <p class="ip-fin-estimate"><?= format_currency($taxTotal) ?></p>
+                    <?php if ($taxTotal > 0 && (float) $taxes['taxable'] > 0): ?>
+                        <p class="ip-fin-estimate__rate">
+                            <?= esc(sprintf(
+                                trans('estimate_share_of_taxable', '', 'pari al %s%% dell\'imponibile'),
+                                format_amount($taxTotal / (float) $taxes['taxable'] * 100)
+                            )) ?>
+                        </p>
+                    <?php endif; ?>
 
-                    <hr>
+                    <?php
+                    /* L'accantonamento stimato è la cifra che poi si versa con
+                       una delega: portarla nell'F24 evita di ricopiarla a mano
+                       (e di sbagliare una cifra). Resta un suggerimento, la
+                       delega si compila e si conferma nell'altra pagina. */
+                    if ($taxTotal > 0):
+                    ?>
+                        <a class="btn btn-sm btn-primary w-100 ip-fin-estimate__action"
+                           href="<?= site_url('f24/form') ?>?amount=<?= number_format($taxTotal, 2, '.', '') ?>&amp;period=<?= rawurlencode(trans('estimated_taxes', '', 'Imposte stimate') . ' ' . (int) $year) ?>">
+                            <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
+                            <?= trans('register_f24', '', 'Registra F24') ?>
+                        </a>
+                    <?php endif; ?>
 
-                    <?php /* Le singole voci d'imposta stanno nel prospetto, sotto
-                             la riga che compongono. Qui resta come si e' arrivati
-                             a quel numero: imponibile e legislazione applicata. */ ?>
-                    <p class="ip-doc-label" style="margin-bottom:8px"><?= trans('estimate_basis', '', 'Base della stima') ?></p>
-                    <dl class="ip-preview__totals">
-                        <dt><?= trans('taxable', '', 'Imponibile') ?></dt>
-                        <dd><?= format_currency($taxes['taxable']) ?></dd>
-                        <dt><?= trans('fiscal_params_year', '', 'Parametri fiscali') ?></dt>
-                        <dd>
-                            <a href="<?= site_url('fiscal_years') ?>"><?= (int) $fiscal_year ?></a>
-                            <?php if (!empty($fiscal_projection)): ?>
-                                <span class="badge ip-status text-bg-warning"><?= trans('projection', '', 'Proiezione') ?></span>
-                            <?php endif; ?>
-                        </dd>
-                    </dl>
-
+                    <?php /* Gli avvisi che cambiano il significato della cifra
+                             restano accanto a lei, mai dentro la parte richiudibile. */ ?>
                     <?php if (!empty($fiscal_projection)): ?>
-                        <p class="ip-number-help" style="margin-top:8px">
+                        <p class="ip-number-help">
                             <?= esc(sprintf(
                                 trans('projection_notice', '', 'I parametri del %d sono stimati, non ancora pubblicati: aggiornali appena escono i valori ufficiali.'),
                                 (int) $fiscal_year
@@ -410,7 +400,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                     <?php endif; ?>
 
                     <?php if (!$fiscal_exact): ?>
-                        <p class="ip-number-help" style="margin-top:8px">
+                        <p class="ip-number-help">
                             <?= esc(sprintf(
                                 trans('fiscal_year_fallback', '', 'Per il %d non sono definiti parametri propri: la stima usa quelli del %d, l\'anno coperto più vicino.'),
                                 (int) $year,
@@ -425,30 +415,56 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                         </div>
                     <?php endforeach; ?>
 
-                    <p class="ip-number-help" style="margin-top:12px">
-                        <?= esc($forms[$form]['note']) ?>
-                    </p>
-                    <p class="ip-number-help" style="margin-top:8px">
-                        <?= trans('net_f24_note', '', 'Il netto sottrae gli F24 pagati con scadenza nell\'anno; le imposte stimate restano un riferimento.') ?>
-                    </p>
-                    <div class="alert alert-warning small" style="margin-top:10px; margin-bottom:0">
-                        <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-                        <?= trans('tax_disclaimer', '', 'Stima gestionale per accantonare durante l\'anno. Non tiene conto di altri redditi, detrazioni personali, acconti versati e minimi contributivi: il calcolo definitivo resta del commercialista.') ?>
-                    </div>
+                    <hr>
 
-                    <?php
-                    /* L'accantonamento stimato è la cifra che poi si versa con
-                       una delega: portarla nell'F24 evita di ricopiarla a mano
-                       (e di sbagliare una cifra). Resta un suggerimento, la
-                       delega si compila e si conferma nell'altra pagina. */
-                    if ($taxTotal > 0):
-                    ?>
-                        <a class="btn btn-sm btn-primary w-100" style="margin-top:12px"
-                           href="<?= site_url('f24/form') ?>?amount=<?= number_format($taxTotal, 2, '.', '') ?>&amp;period=<?= rawurlencode(trans('estimated_taxes', '', 'Imposte stimate') . ' ' . (int) $year) ?>">
-                            <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
-                            <?= trans('register_f24', '', 'Registra F24') ?>
-                        </a>
+                    <?php /* Le singole voci d'imposta stanno nel prospetto, sotto
+                             la riga che compongono. Qui resta come si e' arrivati
+                             a quel numero: imponibile e legislazione applicata. */ ?>
+                    <dl class="ip-preview__totals">
+                        <dt><?= trans('taxable', '', 'Imponibile') ?></dt>
+                        <dd><?= format_currency($taxes['taxable']) ?></dd>
+                        <?php if ($forms[$form]['mode'] === 'flat'): ?>
+                            <dt><?= trans('coefficient', '', 'Coefficiente di redditività') ?></dt>
+                            <dd><?= format_amount($coefficient) ?>%</dd>
+                        <?php endif; ?>
+                        <?php if ($forms[$form]['mode'] !== 'corporate'): ?>
+                            <dt><?= trans('contributions', '', 'Aliquota contributi') ?></dt>
+                            <dd><?= format_amount($contributions) ?>%</dd>
+                        <?php endif; ?>
+                        <dt><?= trans('fiscal_params_year', '', 'Parametri fiscali') ?></dt>
+                        <dd>
+                            <a href="<?= site_url('fiscal_years') ?>"><?= (int) $fiscal_year ?></a>
+                            <?php if (!empty($fiscal_projection)): ?>
+                                <span class="badge ip-status text-bg-warning"><?= trans('projection', '', 'Proiezione') ?></span>
+                            <?php endif; ?>
+                        </dd>
+                    </dl>
+
+                    <hr>
+
+                    <?php /* Ragione sociale e forma sono lunghe: in una colonna di
+                             300px, allineate a destra, andavano a capo tre volte.
+                             Stanno su tutta la larghezza. */ ?>
+                    <p class="ip-doc-label"><?= trans('applied_regime', '', 'Regime applicato') ?></p>
+                    <?php if (!empty($company['company_name'])): ?>
+                        <p class="ip-fin-regime__name"><?= esc($company['company_name']) ?></p>
                     <?php endif; ?>
+                    <p class="ip-fin-regime__form"><?= esc($forms[$form]['label']) ?></p>
+                    <p class="ip-number-help">
+                        <a href="<?= site_url(empty($company['company_id']) ? 'companies' : 'companies/form/' . (int) $company['company_id']) ?>"><?= trans('edit_in_company_record', '', 'Modifica nella scheda azienda') ?></a>
+                    </p>
+
+                    <hr>
+
+                    <p class="ip-number-help ip-fin-caveat">
+                        <?= trans('tax_disclaimer_short', '', 'Stima per accantonare: il calcolo definitivo resta del commercialista.') ?>
+                    </p>
+                    <details class="ip-fin-method">
+                        <summary><?= trans('how_estimate_works', '', 'Come è calcolata') ?></summary>
+                        <p class="ip-number-help"><?= esc($forms[$form]['note']) ?></p>
+                        <p class="ip-number-help"><?= trans('net_f24_note', '', 'Il netto sottrae gli F24 pagati con scadenza nell\'anno; le imposte stimate restano un riferimento.') ?></p>
+                        <p class="ip-number-help"><?= trans('tax_disclaimer', '', 'Stima gestionale per accantonare durante l\'anno. Non tiene conto di altri redditi, detrazioni personali, acconti versati e minimi contributivi: il calcolo definitivo resta del commercialista.') ?></p>
+                    </details>
                 </div>
             </div>
         </aside>

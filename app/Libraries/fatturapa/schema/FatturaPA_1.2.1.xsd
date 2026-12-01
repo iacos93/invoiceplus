@@ -413,7 +413,21 @@
           <xs:documentation>Parcella</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-    </xs:restriction>
+      <xs:enumeration value="TD16" />
+        <xs:enumeration value="TD17" />
+        <xs:enumeration value="TD18" />
+        <xs:enumeration value="TD19" />
+        <xs:enumeration value="TD20" />
+        <xs:enumeration value="TD21" />
+        <xs:enumeration value="TD22" />
+        <xs:enumeration value="TD23" />
+        <xs:enumeration value="TD24" />
+        <xs:enumeration value="TD25" />
+        <xs:enumeration value="TD26" />
+        <xs:enumeration value="TD27" />
+        <xs:enumeration value="TD28" />
+        <xs:enumeration value="TD29" />
+      </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="TipoRitenutaType">
     <xs:restriction base="xs:string">
@@ -918,7 +932,8 @@
           <xs:documentation>Trattenuta su somme già riscosse</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-    </xs:restriction>
+      <xs:enumeration value="MP23" />
+      </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="IBANType">
     <xs:restriction base="xs:string">
@@ -1079,7 +1094,24 @@
           <xs:documentation>IVA assolta in altro stato UE (vendite a distanza ex art. 40 commi 3 e 4 e art. 41 comma 1 lett. b, DL 331/93; prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici ex art. 7-sexies lett. f, g, DPR 633/72 e art. 74-sexies, DPR 633/72)</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-    </xs:restriction>
+      <xs:enumeration value="N2.1" />
+        <xs:enumeration value="N2.2" />
+        <xs:enumeration value="N3.1" />
+        <xs:enumeration value="N3.2" />
+        <xs:enumeration value="N3.3" />
+        <xs:enumeration value="N3.4" />
+        <xs:enumeration value="N3.5" />
+        <xs:enumeration value="N3.6" />
+        <xs:enumeration value="N6.1" />
+        <xs:enumeration value="N6.2" />
+        <xs:enumeration value="N6.3" />
+        <xs:enumeration value="N6.4" />
+        <xs:enumeration value="N6.5" />
+        <xs:enumeration value="N6.6" />
+        <xs:enumeration value="N6.7" />
+        <xs:enumeration value="N6.8" />
+        <xs:enumeration value="N6.9" />
+      </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="CodiceFiscaleType">
     <xs:restriction base="xs:string">

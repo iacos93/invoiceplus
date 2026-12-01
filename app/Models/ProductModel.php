@@ -34,6 +34,8 @@ class ProductModel extends IpBaseModel
         // company_id NULL e comparivano nel listino di tutte le aziende. Dal
         // form non arriva: dbArrayFromPost() filtra su validationRulesLegacy().
         'company_id',
+        // Si imposta dal magazzino, non dal form prodotto.
+        'product_min_stock',
     ];
 
     protected $validationRules = [

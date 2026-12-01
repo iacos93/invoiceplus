@@ -3,8 +3,10 @@
 namespace App\Controllers;
 
 use App\Libraries\RibaFlow;
+use App\Services\InstallmentService;
 use App\Models\BankAccountModel;
 use App\Models\CompanyModel;
+use App\Models\InstallmentModel;
 use App\Models\InvoiceModel;
 use App\Models\PaymentMethodModel;
 
@@ -65,6 +67,41 @@ class Riba extends BaseController
         ));
     }
 
+    /**
+     * Una ricevuta per ogni rata ancora aperta; le fatture senza rate restano
+     * una ricevuta sola. Si presentano tutte insieme, nella stessa distinta.
+     */
+    private function effects(array $invoices): array
+    {
+        $model   = new InstallmentModel();
+        $effects = [];
+
+        foreach ($invoices as $invoice) {
+            $rows = $model->rows((int) $invoice['invoice_id']);
+            // L'incassato si ricava dal saldo: è ciò che manca delle rate.
+            $paid = array_sum(array_column($rows, 'amount')) - (float) $invoice['invoice_balance'];
+            $open = array_filter(
+                InstallmentService::allocate($rows, $paid),
+                static fn(array $row): bool => $row['open'] > 0
+            );
+
+            if ($open === []) {
+                $effects[] = $invoice;
+
+                continue;
+            }
+
+            foreach ($open as $row) {
+                $effects[] = array_replace($invoice, [
+                    'invoice_date_due' => $row['date'],
+                    'invoice_balance'  => $row['open'],
+                ]);
+            }
+        }
+
+        return $effects;
+    }
+
     public function generate()
     {
         $request = service('request');
@@ -105,7 +142,7 @@ class Riba extends BaseController
             return redirect()->to('/riba');
         }
 
-        $flow = (new RibaFlow())->build($company, $account, $selected);
+        $flow = (new RibaFlow())->build($company, $account, $this->effects($selected));
 
         // Gli avvisi (SIA o IBAN mancanti) non bloccano: il file va comunque
         // prodotto per poterlo esaminare, ma l'utente deve sapere che così

@@ -134,6 +134,11 @@ class Expenses extends BaseController
                     break;
 
                 case 'delete':
+                    if (!$this->dropSelfInvoice($expenseId)) {
+                        $skipped++;
+                        break;
+                    }
+
                     $this->expenseModel->delete($expenseId);
                     // Stesso motivo della cancellazione singola: l'XML
                     // archiviato resterebbe orfano in writable/uploads e un id
@@ -335,6 +340,12 @@ class Expenses extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        if (!$this->dropSelfInvoice($id)) {
+            session()->setFlashdata('alert_error', trans('self_invoice_blocks_delete', '', 'La spesa ha un\'autofattura inviata: non si può eliminare.'));
+
+            return redirect()->to('/expenses');
+        }
+
         $this->expenseModel->delete($id);
 
         // Via anche l'XML archiviato, altrimenti resterebbe orfano in
@@ -345,6 +356,28 @@ class Expenses extends BaseController
         session()->setFlashdata('alert_success', 'Spesa eliminata correttamente');
 
         return redirect()->to('/expenses');
+    }
+
+    /**
+     * Elimina l'autofattura non inviata di una spesa che sta per sparire;
+     * false se è stata trasmessa, e allora la spesa resta.
+     */
+    private function dropSelfInvoice(int $expenseId): bool
+    {
+        $model = new \App\Models\SelfInvoiceModel();
+        $doc   = $model->forExpense($expenseId);
+
+        if (!$doc) {
+            return true;
+        }
+
+        if ($doc['sent_date']) {
+            return false;
+        }
+
+        $model->delete($doc['self_invoice_id']);
+
+        return true;
     }
 
     /**

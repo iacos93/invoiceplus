@@ -13,6 +13,12 @@ if (!empty($expense_id) && $model->formValue('expense_source') === 'xml') {
         . '<i class="fa fa-solid fa-eye" aria-hidden="true"></i> ' . trans('xml_preview', '', 'Anteprima XML') . '</a>';
 }
 
+// Acquisti in inversione contabile: autofattura TD16–TD19.
+if (!empty($expense_id)) {
+    $expense_actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('self_invoices/form/' . (int) $expense_id) . '">'
+        . '<i class="fa fa-regular fa-file-code" aria-hidden="true"></i> ' . trans('self_invoice', '', 'Autofattura') . '</a>';
+}
+
 $expense_actions .= header_actions();
 ?>
 

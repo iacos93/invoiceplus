@@ -86,6 +86,15 @@ non compaiono i prezzi, ma quantità, descrizioni e riferimenti.
 - Dalla lista si scarica il PDF (o l'anteprima HTML) e si eliminano i DDT non
   più necessari.
 
+## Rate
+
+Da una fattura, «Altro > Rate»: piano in parti uguali oppure date e importi a
+mano. Se il totale cambia le rate si ridistribuiscono; la scadenza della
+fattura segue la prima rata non incassata, quindi scadenzario e solleciti la
+seguono. L'XML esce con TP01 e una scadenza per rata, la RiBa con una ricevuta
+per rata aperta. Calendario e scadenzario mostrano il residuo intero alla data
+della prima rata aperta.
+
 ## Da sapere
 
 - **Fatture bloccate.** Una fattura trasmessa allo SdI diventa di sola

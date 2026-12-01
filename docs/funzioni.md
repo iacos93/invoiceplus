@@ -31,11 +31,11 @@ reali senza backup.
 
 | Area | Cosa copre | Pagina |
 |---|---|---|
-| Anagrafiche | Clienti, fornitori, prodotti, attività e progetti, campi personalizzati | [anagrafiche.md](funzioni/anagrafiche.md) |
-| Preventivi | Stati, creazione, invio, approvazione del cliente, conversione in fattura | [preventivi.md](funzioni/preventivi.md) |
-| Fatture e DDT | Fatture, ricorrenti, note di credito, archivio, PDF/XML, invio, DDT | [fatture-e-ddt.md](funzioni/fatture-e-ddt.md) |
-| Incassi e spese | Pagamenti, spese, import XML, riconciliazione bancaria, conti di saldo | [incassi-e-spese.md](funzioni/incassi-e-spese.md) |
-| Fisco e analisi | F24, RiBa, scadenzario, calendario, utile e imposte, controllo di gestione, report | [fisco-e-analisi.md](funzioni/fisco-e-analisi.md) |
+| Anagrafiche | Clienti, fornitori, prodotti, magazzino, attività e progetti, campi personalizzati | [anagrafiche.md](funzioni/anagrafiche.md) |
+| Preventivi | Stati, creazione, proforma, invio, approvazione del cliente, conversione in fattura | [preventivi.md](funzioni/preventivi.md) |
+| Fatture e DDT | Fatture, rate, ricorrenti, note di credito, archivio, PDF/XML, invio, DDT | [fatture-e-ddt.md](funzioni/fatture-e-ddt.md) |
+| Incassi e spese | Pagamenti, spese, autofatture, bonifici SEPA, import XML, riconciliazione bancaria, conti di saldo | [incassi-e-spese.md](funzioni/incassi-e-spese.md) |
+| Fisco e analisi | F24, bollo, IVA, RiBa, scadenzario, calendario, utile e imposte, controllo di gestione, report | [fisco-e-analisi.md](funzioni/fisco-e-analisi.md) |
 | Accesso e integrazioni | Utenti, area guest, MFA e passkey, endpoint MCP, automazioni, email | [accesso-e-integrazioni.md](funzioni/accesso-e-integrazioni.md) |
 | Impostazioni | Aziende, numerazione, aliquote, parametri fiscali, import/export | [impostazioni.md](funzioni/impostazioni.md) |
 

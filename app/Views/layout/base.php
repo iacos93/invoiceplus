@@ -308,6 +308,7 @@
                 ['expenses', 'fa-solid fa-cart-shopping', trans('expenses', '', 'Spese'), [
                     ['expenses/form', trans('add_expense', '', 'Nuova spesa')],
                     ['expenses/import', trans('import_xml', '', 'Importa XML')],
+                    ['sepa', trans('sepa_transfers', '', 'Bonifici SEPA')],
                 ]],
                 // In sidebar la sigla: "Documenti di trasporto" non entra nei
                 // 236px della colonna e veniva troncato con l'ellissi. Il
@@ -315,10 +316,13 @@
                 ['delivery_notes', 'fa-solid fa-truck', trans('delivery_note', '', 'DDT'), [
                     ['delivery_notes/form', trans('new_delivery_note', '', 'Nuovo DDT')],
                 ]],
-                ['f24', 'fa-solid fa-building-columns', 'F24', []],
+                ['f24', 'fa-solid fa-building-columns', 'F24', [
+                    ['stamp_duty', trans('stamp_duty', '', 'Bollo virtuale')],
+                ]],
                 ['riba', 'fa-solid fa-credit-card', trans('riba', '', 'RiBa'), []],
                 ['products', 'fa-solid fa-cubes', trans('products'), [
                     ['products/form', trans('create_product')],
+                    ['stock', trans('stock', '', 'Magazzino')],
                     ['families', trans('view_product_families')],
                     ['units', trans('view_product_units')],
                 ]],
@@ -337,6 +341,7 @@
                 ['schedule', 'fa-solid fa-hourglass-half', trans('schedule', '', 'Scadenzario'), []],
                 ['calendar', 'fa-solid fa-calendar', trans('calendar', '', 'Calendario'), []],
                 ['reconciliation', 'fa-solid fa-right-left', trans('reconciliation', '', 'Riconciliazione'), []],
+                ['vat', 'fa-solid fa-percent', trans('vat', '', 'IVA'), []],
                 ['finance', 'fa-solid fa-scale-balanced', trans('finance', '', 'Utile e imposte'), []],
                 ['management', 'fa-solid fa-chart-line', trans('management', '', 'Controllo di gestione'), [
                     ['management', trans('management', '', 'Bilancino')],

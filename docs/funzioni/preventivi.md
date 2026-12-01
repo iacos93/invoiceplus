@@ -67,6 +67,12 @@ impostazioni (`pdf_quote_template`) fra quelli presenti in
 `app/Views/quote_templates/pdf/`. Aggiungere un modello vuol dire aggiungere
 una vista al codice: non è una personalizzazione da interfaccia.
 
+## Fattura proforma
+
+«Altro > PDF proforma» stampa il preventivo come proforma, con un numero
+PF-n/anno assegnato la prima volta e l'avvertenza che non vale ai fini
+fiscali.
+
 ## Da sapere
 
 - Il link pubblico resta valido finché il documento esiste: se il preventivo

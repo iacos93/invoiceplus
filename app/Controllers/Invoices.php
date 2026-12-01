@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\UploadGuard;
 use App\Models\ClientModel;
+use App\Models\InstallmentModel;
 use App\Models\InvoiceAmountModel;
 use App\Models\InvoiceCustomModel;
 use App\Models\InvoiceGroupModel;
@@ -17,6 +18,7 @@ use App\Models\TaskModel;
 use App\Models\TaxRateModel;
 use App\Models\UnitModel;
 use App\Services\DocumentPdfBuilder;
+use App\Services\InstallmentService;
 use App\Services\InvoiceMath;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use App\Services\FatturaPaXmlService;
@@ -343,7 +345,10 @@ class Invoices extends BaseController
                         (float) $full['invoice_total'],
                         (float) $full['invoice_balance'],
                         in_array((int) ($full['payment_method'] ?? 0), $ribaMethodIds, true),
-                        $full['invoice_date_due'] ?? null,
+                        // Con le rate conta l'ultima: saldare tutto il residuo
+                        // quando ne è scaduta solo una registrerebbe incassi
+                        // che la banca deve ancora presentare.
+                        $this->lastDueDate($invoiceId) ?? ($full['invoice_date_due'] ?? null),
                         $today
                     );
 
@@ -681,6 +686,124 @@ class Invoices extends BaseController
             'sdi_transmission' => (new \App\Models\SdiTransmissionModel())->latestForInvoice($invoiceId),
             'email_tracks'    => (new \App\Models\EmailTrackModel())->latestFor('invoice', $invoiceId),
         ]);
+    }
+
+    /**
+     * Piano delle rate di una fattura: si genera in parti uguali oppure si
+     * correggono date e importi; senza righe si torna alla scadenza unica.
+     */
+    public function installments(int $invoiceId)
+    {
+        $invoice = $this->invoiceModel->getByIdScoped($invoiceId);
+
+        if (!$invoice) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $model = new InstallmentModel();
+        $due   = InvoiceMath::amountDue(
+            (float) $invoice['invoice_total'],
+            (float) $invoice['invoice_item_tax_total'] + (float) $invoice['invoice_tax_total'],
+            $invoice['invoice_vat_exigibility'] ?? null,
+            (float) ($invoice['invoice_withholding_amount'] ?? 0)
+        );
+        $locked  = $this->invoiceModel->isLocked($invoice);
+        $request = service('request');
+
+        if ($request->getMethod() === 'POST') {
+            $back = redirect()->to('/invoices/installments/' . $invoiceId);
+
+            if ($locked) {
+                session()->setFlashdata('alert_error', trans('invoice_locked', '', 'La fattura è di sola lettura.'));
+
+                return $back;
+            }
+
+            $action = (string) $request->getPost('action');
+
+            if ($action === 'remove') {
+                $model->savePlan($invoiceId, []);
+                session()->setFlashdata('alert_success', trans('installments_removed', '', 'Rate eliminate: resta la scadenza unica.'));
+
+                return $back;
+            }
+
+            if ($due <= 0) {
+                session()->setFlashdata('alert_error', trans('installments_no_amount', '', 'Non c\'è un importo da rateizzare: aggiungi prima le righe.'));
+
+                return $back;
+            }
+
+            if ($action === 'generate') {
+                $first = date_to_mysql((string) $request->getPost('first_date'));
+
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $first)) {
+                    session()->setFlashdata('alert_error', trans('installments_bad_date', '', 'Indica la data della prima rata.'));
+
+                    return $back;
+                }
+
+                $rows = InstallmentService::generate(
+                    $due,
+                    (int) $request->getPost('count'),
+                    $first,
+                    (int) $request->getPost('every'),
+                    (bool) $request->getPost('end_of_month')
+                );
+            } else {
+                $rows    = [];
+                $amounts = (array) $request->getPost('amount');
+
+                foreach ((array) $request->getPost('date') as $i => $date) {
+                    $date   = date_to_mysql((string) $date);
+                    $amount = trim((string) ($amounts[$i] ?? ''));
+
+                    if ($amount === '') {
+                        continue;
+                    }
+
+                    $value = (float) standardize_amount($amount);
+
+                    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date) || $value <= 0) {
+                        session()->setFlashdata('alert_error', trans('installments_bad_row', '', 'Ogni rata vuole una data e un importo maggiore di zero.'));
+
+                        return $back;
+                    }
+
+                    $rows[] = ['date' => $date, 'amount' => $value];
+                }
+
+                if ($rows === [] || abs(array_sum(array_column($rows, 'amount')) - $due) > 0.004) {
+                    session()->setFlashdata('alert_error', sprintf(
+                        trans('installments_bad_sum', '', 'La somma delle rate deve essere %s.'),
+                        format_currency($due)
+                    ));
+
+                    return $back;
+                }
+            }
+
+            $model->savePlan($invoiceId, $rows);
+            // Il ricalcolo allinea la scadenza della fattura alle rate.
+            (new InvoiceAmountModel())->calculate($invoiceId);
+            session()->setFlashdata('alert_success', trans('installments_saved', '', 'Rate salvate.'));
+
+            return $back;
+        }
+
+        return view('invoices/installments', [
+            'invoice' => $invoice,
+            'due'     => $due,
+            'locked'  => $locked,
+            'rows'    => InstallmentService::allocate($model->rows($invoiceId), (float) $invoice['invoice_paid']),
+        ]);
+    }
+
+    private function lastDueDate(int $invoiceId): ?string
+    {
+        $rows = (new InstallmentModel())->rows($invoiceId);
+
+        return $rows === [] ? null : $rows[count($rows) - 1]['date'];
     }
 
     /**

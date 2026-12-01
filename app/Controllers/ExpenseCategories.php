@@ -36,6 +36,10 @@ class ExpenseCategories extends BaseController
             // Booleano nativo: PostgreSQL rifiuta gli interi su colonne boolean.
             $post['expense_category_deductible'] = !empty($post['expense_category_deductible']);
 
+            // Campo vuoto = tutta detraibile; la virgola è quella italiana.
+            $percent = trim((string) ($post['expense_category_vat_percent'] ?? ''));
+            $post['expense_category_vat_percent'] = $percent === '' ? '100' : str_replace(',', '.', $percent);
+
             if ($this->model->validate($post)) {
                 $savedId = $this->saveFormRecord($this->model, $id, $this->model->dbArrayFromPost($post), [
                     'errore' => 'Categoria non salvata',

@@ -84,6 +84,27 @@ numeri della pagina.
 I report hanno i propri filtri di periodo; il contesto anno della sidebar non
 li sostituisce.
 
+## IVA
+
+**Analisi > IVA**: liquidazione mensile o trimestrale dell'azienda attiva, con
+il credito che si riporta, il rinvio dei versamenti fino a 100 €, l'1% dei
+trimestrali, scadenze, codici tributo e delega F24. Periodicità e credito
+dell'anno precedente si impostano in cima alla pagina.
+
+- Vendite per data di emissione, acquisti per data del documento.
+- La scissione dei pagamenti non è un debito; l'esigibilità differita lo
+  diventa con gli incassi.
+- La quota detraibile degli acquisti viene dalla categoria di spesa.
+- Registri di vendite e acquisti per periodo, anche in CSV.
+- Non calcola acconto di dicembre, pro rata, IVA per cassa né la comunicazione
+  delle liquidazioni (LIPE).
+
+## Bollo
+
+**F24 > Bollo**: imposta di bollo per trimestre sulle fatture emesse, con
+codice tributo, scadenza e delega. Fa fede il conteggio del portale
+dell'Agenzia delle Entrate.
+
 ## Da sapere
 
 - Le voci del piano dei conti sono dell'azienda attiva: cambiando azienda

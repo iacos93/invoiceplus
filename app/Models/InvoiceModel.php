@@ -1292,6 +1292,7 @@ class InvoiceModel extends IpBaseModel
             false
         )->delete();
         $this->db->table('ip_invoice_amounts')->where('invoice_id', $invoiceId)->delete();
+        $this->db->table('ip_invoice_installments')->where('invoice_id', $invoiceId)->delete();
         $this->db->table('ip_invoice_tax_rates')->where('invoice_id', $invoiceId)->delete();
         $this->db->table('ip_invoice_custom')->where('invoice_id', $invoiceId)->delete();
 

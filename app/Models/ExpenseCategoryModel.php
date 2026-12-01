@@ -17,11 +17,13 @@ class ExpenseCategoryModel extends IpBaseModel
     protected $allowedFields = [
         'expense_category_name',
         'expense_category_deductible',
+        'expense_category_vat_percent',
     ];
 
     protected $validationRules = [
         'expense_category_name'       => 'required',
         'expense_category_deductible' => 'permit_empty',
+        'expense_category_vat_percent' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[100]',
     ];
 
     protected $validationMessages = [

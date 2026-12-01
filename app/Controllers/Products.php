@@ -117,6 +117,9 @@ class Products extends BaseController
         }
 
         $this->productModel->delete($id);
+        // I movimenti di un prodotto che non esiste più non si leggono da
+        // nessuna parte.
+        (new \App\Models\StockMovementModel())->where('product_id', $id)->delete();
         session()->setFlashdata('alert_success', 'Prodotto eliminato correttamente');
 
         return redirect()->to('/products');

@@ -170,6 +170,18 @@ class InvoiceAmountModel extends IpBaseModel
             ->where('invoice_id', $invoiceId)
             ->update(['invoice_balance' => $balance]);
 
+        // Con le rate la scadenza della fattura segue gli incassi.
+        (new InstallmentModel())->sync(
+            $invoiceId,
+            InvoiceMath::amountDue(
+                $total,
+                (float) $row['invoice_item_tax_total'] + (float) $row['invoice_tax_total'],
+                $row['invoice_vat_exigibility'],
+                (float) $row['invoice_withholding_amount']
+            ),
+            (float) $row['invoice_paid']
+        );
+
         $isCredit = !empty($row['creditinvoice_parent_id']) || $row['invoice_doc_type'] === 'TD04';
         $status   = (int) $row['invoice_status_id'];
 

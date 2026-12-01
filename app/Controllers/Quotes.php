@@ -315,6 +315,31 @@ class Quotes extends BaseController
     }
 
     /**
+     * PDF proforma del preventivo. È un POST perché la prima volta assegna il
+     * numero della serie proforma.
+     */
+    public function proforma(int $quoteId)
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $quote = $this->quoteModel->getByIdScoped($quoteId);
+
+        if (!$quote) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $proforma = $this->quoteModel->assignProforma($quote);
+
+        return pdf_create(
+            (new DocumentPdfBuilder())->proforma($quote, $proforma),
+            'Proforma_' . str_replace('/', '_', $proforma['number']) . '.pdf',
+            true
+        );
+    }
+
+    /**
      * "Segna come inviato" dopo aver scaricato il PDF.
      *
      * Vedi Invoices::markSent(): generare il PDF non e' inviare, e il

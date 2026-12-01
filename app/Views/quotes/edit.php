@@ -32,6 +32,7 @@ $actions = '<div class="ip-doc-actions">'
 // l'headerbar di bottoni ridondanti con la fattura.
 $more = '';
 $more .= '<li><a class="dropdown-item" href="' . site_url('quotes/generate_pdf/' . $quote['quote_id']) . '" target="_blank" rel="noopener"><i class="fa fa-regular fa-file-pdf" aria-hidden="true"></i> ' . trans('pdf') . '</a></li>';
+$more .= '<li><form action="' . site_url('quotes/proforma/' . (int) $quote['quote_id']) . '" method="POST" target="_blank">' . csrf_field() . '<button type="submit" class="dropdown-item dropdown-button"><i class="fa fa-regular fa-file-pdf" aria-hidden="true"></i> ' . trans('proforma_pdf', '', 'PDF proforma') . '</button></form></li>';
 $more .= '<li><form action="' . site_url('quotes/ajax/quote_to_invoice') . '" method="POST">' . csrf_field() . '<input type="hidden" name="quote_id" value="' . $quote['quote_id'] . '"><button type="submit" class="dropdown-item dropdown-button"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> ' . trans('quote_to_invoice') . '</button></form></li>';
 $more .= '<li><form action="' . site_url('quotes/ajax/copy_quote') . '" method="POST">' . csrf_field() . '<input type="hidden" name="quote_id" value="' . $quote['quote_id'] . '"><button type="submit" class="dropdown-item dropdown-button"><i class="fa fa-solid fa-copy" aria-hidden="true"></i> ' . trans('copy_quote') . '</button></form></li>';
 if ($is_draft):

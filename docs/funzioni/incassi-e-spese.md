@@ -63,6 +63,20 @@ sempre manuale.
 I **conti di saldo** (banca, carta, cassa) si configurano in Impostazioni e
 servono anche a RiBa e alle istruzioni di pagamento nel PDF delle fatture.
 
+## Autofatture
+
+Dalla scheda di una spesa, «Autofattura»: TD16–TD19 con numerazione AF-n/anno,
+XML controllato sullo schema e data di invio. L'invio allo SdI **non** passa
+dall'app: si carica il file nel portale dell'Agenzia o lo si dà
+all'intermediario. Nei registri IVA l'autofattura sostituisce i dati della
+spesa e conta sia a debito sia a credito.
+
+## Bonifici SEPA
+
+**Spese > Bonifici SEPA**: spese con un residuo da pagare e fornitore con IBAN
+valido; si scarica il file pain.001.001.03. Non segna le spese come pagate. Il
+primo file va verificato con la banca, che può richiedere la variante CBI.
+
 ## Da sapere
 
 - I movimenti riconciliati non ricompaiono fra quelli da abbinare; il filtro

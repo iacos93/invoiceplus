@@ -136,6 +136,10 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('f24/delete/(:num)', 'F24::delete/$1');
     $routes->get('riba', 'Riba::index');
     $routes->post('riba/generate', 'Riba::generate');
+    $routes->get('stamp_duty', 'StampDuty::index');
+    $routes->get('sepa', 'Sepa::index');
+    $routes->post('sepa/generate', 'Sepa::generate');
+    $routes->post('sepa/release/(:num)', 'Sepa::release/$1');
 
     // --- Modulo: reconciliation (riconciliazione bancaria) ---
     $routes->get('reconciliation', 'Reconciliation::index');
@@ -154,6 +158,11 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     // elimina): POST perché modificano dati, come invoices/bulk.
     $routes->post('expenses/bulk', 'Expenses::bulk');
     $routes->get('expenses/preview_xml/(:num)', 'Expenses::previewXml/$1');
+    $routes->get('self_invoices/form/(:num)', 'SelfInvoices::form/$1');
+    $routes->post('self_invoices/form/(:num)', 'SelfInvoices::form/$1');
+    $routes->get('self_invoices/xml/(:num)', 'SelfInvoices::xml/$1');
+    $routes->post('self_invoices/sent/(:num)', 'SelfInvoices::sent/$1');
+    $routes->post('self_invoices/delete/(:num)', 'SelfInvoices::delete/$1');
     $routes->get('expenses/download_xml/(:num)', 'Expenses::downloadXml/$1');
     $routes->get('expenses/import', 'Expenses::import');
     $routes->post('expenses/run_import', 'Expenses::runImport');
@@ -167,6 +176,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('expense_categories/delete/(:num)', 'ExpenseCategories::delete/$1');
 
     // --- Modulo: finance (utile e imposte) ---
+    $routes->get('vat', 'Vat::index');
+    $routes->post('vat/save', 'Vat::save');
+    $routes->get('vat/register/(:segment)', 'Vat::register/$1');
     $routes->get('finance', 'Finance::index');
     $routes->get('finance/export/(:any)', 'Finance::export/$1');
 
@@ -230,6 +242,11 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('products/form/(:num)', 'Products::form/$1');
     $routes->post('products/form', 'Products::form');
     $routes->post('products/delete/(:num)', 'Products::delete/$1');
+    $routes->get('stock', 'Stock::index');
+    $routes->get('stock/view/(:num)', 'Stock::view/$1');
+    $routes->post('stock/save', 'Stock::save');
+    $routes->post('stock/minimum/(:num)', 'Stock::minimum/$1');
+    $routes->post('stock/delete/(:num)', 'Stock::delete/$1');
 
     // --- Modulo: clients (porting da CI3) ---
     $routes->get('clients', 'Clients::index');
@@ -358,6 +375,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     // pulsante della barra rispondeva 404.
     $routes->post('quotes/bulk', 'Quotes::bulk');
     $routes->get('quotes/generate_pdf/(:num)', 'Quotes::generatePdf/$1');
+    $routes->post('quotes/proforma/(:num)', 'Quotes::proforma/$1');
     $routes->get('quotes/preview_pdf/(:num)', 'Quotes::previewPdf/$1');
     // "Segna come inviato" dopo il PDF: prima lo faceva la GET di
     // generate_pdf, che cosi' scriveva lo stato di un documento solo perche'
@@ -388,6 +406,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('invoices/run_import', 'Invoices::runImport');
     $routes->get('invoices/view/(:num)', 'Invoices::view/$1');
     $routes->get('invoices/edit/(:num)', 'Invoices::edit/$1');
+    $routes->get('invoices/installments/(:num)', 'Invoices::installments/$1');
+    $routes->post('invoices/installments/(:num)', 'Invoices::installments/$1');
     $routes->post('invoices/toggle_favourite/(:num)', 'Invoices::toggleFavourite/$1');
     // Azioni di gruppo dalla lista (preferiti, segna come inviata, elimina):
     // POST perché tutte modificano dati, e passa dal filtro csrf come le altre.

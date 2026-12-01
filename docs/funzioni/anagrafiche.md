@@ -63,6 +63,13 @@ anagrafiche e i documenti; **Valori personalizzati** raccoglie i valori
 inseriti. Un campo personalizzato non elimina né rinomina i campi standard:
 si aggiunge accanto.
 
+## Magazzino
+
+**Prodotti > Magazzino**: carichi, scarichi e inventari. Dalla data del primo
+movimento le quantità fatturate (bozze escluse) si scalano da sole; servono
+righe di fattura prese dal catalogo. I DDT non muovono la giacenza finché non
+diventano fattura, e gli acquisti si caricano a mano.
+
 ## Da sapere
 
 - La creazione di un cliente rifiuta un nome e cognome già presenti: per due

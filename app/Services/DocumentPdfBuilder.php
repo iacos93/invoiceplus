@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Libraries\DocumentRow;
 use App\Models\BankAccountModel;
 use App\Models\ClientModel;
+use App\Models\InstallmentModel;
 use App\Models\InvoiceTaxRateModel;
 use App\Models\ItemModel;
 use App\Models\PaymentMethodModel;
@@ -41,6 +42,16 @@ class DocumentPdfBuilder
         return $this->html(self::QUOTE, $quote, $template);
     }
 
+    /**
+     * Il preventivo stampato come fattura proforma.
+     *
+     * @param array{number: string, date: string} $proforma
+     */
+    public function proforma(array $quote, array $proforma): string
+    {
+        return $this->html(self::QUOTE, $quote, null, $proforma);
+    }
+
     public function invoiceFilename(array $invoice): string
     {
         return 'Fattura_' . $this->documentNumber(
@@ -69,7 +80,7 @@ class DocumentPdfBuilder
         return str_replace(['\\', '/'], '_', $number !== '' ? $number : (string) $id);
     }
 
-    private function html(string $type, array $document, ?string $template): string
+    private function html(string $type, array $document, ?string $template, ?array $proforma = null): string
     {
         $isInvoice = $type === self::INVOICE;
         $id        = $isInvoice ? (int) $document['invoice_id'] : (int) $document['quote_id'];
@@ -103,6 +114,7 @@ class DocumentPdfBuilder
             $data['invoice']           = DocumentRow::wrap($document);
             $data['invoice_tax_rates'] = array_map([DocumentRow::class, 'wrap'], $taxRates);
             $data['payment_method']    = $this->paymentMethod($document);
+            $data['installments']      = (new InstallmentModel())->rows($id);
             // Conto indicato sulla fattura, o il predefinito: cosi' le
             // istruzioni di pagamento riportano l'IBAN giusto.
             $data['bank_account']      = (new BankAccountModel())->forInvoice(
@@ -112,6 +124,7 @@ class DocumentPdfBuilder
             return view('invoice_templates/' . $this->templateName($type, $template) . '.pdf.php', $data);
         }
 
+        $data['proforma']        = $proforma;
         $data['quote']           = DocumentRow::wrap($document);
         $data['quote_tax_rates'] = array_map([DocumentRow::class, 'wrap'], $taxRates);
         $data['client']          = (new ClientModel())->find((int) $document['client_id']) ?? [];

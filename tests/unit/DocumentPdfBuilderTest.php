@@ -167,6 +167,18 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
         $this->assertSame(0, substr_count($quoteWithout, 'class="c-discount num"'));
     }
 
+    /** La proforma ha il suo titolo, il suo numero e l'avvertenza. */
+    public function testIlPreventivoSiStampaComeProforma(): void
+    {
+        $html = view('quote_templates/pdf/InvoicePlane', $this->quoteData(false) + [
+            'proforma' => ['number' => 'PF-4/2026', 'date' => '2026-05-02'],
+        ]);
+
+        $this->assertStringContainsString('PF-4/2026', $html);
+        $this->assertStringContainsString(trans('proforma_invoice'), $html);
+        $this->assertStringContainsString(esc(trans('proforma_disclaimer')), html_entity_decode($html) . $html);
+    }
+
     /** Dati minimi ma completi: i template leggono i campi del builder. */
     private function items(bool $discount): array
     {

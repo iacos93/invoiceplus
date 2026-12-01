@@ -42,6 +42,7 @@ $more .= '<li><a class="dropdown-item" href="' . site_url('invoices/generate_pdf
 // riferimento alla fattura d'origine, quindi l'XML e' valido e va inviato
 // allo SdI come qualunque altro documento.
 $more .= '<li><a class="dropdown-item" href="' . site_url('invoices/generate_xml/' . (int) $invoice['invoice_id']) . '"><i class="fa fa-regular fa-file-code" aria-hidden="true"></i> ' . trans('it_download_xml', '', 'XML FatturaPA') . '</a></li>';
+$more .= '<li><a class="dropdown-item" href="' . site_url('invoices/installments/' . (int) $invoice['invoice_id']) . '"><i class="fa fa-solid fa-calendar" aria-hidden="true"></i> ' . trans('installments', '', 'Rate') . '</a></li>';
 $more .= '<li><form action="' . site_url('invoices/ajax/create_credit') . '" method="POST">' . csrf_field() . '<input type="hidden" name="invoice_id" value="' . (int) $invoice['invoice_id'] . '"><button type="submit" class="dropdown-item dropdown-button"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('create_credit_invoice', '', 'Nota di credito') . '</button></form></li>';
 $more .= '<li><form action="' . site_url('invoices/ajax/copy_invoice') . '" method="POST">' . csrf_field() . '<input type="hidden" name="invoice_id" value="' . (int) $invoice['invoice_id'] . '"><button type="submit" class="dropdown-item dropdown-button"><i class="fa fa-solid fa-copy" aria-hidden="true"></i> ' . trans('copy_invoice', '', 'Copia') . '</button></form></li>';
 if ($is_draft):

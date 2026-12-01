@@ -530,7 +530,25 @@ class FatturaPaXmlService
                         }
                     }
 
-                    $fatturapa->set_pagamento(['condizioni' => 'TP02'], $modalita);
+                    // Con un piano di rate: TP01 e un DettaglioPagamento per
+                    // scadenza, riportate al centesimo sull'importo di questo
+                    // tracciato.
+                    $rate = InstallmentService::rescale(
+                        (new \App\Models\InstallmentModel())->rows($invoiceId),
+                        (float) $importoPagamento
+                    );
+
+                    if ($rate !== [] && $importoPagamento > 0) {
+                        $fatturapa->set_pagamento(['condizioni' => 'TP01'], array_map(
+                            static fn(array $r): array => array_replace($modalita, [
+                                'totale'   => \App\Libraries\fatturapa\FatturaPA::dec($r['amount']),
+                                'scadenza' => $r['date'],
+                            ]),
+                            $rate
+                        ));
+                    } else {
+                        $fatturapa->set_pagamento(['condizioni' => 'TP02'], $modalita);
+                    }
                 }
             }
 

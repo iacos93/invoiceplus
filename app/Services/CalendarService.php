@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Libraries\StampDutyReport;
+use App\Models\CompanyModel;
 use App\Models\F24Model;
 use App\Models\InvoiceModel;
 use App\Models\TaskModel;
@@ -71,6 +73,35 @@ class CalendarService
                 'overdue' => !empty($row['is_overdue']),
                 'url'     => site_url('tasks/form/' . $row['task_id']),
             ];
+        }
+
+        // Bollo virtuale: il trimestre compare finché non ha la sua delega;
+        // da lì in poi è la riga F24 a fare da scadenza, senza doppioni.
+        $report    = new StampDutyReport();
+        $companies = active_company_id()
+            ? [active_company_id()]
+            : array_map('intval', array_column((new CompanyModel())->findAll(), 'company_id'));
+
+        foreach ($companies as $companyId) {
+            foreach ([(int) date('Y') - 1, (int) date('Y')] as $year) {
+                foreach ($report->forYear($year, $companyId) as $quarter) {
+                    if ($quarter['amount'] <= 0 || $quarter['f24'] !== null) {
+                        continue;
+                    }
+
+                    $events[] = [
+                        'type'    => 'f24',
+                        // Negativo: non deve coincidere con l'id di una delega,
+                        // perché nel feed .ics l'UID nasce da tipo e id.
+                        'id'      => -($companyId * 100000 + $year * 10 + $quarter['quarter']),
+                        'date'    => $quarter['deadline'],
+                        'title'   => $quarter['period'],
+                        'amount'  => $quarter['amount'],
+                        'overdue' => $quarter['deadline'] < date('Y-m-d'),
+                        'url'     => site_url('stamp_duty?year=' . $year),
+                    ];
+                }
+            }
         }
 
         usort($events, static fn(array $a, array $b): int => $a['date'] <=> $b['date']);

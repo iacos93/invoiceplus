@@ -131,6 +131,27 @@ $cityLine = static function ($city, $zip, $state): string {
 </table>
 
 <?php
+/* Piano delle rate, quando c'è: la scadenza in testata è la prima aperta. */
+$installments = $installments ?? [];
+?>
+<?php if ($installments !== []): ?>
+<table class="layout doc-meta">
+    <tr>
+        <?php foreach (array_chunk($installments, 4)[0] as $i => $r): ?>
+            <td><div class="k"><?= trans('installment', '', 'Rata') ?></div></td>
+        <?php endforeach; ?>
+    </tr>
+    <?php foreach (array_chunk($installments, 4) as $line): ?>
+        <tr>
+            <?php foreach ($line as $r): ?>
+                <td><div class="v"><?= date_from_mysql($r['date'], true) ?> · <?= format_currency($r['amount']) ?></div></td>
+            <?php endforeach; ?>
+        </tr>
+    <?php endforeach; ?>
+</table>
+<?php endif; ?>
+
+<?php
 /* Codice della riga: quello scritto sulla riga (codice MEPA o articolo
    concordato) se c'è, altrimenti il codice del prodotto in catalogo. La
    colonna compare solo se almeno una riga ha un codice, altrimenti sarebbe

@@ -172,6 +172,14 @@ class F24 extends BaseController
             if ($period !== '') {
                 $this->model->formValues['f24_period'] = mb_substr($period, 0, 20);
             }
+
+            // La scadenza arriva da chi la conosce (il bollo trimestrale):
+            // solo nel formato ISO, che il form poi traduce.
+            $due = (string) ($request->getGet('due') ?? '');
+
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
+                $this->model->formValues['f24_due_date'] = $due;
+            }
         }
 
         return view('f24/form', $this->formData($id, []));
