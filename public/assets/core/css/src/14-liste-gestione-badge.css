@@ -432,9 +432,10 @@
   font-weight: 600;
 }
 /* Lo zero resta indietro, ma deve leggersi: --ip-border-strong sul fondo
-   scuro stava a 1,9:1 e la cella sembrava vuota. Una tinta di --ip-text-muted
-   tiene il passo arretrato in entrambi i temi senza scendere sotto il 3:1. */
-.ip-bilancino__month.is-zero { color: color-mix(in srgb, var(--ip-text-muted) 75%, transparent); }
+   scuro stava a 1,9:1 e la cella sembrava vuota. --ip-text-muted tiene il
+   passo arretrato rispetto alle cifre in inchiostro in entrambi i temi; una
+   sua tinta al 75% in tema chiaro scendeva a 3,4:1. */
+.ip-bilancino__month.is-zero { color: var(--ip-text-muted); }
 .ip-bilancino__month.is-negative,
 .ip-bilancino__total.is-negative { color: var(--ip-danger-text); }
 .ip-bilancino__month.is-good,

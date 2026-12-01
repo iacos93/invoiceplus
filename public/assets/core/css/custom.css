@@ -299,17 +299,22 @@ a:hover {
      quindi link e superfici piene usano la sua versione profonda #0b6cb0
      (5.6:1), mentre la tinta chiara resta per gli usi decorativi nel tema
      scuro, dove il fondo è notte. */
-  --ip-bg:            #f7f8fa;     /* canvas freddo */
+  /* Il canvas era #f7f8fa: 1.06:1 sul bianco, cioè testata, sidebar, card e
+     fondo pagina si leggevano come un unico foglio e restava solo il bordo a
+     separarli. Un gradino più profondo stacca le superfici senza ingrigire la
+     pagina; testo muted e bordi dei campi restano sopra le soglie (5.3:1 e
+     3.15:1). Perimetro e separatori scendono dello stesso passo. */
+  --ip-bg:            #f1f3f7;     /* canvas freddo */
   --ip-bg-card:       #ffffff;
   /* Perimetro dei contenitori (finestre, card, tabelle): un solo grigio per
      tutta la pagina. Il precedente #e3e7ee stava a 1.24:1 sulla card e 1.17:1
      sul canvas — la finestra si distingueva solo perché bianca sulla carta
      fredda — mentre le due card dei grafici portavano nello stesso momento un
      contorno #82899a (3.50:1): due grigi per lo stesso componente, e una
-     coppia di card corniciata in mezzo a card senza bordo. Ora 1.39:1 sulla
+     coppia di card corniciata in mezzo a card senza bordo. Ora 1.45:1 sulla
      card e 1.31:1 sul canvas: una linea che si vede senza fare da cornice. */
-  --ip-border:        #d5dbe5;
-  --ip-border-soft:   #e6eaf1;   /* separatori interni: un gradino sotto il perimetro */
+  --ip-border:        #d0d7e2;
+  --ip-border-soft:   #e3e8f0;   /* separatori interni: un gradino sotto il perimetro */
   /* Bordo dei controlli che si riconoscono dal contorno: .btn-secondary,
      .btn-outline-secondary, gli slot del codice OTP, le aree di drop. Serve
      3:1 su ENTRAMBI i fondi (WCAG 1.4.11), come --ip-border-field.
@@ -328,7 +333,7 @@ a:hover {
   /* Scurito il 2026-10-24: #71717a stava a 4.47:1 sul canvas (sotto 4.5 per il
      testo da 12-14px, e il canvas è il fondo più frequente). Ora 4.89:1 sul
      canvas e 5.28:1 sulla card. */
-  --ip-text-muted:    #5b6474;     /* 5.4:1 sul canvas freddo */
+  --ip-text-muted:    #5b6474;     /* 5.3:1 sul canvas freddo */
   --ip-primary:       #0b6cb0;     /* cielo profondo — link, azioni, cifre */
   --ip-primary-hover: #095a94;
   --ip-primary-dark:  #073f68;     /* (active) */
@@ -392,11 +397,11 @@ a:hover {
      L'ambra piena su bianco o crema sta intorno a 2:1 e il verde/blu pieni
      poco sotto 4,5:1: avvisi, KPI e riepiloghi grafici che li usavano come
      colore del testo erano i punti meno leggibili del tema chiaro. */
-  --ip-success-text:  #3d7a3e;
+  --ip-success-text:  #3a753b;     /* 4.5:1 anche sui fondi tinti dei riepiloghi */
   --ip-warning-text:  #9a5b03;
   --ip-danger-text:   #ad4341;
   --ip-info-text:     #2e7194;
-  --ip-hover:         #f4f4f5;     /* bg hover bottoni neutri/righe */
+  --ip-hover:         #eef1f6;     /* bg hover bottoni neutri/righe: freddo come il canvas */
   --ip-success-hover: #2f6330;     /* verde scuro per hover .btn-success */
   --ip-danger-hover:  #9d3d3b;     /* rosso scuro per hover .btn-danger  */
 
@@ -7096,7 +7101,8 @@ span.ip-status-bar-seg { cursor: default; }
   font-family: var(--ip-mono);
   font-size: var(--ip-text-xs);
   font-variant-numeric: tabular-nums;
-  opacity: .75;
+  /* Non meno di .9: sul filtro attivo la cifra bianca a .75 stava a 3.8:1. */
+  opacity: .9;
   margin-left: 2px;
 }
 
@@ -12750,9 +12756,10 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
   font-weight: 600;
 }
 /* Lo zero resta indietro, ma deve leggersi: --ip-border-strong sul fondo
-   scuro stava a 1,9:1 e la cella sembrava vuota. Una tinta di --ip-text-muted
-   tiene il passo arretrato in entrambi i temi senza scendere sotto il 3:1. */
-.ip-bilancino__month.is-zero { color: color-mix(in srgb, var(--ip-text-muted) 75%, transparent); }
+   scuro stava a 1,9:1 e la cella sembrava vuota. --ip-text-muted tiene il
+   passo arretrato rispetto alle cifre in inchiostro in entrambi i temi; una
+   sua tinta al 75% in tema chiaro scendeva a 3,4:1. */
+.ip-bilancino__month.is-zero { color: var(--ip-text-muted); }
 .ip-bilancino__month.is-negative,
 .ip-bilancino__total.is-negative { color: var(--ip-danger-text); }
 .ip-bilancino__month.is-good,

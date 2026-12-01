@@ -359,7 +359,7 @@
    invece di "0,00" — scansionando la tabella i dati reali saltano
    all'occhio e le fasce senza esposizioni spariscono. */
 .ip-aging-table td.ip-aging-range.is-empty {
-    color: var(--ip-border-strong);
+    color: var(--ip-text-muted);
 }
 
 /* Intestazione di fascia: etichetta sopra, gravita' sotto, e un filetto del
@@ -392,11 +392,14 @@
     vertical-align: middle;
 }
 
-.ip-aging-range-badge--1 { background: rgba(248, 148, 6, 0.12); color: var(--ip-warning-text); }
-.ip-aging-range-badge--2 { background: rgba(248, 148, 6, 0.20); color: var(--ip-warning-text); }
-.ip-aging-range-badge--3 { background: rgba(185, 74, 72, 0.12); color: var(--ip-danger-text); }
-.ip-aging-range-badge--4 { background: rgba(185, 74, 72, 0.20); color: var(--ip-danger-text); }
-.ip-aging-range-badge--5 { background: rgba(185, 74, 72, 0.32); color: var(--ip-danger-text); }
+.ip-aging-range-badge--1 { background: rgba(248, 148, 6, 0.12); color: color-mix(in srgb, var(--ip-warning-text) 92%, var(--ip-text)); }
+/* Dove il fondo si carica, l'inchiostro scende con lui: con la sola variante
+   -text quasi tutti i gradini stavano sotto 4,5:1, fino a 3,4 sul quinto. L'ultimo e' pieno: e'
+   la fascia che deve saltare all'occhio. */
+.ip-aging-range-badge--2 { background: rgba(248, 148, 6, 0.20); color: color-mix(in srgb, var(--ip-warning-text) 85%, var(--ip-text)); }
+.ip-aging-range-badge--3 { background: rgba(185, 74, 72, 0.12); color: color-mix(in srgb, var(--ip-danger-text) 92%, var(--ip-text)); }
+.ip-aging-range-badge--4 { background: rgba(185, 74, 72, 0.20); color: color-mix(in srgb, var(--ip-danger-text) 78%, var(--ip-text)); }
+.ip-aging-range-badge--5 { background: var(--ip-danger-hover); color: #fff; }
 
 /* Barra di composizione dello scaduto — l'elemento che porta il senso di
    questa pagina. La somma degli importi non dice se il credito e' fresco o
@@ -676,7 +679,7 @@
 .ip-heat-scale__step--4 { background: color-mix(in srgb, var(--ip-primary) 24%, transparent); }
 
 .ip-sales-year-table td.ip-quarter-cell.is-empty {
-    color: var(--ip-border-strong);
+    color: var(--ip-text-muted);
 }
 
 /* Colonna totale annuo: piu' larga e con peso maggiore, separata visivamente
@@ -919,7 +922,7 @@ html[data-theme="dark"] .ip-aging-range-badge--1 { background: color-mix(in srgb
 html[data-theme="dark"] .ip-aging-range-badge--2 { background: color-mix(in srgb, var(--ip-warning) 26%, transparent); }
 html[data-theme="dark"] .ip-aging-range-badge--3 { background: color-mix(in srgb, var(--ip-danger) 18%, transparent); }
 html[data-theme="dark"] .ip-aging-range-badge--4 { background: color-mix(in srgb, var(--ip-danger) 28%, transparent); }
-html[data-theme="dark"] .ip-aging-range-badge--5 { background: color-mix(in srgb, var(--ip-danger) 40%, transparent); }
+html[data-theme="dark"] .ip-aging-range-badge--5 { background: color-mix(in srgb, var(--ip-danger) 40%, transparent); color: var(--ip-text); }
 
 html[data-theme="dark"] .ip-aging-bar,
 html[data-theme="dark"] .ip-share-bar {

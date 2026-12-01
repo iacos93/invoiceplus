@@ -351,7 +351,8 @@ span.ip-status-bar-seg { cursor: default; }
   font-family: var(--ip-mono);
   font-size: var(--ip-text-xs);
   font-variant-numeric: tabular-nums;
-  opacity: .75;
+  /* Non meno di .9: sul filtro attivo la cifra bianca a .75 stava a 3.8:1. */
+  opacity: .9;
   margin-left: 2px;
 }
 
