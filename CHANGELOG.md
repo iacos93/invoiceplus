@@ -9,6 +9,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- «Stato del sistema»: una copia fuori dal server eseguita da un cron di
+  sistema non fa più risultare attive le automazioni quando il cron
+  dell'applicazione è fermo.
+
 ## [v0.22.0] — 2026-12-01
 
 ### Aggiunto

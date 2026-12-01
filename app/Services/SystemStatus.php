@@ -257,7 +257,13 @@ final class SystemStatus
      */
     public function cronCheck(): array
     {
-        $files = $this->newestFiles($this->cronDir, '*.last');
+        // Il segno della copia esterna può scriverlo anche uno script che non è
+        // il cron-runner (un cron di sistema): contarlo farebbe risultare vive
+        // delle automazioni ferme.
+        $files = array_values(array_filter(
+            $this->newestFiles($this->cronDir, '*.last'),
+            static fn(array $file): bool => basename($file[0]) !== 'offsite.last'
+        ));
 
         if ($files === []) {
             return [

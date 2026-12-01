@@ -593,4 +593,26 @@ final class SystemStatusTest extends CIUnitTestCase
             rmdir($dir);
         }
     }
+
+    /** La copia esterna non dice che il cron dell'applicazione è vivo. */
+    public function testIlSegnoDellaCopiaEsternaNonValeComeAutomazione(): void
+    {
+        $dir = sys_get_temp_dir() . '/ip_cron_' . bin2hex(random_bytes(4));
+        mkdir($dir, 0700, true);
+        $now     = time();
+        $service = new \App\Services\SystemStatus($dir, $dir, $dir, $now);
+
+        try {
+            touch($dir . '/offsite.last', $now);
+            $this->assertSame(\App\Services\SystemStatus::WARNING, $service->cronCheck()['state']);
+
+            touch($dir . '/sdi_poll.last', $now - 5 * 3600);
+            $check = $service->cronCheck();
+            $this->assertSame(\App\Services\SystemStatus::WARNING, $check['state']);
+            $this->assertStringContainsString('sdi_poll', $check['detail']);
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            rmdir($dir);
+        }
+    }
 }
