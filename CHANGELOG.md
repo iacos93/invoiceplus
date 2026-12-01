@@ -15,6 +15,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- **Esito SdI allo stesso formato dei timbri di stato.** Il badge «Trasmessa da altro gestionale» nell'intestazione e nei dettagli della fattura era più piccolo degli altri stati (10 px contro 11 px). Ora ha la stessa forma.
+
 - **L'elenco delle fatture si ordina per numero.** Prima le fatture comparivano per data, quindi quelle importate da Fatture in Cloud, spesso con la stessa data, risultavano in un ordine senza senso. Ora si ordina per anno e poi per numero, dal più alto: 10 viene prima di 9. Resta invariato l'ordine per data nei ricavi e nella bacheca.
 - Fatture e preventivi: un errore durante la creazione o il salvataggio non
   lascia più il documento scritto a metà, con righe e totali che non tornano o

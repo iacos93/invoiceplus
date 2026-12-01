@@ -41,7 +41,9 @@ if ($is_draft_number) {
 
 // Esito della trasmissione allo SdI, se presente (rc, ns, pending...).
 if (!empty($sdi_transmission)) {
-    $title .= ' <span class="badge ip-sdi-badge text-bg-' . \App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito']) . '">'
+    // Stessa forma degli altri timbri di stato (ip-status): senza, il badge
+    // dell'esito restava a 10px contro gli 11px di Pagato e Bloccata.
+    $title .= ' <span class="badge ip-status ip-sdi-badge text-bg-' . \App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito']) . '">'
         . esc(\App\Libraries\Sdi\SdiSender::esitoLabel($sdi_transmission['esito']))
         . '</span>';
 }
@@ -310,7 +312,7 @@ $actions .= '</div>';
                             <dd><?= esc($sdi_transmission['sent_at'] ? datetime_from_mysql($sdi_transmission['sent_at']) : '—') ?></dd>
                             <dt><?= trans('sdi_esito', '', 'Esito') ?></dt>
                             <dd>
-                                <span class="badge text-bg-<?= esc(\App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito'])) ?>">
+                                <span class="badge ip-status text-bg-<?= esc(\App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito'])) ?>">
                                     <?= esc(\App\Libraries\Sdi\SdiSender::esitoLabel($sdi_transmission['esito'])) ?>
                                 </span>
                             </dd>
