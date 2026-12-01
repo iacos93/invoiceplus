@@ -1064,15 +1064,27 @@ class InvoiceModel extends IpBaseModel
             ->whereNotIn('ip_invoices.invoice_status_id', [1, 4])
             ->where('ip_invoice_amounts.invoice_balance >', 0);
 
-        if ($year !== null && $year > 0) {
-            $this->where(year_sql('ip_invoices.invoice_date_due'), $year);
-        }
-
         $this->scopeToCompany();
 
-        return $this->orderBy('ip_invoices.invoice_date_due', 'ASC')
+        $rows = $this->orderBy('ip_invoices.invoice_date_due', 'ASC')
             ->orderBy('ip_invoices.invoice_id', 'ASC')
             ->findAll();
+
+        $rows = \App\Services\InstallmentService::expand(
+            $rows,
+            (new InstallmentModel())->plans(array_map('intval', array_column($rows, 'invoice_id'))),
+            date('Y-m-d')
+        );
+
+        // L'anno si filtra dopo: con le rate ogni scadenza ha il suo.
+        if ($year !== null && $year > 0) {
+            $rows = array_values(array_filter(
+                $rows,
+                static fn(array $row): bool => (int) substr((string) $row['invoice_date_due'], 0, 4) === $year
+            ));
+        }
+
+        return $rows;
     }
 
     // ------------------------------------------------------------------

@@ -120,14 +120,9 @@ dump sono dati fiscali in chiaro e non vanno lasciati sotto la document root.
   di un anno e quelle di documenti eliminati (`php spark email:prune`).
 - **Template email**: testi e segnaposto per invio documenti, solleciti e
   notifiche. Si modificano da Impostazioni senza toccare il codice.
-- **Coda**: con Redis attivo gli invii possono passare da una coda
-  (`default`, `fattura`, `email`, `sdi`), gestita da un worker:
-
-  ```console
-  php spark queue:work          # coda default
-  php spark queue:work email    # una coda specifica
-  php spark queue:status        # job in attesa e falliti
-  ```
+- **Coda**: esiste l'infrastruttura (Redis, `php spark queue:work` e
+  `queue:status`), ma oggi **nessuna funzione accoda lavori**: email e
+  documenti partono subito, senza worker.
 
 ## Da sapere
 
@@ -135,6 +130,3 @@ dump sono dati fiscali in chiaro e non vanno lasciati sotto la document root.
   perimetro diverso, con le proprie pagine.
 - La cron key e la chiave MCP non vanno nel repository né in un file
   servibile dal web; rigenerarle è la via per revocare un accesso.
-- Se Redis non è raggiungibile il job viene eseguito subito, in modo sincrono;
-  se Redis c'è ma il worker non gira, i job restano in coda. Il worker va
-  tenuto in esecuzione (systemd, supervisor o equivalente).

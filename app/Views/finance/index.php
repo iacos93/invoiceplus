@@ -120,7 +120,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                         </tr>
                         <tr class="is-result">
                             <td class="ip-prospetto__op" aria-hidden="true">=</td>
-                            <th scope="row" class="ip-prospetto__label"><?= trans('net_after_f24', '', 'Netto al netto dei F24 pagati') ?></th>
+                            <th scope="row" class="ip-prospetto__label"><?= trans('net_after_f24', '', 'Netto dopo gli F24 pagati') ?></th>
                             <td class="ip-prospetto__amount <?= $netAfter < 0 ? 'is-expense' : 'is-net' ?>">
                                 <?= format_currency($netAfter) ?>
                             </td>

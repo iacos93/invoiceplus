@@ -18,13 +18,13 @@
          del marchio, altrimenti sopra la barra scura se ne vede una blu. Segue
          il tema scelto nell'app (data-theme, vedi layout/theme_head.php) e non
          quello del sistema; i due valori sono --ip-navbar-bg chiaro e scuro. */ ?>
-<meta name="theme-color" content="#333c4a">
+<meta name="theme-color" content="#ffffff">
 <script>
     (function () {
         var meta = document.querySelector('meta[name="theme-color"]');
         var root = document.documentElement;
         function allinea() {
-            meta.setAttribute('content', root.getAttribute('data-theme') === 'dark' ? '#3b3b45' : '#333c4a');
+            meta.setAttribute('content', root.getAttribute('data-theme') === 'dark' ? '#131824' : '#ffffff');
         }
         allinea();
         new MutationObserver(allinea).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

@@ -197,6 +197,10 @@ class Expenses extends BaseController
 
             $post['expense_date'] = date_to_mysql($post['expense_date'] ?? '');
 
+            // Facoltativa: quando è stato pagato ciò che risulta in più.
+            $paidOn = (string) date_to_mysql((string) ($post['payment_date'] ?? ''));
+            $this->expenseModel->paymentDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $paidOn) ? $paidOn : null;
+
             // Le tendine lasciate su "Nessuno" arrivano come stringa vuota:
             // MySQL la convertiva in 0, PostgreSQL rifiuta '' in una colonna
             // integer e la spesa non si salvava affatto (fornitore nuovo

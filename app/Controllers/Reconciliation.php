@@ -267,6 +267,8 @@ class Reconciliation extends BaseController
         $sign  = InvoiceMath::documentSign($total);
         $paid  = (float) $expense['expense_paid'] + abs((float) $transaction['transaction_amount']) * $sign;
 
+        // Il pagamento porta la data del movimento, non quella dell'abbinamento.
+        $expenseModel->paymentDate = substr((string) $transaction['transaction_date'], 0, 10);
         $expenseModel->update($expenseId, [
             'expense_paid' => $sign < 0 ? max($paid, $total) : min($paid, $total),
         ]);

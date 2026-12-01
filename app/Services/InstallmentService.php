@@ -122,6 +122,97 @@ class InstallmentService
         return $allocated === [] ? null : $allocated[count($allocated) - 1]['date'];
     }
 
+    /**
+     * Righe di scadenzario: una fattura con rate diventa una riga per ogni
+     * rata aperta, con la sua data e il suo residuo; senza rate resta com'è.
+     *
+     * @param list<array<string, mixed>>                        $invoices con invoice_id, invoice_date_due, invoice_balance
+     * @param array<int, list<array{date: string, amount: float}>> $plans  rate per invoice_id
+     *
+     * @return list<array<string, mixed>> ordinate per data di scadenza
+     */
+    public static function expand(array $invoices, array $plans, string $today): array
+    {
+        $out = [];
+
+        foreach ($invoices as $invoice) {
+            $plan = $plans[(int) $invoice['invoice_id']] ?? [];
+
+            if ($plan === []) {
+                $out[] = $invoice;
+
+                continue;
+            }
+
+            // L'incassato è ciò che manca al piano rispetto al saldo.
+            $paid = array_sum(array_column($plan, 'amount')) - (float) $invoice['invoice_balance'];
+
+            foreach (self::allocate($plan, $paid) as $index => $row) {
+                if ($row['open'] <= 0) {
+                    continue;
+                }
+
+                $out[] = array_replace($invoice, [
+                    'invoice_date_due'  => $row['date'],
+                    'invoice_balance'   => $row['open'],
+                    'days_overdue'      => (int) (new \DateTimeImmutable($row['date']))->diff(new \DateTimeImmutable($today))->format('%r%a'),
+                    'installment'       => $index + 1,
+                    'installment_count' => count($plan),
+                ]);
+            }
+        }
+
+        usort($out, static fn(array $a, array $b): int => [substr((string) $a['invoice_date_due'], 0, 10), (int) $a['invoice_id']]
+            <=> [substr((string) $b['invoice_date_due'], 0, 10), (int) $b['invoice_id']]);
+
+        return $out;
+    }
+
+    /**
+     * Aggiunge allo scadenziario per fasce le rate scadute: ognuna entra nella
+     * fascia del proprio ritardo, non in quella della prima.
+     *
+     * @param list<array<string, mixed>> $report righe per cliente con range_1..5 e total_balance
+     * @param list<array<string, mixed>> $rows   rate aperte, nella forma di expand()
+     *
+     * @return list<array<string, mixed>> ordinate per nome del cliente
+     */
+    public static function addToAging(array $report, array $rows): array
+    {
+        $byClient = array_column($report, null, 'client_id');
+
+        foreach ($rows as $row) {
+            $days = (int) $row['days_overdue'];
+
+            if ($days <= 0) {
+                continue;
+            }
+
+            $id = (int) $row['client_id'];
+            $byClient[$id] ??= [
+                'client_id'          => $id,
+                'client_name'        => $row['client_name'] ?? '',
+                'client_surname'     => $row['client_surname'] ?? '',
+                'client_namesurname' => trim(($row['client_name'] ?? '') . ' ' . ($row['client_surname'] ?? '')),
+                'total_balance'      => 0,
+            ];
+
+            $range = 'range_' . ($days <= 30 ? 1 : ($days <= 60 ? 2 : ($days <= 90 ? 3 : ($days <= 120 ? 4 : 5))));
+
+            $byClient[$id][$range]        = (float) ($byClient[$id][$range] ?? 0) + (float) $row['invoice_balance'];
+            $byClient[$id]['total_balance'] = (float) $byClient[$id]['total_balance'] + (float) $row['invoice_balance'];
+        }
+
+        foreach ($byClient as &$client) {
+            $client += ['range_1' => null, 'range_2' => null, 'range_3' => null, 'range_4' => null, 'range_5' => null];
+        }
+        unset($client);
+
+        usort($byClient, static fn(array $a, array $b): int => strcasecmp((string) $a['client_namesurname'], (string) $b['client_namesurname']));
+
+        return $byClient;
+    }
+
     /** Somma mesi senza sconfinare: 31/1 + 1 mese è il 28/2, non il 3/3. */
     private static function shift(\DateTimeImmutable $date, int $months, bool $endOfMonth): string
     {

@@ -71,7 +71,7 @@ una vista al codice: non è una personalizzazione da interfaccia.
 
 «Altro > PDF proforma» stampa il preventivo come proforma, con un numero
 PF-n/anno assegnato la prima volta e l'avvertenza che non vale ai fini
-fiscali.
+fiscali. Lo stesso si fa da una fattura in bozza, con la stessa serie.
 
 ## Da sapere
 

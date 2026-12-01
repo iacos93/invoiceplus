@@ -20,7 +20,9 @@ if (!$locked && $rows !== []) {
     </div>
 
     <?php if (!$locked): ?>
-        <div class="card"><div class="card-body">
+        <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('installments_plan', '', 'Piano delle rate') ?></h2></div>
+            <div class="ip-doc-section__body">
             <form method="POST" action="<?= site_url('invoices/installments/' . $id) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="generate">
@@ -38,16 +40,22 @@ if (!$locked && $rows !== []) {
                         <label class="ip-doc-label" for="every"><?= trans('installments_every', '', 'Ogni (mesi)') ?></label>
                         <input type="number" name="every" id="every" class="form-control" min="1" max="12" value="1">
                     </div>
-                    <div class="ip-doc-field">
+                    <div class="ip-doc-field ip-doc-field--check">
                         <div class="form-check">
                             <input type="checkbox" class="form-check-input" name="end_of_month" id="end_of_month" value="1">
                             <label class="form-check-label" for="end_of_month"><?= trans('installments_end_of_month', '', 'Fine mese') ?></label>
                         </div>
-                        <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('installments_generate', '', 'Genera le rate') ?></button>
                     </div>
                 </div>
+            <div class="ip-form-actions">
+                    <?php if ($rows !== []): ?>
+                        <button type="submit" form="installments_remove" class="btn btn-sm btn-secondary ip-form-actions__start"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('installments_remove', '', 'Elimina le rate') ?></button>
+                    <?php endif; ?>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('installments_generate', '', 'Genera le rate') ?></button>
+                </div>
             </form>
-        </div></div>
+            </div>
+        </section>
     <?php endif; ?>
 
     <?php if ($rows !== []): ?>
@@ -84,10 +92,9 @@ if (!$locked && $rows !== []) {
         </form>
 
         <?php if (!$locked): ?>
-            <form method="POST" action="<?= site_url('invoices/installments/' . $id) ?>">
+            <form method="POST" action="<?= site_url('invoices/installments/' . $id) ?>" id="installments_remove">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="remove">
-                <button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('installments_remove', '', 'Elimina le rate') ?></button>
             </form>
         <?php endif; ?>
     <?php endif; ?>

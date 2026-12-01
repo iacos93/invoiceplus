@@ -65,12 +65,11 @@
 @media (prefers-reduced-motion: reduce) {
   .ip-topbar[data-loading]::after { transform: scaleX(1); transition: none; }
 }
-/* Barra scura + sidebar chiara: e' l'impaginazione dell'InvoicePlane originale
-   (navbar-inverse #333c4a sopra, rail chiaro a sinistra). Dentro la barra la
-   cromia si inverte, quindi marchio, link e avatar vanno ridichiarati. */
+/* La barra ha una cromia propria per tema (--ip-navbar-*): marchio, link e
+   avatar la leggono da lì. */
 .ip-topbar .ip-brand-name { color: var(--ip-navbar-text); }
 .ip-topbar .ip-brand:hover .ip-brand-name,
-.ip-topbar .ip-brand:focus .ip-brand-name { color: #fff; }
+.ip-topbar .ip-brand:focus .ip-brand-name { color: var(--ip-navbar-text-strong); }
 /* Il logo originale (aeroplano di carta in tre blu: #1E73B8/#2181CE/#429AE1)
    è già leggibile sul navy della topbar così com'è: nessun override di
    colore qui, a differenza della vecchia icona neutra pensata per adattarsi
@@ -78,28 +77,27 @@
 .ip-topbar .ip-topbar-link { color: var(--ip-navbar-text); }
 .ip-topbar .ip-topbar-link:hover {
   background: var(--ip-navbar-hover);
-  color: #fff;
+  color: var(--ip-navbar-text-strong);
 }
 .ip-topbar .ip-topbar-link .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--ip-navbar-avatar-bg);
+  color: var(--ip-navbar-text-strong);
 }
 .ip-topbar .ip-topbar-link:hover .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.26);
-  color: #fff;
+  background: var(--ip-navbar-avatar-bg);
+  color: var(--ip-navbar-text-strong);
 }
-/* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: qui
-   l'anello prende il colore del testo della barra e regge in entrambi i temi,
-   perche' la topbar non cambia colore. Il token e' ridichiarato sui singoli
-   comandi e non su .ip-topbar: il pannello utente e' chiaro ed e' annidato
-   nella barra, non deve ereditare un anello bianco. */
+/* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: l'anello
+   prende un colore per tema. Il token e' ridichiarato sui singoli comandi e
+   non su .ip-topbar: il pannello utente e' annidato nella barra e non deve
+   ereditarlo. */
 .ip-topbar .ip-sidebar-toggle,
 .ip-topbar .ip-topbar-link,
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
 .ip-topbar-right > .ip-theme-toggle {
-  --ip-focus-ring: 2px solid rgba(255, 255, 255, 0.75);
+  --ip-focus-ring: 2px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;
 }
 /* La dropdown utente resta su fondo chiaro: e' un pannello, non la barra. */
@@ -137,9 +135,9 @@
   font-size: var(--ip-text-lg);
   transition: background var(--ip-transition), color var(--ip-transition);
 }
-.ip-topbar-right > .ip-theme-toggle:hover { background: var(--ip-navbar-hover); color: #fff; }
+.ip-topbar-right > .ip-theme-toggle:hover { background: var(--ip-navbar-hover); color: var(--ip-navbar-text-strong); }
 .ip-topbar-right > .ip-theme-toggle:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline: 2px solid var(--ip-navbar-focus);
   outline-offset: 1px;
 }
 .ip-theme-toggle .fa-sun { display: none; }
@@ -229,7 +227,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid var(--ip-navbar-line);
   border-radius: var(--ip-radius);
   background: transparent;
   color: var(--ip-navbar-text);
@@ -246,16 +244,16 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 @media (hover: hover) {
   .ip-sidebar-toggle:hover {
     background: var(--ip-navbar-hover);
-    border-color: rgba(255, 255, 255, .6);
-    color: #fff;
+    border-color: var(--ip-navbar-line-strong);
+    color: var(--ip-navbar-text-strong);
   }
 }
 .ip-sidebar-toggle[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
-  border-color: rgba(255, 255, 255, .6);
-  color: #fff;
+  border-color: var(--ip-navbar-line-strong);
+  color: var(--ip-navbar-text-strong);
 }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
 /* A menu aperto il pulsante lo chiude, e lo dice. */
 .ip-sidebar-toggle .ip-sidebar-toggle__close,
 .ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
@@ -823,13 +821,11 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
 .ip-auth-brand {
   display: none;
   flex: 1 1 46%;
-  /* Stesso tono della barra superiore (--ip-navbar-bg): l'app usa un solo
-     scuro, non due, così login e area interna si riconoscono come lo stesso
-     prodotto. */
+  /* Scuro in entrambi i temi: qui fa da marchio, non da barra di comandi. */
   background:
     radial-gradient(120% 90% at 85% -10%, rgba(255, 255, 255, 0.07) 0%, transparent 55%),
     radial-gradient(120% 100% at -10% 110%, rgba(0, 0, 0, 0.18) 0%, transparent 60%),
-    var(--ip-navbar-bg);
+    var(--ip-brand-panel-bg);
   color: #f4f4f5;
   padding: 56px 7%;
   flex-direction: column;

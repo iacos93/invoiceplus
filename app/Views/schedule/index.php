@@ -81,6 +81,7 @@
                                 <td data-cell="due" data-label="<?= esc(trans('invoice', '', 'Fattura')) ?>">
                                     <a href="<?= site_url('invoices/view/' . (int) $row['invoice_id']) ?>">
                                         <?= esc($row['invoice_number'] ?: '#' . $row['invoice_id']) ?>
+                                        <?= empty($row['installment']) ? '' : esc('· ' . $row['installment'] . '/' . $row['installment_count']) ?>
                                     </a>
                                 </td>
                                 <td data-cell="client" data-label="<?= esc(trans('client', '', 'Cliente')) ?>">

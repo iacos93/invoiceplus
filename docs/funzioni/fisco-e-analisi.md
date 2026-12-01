@@ -96,8 +96,14 @@ dell'anno precedente si impostano in cima alla pagina.
   diventa con gli incassi.
 - La quota detraibile degli acquisti viene dalla categoria di spesa.
 - Registri di vendite e acquisti per periodo, anche in CSV.
-- Non calcola acconto di dicembre, pro rata, IVA per cassa né la comunicazione
-  delle liquidazioni (LIPE).
+- Acconto di dicembre: suggerito col metodo storico; l'importo versato si
+  inserisce in cima alla pagina e si scala dall'ultimo periodo.
+- Pro rata: la percentuale dell'anno riduce l'IVA detraibile; il conguaglio
+  non è calcolato.
+- IVA per cassa (casella in cima alla pagina): debito sugli incassi, credito
+  sui pagamenti alle spese, e comunque dopo un anno. Le spese pagate prima che
+  si registrasse la data del pagamento contano alla data del documento.
+- Non produce la comunicazione delle liquidazioni (LIPE).
 
 ## Bollo
 

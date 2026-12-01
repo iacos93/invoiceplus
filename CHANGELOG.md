@@ -9,6 +9,41 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- Liquidazione IVA per cassa, con la data del pagamento sulle spese (presa
+  dalla riconciliazione o indicata nella scheda).
+- Autofatture: invio allo SdI col canale configurato, ricevute abbinate come
+  per le fatture, avviso al titolare sugli scarti ed esito registrabile a mano.
+- Liquidazione IVA: acconto di dicembre (suggerito col metodo storico, con
+  codice tributo e F24, scalato dall'ultimo periodo) e pro rata di
+  detraibilità per anno.
+- Magazzino: le righe dei DDT possono indicare un prodotto del catalogo e
+  scaricano la merce finché non sono fatturate; da una spesa, «Carica a
+  magazzino» propone le righe della fattura ricevuta.
+- La proforma si stampa anche da una fattura in bozza, con la stessa
+  numerazione PF-n/anno di quella dai preventivi.
+- Le fatture a rate compaiono in Scadenzario e Calendario con una riga per ogni
+  rata aperta.
+
+### Modificato
+
+- Moduli di IVA, rate, magazzino, bonifici e autofattura: campi raccolti in
+  sezioni con titolo, pulsanti in una riga propria sotto un filo di
+  separazione e distanze uguali fra sezioni ed elenchi.
+- Spese: «Anteprima XML», «Autofattura» e «Carica a magazzino» stanno nel menu
+  «Altro».
+- Tema chiaro: la barra in alto è chiara, in continuità con il menu laterale; la
+  pagina di accesso e il tema scuro non cambiano.
+- «Utile e imposte»: la riga finale si chiama «Netto dopo gli F24 pagati».
+
+### Corretto
+
+- Fatture a rate: Bacheca, scheda cliente e report dei crediti scaduti contano
+  solo le rate già scadute, ognuna nella fascia del proprio ritardo.
+- Un cliente con fatture, preventivi, DDT o progetti non si può più eliminare:
+  prima i documenti restavano senza intestatario.
+
 ## [v0.20.0] — 2026-12-01
 
 ### Aggiunto

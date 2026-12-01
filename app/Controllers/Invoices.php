@@ -689,6 +689,38 @@ class Invoices extends BaseController
     }
 
     /**
+     * PDF proforma di una fattura in bozza. È un POST perché la prima volta
+     * assegna il numero della serie. Solo le bozze: una fattura emessa è già
+     * il documento fiscale.
+     */
+    public function proforma(int $invoiceId)
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $invoice = $this->invoiceModel->getByIdScoped($invoiceId);
+
+        if (!$invoice) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ((int) $invoice['invoice_status_id'] !== 1) {
+            session()->setFlashdata('alert_error', trans('proforma_only_draft', '', 'La proforma si stampa solo da una fattura in bozza.'));
+
+            return redirect()->to('/invoices/edit/' . $invoiceId);
+        }
+
+        $proforma = \App\Libraries\ProformaNumber::assign('ip_invoices', $invoice);
+
+        return pdf_create(
+            (new DocumentPdfBuilder())->invoiceProforma($invoice, $proforma),
+            'Proforma_' . str_replace('/', '_', $proforma['number']) . '.pdf',
+            true
+        );
+    }
+
+    /**
      * Piano delle rate di una fattura: si genera in parti uguali oppure si
      * correggono date e importi; senza righe si torna alla scadenza unica.
      */

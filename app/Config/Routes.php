@@ -162,6 +162,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('self_invoices/form/(:num)', 'SelfInvoices::form/$1');
     $routes->get('self_invoices/xml/(:num)', 'SelfInvoices::xml/$1');
     $routes->post('self_invoices/sent/(:num)', 'SelfInvoices::sent/$1');
+    $routes->post('self_invoices/send/(:num)', 'SelfInvoices::send/$1');
+    $routes->post('self_invoices/esito/(:num)', 'SelfInvoices::esito/$1');
     $routes->post('self_invoices/delete/(:num)', 'SelfInvoices::delete/$1');
     $routes->get('expenses/download_xml/(:num)', 'Expenses::downloadXml/$1');
     $routes->get('expenses/import', 'Expenses::import');
@@ -245,6 +247,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('stock', 'Stock::index');
     $routes->get('stock/view/(:num)', 'Stock::view/$1');
     $routes->post('stock/save', 'Stock::save');
+    $routes->get('stock/receive/(:num)', 'Stock::receive/$1');
+    $routes->post('stock/receive/(:num)', 'Stock::receive/$1');
     $routes->post('stock/minimum/(:num)', 'Stock::minimum/$1');
     $routes->post('stock/delete/(:num)', 'Stock::delete/$1');
 
@@ -406,6 +410,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('invoices/run_import', 'Invoices::runImport');
     $routes->get('invoices/view/(:num)', 'Invoices::view/$1');
     $routes->get('invoices/edit/(:num)', 'Invoices::edit/$1');
+    $routes->post('invoices/proforma/(:num)', 'Invoices::proforma/$1');
     $routes->get('invoices/installments/(:num)', 'Invoices::installments/$1');
     $routes->post('invoices/installments/(:num)', 'Invoices::installments/$1');
     $routes->post('invoices/toggle_favourite/(:num)', 'Invoices::toggleFavourite/$1');

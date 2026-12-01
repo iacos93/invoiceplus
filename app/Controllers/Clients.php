@@ -277,7 +277,8 @@ class Clients extends BaseController
             'invoices_count'   => (int) ($invoiceStats['invoices_total'] ?? 0),
             'quotes_count'     => $quotesCount,
             'payments_count'   => $paymentsCount,
-            'client_overdue_total' => (float) ($invoiceStats['overdue_total'] ?? 0),
+            'client_overdue_total' => round((float) ($invoiceStats['overdue_total'] ?? 0)
+                - (new \App\Models\InstallmentModel())->notYetDue($clientId), 2),
             'client_overdue_count' => (int) ($invoiceStats['overdue_count'] ?? 0),
             'client_chart_series'  => $clientChartSeries,
             'client_chart_max'     => $clientChartMax,
@@ -301,6 +302,31 @@ class Clients extends BaseController
         // cancellazione non si annulla.
         if (!$this->clientModel->findScoped($clientId)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        // Un cliente con documenti non si cancella: resterebbero fatture e
+        // preventivi senza intestatario. Si disattiva dalla sua scheda.
+        $linked = $this->clientModel->linkedRecords($clientId);
+
+        if ($linked !== []) {
+            $labels = [
+                'invoices'       => trans('invoices', '', 'Fatture'),
+                'quotes'         => trans('quotes', '', 'Preventivi'),
+                'delivery_notes' => trans('delivery_note', '', 'DDT'),
+                'projects'       => trans('projects', '', 'Progetti'),
+            ];
+            $list = [];
+
+            foreach ($linked as $key => $count) {
+                $list[] = $labels[$key] . ': ' . $count;
+            }
+
+            session()->setFlashdata('alert_error', sprintf(
+                trans('client_delete_blocked', '', 'Il cliente non si può eliminare perché ha elementi collegati (%s). Puoi disattivarlo dalla sua scheda.'),
+                implode(', ', $list)
+            ));
+
+            return redirect()->to('/clients/view/' . $clientId);
         }
 
         $this->clientModel->delete($clientId);

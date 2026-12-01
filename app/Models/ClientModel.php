@@ -424,6 +424,27 @@ class ClientModel extends IpBaseModel
      * Elimina il cliente e i relativi orfani come delete_orphans() in CI3:
      * note, assegnazioni utenti e campi custom.
      */
+    /**
+     * Quante cose resterebbero senza cliente se lo si cancellasse: fatture,
+     * preventivi, DDT e progetti, di qualunque azienda.
+     *
+     * @return array<string, int> solo le voci con almeno un elemento
+     */
+    public function linkedRecords(int $clientId): array
+    {
+        $out = [];
+
+        foreach (['invoices' => 'ip_invoices', 'quotes' => 'ip_quotes', 'delivery_notes' => 'ip_delivery_notes', 'projects' => 'ip_projects'] as $key => $table) {
+            $count = $this->db->table($table)->where('client_id', $clientId)->countAllResults();
+
+            if ($count > 0) {
+                $out[$key] = $count;
+            }
+        }
+
+        return $out;
+    }
+
     public function delete($id = null, bool $purge = false)
     {
         // Il risultato del model va restituito: chi chiama lo controlla, e

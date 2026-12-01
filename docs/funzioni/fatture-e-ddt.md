@@ -92,8 +92,7 @@ Da una fattura, «Altro > Rate»: piano in parti uguali oppure date e importi a
 mano. Se il totale cambia le rate si ridistribuiscono; la scadenza della
 fattura segue la prima rata non incassata, quindi scadenzario e solleciti la
 seguono. L'XML esce con TP01 e una scadenza per rata, la RiBa con una ricevuta
-per rata aperta. Calendario e scadenzario mostrano il residuo intero alla data
-della prima rata aperta.
+per rata aperta. Calendario e scadenzario mostrano una riga per ogni rata aperta; Bacheca, scheda cliente e report dei crediti scaduti contano solo le rate già scadute.
 
 ## Da sapere
 

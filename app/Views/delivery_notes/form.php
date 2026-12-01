@@ -170,6 +170,16 @@ $transportDt = $model->formValue('transport_datetime');
 <template id="ddt_row_template">
     <tr class="ip-item-row">
         <td class="ip-items-table__desc" data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>">
+            <?php if (!empty($products)): ?>
+                <select class="form-control input-sm simple-select" data-field="item_product_id"
+                        data-placeholder="<?= esc(trans('stock_pick_product', '', 'Prodotto dal catalogo (facoltativo)'), 'attr') ?>" data-allow-clear
+                        aria-label="<?= esc(trans('product', '', 'Prodotto'), 'attr') ?>">
+                    <option value=""></option>
+                    <?php foreach ($products as $product): ?>
+                        <option value="<?= (int) $product['product_id'] ?>" data-name="<?= esc($product['product_name'], 'attr') ?>"><?= esc(trim($product['product_sku'] . ' ' . $product['product_name'])) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
             <input type="text" class="form-control input-sm" data-field="item_name"
                    placeholder="<?= esc(trans('item', '', 'Articolo'), 'attr') ?>"
                    aria-label="<?= esc(trans('item', '', 'Articolo'), 'attr') ?>">
@@ -228,6 +238,13 @@ $transportDt = $model->formValue('transport_datetime');
         if (first) { first.focus(); }
     });
 
+    // Scegliendo un prodotto, il nome della riga si compila se è ancora vuoto.
+    body.addEventListener('change', function (e) {
+        if (e.target.dataset.field !== 'item_product_id' || !e.target.value) { return; }
+        var name = fieldsOf(e.target.closest('.ip-item-row')).item_name;
+        if (name && !name.value) { name.value = e.target.options[e.target.selectedIndex].dataset.name || ''; }
+    });
+
     body.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-action="remove-row"]');
         if (!btn) { return; }
@@ -255,6 +272,7 @@ $transportDt = $model->formValue('transport_datetime');
         'item_description' => $i['item_description'] ?? '',
         'item_quantity'    => format_amount($i['item_quantity'] ?? 0),
         'item_unit'        => $i['item_unit'] ?? '',
+        'item_product_id'  => (string) ($i['item_product_id'] ?? ''),
     ], $items ?? []);
     ?>
     var existing = <?= json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;

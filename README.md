@@ -91,7 +91,8 @@ cassa previdenziale. L'interfaccia è in italiano e in inglese.
 - **Primo avvio guidato**: l'installazione si controlla da sola (PHP, database,
   schema, cartelle) e, dopo l'account, una lista di «Primi passi» porta a
   completare dati dell'azienda, logo, SdI, automazioni e backup.
-- **Coda di lavoro** per l'invio dei documenti, con worker da riga di comando.
+- **Coda di lavoro** su Redis con worker da riga di comando, predisposta ma
+  non ancora usata: l'invio dei documenti è immediato.
 - **Endpoint MCP** per far pilotare i dati a un assistente, con chiave dedicata.
 
 ## Schermate

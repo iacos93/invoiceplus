@@ -15,17 +15,22 @@ usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date'])
 <div id="content" class="ip-doc-form">
     <?= view('stock/movement_form', ['product' => $product]) ?>
 
-    <div class="card"><div class="card-body">
+    <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_alerts', '', 'Avviso di sottoscorta') ?></h2></div>
+            <div class="ip-doc-section__body">
         <form method="POST" action="<?= site_url('stock/minimum/' . (int) $product['product_id']) ?>">
             <?= csrf_field() ?>
-            <label class="ip-doc-label" for="product_min_stock"><?= trans('stock_minimum', '', 'Scorta minima') ?></label>
-            <div class="ip-field-row ip-inline-field">
-                <input type="text" inputmode="decimal" name="product_min_stock" id="product_min_stock" class="form-control"
+            <div class="ip-doc-grid">
+                <div class="ip-doc-field">
+                    <label class="ip-doc-label" for="product_min_stock"><?= trans('stock_minimum', '', 'Scorta minima') ?></label>
+                    <input type="text" inputmode="decimal" name="product_min_stock" id="product_min_stock" class="form-control"
                        value="<?= ($product['product_min_stock'] ?? null) === null ? '' : esc(format_amount($product['product_min_stock'])) ?>">
-                <button type="submit" class="btn btn-secondary"><?= trans('save', '', 'Salva') ?></button>
+                </div>
             </div>
+            <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
         </form>
-    </div></div>
+            </div>
+        </section>
 
     <?php if ($history !== []): ?>
         <div class="card ip-table-card">
@@ -44,7 +49,11 @@ usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date'])
                             <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>" class="text-nowrap"><?= esc(date_from_mysql($row['date'])) ?></td>
                             <td data-label="<?= esc(trans('stock_type', '', 'Movimento'), 'attr') ?>">
                                 <?php if ($isSale): ?>
-                                    <a href="<?= site_url('invoices/view/' . $row['invoice_id']) ?>"><?= esc(trans('invoice', '', 'Fattura') . ' ' . $row['number']) ?></a>
+                                    <?php if ($row['invoice_id']): ?>
+                                        <a href="<?= site_url('invoices/view/' . $row['invoice_id']) ?>"><?= esc(trans('invoice', '', 'Fattura') . ' ' . $row['number']) ?></a>
+                                    <?php else: ?>
+                                        <a href="<?= site_url('delivery_notes/view/' . $row['delivery_note_id']) ?>"><?= esc(trans('delivery_note', '', 'DDT') . ' ' . $row['number']) ?></a>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <?= esc($types[$row['movement_type']] ?? $row['movement_type']) ?>
                                     <?php if (!empty($row['movement_note'])): ?><p class="ip-number-help"><?= esc($row['movement_note']) ?></p><?php endif; ?>

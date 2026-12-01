@@ -142,6 +142,40 @@ class SdiSender
     }
 
     /**
+     * Trasmette un'autofattura. Il nome file è quello deciso da
+     * SelfInvoiceXmlService: il progressivo delle fatture non si tocca.
+     *
+     * @param array<string, mixed> $doc riga di ip_self_invoices
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public static function sendSelfInvoice(array $doc, string $xml, string $filename): array
+    {
+        $channelKey = (string) get_setting('sdi_channel', 'manual');
+        $model      = new SdiTransmissionModel();
+
+        $transmissionId = (int) $model->insert([
+            'invoice_id'      => 0,
+            'self_invoice_id' => (int) $doc['self_invoice_id'],
+            'filename'        => $filename,
+            'channel'         => $channelKey,
+            'esito'           => 'pending',
+            'sent_at'         => date('Y-m-d H:i:s'),
+            'xml'             => $xml,
+        ]);
+
+        $result = self::channel()->send($xml, $filename, [
+            'invoice_id'     => 0,
+            'invoice_number' => \App\Models\SelfInvoiceModel::number($doc),
+            'company_id'     => (int) $doc['company_id'],
+        ]);
+
+        $model->setEsito($transmissionId, $result['ok'] ? 'pending' : null, $result['message']);
+
+        return $result;
+    }
+
+    /**
      * Progressivo di trasmissione per trasmittente (azienda), non per utente.
      *
      * Prima era legato a un campo custom per-utente: due utenti della stessa

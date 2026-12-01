@@ -1,7 +1,9 @@
 <?php
 /** Modulo di un movimento: $products per scegliere, oppure $product fisso. */
 ?>
-<div class="card"><div class="card-body">
+<section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_new_movement', '', 'Nuovo movimento') ?></h2></div>
+            <div class="ip-doc-section__body">
     <form method="POST" action="<?= site_url('stock/save') ?>">
         <?= csrf_field() ?>
         <div class="ip-doc-grid">
@@ -33,13 +35,12 @@
                 <label class="ip-doc-label" for="quantity"><?= trans('quantity', '', 'Quantità') ?></label>
                 <input type="text" inputmode="decimal" name="quantity" id="quantity" class="form-control">
             </div>
-            <div class="ip-doc-field">
+            <div class="ip-doc-field ip-doc-field--full">
                 <label class="ip-doc-label" for="movement_note"><?= trans('notes', '', 'Note') ?></label>
-                <div class="ip-field-row ip-inline-field">
-                    <input type="text" name="movement_note" id="movement_note" class="form-control" maxlength="190">
-                    <button type="submit" class="btn btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('stock_register', '', 'Registra') ?></button>
-                </div>
+                <input type="text" name="movement_note" id="movement_note" class="form-control" maxlength="190">
             </div>
         </div>
+        <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('stock_register', '', 'Registra') ?></button></div>
     </form>
-</div></div>
+    </div>
+        </section>

@@ -434,12 +434,20 @@ a:hover {
      layout/base.php con l'altezza misurata. */
   --ip-headerbar-height: 56px;
 
-  /* Barra superiore scura, ripresa da $navbar-inverse-bg del tema originale
-     (#333c4a): e' la firma visiva più riconoscibile di InvoicePlane. */
-  --ip-navbar-bg:     #0a0d14;
-  --ip-navbar-border: #131824;
-  --ip-navbar-text:   rgba(255, 255, 255, 0.78);
-  --ip-navbar-hover:  rgba(255, 255, 255, 0.10);
+  /* Barra superiore: chiara nel tema chiaro, una cornice unica con il menu
+     laterale; il filo di separazione basta a distinguerla dal contenuto. I
+     comandi dentro la barra leggono solo questi token. */
+  --ip-navbar-bg:          #ffffff;
+  --ip-navbar-border:      var(--ip-border);
+  --ip-navbar-text:        var(--ip-text);
+  --ip-navbar-text-strong: var(--ip-text);
+  --ip-navbar-hover:       color-mix(in srgb, var(--ip-text) 7%, transparent);
+  --ip-navbar-line:        var(--ip-border-strong);
+  --ip-navbar-line-strong: var(--ip-text);
+  --ip-navbar-focus:       var(--ip-primary);
+  --ip-navbar-avatar-bg:   color-mix(in srgb, var(--ip-text) 12%, transparent);
+  /* Pannello di marca della pagina di accesso: scuro in entrambi i temi. */
+  --ip-brand-panel-bg:     #0a0d14;
 
   --ip-radius:        4px;      /* raggi corti: la landing usa l'angolo "sharp" */
   --ip-radius-sm:     3px;
@@ -598,28 +606,17 @@ html[data-theme="dark"] {
    --ip-on-bright:         var(--ip-bg);
 
    --ip-hover:             #1a2131;    /* hover bottoni neutri/righe */
-  /* Barra superiore. I due tentativi precedenti hanno fissato altrettanti
-     vincoli: #262b36 era troppo vicino per luminosita' a card/sidebar
-     (#1e1e23, ~12/255 di luminanza percepita) e la barra si perdeva nello
-     sfondo; il navy del tema chiaro (#333c4a) risolveva la distinzione ma
-     restava l'unica superficie satura dell'intero tema scuro — su canvas
-     #151518 e card #1e1e23 leggeva come una fascia azzurra estranea alla
-     palette, e per giunta la più chiara dello schermo.
-     Nel tema chiaro la topbar e' una fascia molto più scura del contenuto:
-     tradotta su fondo scuro, la stessa relazione vuole una fascia piu'
-     chiara delle superfici. Quello che va tolto non e' la luminosita' ma la
-     saturazione. #3b3b45 tiene la stessa luminanza percepita del navy
-     (~59/255: resta identico lo stacco netto da card e canvas che serviva a
-     far leggere la fascia) e la riporta sulla rampa neutra della palette,
-     che ha gia' la stessa lieve dominante bluastra (#33333b = 51,51,59).
-     Il testo (bianco a 0.78) resta a ~7.6:1, invariato.      Il pannello brand del login usa lo stesso token, così le due superfici restano coerenti.
-     Con l'identità Invoice+ la barra scende infine sulla superficie #131824: la
-     relazione cercata resta (più chiara del canvas #0a0d14, quindi la fascia si
-     stacca senza accendersi), e il navy saturo non c'è più da nessuna parte. */
-  --ip-navbar-bg:         #131824;
-  --ip-navbar-border:     #232c40;
-  --ip-navbar-text:       rgba(255, 255, 255, 0.78);
-  --ip-navbar-hover:      rgba(255, 255, 255, 0.10);
+  /* Barra superiore: una fascia appena piu' chiara del canvas. */
+  --ip-navbar-bg:          #131824;
+  --ip-navbar-border:      #232c40;
+  --ip-navbar-text:        rgba(255, 255, 255, 0.78);
+  --ip-navbar-text-strong: #fff;
+  --ip-navbar-hover:       rgba(255, 255, 255, 0.10);
+  --ip-navbar-line:        rgba(255, 255, 255, 0.35);
+  --ip-navbar-line-strong: rgba(255, 255, 255, 0.6);
+  --ip-navbar-focus:       rgba(255, 255, 255, 0.75);
+  --ip-navbar-avatar-bg:   rgba(255, 255, 255, 0.16);
+  --ip-brand-panel-bg:     #131824;
 
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
   --ip-focus-ring:        2px solid var(--ip-primary);

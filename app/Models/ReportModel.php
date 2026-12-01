@@ -37,7 +37,9 @@ class ReportModel
         // fattura non emessa non è una vendita, e qui entrava nel totale (e nel
         // conteggio dei documenti) del cliente a cui era stata preparata. Il
         // filtro viaggia con lo scope perché è agganciato a ogni sottoquery.
-        $scope = company_scope_sql('ip_invoices') . ' AND ip_invoices.invoice_status_id <> 1';
+        // Le fatture a rate si aggiungono dopo, rata per rata.
+        $scope = company_scope_sql('ip_invoices') . ' AND ip_invoices.invoice_status_id <> 1'
+            . ' AND ip_invoices.invoice_id NOT IN (SELECT invoice_id FROM ip_invoice_installments)';
 
         $builder = scope_builder_to_company($this->db->table('ip_clients'), 'ip_clients');
         $builder->select('ip_clients.client_id, ip_clients.client_name, ip_clients.client_surname,
@@ -173,7 +175,13 @@ class ReportModel
                OR COALESCE(total_balance,0) > 0
             ORDER BY client_namesurname";
 
-        return $this->db->query($sql)->getResultArray();
+        return \App\Services\InstallmentService::addToAging(
+            $this->db->query($sql)->getResultArray(),
+            array_values(array_filter(
+                (new InvoiceModel())->getDueSchedule(),
+                static fn(array $row): bool => !empty($row['installment'])
+            ))
+        );
     }
 
     /**

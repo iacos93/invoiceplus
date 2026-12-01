@@ -280,7 +280,11 @@ class InvoiceAmountModel extends IpBaseModel
         // totale. Anche le fatture gia' saldate ma non ancora in stato 4
         // finivano nel conteggio.
         $row = $this->db->query("SELECT COUNT(*) AS count, COALESCE(SUM(invoice_balance),0) AS total FROM ip_invoice_amounts JOIN ip_invoices ON ip_invoices.invoice_id = ip_invoice_amounts.invoice_id WHERE ip_invoices.invoice_status_id NOT IN (1,4) AND ip_invoice_amounts.invoice_balance > 0 AND ip_invoices.invoice_date_due < CURRENT_DATE AND ip_invoices.invoice_date_due IS NOT NULL $scope")->getRowArray();
-        return ['count' => (int) ($row['count'] ?? 0), 'total' => (float) ($row['total'] ?? 0)];
+        // Delle fatture a rate è scaduto solo ciò che è già passato.
+        return [
+            'count' => (int) ($row['count'] ?? 0),
+            'total' => round((float) ($row['total'] ?? 0) - (new InstallmentModel())->notYetDue(), 2),
+        ];
     }
 
     public function getOutstandingTotal(): float

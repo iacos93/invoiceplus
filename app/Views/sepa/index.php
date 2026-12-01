@@ -34,7 +34,9 @@ if ($expenses !== [] && $accounts !== []) {
     <?php else: ?>
         <form method="POST" action="<?= site_url('sepa/generate') ?>" id="sepa_form" data-no-pjax>
             <?= csrf_field() ?>
-            <div class="card"><div class="card-body">
+            <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('sepa_order', '', 'Disposizione') ?></h2></div>
+            <div class="ip-doc-section__body">
                 <div class="ip-doc-grid">
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="bank_account_id"><?= trans('sepa_debit_account', '', 'Conto di addebito') ?></label>
@@ -49,7 +51,8 @@ if ($expenses !== [] && $accounts !== []) {
                         <input type="text" name="execution_date" id="execution_date" class="form-control datepicker" value="<?= esc(date_from_mysql(date('Y-m-d'))) ?>">
                     </div>
                 </div>
-            </div></div>
+            </div>
+        </section>
         </form>
 
         <div class="card ip-table-card">

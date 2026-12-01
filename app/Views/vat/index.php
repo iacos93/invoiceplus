@@ -22,10 +22,12 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
 
     <div class="alert alert-info small">
         <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-        <?= trans('vat_help', '', 'Riepilogo gestionale: vendite per data di emissione, acquisti per data del documento. Non calcola acconto di dicembre, pro rata e IVA per cassa.') ?>
+        <?= trans('vat_help', '', 'Riepilogo gestionale: vendite per data di emissione, acquisti per data del documento. Non calcola il conguaglio del pro rata. I registri seguono la data del documento anche per cassa.') ?>
     </div>
 
-    <div class="card"><div class="card-body">
+    <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('settings', '', 'Impostazioni') ?></h2></div>
+            <div class="ip-doc-section__body">
         <form method="POST" action="<?= site_url('vat/save') ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="year" value="<?= (int) $year ?>">
@@ -37,16 +39,38 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                         <option value="<?= VatService::QUARTERLY ?>" <?= $periodicity === VatService::QUARTERLY ? 'selected' : '' ?>><?= trans('quarterly', '', 'Trimestrale') ?></option>
                     </select>
                 </div>
-                <div class="ip-doc-field">
-                    <label class="ip-doc-label" for="opening_credit"><?= esc(sprintf(trans('vat_opening_credit', '', 'Credito IVA dal %d'), $year - 1)) ?></label>
-                    <div class="ip-field-row ip-inline-field">
-                        <input type="text" inputmode="decimal" name="opening_credit" id="opening_credit" class="form-control" value="<?= esc(format_amount($opening)) ?>">
-                        <button type="submit" class="btn btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button>
+                <div class="ip-doc-field ip-doc-field--check">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="cash" id="vat_cash" value="1" <?= $cash ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="vat_cash"><?= trans('vat_cash', '', 'IVA per cassa') ?></label>
                     </div>
                 </div>
+                <div class="ip-doc-field">
+                    <label class="ip-doc-label" for="pro_rata"><?= trans('vat_pro_rata', '', 'Pro rata di detraibilità (%)') ?></label>
+                    <input type="text" inputmode="decimal" name="pro_rata" id="pro_rata" class="form-control" value="<?= esc((string) $pro_rata) ?>">
+                </div>
+                <div class="ip-doc-field">
+                    <label class="ip-doc-label" for="advance"><?= trans('vat_advance', '', 'Acconto di dicembre versato') ?></label>
+                    <input type="text" inputmode="decimal" name="advance" id="advance" class="form-control" value="<?= esc(format_amount($advance)) ?>">
+                    <p class="ip-number-help">
+                        <?= esc(sprintf(trans('vat_advance_suggested', '', 'Metodo storico: %s (codice %s, entro il %s).'), format_currency($suggested), VatService::advanceTaxCode($periodicity), date_from_mysql(VatService::advanceDeadline($year)))) ?>
+                        <?php if (isset($f24['Acconto IVA ' . $year])): ?>
+                            <a href="<?= site_url('f24/form/' . (int) $f24['Acconto IVA ' . $year]['f24_id']) ?>"><?= trans('f24_registered', '', 'Delega registrata') ?></a>
+                        <?php elseif ($suggested > 0 && !$forfettario): ?>
+                            <a href="<?= site_url('f24/form') ?>?amount=<?= number_format($suggested, 2, '.', '') ?>&amp;period=<?= rawurlencode('Acconto IVA ' . $year) ?>&amp;due=<?= VatService::advanceDeadline($year) ?>"><?= trans('register_f24', '', 'Registra F24') ?></a>
+                        <?php endif; ?>
+                    </p>
+                </div>
+                <div class="ip-doc-field">
+                    <label class="ip-doc-label" for="opening_credit"><?= esc(sprintf(trans('vat_opening_credit', '', 'Credito IVA dal %d'), $year - 1)) ?></label>
+                    <input type="text" inputmode="decimal" name="opening_credit" id="opening_credit" class="form-control" value="<?= esc(format_amount($opening)) ?>">
+                </div>
             </div>
+            <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
+        
         </form>
-    </div></div>
+            </div>
+        </section>
         <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
@@ -83,6 +107,9 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                         <td data-label="<?= esc(trans('vat_carried', '', 'Riporti'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($carried) ?></td>
                         <td data-label="<?= esc(trans('vat_payable', '', 'Da versare'), 'attr') ?>" class="text-end text-nowrap">
                             <?= format_currency($row['payable']) ?>
+                            <?php if ($row['advance'] > 0): ?>
+                                <p class="ip-number-help"><?= esc(sprintf(trans('vat_advance_deducted', '', 'acconto scalato: %s'), format_currency($row['advance']))) ?></p>
+                            <?php endif; ?>
                             <?php if ($row['interest'] > 0): ?>
                                 <p class="ip-number-help"><?= esc(sprintf(trans('vat_interest_included', '', 'interessi 1%%: %s'), format_currency($row['interest']))) ?></p>
                             <?php elseif ($row['debt_carried'] > 0): ?>

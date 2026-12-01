@@ -103,13 +103,19 @@ $cityLine = static function ($city, $zip, $state): string {
     </tr>
 </table>
 
+<?php $proforma = $proforma ?? null; ?>
 <h1 class="doc-title">
-    <?= trans('invoice') ?>
-    <span class="doc-number"><?= htmlsc((string) $invoice->invoice_number) ?></span>
+    <?= $proforma ? trans('proforma_invoice', '', 'Fattura proforma') : trans('invoice') ?>
+    <span class="doc-number"><?= htmlsc((string) ($proforma['number'] ?? $invoice->invoice_number)) ?></span>
     <?php if ($badge !== ''): ?>
         <span class="doc-badge"><?= htmlsc($badge) ?></span>
     <?php endif; ?>
 </h1>
+<?php if ($proforma): ?>
+<div class="block">
+    <div class="block-body"><?= trans('proforma_disclaimer', '', 'Documento non valido ai fini fiscali. La fattura sarà emessa al momento del pagamento.') ?></div>
+</div>
+<?php endif; ?>
 
 <table class="layout doc-meta">
     <tr>
@@ -121,7 +127,7 @@ $cityLine = static function ($city, $zip, $state): string {
         <td class="text-end"><div class="k"><?= trans('amount_due') ?></div></td>
     </tr>
     <tr>
-        <td><div class="v"><?= date_from_mysql($invoice->invoice_date_created, true) ?></div></td>
+        <td><div class="v"><?= date_from_mysql($proforma['date'] ?? $invoice->invoice_date_created, true) ?></div></td>
         <td><div class="v"><?= date_from_mysql($invoice->invoice_date_due, true) ?></div></td>
         <?php if ($payment_method): ?>
             <td><div class="v"><?= htmlsc($payment_method->payment_method_name) ?></div></td>

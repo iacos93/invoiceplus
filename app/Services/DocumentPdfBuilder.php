@@ -52,6 +52,16 @@ class DocumentPdfBuilder
         return $this->html(self::QUOTE, $quote, null, $proforma);
     }
 
+    /**
+     * La fattura in bozza stampata come proforma.
+     *
+     * @param array{number: string, date: string} $proforma
+     */
+    public function invoiceProforma(array $invoice, array $proforma): string
+    {
+        return $this->html(self::INVOICE, $invoice, 'default', $proforma);
+    }
+
     public function invoiceFilename(array $invoice): string
     {
         return 'Fattura_' . $this->documentNumber(
@@ -111,6 +121,7 @@ class DocumentPdfBuilder
         ];
 
         if ($isInvoice) {
+            $data['proforma']          = $proforma;
             $data['invoice']           = DocumentRow::wrap($document);
             $data['invoice_tax_rates'] = array_map([DocumentRow::class, 'wrap'], $taxRates);
             $data['payment_method']    = $this->paymentMethod($document);

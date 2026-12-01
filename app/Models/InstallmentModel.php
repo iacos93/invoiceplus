@@ -32,6 +32,69 @@ class InstallmentModel extends IpBaseModel
         ], $rows);
     }
 
+    /**
+     * Piani di più fatture in una sola query.
+     *
+     * @param list<int> $invoiceIds
+     *
+     * @return array<int, list<array{date: string, amount: float}>>
+     */
+    public function plans(array $invoiceIds): array
+    {
+        if ($invoiceIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->table($this->table)
+            ->whereIn('invoice_id', $invoiceIds)
+            ->orderBy('installment_date', 'ASC')
+            ->orderBy('installment_id', 'ASC')
+            ->get()->getResultArray();
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $out[(int) $row['invoice_id']][] = [
+                'date'   => substr((string) $row['installment_date'], 0, 10),
+                'amount' => (float) $row['installment_amount'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Parte non ancora scaduta delle fatture a rate che risultano in ritardo
+     * (la loro scadenza è la prima rata aperta): va tolta dai totali dello
+     * scaduto calcolati sul saldo intero.
+     */
+    public function notYetDue(?int $clientId = null): float
+    {
+        $total        = 0.0;
+        // getDueSchedule() ordina per data: le rate scadute di una fattura
+        // arrivano prima di quelle future.
+        $overdueFirst = [];
+
+        foreach ((new InvoiceModel())->getDueSchedule() as $row) {
+            if (empty($row['installment']) || ($clientId !== null && (int) $row['client_id'] !== $clientId)) {
+                continue;
+            }
+
+            // Conta solo se la fattura ha almeno una rata già scaduta: le
+            // altre non sono nel totale da cui si sottrae.
+            if ((int) $row['days_overdue'] <= 0) {
+                $overdueFirst[(int) $row['invoice_id']] ??= false;
+                if ($overdueFirst[(int) $row['invoice_id']]) {
+                    $total += (float) $row['invoice_balance'];
+                }
+            } else {
+                $overdueFirst[(int) $row['invoice_id']] = true;
+            }
+        }
+
+        return round($total, 2);
+    }
+
     /** @param list<array{date: string, amount: float}> $rows */
     public function savePlan(int $invoiceId, array $rows): void
     {

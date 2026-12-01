@@ -19,6 +19,8 @@ class DeliveryNoteItemModel extends IpBaseModel
     protected $allowedFields = [
         'delivery_note_id', 'item_name', 'item_description',
         'item_quantity', 'item_unit', 'item_order',
+        // Prodotto del catalogo, facoltativo: muove il magazzino.
+        'item_product_id',
     ];
 
     protected $validationRules = [
@@ -50,6 +52,11 @@ class DeliveryNoteItemModel extends IpBaseModel
         $this->where('delivery_note_id', $noteId)->delete();
 
         $order = 1;
+        // Solo prodotti dell'azienda attiva: l'id arriva dal form.
+        $products = array_flip(array_map('intval', array_column(
+            (new ProductModel())->scopeToCompany()->select('product_id')->findAll(),
+            'product_id'
+        )));
 
         foreach ($items as $item) {
             $name = trim((string) ($item['item_name'] ?? ''));
@@ -66,6 +73,9 @@ class DeliveryNoteItemModel extends IpBaseModel
                 'item_quantity'    => !empty($item['item_quantity']) ? standardize_amount($item['item_quantity']) : 0,
                 'item_unit'        => trim((string) ($item['item_unit'] ?? '')),
                 'item_order'       => $order++,
+                'item_product_id'  => isset($products[(int) ($item['item_product_id'] ?? 0)])
+                    ? (int) $item['item_product_id']
+                    : null,
             ]);
         }
     }

@@ -66,9 +66,10 @@ si aggiunge accanto.
 ## Magazzino
 
 **Prodotti > Magazzino**: carichi, scarichi e inventari. Dalla data del primo
-movimento le quantità fatturate (bozze escluse) si scalano da sole; servono
-righe di fattura prese dal catalogo. I DDT non muovono la giacenza finché non
-diventano fattura, e gli acquisti si caricano a mano.
+movimento si scalano da sole le quantità fatturate (bozze escluse) e quelle dei
+DDT di vendita, omaggio e campionatura non ancora fatturati. Servono righe con
+il prodotto scelto dal catalogo. Da una spesa, «Carica a magazzino» propone le
+righe della fattura ricevuta da abbinare ai prodotti.
 
 ## Da sapere
 
@@ -76,6 +77,5 @@ diventano fattura, e gli acquisti si caricano a mano.
   omonimi serve distinguerli (secondo nome, ragione sociale, codice).
 - L'import CSV non unisce i duplicati: un cliente già presente viene creato di
   nuovo se il file lo ripete.
-- L'eliminazione non è bloccata dai documenti collegati: cancellare un cliente
-  con storico lascia fatture e preventivi senza anagrafica. In quel caso
-  conviene disattivarlo.
+- Un cliente con fatture, preventivi, DDT o progetti non si può eliminare: si
+  disattiva dalla sua scheda.

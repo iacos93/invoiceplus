@@ -19,15 +19,34 @@ class Vat extends BaseController
         $periodicity = $this->periodicity();
         $opening     = (float) get_setting($this->key('vat_credit_' . $year), 0);
 
-        $periods = (new VatReport())->settlement($year, $periodicity, $opening);
+        $report  = new VatReport();
+        $proRata = (float) get_setting($this->key('vat_prorata_' . $year), 100);
+        $advance = (float) get_setting($this->key('vat_advance_' . $year), 0);
+        $cash    = (int) get_setting($this->key('vat_cash'), 0) === 1;
+        $periods = $report->settlement($year, $periodicity, $opening, $advance, $proRata, $cash);
+
+        // Acconto suggerito dall'anno precedente, con i suoi parametri.
+        $previous  = $report->settlement(
+            $year - 1,
+            $periodicity,
+            (float) get_setting($this->key('vat_credit_' . ($year - 1)), 0),
+            (float) get_setting($this->key('vat_advance_' . ($year - 1)), 0),
+            (float) get_setting($this->key('vat_prorata_' . ($year - 1)), 100),
+            $cash
+        );
+        $suggested = VatService::suggestedAdvance($previous[count($previous) - 1]);
         $f24     = array_column(
-            (new F24Model())->scopeToCompany()->whereIn('f24_period', array_column($periods, 'label'))->findAll(),
+            (new F24Model())->scopeToCompany()->whereIn('f24_period', array_merge(array_column($periods, 'label'), ['Acconto IVA ' . $year]))->findAll(),
             null,
             'f24_period'
         );
 
         return view('vat/index', [
             'f24'         => $f24,
+            'pro_rata'    => $proRata,
+            'advance'     => $advance,
+            'suggested'   => $suggested,
+            'cash'        => $cash,
             'year'        => $year,
             'periodicity' => $periodicity,
             'opening'     => $opening,
@@ -55,6 +74,15 @@ class Vat extends BaseController
             $request->getPost('periodicity') === VatService::QUARTERLY ? VatService::QUARTERLY : VatService::MONTHLY
         );
         $settings->setSetting($this->key('vat_credit_' . $year), max(0.0, $credit));
+
+        $advance = trim((string) $request->getPost('advance'));
+        $settings->setSetting($this->key('vat_advance_' . $year), $advance === '' ? 0 : max(0.0, (float) standardize_amount($advance)));
+
+        $proRata = trim((string) $request->getPost('pro_rata'));
+        $proRata = $proRata === '' ? 100.0 : (float) str_replace(',', '.', $proRata);
+        $settings->setSetting($this->key('vat_prorata_' . $year), min(100.0, max(0.0, $proRata)));
+
+        $settings->setSetting($this->key('vat_cash'), $request->getPost('cash') ? 1 : 0);
 
         session()->setFlashdata('alert_success', trans('vat_settings_saved', '', 'Impostazioni IVA salvate'));
 

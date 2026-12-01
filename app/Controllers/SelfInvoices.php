@@ -2,7 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Sdi\SdiSender;
 use App\Models\CompanyModel;
+use App\Models\SdiTransmissionModel;
 use App\Models\ExpenseModel;
 use App\Models\SelfInvoiceModel;
 use App\Models\SupplierModel;
@@ -89,6 +91,8 @@ class SelfInvoices extends BaseController
         }
 
         return view('self_invoices/form', [
+            'transmission' => $existing ? (new SdiTransmissionModel())->latestForSelfInvoice((int) $existing['self_invoice_id']) : null,
+            'channel'      => (string) get_setting('sdi_channel', 'manual'),
             'expense'  => $expense,
             'existing' => $existing,
             'values'   => $values,
@@ -114,6 +118,68 @@ class SelfInvoices extends BaseController
             ->setContentType('application/xml; charset=UTF-8')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $result['filename'] . '"')
             ->setBody($result['xml']);
+    }
+
+    /** Trasmette l'autofattura col canale SdI configurato. */
+    public function send(int $expenseId)
+    {
+        $this->requirePost();
+        $doc   = $this->existing($expenseId);
+        $back  = redirect()->to('/self_invoices/form/' . $expenseId);
+        $model = new SdiTransmissionModel();
+        $last  = $model->latestForSelfInvoice((int) $doc['self_invoice_id']);
+
+        // Col canale manuale non c'è nulla da trasmettere: si scarica il file.
+        if ((string) get_setting('sdi_channel', 'manual') === 'manual') {
+            session()->setFlashdata('alert_error', trans('self_invoice_manual_channel', '', 'Il canale SdI è manuale: scarica l\'XML e caricalo nel portale.'));
+
+            return $back;
+        }
+
+        // Come per le fatture: niente secondo invio finché il primo è aperto
+        // o è andato a buon fine.
+        if ($doc['sent_date'] || ($last && $last['esito'] === 'pending')) {
+            session()->setFlashdata('alert_error', trans('self_invoice_already_sent', '', 'L\'autofattura risulta già inviata: attendi l\'esito.'));
+
+            return $back;
+        }
+
+        $company = (new CompanyModel())->find((int) $doc['company_id']) ?: [];
+        $result  = (new SelfInvoiceXmlService())->build(
+            $company,
+            $doc,
+            $model->where('self_invoice_id', $doc['self_invoice_id'])->countAllResults()
+        );
+        $check = (new \App\Libraries\FatturaXml())->validate($result['xml']);
+
+        if (!$check['valid']) {
+            session()->setFlashdata('alert_error', implode(' ', array_slice($check['errors'], 0, 4)));
+
+            return $back;
+        }
+
+        $send = SdiSender::sendSelfInvoice($doc, $result['xml'], $result['filename']);
+        session()->setFlashdata($send['ok'] ? 'alert_success' : 'alert_error', $send['message']);
+
+        return $back;
+    }
+
+    /** Esito registrato a mano, quando le ricevute non arrivano da sole. */
+    public function esito(int $expenseId)
+    {
+        $this->requirePost();
+        $doc   = $this->existing($expenseId);
+        $model = new SdiTransmissionModel();
+        $last  = $model->latestForSelfInvoice((int) $doc['self_invoice_id']);
+        $esito = (string) service('request')->getPost('esito');
+
+        if (!$last || !array_key_exists($esito, SdiSender::ESITI)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $model->setEsito((int) $last['sdi_transmission_id'], $esito, '');
+
+        return redirect()->to('/self_invoices/form/' . $expenseId);
     }
 
     /** Segna (o toglie) la data di trasmissione, fatta fuori dall'app. */

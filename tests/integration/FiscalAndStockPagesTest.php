@@ -158,6 +158,128 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testUnClienteConDocumentiNonSiElimina(): void
+    {
+        $row = $this->testDb->query('SELECT client_id FROM ip_invoices WHERE company_id = 1 ORDER BY invoice_id DESC LIMIT 1')->getRow();
+        $id  = (int) $row->client_id;
+
+        $response = $this->inviaConToken('/clients/delete/' . $id, [], '/clients/view/' . $id);
+
+        $this->assertSame(302, $response->response()->getStatusCode());
+        $this->assertSame(1, $this->testDb->table('ip_clients')->where('client_id', $id)->countAllResults());
+    }
+
+    public function testIlDdtScaricaIlMagazzinoFinchéNonEFatturato(): void
+    {
+        $this->testDb->table('ip_products')->insert(['company_id' => 1, 'product_name' => 'Collaudo DDT', 'product_price' => 1]);
+        $product = (int) $this->testDb->insertID();
+        $client  = (int) $this->testDb->query('SELECT client_id FROM ip_invoices WHERE company_id = 1 LIMIT 1')->getRow()->client_id;
+        $this->testDb->table('ip_delivery_notes')->insert([
+            'company_id' => 1, 'client_id' => $client, 'delivery_note_date' => '2031-04-02', 'transport_reason' => 'Vendita',
+        ]);
+        $note = (int) $this->testDb->insertID();
+
+        $_SESSION['active_company_id'] = 1;
+        (new \App\Models\DeliveryNoteItemModel())->replaceItems($note, [
+            ['item_name' => 'Collaudo DDT', 'item_quantity' => '3', 'item_product_id' => (string) $product],
+        ]);
+
+        $model = new \App\Models\StockMovementModel();
+        $this->assertSame([3.0], array_column($model->sales([$product])[$product] ?? [], 'quantity'));
+
+        $this->testDb->table('ip_delivery_notes')->where('delivery_note_id', $note)->update(['transport_reason' => 'Trasferimento interno']);
+        $this->assertSame([], $model->sales([$product]));
+    }
+
+    public function testCaricoDaUnaSpesaEPagineNuove(): void
+    {
+        $this->testDb->table('ip_products')->insert(['company_id' => 1, 'product_name' => 'Collaudo Carico', 'product_price' => 1]);
+        $product = (int) $this->testDb->insertID();
+        $this->testDb->table('ip_expenses')->insert([
+            'company_id' => 1, 'supplier_name' => 'Collaudo Vendor', 'expense_date' => '2031-05-05', 'expense_number' => 'C-2',
+            'expense_amount' => 10, 'expense_tax' => 0, 'expense_total' => 10, 'expense_paid' => 0,
+        ]);
+        $expense = (int) $this->testDb->insertID();
+        $url     = '/stock/receive/' . $expense;
+
+        $response = $this->inviaConToken($url, [
+            'product_id' => [$product], 'quantity' => ['5'], 'movement_date' => date_from_mysql('2031-05-05'),
+        ], $url);
+
+        $this->assertSame(302, $response->response()->getStatusCode());
+        $this->assertSame(1, $this->testDb->table('ip_stock_movements')->where('expense_id', $expense)->countAllResults());
+
+        foreach (['/delivery_notes/form', '/schedule', '/vat?year=2031', $url] as $page) {
+            $this->assertSame(200, $this->withSession($this->sessione())->get($page)->response()->getStatusCode(), $page);
+        }
+    }
+
+    public function testLaProformaDiUnaFatturaSeguelaStessaSerie(): void
+    {
+        $quote   = $this->testDb->query('SELECT * FROM ip_quotes WHERE company_id = 1 ORDER BY quote_id DESC LIMIT 1')->getRowArray();
+        $invoice = $this->testDb->query('SELECT * FROM ip_invoices WHERE company_id = 1 ORDER BY invoice_id DESC LIMIT 1')->getRowArray();
+
+        $first  = \App\Libraries\ProformaNumber::assign('ip_quotes', $quote);
+        $second = \App\Libraries\ProformaNumber::assign('ip_invoices', $invoice);
+
+        $this->assertNotSame($first['number'], $second['number']);
+
+        $_SESSION['active_company_id'] = 1;
+        $full = (new \App\Models\InvoiceModel())->getByIdScoped((int) $invoice['invoice_id']);
+        $html = (new \App\Services\DocumentPdfBuilder())->invoiceProforma($full, $second);
+
+        $this->assertStringContainsString($second['number'], $html);
+    }
+
+    public function testIPagamentiDelleSpeseHannoUnaDataEGuidanoLaCassa(): void
+    {
+        $_SESSION['active_company_id'] = 1;
+        $model = new \App\Models\ExpenseModel();
+        $this->testDb->table('ip_expenses')->insert([
+            'company_id' => 1, 'supplier_name' => 'Collaudo Cassa', 'expense_date' => '2031-01-15', 'expense_number' => 'K-1',
+            'expense_amount' => 100, 'expense_tax' => 22, 'expense_total' => 122, 'expense_paid' => 0,
+        ]);
+        $id = (int) $this->testDb->insertID();
+
+        $model->paymentDate = '2031-03-10';
+        $model->update($id, ['expense_paid' => '61.00']);
+
+        $report = new \App\Libraries\VatReport();
+        $rows   = $report->settlement(2031, 'mensile', 0, 0, 100, true);
+        $this->assertEqualsWithDelta(0.0, $rows[0]['credit'], 0.001);
+        $this->assertEqualsWithDelta(11.0, $rows[2]['credit'], 0.001);
+
+        $model->paymentDate = null;
+        $model->update($id, ['expense_paid' => '0.00']);
+        $this->assertSame(0, $this->testDb->table('ip_expense_payments')->where('expense_id', $id)->countAllResults());
+    }
+
+    public function testLaRicevutaAggiornaLAutofattura(): void
+    {
+        $this->testDb->table('ip_self_invoices')->insert([
+            'company_id' => 1, 'expense_id' => 99999901, 'doc_type' => 'TD17', 'sequence_year' => 2031, 'sequence_number' => 900,
+            'doc_date' => '2031-01-31', 'original_number' => 'X', 'original_date' => '2031-01-31', 'supplier_name' => 'X',
+            'supplier_country' => 'IE', 'supplier_address' => 'X', 'supplier_city' => 'X', 'description' => 'X',
+        ]);
+        $id    = (int) $this->testDb->insertID();
+        $model = new \App\Models\SdiTransmissionModel();
+        $sent  = (int) $model->insert(['invoice_id' => 0, 'self_invoice_id' => $id, 'filename' => 'IT00000000000_ZTEST.xml', 'channel' => 'pec']);
+        $date  = fn () => $this->testDb->table('ip_self_invoices')->where('self_invoice_id', $id)->get()->getRow()->sent_date;
+
+        $model->setEsito($sent, 'RC');
+        $this->assertNotNull($date());
+        $model->setEsito($sent, 'NS');
+        $this->assertNull($date());
+        $this->assertSame($sent, (int) $model->findByFilenameForCompany('IT00000000000_ZTEST.xml', 1)['sdi_transmission_id']);
+    }
+
+    public function testIlReportDeiCreditiScadutiSiApre(): void
+    {
+        foreach (['/reports/invoice_aging', '/dashboard'] as $url) {
+            $this->assertSame(200, $this->withSession($this->sessione())->get($url)->response()->getStatusCode(), $url);
+        }
+    }
+
     private function pagina(string $url): string
     {
         return (string) $this->withSession($this->sessione())->get($url)->response()->getBody();

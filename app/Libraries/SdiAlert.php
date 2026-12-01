@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Models\ClientModel;
 use App\Models\InvoiceModel;
+use App\Models\SelfInvoiceModel;
 
 /**
  * Avviso al titolare quando lo SdI riporta un problema su una fattura.
@@ -36,6 +37,10 @@ final class SdiAlert
      */
     public function notify(array $transmission, string $esito, string $message): bool
     {
+        if (! empty($transmission['self_invoice_id'])) {
+            return $this->notifySelfInvoice($transmission, $esito, $message);
+        }
+
         $invoice = (new InvoiceModel())->find((int) ($transmission['invoice_id'] ?? 0));
 
         if (! $invoice) {
@@ -62,6 +67,30 @@ final class SdiAlert
         );
 
         return $notifier->send($mail['subject'], $mail['body']);
+    }
+
+    /** @param array<string, mixed> $transmission */
+    private function notifySelfInvoice(array $transmission, string $esito, string $message): bool
+    {
+        $doc = (new SelfInvoiceModel())->find((int) $transmission['self_invoice_id']);
+
+        if (! $doc) {
+            return false;
+        }
+
+        session()->set('active_company_id', (int) $doc['company_id']);
+
+        $notifier = new SystemNotifier();
+        $number   = SelfInvoiceModel::number($doc);
+
+        return $notifier->send(
+            'Autofattura ' . $number . ': esito ' . $esito . ' dallo SdI — ' . $notifier->companyName(),
+            'Lo SdI ha segnalato l\'esito ' . $esito . ' per l\'autofattura ' . $number . ' (' . $doc['supplier_name'] . ").\n\n"
+            . ($message !== '' ? "Dettaglio:\n" . $message . "\n\n" : '')
+            . ($esito === 'NS' ? "Il file è stato scartato: correggi i dati e invialo di nuovo.\n\n" : '')
+            . 'File: ' . ($transmission['filename'] ?? '') . "\n"
+            . 'Apri l\'autofattura: ' . site_url('self_invoices/form/' . (int) $doc['expense_id'])
+        );
     }
 
     /**

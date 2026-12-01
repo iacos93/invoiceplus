@@ -130,6 +130,7 @@ class DeliveryNotes extends BaseController
             'clients'          => (new ClientModel())->getAllOrdered(),
             'invoice_groups'   => (new InvoiceGroupModel())->getAllOrdered(),
             'units'            => (new UnitModel())->getAllOrdered(),
+            'products'         => (new \App\Models\ProductModel())->scopeToCompany()->orderBy('product_name', 'ASC')->findAll(),
             'items'            => $id ? (new DeliveryNoteItemModel())->getByNote($id) : [],
             'reasons'          => $this->model->transportReasons(),
             'charges'          => $this->model->transportCharges(),
@@ -245,6 +246,7 @@ class DeliveryNotes extends BaseController
                 'item_name'        => $item['item_name'],
                 'item_description' => $item['item_description'],
                 'item_quantity'    => $item['item_quantity'],
+                'item_product_id'  => $item['item_product_id'] ?? null,
                 'item_price'       => 0,
                 'item_order'       => $item['item_order'],
             ]));
@@ -292,6 +294,7 @@ class DeliveryNotes extends BaseController
             'item_description' => $r['item_description'] ?? '',
             'item_quantity'    => $r['item_quantity'] ?? 1,
             'item_unit'        => $r['item_product_unit'] ?? '',
+            'item_product_id'  => $r['item_product_id'] ?? '',
         ], $rows);
 
         return view('delivery_notes/form', $data);

@@ -97,6 +97,71 @@ class Stock extends BaseController
         return redirect()->to('/stock/view/' . $productId);
     }
 
+    /**
+     * Carico dagli acquisti: le righe della fattura ricevuta (se c'è l'XML) da
+     * abbinare ai prodotti del catalogo.
+     */
+    public function receive(int $expenseId)
+    {
+        $expense = (new \App\Models\ExpenseModel())->findScoped($expenseId);
+
+        if (!$expense) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $model    = new StockMovementModel();
+        $products = (new ProductModel())->scopeToCompany()->orderBy('product_name', 'ASC')->findAll();
+        $byId     = array_column($products, null, 'product_id');
+        $loaded   = $model->scopeToCompany()->where('expense_id', $expenseId)->countAllResults();
+        $request  = service('request');
+
+        if ($request->getMethod() === 'POST') {
+            $quantities = (array) $request->getPost('quantity');
+            $date       = (string) date_to_mysql((string) $request->getPost('movement_date'));
+            $saved      = 0;
+
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                $date = substr((string) $expense['expense_date'], 0, 10);
+            }
+
+            foreach ((array) $request->getPost('product_id') as $i => $productId) {
+                $raw = trim((string) ($quantities[$i] ?? ''));
+
+                if (!isset($byId[(int) $productId]) || $raw === '' || (float) standardize_amount($raw) <= 0) {
+                    continue;
+                }
+
+                $model->insert([
+                    'company_id'    => (int) $expense['company_id'],
+                    'product_id'    => (int) $productId,
+                    'movement_date' => $date,
+                    'movement_type' => StockService::LOAD,
+                    'quantity'      => number_format((float) standardize_amount($raw), 4, '.', ''),
+                    'movement_note' => mb_substr(trim($expense['supplier_name'] . ' ' . $expense['expense_number']), 0, 190),
+                    'expense_id'    => $expenseId,
+                ]);
+                $saved++;
+            }
+
+            session()->setFlashdata(
+                $saved ? 'alert_success' : 'alert_error',
+                $saved ? trans('stock_saved', '', 'Movimento registrato.') : trans('stock_receive_nothing', '', 'Abbina almeno una riga a un prodotto e indica la quantità.')
+            );
+
+            return redirect()->to($saved ? '/stock' : '/stock/receive/' . $expenseId);
+        }
+
+        $xml    = (new \App\Libraries\FatturaXmlStore())->get($expenseId);
+        $parsed = $xml === null ? null : (new \App\Libraries\FatturaXml())->parseIssued($xml);
+
+        return view('stock/receive', [
+            'expense'  => $expense,
+            'products' => $products,
+            'loaded'   => $loaded,
+            'lines'    => $parsed['lines'] ?? [],
+        ]);
+    }
+
     public function minimum(int $productId)
     {
         $this->requirePost();

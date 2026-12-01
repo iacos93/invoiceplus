@@ -436,12 +436,20 @@ a:hover {
      layout/base.php con l'altezza misurata. */
   --ip-headerbar-height: 56px;
 
-  /* Barra superiore scura, ripresa da $navbar-inverse-bg del tema originale
-     (#333c4a): e' la firma visiva più riconoscibile di InvoicePlane. */
-  --ip-navbar-bg:     #0a0d14;
-  --ip-navbar-border: #131824;
-  --ip-navbar-text:   rgba(255, 255, 255, 0.78);
-  --ip-navbar-hover:  rgba(255, 255, 255, 0.10);
+  /* Barra superiore: chiara nel tema chiaro, una cornice unica con il menu
+     laterale; il filo di separazione basta a distinguerla dal contenuto. I
+     comandi dentro la barra leggono solo questi token. */
+  --ip-navbar-bg:          #ffffff;
+  --ip-navbar-border:      var(--ip-border);
+  --ip-navbar-text:        var(--ip-text);
+  --ip-navbar-text-strong: var(--ip-text);
+  --ip-navbar-hover:       color-mix(in srgb, var(--ip-text) 7%, transparent);
+  --ip-navbar-line:        var(--ip-border-strong);
+  --ip-navbar-line-strong: var(--ip-text);
+  --ip-navbar-focus:       var(--ip-primary);
+  --ip-navbar-avatar-bg:   color-mix(in srgb, var(--ip-text) 12%, transparent);
+  /* Pannello di marca della pagina di accesso: scuro in entrambi i temi. */
+  --ip-brand-panel-bg:     #0a0d14;
 
   --ip-radius:        4px;      /* raggi corti: la landing usa l'angolo "sharp" */
   --ip-radius-sm:     3px;
@@ -600,28 +608,17 @@ html[data-theme="dark"] {
    --ip-on-bright:         var(--ip-bg);
 
    --ip-hover:             #1a2131;    /* hover bottoni neutri/righe */
-  /* Barra superiore. I due tentativi precedenti hanno fissato altrettanti
-     vincoli: #262b36 era troppo vicino per luminosita' a card/sidebar
-     (#1e1e23, ~12/255 di luminanza percepita) e la barra si perdeva nello
-     sfondo; il navy del tema chiaro (#333c4a) risolveva la distinzione ma
-     restava l'unica superficie satura dell'intero tema scuro — su canvas
-     #151518 e card #1e1e23 leggeva come una fascia azzurra estranea alla
-     palette, e per giunta la più chiara dello schermo.
-     Nel tema chiaro la topbar e' una fascia molto più scura del contenuto:
-     tradotta su fondo scuro, la stessa relazione vuole una fascia piu'
-     chiara delle superfici. Quello che va tolto non e' la luminosita' ma la
-     saturazione. #3b3b45 tiene la stessa luminanza percepita del navy
-     (~59/255: resta identico lo stacco netto da card e canvas che serviva a
-     far leggere la fascia) e la riporta sulla rampa neutra della palette,
-     che ha gia' la stessa lieve dominante bluastra (#33333b = 51,51,59).
-     Il testo (bianco a 0.78) resta a ~7.6:1, invariato.      Il pannello brand del login usa lo stesso token, così le due superfici restano coerenti.
-     Con l'identità Invoice+ la barra scende infine sulla superficie #131824: la
-     relazione cercata resta (più chiara del canvas #0a0d14, quindi la fascia si
-     stacca senza accendersi), e il navy saturo non c'è più da nessuna parte. */
-  --ip-navbar-bg:         #131824;
-  --ip-navbar-border:     #232c40;
-  --ip-navbar-text:       rgba(255, 255, 255, 0.78);
-  --ip-navbar-hover:      rgba(255, 255, 255, 0.10);
+  /* Barra superiore: una fascia appena piu' chiara del canvas. */
+  --ip-navbar-bg:          #131824;
+  --ip-navbar-border:      #232c40;
+  --ip-navbar-text:        rgba(255, 255, 255, 0.78);
+  --ip-navbar-text-strong: #fff;
+  --ip-navbar-hover:       rgba(255, 255, 255, 0.10);
+  --ip-navbar-line:        rgba(255, 255, 255, 0.35);
+  --ip-navbar-line-strong: rgba(255, 255, 255, 0.6);
+  --ip-navbar-focus:       rgba(255, 255, 255, 0.75);
+  --ip-navbar-avatar-bg:   rgba(255, 255, 255, 0.16);
+  --ip-brand-panel-bg:     #131824;
 
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
   --ip-focus-ring:        2px solid var(--ip-primary);
@@ -4115,12 +4112,11 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 @media (prefers-reduced-motion: reduce) {
   .ip-topbar[data-loading]::after { transform: scaleX(1); transition: none; }
 }
-/* Barra scura + sidebar chiara: e' l'impaginazione dell'InvoicePlane originale
-   (navbar-inverse #333c4a sopra, rail chiaro a sinistra). Dentro la barra la
-   cromia si inverte, quindi marchio, link e avatar vanno ridichiarati. */
+/* La barra ha una cromia propria per tema (--ip-navbar-*): marchio, link e
+   avatar la leggono da lì. */
 .ip-topbar .ip-brand-name { color: var(--ip-navbar-text); }
 .ip-topbar .ip-brand:hover .ip-brand-name,
-.ip-topbar .ip-brand:focus .ip-brand-name { color: #fff; }
+.ip-topbar .ip-brand:focus .ip-brand-name { color: var(--ip-navbar-text-strong); }
 /* Il logo originale (aeroplano di carta in tre blu: #1E73B8/#2181CE/#429AE1)
    è già leggibile sul navy della topbar così com'è: nessun override di
    colore qui, a differenza della vecchia icona neutra pensata per adattarsi
@@ -4128,28 +4124,27 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-topbar .ip-topbar-link { color: var(--ip-navbar-text); }
 .ip-topbar .ip-topbar-link:hover {
   background: var(--ip-navbar-hover);
-  color: #fff;
+  color: var(--ip-navbar-text-strong);
 }
 .ip-topbar .ip-topbar-link .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--ip-navbar-avatar-bg);
+  color: var(--ip-navbar-text-strong);
 }
 .ip-topbar .ip-topbar-link:hover .ip-nav-avatar {
-  background: rgba(255, 255, 255, 0.26);
-  color: #fff;
+  background: var(--ip-navbar-avatar-bg);
+  color: var(--ip-navbar-text-strong);
 }
-/* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: qui
-   l'anello prende il colore del testo della barra e regge in entrambi i temi,
-   perche' la topbar non cambia colore. Il token e' ridichiarato sui singoli
-   comandi e non su .ip-topbar: il pannello utente e' chiaro ed e' annidato
-   nella barra, non deve ereditare un anello bianco. */
+/* Sulla barra scura il blu di --ip-focus-ring sta a 3,2:1, al limite: l'anello
+   prende un colore per tema. Il token e' ridichiarato sui singoli comandi e
+   non su .ip-topbar: il pannello utente e' annidato nella barra e non deve
+   ereditarlo. */
 .ip-topbar .ip-sidebar-toggle,
 .ip-topbar .ip-topbar-link,
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
 .ip-topbar-right > .ip-theme-toggle {
-  --ip-focus-ring: 2px solid rgba(255, 255, 255, 0.75);
+  --ip-focus-ring: 2px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;
 }
 /* La dropdown utente resta su fondo chiaro: e' un pannello, non la barra. */
@@ -4187,9 +4182,9 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   font-size: var(--ip-text-lg);
   transition: background var(--ip-transition), color var(--ip-transition);
 }
-.ip-topbar-right > .ip-theme-toggle:hover { background: var(--ip-navbar-hover); color: #fff; }
+.ip-topbar-right > .ip-theme-toggle:hover { background: var(--ip-navbar-hover); color: var(--ip-navbar-text-strong); }
 .ip-topbar-right > .ip-theme-toggle:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline: 2px solid var(--ip-navbar-focus);
   outline-offset: 1px;
 }
 .ip-theme-toggle .fa-sun { display: none; }
@@ -4279,7 +4274,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid var(--ip-navbar-line);
   border-radius: var(--ip-radius);
   background: transparent;
   color: var(--ip-navbar-text);
@@ -4296,16 +4291,16 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 @media (hover: hover) {
   .ip-sidebar-toggle:hover {
     background: var(--ip-navbar-hover);
-    border-color: rgba(255, 255, 255, .6);
-    color: #fff;
+    border-color: var(--ip-navbar-line-strong);
+    color: var(--ip-navbar-text-strong);
   }
 }
 .ip-sidebar-toggle[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
-  border-color: rgba(255, 255, 255, .6);
-  color: #fff;
+  border-color: var(--ip-navbar-line-strong);
+  color: var(--ip-navbar-text-strong);
 }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
 /* A menu aperto il pulsante lo chiude, e lo dice. */
 .ip-sidebar-toggle .ip-sidebar-toggle__close,
 .ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
@@ -4873,13 +4868,11 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
 .ip-auth-brand {
   display: none;
   flex: 1 1 46%;
-  /* Stesso tono della barra superiore (--ip-navbar-bg): l'app usa un solo
-     scuro, non due, così login e area interna si riconoscono come lo stesso
-     prodotto. */
+  /* Scuro in entrambi i temi: qui fa da marchio, non da barra di comandi. */
   background:
     radial-gradient(120% 90% at 85% -10%, rgba(255, 255, 255, 0.07) 0%, transparent 55%),
     radial-gradient(120% 100% at -10% 110%, rgba(0, 0, 0, 0.18) 0%, transparent 60%),
-    var(--ip-navbar-bg);
+    var(--ip-brand-panel-bg);
   color: #f4f4f5;
   padding: 56px 7%;
   flex-direction: column;
@@ -8895,14 +8888,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-user-button:hover,
 .ip-user-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
-  border-color: rgba(255, 255, 255, 0.6);
-  color: #fff;
+  border-color: var(--ip-navbar-line-strong);
+  color: var(--ip-navbar-text-strong);
 }
 /* Iniziali del pulsante profilo: un tassello incassato nel pulsante, con lo
    stesso spazio sopra, sotto e a sinistra e l'angolo corto degli altri
    comandi. Il cerchio che galleggiava nel padding sembrava appoggiato per
-   caso. Blu del marchio pieno in entrambi i temi, perche' la barra e' scura
-   in entrambi: il bianco sopra regge il contrasto. */
+   caso. Blu del marchio pieno in entrambi i temi: il bianco sopra regge il
+   contrasto. */
 .ip-topbar .ip-user-button {
   gap: var(--ip-space-4);
   padding-left: 3px;
@@ -9985,13 +9978,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   width: 100%;
   height: 36px;
   padding: 0 38px 0 34px;
-  border: 1px solid var(--ip-border);
+  /* Sulla barra chiara è il bordo da controllo a dire che qui si scrive. */
+  border: 1px solid var(--ip-border-strong);
   border-radius: var(--ip-radius);
   background: var(--ip-bg-card, #fff);
   color: var(--ip-text);
   font-size: var(--ip-text-base);
-  /* Ombra di riposo leggera: la pill bianca "galleggia" sulla topbar scura e
-     si legge subito come il comando primario di navigazione. */
+  /* Ombra di riposo leggera. */
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   transition: border-color var(--ip-transition), box-shadow var(--ip-transition);
 }
@@ -14567,7 +14560,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid var(--ip-navbar-line);
   border-radius: var(--ip-radius);
   background: transparent;
   color: var(--ip-navbar-text);
@@ -14581,8 +14574,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* «Installa app» compare solo se il browser offre l'installazione (vedi
    layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
-.ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: rgba(255, 255, 255, .6); color: #fff; }
-.ip-install-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+.ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: var(--ip-navbar-line-strong); color: var(--ip-navbar-text-strong); }
+.ip-install-btn:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
 
 /* Spiegazione dell'installazione quando il browser non offre il prompt
@@ -14850,12 +14843,33 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 
 
-/* Liquidazione IVA: campo con il suo pulsante in fila, filtri dei periodi che
-   vanno a capo invece di allargare la pagina sul telefono. */
-.ip-inline-field { display: flex; gap: var(--ip-space-3); align-items: center; }
-.ip-inline-field > .form-control { min-width: 0; flex: 1; }
-.ip-inline-field > .btn { flex: none; }
+/* Piede di un modulo dentro la sua sezione: i comandi stanno sotto i campi,
+   separati da un filo, mai incollati a un campo o dentro una cella della
+   griglia. Il comando distruttivo va all'inizio della riga. */
+.ip-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ip-space-4);
+  margin-top: var(--ip-card-body-y);
+  padding-top: var(--ip-card-body-y);
+  border-top: 1px solid var(--ip-border-soft);
+}
+.ip-form-actions > form { margin: 0; }
+.ip-form-actions > .ip-form-actions__start { margin-right: auto; }
+/* Casella in griglia: in linea con il controllo accanto, non con l'etichetta. */
+.ip-doc-grid > .ip-doc-field--check { justify-content: flex-end; }
+.ip-doc-grid > .ip-doc-field--check > .form-check { min-height: var(--ip-control-h); display: flex; align-items: center; gap: var(--ip-space-4); margin: 0; }
+.ip-doc-grid > .ip-doc-field--check > .form-check > .form-check-input { margin-top: 0; }
+/* Fra un elenco e ciò che segue la stessa distanza che c'è fra due sezioni. */
+.ip-doc-form .ip-table-card { margin-bottom: var(--ip-space-7); }
 .ip-vat-periods { display: flex; flex-wrap: wrap; gap: var(--ip-space-3); margin-bottom: var(--ip-space-5); }
+/* Carico dagli acquisti: il nome del prodotto scelto deve leggersi. */
+@media (min-width: 768px) {
+  .ip-receive-table th:nth-child(2) { width: 34%; }
+  .ip-receive-table th:nth-child(3) { width: 16%; }
+}
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

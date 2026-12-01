@@ -43,7 +43,7 @@ $date = static fn(?string $value): string => preg_match('/^\d{4}-\d{2}-\d{2}/', 
 <div id="content" class="ip-doc-form">
     <div class="alert alert-info small">
         <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-        <?= trans('self_invoice_help', '', 'Scarica l\'XML, trasmettilo allo SdI dal portale «Fatture e Corrispettivi» o dal tuo intermediario, poi segnalo come inviato. Per gli acquisti dall\'estero la data è quella di ricezione (o l\'ultimo giorno del mese) e l\'invio va fatto entro il 15 del mese successivo.') ?>
+        <?= trans('self_invoice_help', '', 'Invia l\'autofattura col canale SdI configurato, oppure scarica l\'XML, trasmettilo dal portale «Fatture e Corrispettivi» o dall\'intermediario e segnalo come inviato. Per gli acquisti dall\'estero la data è quella di ricezione (o l\'ultimo giorno del mese) e l\'invio va fatto entro il 15 del mese successivo.') ?>
     </div>
 
     <?php if ((float) $expense['expense_tax'] != 0.0): ?>
@@ -88,23 +88,63 @@ $date = static fn(?string $value): string => preg_match('/^\d{4}-\d{2}-\d{2}/', 
     </form>
 
     <?php if ($existing): ?>
-        <div class="card"><div class="card-body">
-            <p><?= $sent
-                ? esc(sprintf(trans('self_invoice_sent_on', '', 'Inviata il %s'), date_from_mysql($existing['sent_date'])))
-                : trans('self_invoice_not_sent', '', 'Non ancora segnata come inviata.') ?>
-                · <?= trans('vat', '', 'IVA') ?> <?= format_currency($existing['tax']) ?></p>
-            <form method="POST" action="<?= site_url('self_invoices/sent/' . $expenseId) ?>" class="d-inline">
-                <?= csrf_field() ?>
-                <button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-check" aria-hidden="true"></i>
-                    <?= $sent ? trans('self_invoice_unmark', '', 'Annulla «inviata»') : trans('self_invoice_mark_sent', '', 'Segna come inviata') ?></button>
-            </form>
-            <?php if (!$sent): ?>
-                <form method="POST" action="<?= site_url('self_invoices/delete/' . $expenseId) ?>" class="d-inline">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('delete', '', 'Elimina') ?></button>
-                </form>
-            <?php endif; ?>
-        </div></div>
+        <section class="ip-doc-section">
+            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('self_invoice_status', '', 'Invio') ?></h2></div>
+            <div class="ip-doc-section__body">
+                <p><?= $sent
+                    ? esc(sprintf(trans('self_invoice_sent_on', '', 'Inviata il %s'), date_from_mysql($existing['sent_date'])))
+                    : trans('self_invoice_not_sent', '', 'Non ancora segnata come inviata.') ?>
+                    · <?= trans('vat', '', 'IVA') ?> <?= format_currency($existing['tax']) ?></p>
+                <?php if ($transmission): ?>
+                    <p class="ip-number-help">
+                        <?= esc(\App\Libraries\Sdi\SdiSender::esitoLabel($transmission['esito'])) ?>
+                        · <?= esc($transmission['filename']) ?>
+                        <?= empty($transmission['messaggio']) ? '' : esc('· ' . $transmission['messaggio']) ?>
+                    </p>
+                    <form method="POST" action="<?= site_url('self_invoices/esito/' . $expenseId) ?>">
+                        <?= csrf_field() ?>
+                        <div class="ip-doc-grid">
+                            <div class="ip-doc-field">
+                                <label class="ip-doc-label" for="esito"><?= trans('self_invoice_outcome', '', 'Registra un esito') ?></label>
+                                <select name="esito" id="esito" class="form-control simple-select">
+                                    <?php foreach (\App\Libraries\Sdi\SdiSender::ESITI as $code => $label): ?>
+                                        <?php if ($code !== 'IMP'): ?>
+                                            <option value="<?= esc($code) ?>" <?= $transmission['esito'] === $code ? 'selected' : '' ?>><?= esc($code . ' — ' . $label) ?></option>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="ip-doc-field ip-doc-field--check">
+                                <button type="submit" class="btn btn-sm btn-secondary"><?= trans('save', '', 'Salva') ?></button>
+                            </div>
+                        </div>
+                    </form>
+                <?php endif; ?>
+                <div class="ip-form-actions">
+                    <?php if (!$sent): ?>
+                        <form method="POST" action="<?= site_url('self_invoices/delete/' . $expenseId) ?>" class="ip-form-actions__start">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('delete', '', 'Elimina') ?></button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if (!$sent && $channel !== 'manual'): ?>
+                        <form method="POST" action="<?= site_url('self_invoices/send/' . $expenseId) ?>">
+                            <?= csrf_field() ?>
+                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="confirm"
+                                    data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                                    data-confirm-body="<?= esc(trans('self_invoice_send_warning', '', 'Inviare l\'autofattura allo SdI?'), 'attr') ?>"
+                                    data-confirm-ok="<?= esc(trans('self_invoice_send', '', 'Invia allo SdI'), 'attr') ?>">
+                                <i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <?= trans('self_invoice_send', '', 'Invia allo SdI') ?></button>
+                        </form>
+                    <?php endif; ?>
+                    <form method="POST" action="<?= site_url('self_invoices/sent/' . $expenseId) ?>">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-check" aria-hidden="true"></i>
+                            <?= $sent ? trans('self_invoice_unmark', '', 'Annulla «inviata»') : trans('self_invoice_mark_sent', '', 'Segna come inviata') ?></button>
+                    </form>
+                </div>
+            </div>
+        </section>
     <?php endif; ?>
 </div>
 <?= $this->endSection() ?>

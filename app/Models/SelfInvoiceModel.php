@@ -54,6 +54,20 @@ class SelfInvoiceModel extends IpBaseModel
         return (int) ($row['last'] ?? 0) + 1;
     }
 
+    /** Segna o toglie la data di invio, senza cambiare una data già presente. */
+    public function markSent(int $selfInvoiceId, bool $sent): void
+    {
+        $builder = $this->db->table($this->table)->where('self_invoice_id', $selfInvoiceId);
+
+        if ($sent) {
+            $builder->where('sent_date IS NULL', null, false)->update(['sent_date' => date('Y-m-d')]);
+
+            return;
+        }
+
+        $builder->update(['sent_date' => null]);
+    }
+
     public static function number(array $row): string
     {
         return 'AF-' . $row['sequence_number'] . '/' . $row['sequence_year'];

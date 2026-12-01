@@ -63,7 +63,7 @@ class FinanceExport
             '-' . $this->number($taxes['paid_f24'] ?? 0),
             '',
         ];
-        $rows[] = [trans('net_after_f24', '', 'Netto al netto dei F24 pagati'), $this->number($taxes['net']), ''];
+        $rows[] = [trans('net_after_f24', '', 'Netto dopo gli F24 pagati'), $this->number($taxes['net']), ''];
 
         // La stima non si legge senza sapere con quale regime e quali parametri
         // è stata fatta: un CSV che gira per email deve portarseli dietro.

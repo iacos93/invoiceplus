@@ -1314,7 +1314,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid var(--ip-navbar-line);
   border-radius: var(--ip-radius);
   background: transparent;
   color: var(--ip-navbar-text);
@@ -1328,8 +1328,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* «Installa app» compare solo se il browser offre l'installazione (vedi
    layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
-.ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: rgba(255, 255, 255, .6); color: #fff; }
-.ip-install-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+.ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: var(--ip-navbar-line-strong); color: var(--ip-navbar-text-strong); }
+.ip-install-btn:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
 
 /* Spiegazione dell'installazione quando il browser non offre il prompt
@@ -1597,9 +1597,30 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 
 
-/* Liquidazione IVA: campo con il suo pulsante in fila, filtri dei periodi che
-   vanno a capo invece di allargare la pagina sul telefono. */
-.ip-inline-field { display: flex; gap: var(--ip-space-3); align-items: center; }
-.ip-inline-field > .form-control { min-width: 0; flex: 1; }
-.ip-inline-field > .btn { flex: none; }
+/* Piede di un modulo dentro la sua sezione: i comandi stanno sotto i campi,
+   separati da un filo, mai incollati a un campo o dentro una cella della
+   griglia. Il comando distruttivo va all'inizio della riga. */
+.ip-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ip-space-4);
+  margin-top: var(--ip-card-body-y);
+  padding-top: var(--ip-card-body-y);
+  border-top: 1px solid var(--ip-border-soft);
+}
+.ip-form-actions > form { margin: 0; }
+.ip-form-actions > .ip-form-actions__start { margin-right: auto; }
+/* Casella in griglia: in linea con il controllo accanto, non con l'etichetta. */
+.ip-doc-grid > .ip-doc-field--check { justify-content: flex-end; }
+.ip-doc-grid > .ip-doc-field--check > .form-check { min-height: var(--ip-control-h); display: flex; align-items: center; gap: var(--ip-space-4); margin: 0; }
+.ip-doc-grid > .ip-doc-field--check > .form-check > .form-check-input { margin-top: 0; }
+/* Fra un elenco e ciò che segue la stessa distanza che c'è fra due sezioni. */
+.ip-doc-form .ip-table-card { margin-bottom: var(--ip-space-7); }
 .ip-vat-periods { display: flex; flex-wrap: wrap; gap: var(--ip-space-3); margin-bottom: var(--ip-space-5); }
+/* Carico dagli acquisti: il nome del prodotto scelto deve leggersi. */
+@media (min-width: 768px) {
+  .ip-receive-table th:nth-child(2) { width: 34%; }
+  .ip-receive-table th:nth-child(3) { width: 16%; }
+}

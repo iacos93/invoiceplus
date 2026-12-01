@@ -6,7 +6,7 @@
 <div id="content" class="ip-doc-form">
     <div class="alert alert-info small">
         <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-        <?= trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo, le quantità fatturate (bozze escluse) si scalano da sole; i DDT non muovono il magazzino finché non diventano fattura.') ?>
+        <?= trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo si scalano da sole le quantità fatturate (bozze escluse) e quelle dei DDT di vendita, omaggio e campionatura non ancora fatturati.') ?>
     </div>
 
     <?php if ($products !== []): ?>

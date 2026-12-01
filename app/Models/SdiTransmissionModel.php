@@ -22,6 +22,8 @@ class SdiTransmissionModel extends Model
 
     protected $allowedFields = [
         'invoice_id',
+        // Valorizzato per le autofatture, che hanno invoice_id 0.
+        'self_invoice_id',
         'filename',
         'channel',
         'esito',
@@ -35,6 +37,14 @@ class SdiTransmissionModel extends Model
     public function latestForInvoice(int $invoiceId): ?array
     {
         return $this->where('invoice_id', $invoiceId)
+            ->orderBy('sdi_transmission_id', 'DESC')
+            ->first() ?: null;
+    }
+
+    /** Ultima trasmissione di un'autofattura (null se mai inviata). */
+    public function latestForSelfInvoice(int $selfInvoiceId): ?array
+    {
+        return $this->where('self_invoice_id', $selfInvoiceId)
             ->orderBy('sdi_transmission_id', 'DESC')
             ->first() ?: null;
     }
@@ -121,7 +131,11 @@ class SdiTransmissionModel extends Model
         // Azienda non riconosciuta dal prefisso del file: nessun filtro, si
         // applica solo se la corrispondenza resta unica (vedi pickCandidate).
         if ($companyId !== null) {
-            $builder->where('i.company_id', $companyId);
+            $builder->join('ip_self_invoices s', 's.self_invoice_id = t.self_invoice_id', 'left')
+                ->groupStart()
+                    ->where('i.company_id', $companyId)
+                    ->orWhere('s.company_id', $companyId)
+                ->groupEnd();
         }
 
         return $builder->get()->getResultArray();
@@ -151,6 +165,18 @@ class SdiTransmissionModel extends Model
         $trasmissione = $this->find($transmissionId);
 
         if ($trasmissione === null) {
+            return;
+        }
+
+        // Un'autofattura non ha una fattura da bloccare: l'esito ne decide la
+        // data di invio. Lo scarto la riapre, perché va corretta e rimandata.
+        if (!empty($trasmissione['self_invoice_id'])) {
+            $inviata = self::lockEffect($esito, (string) ($trasmissione['channel'] ?? ''));
+
+            if ($inviata !== null) {
+                (new SelfInvoiceModel())->markSent((int) $trasmissione['self_invoice_id'], $inviata);
+            }
+
             return;
         }
 

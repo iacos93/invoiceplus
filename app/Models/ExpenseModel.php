@@ -13,8 +13,9 @@ class ExpenseModel extends IpBaseModel
     // Stessa ragione di InvoiceModel: le spese entrano nel calcolo dell'utile
     // in "Utile e imposte" e il metodo clearFinanceCache() qui sotto non era
     // registrato, quindi restava codice morto.
-    protected $afterInsert = ['clearFinanceCache'];
-    protected $afterUpdate = ['clearFinanceCache'];
+    protected $afterInsert = ['clearFinanceCache', 'recordPayment'];
+    protected $beforeUpdate = ['rememberPaid'];
+    protected $afterUpdate = ['clearFinanceCache', 'recordPayment'];
     protected $afterDelete = ['clearFinanceCache'];
 
     protected $allowedFields = [
@@ -373,6 +374,57 @@ class ExpenseModel extends IpBaseModel
             ->orderBy('ip_expenses.expense_date', 'DESC')
             ->orderBy('ip_expenses.expense_id', 'DESC')
             ->findAll();
+    }
+
+    /**
+     * Data del prossimo pagamento registrato (Y-m-d). Senza, vale oggi su una
+     * modifica e la data del documento su una spesa nuova.
+     */
+    public ?string $paymentDate = null;
+
+    /**
+     * Prima di cambiare il pagato di una spesa che non ha ancora righe datate
+     * (archivio precedente), quello che c'è viene fissato alla data del
+     * documento: altrimenti finirebbe tutto sulla data del cambio.
+     */
+    protected function rememberPaid(array $data): array
+    {
+        if (!array_key_exists('expense_paid', $data['data'] ?? [])) {
+            return $data;
+        }
+
+        $payments = new ExpensePaymentModel();
+
+        foreach ((array) ($data['id'] ?? []) as $id) {
+            $row = $this->db->table($this->table)->select('expense_date, expense_paid')->where('expense_id', $id)->get()->getRowArray();
+
+            if ($row && (float) $row['expense_paid'] != 0.0
+                && $payments->where('expense_id', $id)->countAllResults() === 0) {
+                $payments->align((int) $id, (float) $row['expense_paid'], substr((string) $row['expense_date'], 0, 10));
+            }
+        }
+
+        return $data;
+    }
+
+    protected function recordPayment(array $data): array
+    {
+        if (!array_key_exists('expense_paid', $data['data'] ?? []) || ($data['result'] ?? true) === false) {
+            return $data;
+        }
+
+        $inserted = !is_array($data['id'] ?? null);
+
+        foreach ((array) ($data['id'] ?? []) as $id) {
+            $date = $this->paymentDate
+                ?? ($inserted && !empty($data['data']['expense_date'])
+                    ? substr((string) $data['data']['expense_date'], 0, 10)
+                    : date('Y-m-d'));
+
+            (new ExpensePaymentModel())->align((int) $id, (float) $data['data']['expense_paid'], $date);
+        }
+
+        return $data;
     }
 
     /**

@@ -38,7 +38,7 @@ final class SelfInvoiceXmlServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('<TipoDocumento>TD17</TipoDocumento>', $result['xml']);
         $this->assertStringContainsString('<SoggettoEmittente>CC</SoggettoEmittente>', $result['xml']);
         $this->assertStringContainsString('<IdCodice>1234567AB</IdCodice>', $result['xml']);
-        $this->assertSame('IT01234567890_Z0007.xml', $result['filename']);
+        $this->assertSame('IT01234567890_Z0070.xml', $result['filename']);
     }
 
     public function testDomesticReverseChargeAndMissingVatId(): void

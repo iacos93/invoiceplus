@@ -153,6 +153,99 @@ class VatReport
         return $rows;
     }
 
+    /**
+     * IVA a debito per cassa nel periodo. Le fatture in scissione dei
+     * pagamenti restano fuori, le autofatture seguono la loro data.
+     *
+     * @return list<array{date: string, tax: float}>
+     */
+    private function cashSales(string $from, string $to): array
+    {
+        // Un incasso o la scadenza dell'anno possono riguardare fatture fino a
+        // un anno più vecchie dell'inizio del periodo.
+        $invoices = array_values(array_filter(
+            $this->invoices()
+                ->where('ip_invoices.invoice_date_created >=', date('Y-m-d', strtotime($from . ' -1 year')))
+                ->where('ip_invoices.invoice_date_created <=', $to)
+                ->get()->getResultArray(),
+            fn(array $invoice): bool => $this->regime($invoice) !== 'split'
+        ));
+
+        $payments = [];
+        $ids      = array_column($invoices, 'invoice_id');
+
+        if ($ids !== []) {
+            foreach (db_connect()->table('ip_payments')->whereIn('invoice_id', $ids)->get()->getResultArray() as $row) {
+                $payments[(int) $row['invoice_id']][] = [
+                    'date'   => substr((string) $row['payment_date'], 0, 10),
+                    'amount' => (float) $row['payment_amount'],
+                ];
+            }
+        }
+
+        $entries = VatService::cashEntries(array_map(static fn(array $invoice): array => [
+            'date'     => substr((string) $invoice['invoice_date_created'], 0, 10),
+            'total'    => (float) $invoice['invoice_total'],
+            'tax'      => (float) $invoice['invoice_item_tax_total'] + (float) $invoice['invoice_tax_total'],
+            'payments' => $payments[(int) $invoice['invoice_id']] ?? [],
+        ], $invoices));
+
+        foreach ($this->selfInvoices($from, $to) as $doc) {
+            $entries[] = ['date' => substr((string) $doc['doc_date'], 0, 10), 'tax' => (float) $doc['tax']];
+        }
+
+        return array_values(array_filter($entries, static fn(array $e): bool => $e['date'] >= $from && $e['date'] <= $to));
+    }
+
+    /** @return list<array{date: string, tax: float}> IVA detraibile per cassa */
+    private function cashPurchases(string $from, string $to): array
+    {
+        $builder = db_connect()->table('ip_expenses')
+            ->select('ip_expenses.*, ip_expense_categories.expense_category_vat_percent')
+            ->join('ip_expense_categories', 'ip_expense_categories.expense_category_id = ip_expenses.expense_category_id', 'left')
+            ->where('ip_expenses.expense_date >=', date('Y-m-d', strtotime($from . ' -1 year')))
+            ->where('ip_expenses.expense_date <=', $to)
+            ->where('NOT EXISTS (SELECT 1 FROM ip_self_invoices s WHERE s.expense_id = ip_expenses.expense_id)', null, false);
+
+        $expenses = scope_builder_to_company($builder, 'ip_expenses')->get()->getResultArray();
+        $payments = [];
+        $ids      = array_column($expenses, 'expense_id');
+
+        if ($ids !== []) {
+            foreach (db_connect()->table('ip_expense_payments')->whereIn('expense_id', $ids)->get()->getResultArray() as $row) {
+                $payments[(int) $row['expense_id']][] = [
+                    'date'   => substr((string) $row['payment_date'], 0, 10),
+                    'amount' => (float) $row['payment_amount'],
+                ];
+            }
+        }
+
+        $entries = VatService::cashEntries(array_map(static function (array $expense) use ($payments): array {
+            $date    = substr((string) $expense['expense_date'], 0, 10);
+            $percent = $expense['expense_category_vat_percent'] === null ? 100.0 : (float) $expense['expense_category_vat_percent'];
+            $dated   = $payments[(int) $expense['expense_id']] ?? [];
+
+            // Pagata prima che si registrassero le date: vale il documento.
+            if ($dated === [] && (float) $expense['expense_paid'] != 0.0) {
+                $dated = [['date' => $date, 'amount' => (float) $expense['expense_paid']]];
+            }
+
+            return [
+                'date'     => $date,
+                'total'    => (float) $expense['expense_total'],
+                'tax'      => round((float) $expense['expense_tax'] * $percent / 100, 2),
+                'payments' => $dated,
+            ];
+        }, $expenses));
+
+        foreach ($this->selfInvoices($from, $to) as $doc) {
+            $percent   = $doc['expense_category_vat_percent'] === null ? 100.0 : (float) $doc['expense_category_vat_percent'];
+            $entries[] = ['date' => substr((string) $doc['doc_date'], 0, 10), 'tax' => round((float) $doc['tax'] * $percent / 100, 2)];
+        }
+
+        return array_values(array_filter($entries, static fn(array $e): bool => $e['date'] >= $from && $e['date'] <= $to));
+    }
+
     /** Autofatture del periodo, con la quota detraibile della loro spesa. */
     private function selfInvoices(string $from, string $to): array
     {
@@ -171,7 +264,7 @@ class VatReport
      *
      * @return list<array<string, mixed>>
      */
-    public function settlement(int $year, string $periodicity, float $openingCredit): array
+    public function settlement(int $year, string $periodicity, float $openingCredit, float $advance = 0.0, float $proRata = 100.0, bool $cash = false): array
     {
         $from   = $year . '-01-01';
         $to     = $year . '-12-31';
@@ -181,6 +274,18 @@ class VatReport
 
             $totals[$index][$side] = ($totals[$index][$side] ?? 0.0) + $amount;
         };
+
+        if ($cash) {
+            foreach ($this->cashSales($from, $to) as $row) {
+                $add($row['date'], 'debit', $row['tax']);
+            }
+
+            foreach ($this->cashPurchases($from, $to) as $row) {
+                $add($row['date'], 'credit', $row['tax'] * $proRata / 100);
+            }
+
+            return VatService::settle($year, $periodicity, $totals, $openingCredit, $advance);
+        }
 
         foreach ($this->sales($from, $to) as $row) {
             if ($row['regime'] === 'ordinaria') {
@@ -193,10 +298,12 @@ class VatReport
         }
 
         foreach ($this->purchases($from, $to) as $row) {
-            $add($row['date'], 'credit', $row['deductible']);
+            // Pro rata: la parte detraibile si riduce della percentuale
+            // dell'anno (provvisoria, il conguaglio resta al commercialista).
+            $add($row['date'], 'credit', $row['deductible'] * $proRata / 100);
         }
 
-        return VatService::settle($year, $periodicity, $totals, $openingCredit);
+        return VatService::settle($year, $periodicity, $totals, $openingCredit, $advance);
     }
 
     /**

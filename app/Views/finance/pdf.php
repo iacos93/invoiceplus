@@ -99,7 +99,7 @@
         <td></td>
     </tr>
     <tr class="result">
-        <td><?= trans('net_after_f24', '', 'Netto al netto dei F24 pagati') ?></td>
+        <td><?= trans('net_after_f24', '', 'Netto dopo gli F24 pagati') ?></td>
         <td class="num <?= $taxes['net'] < 0 ? 'neg' : 'pos' ?>"><?= format_currency($taxes['net']) ?></td>
         <td></td>
     </tr>

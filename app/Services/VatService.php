@@ -23,6 +23,99 @@ class VatService
     /** Fino a questa cifra il versamento si somma al periodo successivo. */
     public const MINIMUM_PAYMENT = 100.0;
 
+    /** Metodo storico: quota di quanto dovuto a fine anno precedente. */
+    public const ADVANCE_RATE = 0.88;
+
+    /** Sotto questa cifra l'acconto non è dovuto. */
+    public const ADVANCE_MINIMUM = 103.29;
+
+    /**
+     * Acconto di dicembre suggerito col metodo storico, a partire dall'ultimo
+     * periodo dell'anno precedente (il suo debito al lordo dell'acconto).
+     *
+     * @param array<string, mixed> $lastPeriod ultima riga di settle() dell'anno prima
+     */
+    public static function suggestedAdvance(array $lastPeriod): float
+    {
+        $due     = $lastPeriod['debit'] - $lastPeriod['credit'] - $lastPeriod['previous_credit'] + $lastPeriod['previous_debt'];
+        $advance = round(max(0.0, $due) * self::ADVANCE_RATE, 2);
+
+        return $advance >= self::ADVANCE_MINIMUM ? $advance : 0.0;
+    }
+
+    /** Scadenza dell'acconto: 27 dicembre, o il lunedì dopo. */
+    public static function advanceDeadline(int $year): string
+    {
+        $day = new \DateTimeImmutable("{$year}-12-27");
+
+        while ((int) $day->format('N') > 5) {
+            $day = $day->modify('+1 day');
+        }
+
+        return $day->format('Y-m-d');
+    }
+
+    public static function advanceTaxCode(string $periodicity): string
+    {
+        return $periodicity === self::QUARTERLY ? '6035' : '6013';
+    }
+
+    /**
+     * IVA per cassa: l'imposta di ogni documento diventa esigibile (o
+     * detraibile) in proporzione agli incassi e ai pagamenti, e comunque dopo
+     * un anno per la parte ancora aperta. Le note di credito valgono alla loro
+     * data.
+     *
+     * @param list<array{date: string, total: float, tax: float, payments: list<array{date: string, amount: float}>}> $documents
+     *
+     * @return list<array{date: string, tax: float}>
+     */
+    public static function cashEntries(array $documents): array
+    {
+        $out = [];
+
+        foreach ($documents as $document) {
+            $total = (float) $document['total'];
+            $tax   = (float) $document['tax'];
+
+            if ($tax == 0.0) {
+                continue;
+            }
+
+            if ($total <= 0) {
+                $out[] = ['date' => $document['date'], 'tax' => round($tax, 2)];
+
+                continue;
+            }
+
+            $limit    = (new \DateTimeImmutable($document['date']))->modify('+1 year')->format('Y-m-d');
+            $payments = array_filter($document['payments'], static fn(array $p): bool => $p['date'] <= $limit);
+            usort($payments, static fn(array $a, array $b): int => $a['date'] <=> $b['date']);
+
+            $paid = 0.0;
+            $done = 0.0;
+
+            foreach ($payments as $payment) {
+                $paid  = min($total, $paid + (float) $payment['amount']);
+                // Si calcola sul cumulato: la somma delle quote torna al centesimo.
+                $share = round($tax * $paid / $total - $done, 2);
+
+                if ($share != 0.0) {
+                    $out[] = ['date' => $payment['date'], 'tax' => $share];
+                    $done  = round($done + $share, 2);
+                }
+            }
+
+            $rest = round($tax - $done, 2);
+
+            if ($rest != 0.0) {
+                $out[] = ['date' => $limit, 'tax' => $rest];
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<array{index: int, from: string, to: string}> */
     public static function periods(int $year, string $periodicity): array
     {
@@ -94,10 +187,11 @@ class VatService
     /**
      * @param array<int, array{debit?: float, credit?: float}> $totals per numero di periodo
      * @param float $openingCredit credito IVA portato dall'anno precedente
+     * @param float $advance       acconto di dicembre, scalato dall'ultimo periodo
      *
      * @return list<array<string, mixed>>
      */
-    public static function settle(int $year, string $periodicity, array $totals, float $openingCredit = 0.0): array
+    public static function settle(int $year, string $periodicity, array $totals, float $openingCredit = 0.0, float $advance = 0.0): array
     {
         $creditCarried = max(0.0, round($openingCredit, 2));
         $debtCarried   = 0.0;
@@ -113,7 +207,9 @@ class VatService
 
             $previousCredit = $creditCarried;
             $previousDebt   = $debtCarried;
-            $net            = round($debit - $credit - $previousCredit + $previousDebt, 2);
+            // L'acconto già versato si scala dal periodo che chiude l'anno.
+            $paidAdvance    = $period['to'] === "{$year}-12-31" ? round(max(0.0, $advance), 2) : 0.0;
+            $net            = round($debit - $credit - $previousCredit + $previousDebt - $paidAdvance, 2);
 
             $creditCarried = 0.0;
             $debtCarried   = 0.0;
@@ -134,6 +230,7 @@ class VatService
                 'credit'          => $credit,
                 'previous_credit' => $previousCredit,
                 'previous_debt'   => $previousDebt,
+                'advance'         => $paidAdvance,
                 'interest'        => $interest,
                 'payable'         => $payable,
                 'credit_carried'  => $creditCarried,

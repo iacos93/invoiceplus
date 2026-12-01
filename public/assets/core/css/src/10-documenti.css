@@ -1099,14 +1099,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-user-button:hover,
 .ip-user-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
-  border-color: rgba(255, 255, 255, 0.6);
-  color: #fff;
+  border-color: var(--ip-navbar-line-strong);
+  color: var(--ip-navbar-text-strong);
 }
 /* Iniziali del pulsante profilo: un tassello incassato nel pulsante, con lo
    stesso spazio sopra, sotto e a sinistra e l'angolo corto degli altri
    comandi. Il cerchio che galleggiava nel padding sembrava appoggiato per
-   caso. Blu del marchio pieno in entrambi i temi, perche' la barra e' scura
-   in entrambi: il bianco sopra regge il contrasto. */
+   caso. Blu del marchio pieno in entrambi i temi: il bianco sopra regge il
+   contrasto. */
 .ip-topbar .ip-user-button {
   gap: var(--ip-space-4);
   padding-left: 3px;

@@ -7,16 +7,26 @@
 // Dalle spese importate come fattura elettronica si arriva all'anteprima XML
 // con il tracciato (XSLT), come per le fatture emesse.
 $expense_actions = '';
+// Le azioni secondarie stanno in «Altro», come in fattura: tre pulsanti in
+// fila davanti a «Salva» andavano a capo e confondevano l'azione principale.
+$more = '';
 
-if (!empty($expense_id) && $model->formValue('expense_source') === 'xml') {
-    $expense_actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('expenses/preview_xml/' . (int) $expense_id) . '">'
-        . '<i class="fa fa-solid fa-eye" aria-hidden="true"></i> ' . trans('xml_preview', '', 'Anteprima XML') . '</a>';
-}
-
-// Acquisti in inversione contabile: autofattura TD16–TD19.
 if (!empty($expense_id)) {
-    $expense_actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('self_invoices/form/' . (int) $expense_id) . '">'
-        . '<i class="fa fa-regular fa-file-code" aria-hidden="true"></i> ' . trans('self_invoice', '', 'Autofattura') . '</a>';
+    $item = static fn(string $url, string $icon, string $label): string => '<li><a class="dropdown-item" href="' . $url . '">'
+        . '<i class="fa ' . $icon . '" aria-hidden="true"></i> ' . $label . '</a></li>';
+
+    if ($model->formValue('expense_source') === 'xml') {
+        $more .= $item(site_url('expenses/preview_xml/' . (int) $expense_id), 'fa-solid fa-eye', trans('xml_preview', '', 'Anteprima XML'));
+    }
+
+    // Acquisti in inversione contabile: autofattura TD16–TD19.
+    $more .= $item(site_url('self_invoices/form/' . (int) $expense_id), 'fa-regular fa-file-code', trans('self_invoice', '', 'Autofattura'));
+    $more .= $item(site_url('stock/receive/' . (int) $expense_id), 'fa-solid fa-cubes', trans('stock_receive', '', 'Carica a magazzino'));
+
+    $expense_actions .= '<div class="dropdown">'
+        . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('more_actions', '', 'Altre azioni')) . '">'
+        . '<i class="fa fa-solid fa-ellipsis-h d-md-none" aria-hidden="true"></i><span class="d-none d-md-inline">' . esc(trans('more_actions', '', 'Altro')) . '</span>'
+        . '</button><ul class="dropdown-menu dropdown-menu-end">' . $more . '</ul></div>';
 }
 
 $expense_actions .= header_actions();
@@ -174,6 +184,10 @@ $expense_actions .= header_actions();
                         <?php if (!empty($errors['expense_paid'])): ?>
                             <span class="ip-field-error" role="alert"><?= esc($errors['expense_paid']) ?></span>
                         <?php endif; ?>
+                    </div>
+                    <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="payment_date"><?= trans('expense_payment_date', '', 'Data del pagamento (se cambi il pagato)') ?></label>
+                        <input type="text" name="payment_date" id="payment_date" class="form-control datepicker" value="<?= esc(old('payment_date', '')) ?>">
                     </div>
                     <?php if (!empty($bank_accounts)): ?>
                         <div class="ip-doc-field">

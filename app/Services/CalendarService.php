@@ -34,10 +34,15 @@ class CalendarService
         foreach ((new InvoiceModel())->getDueSchedule() as $row) {
             $events[] = [
                 'type'    => 'invoice',
-                'id'      => (int) $row['invoice_id'],
+                // Le rate hanno id negativo e distinto: nel feed .ics l'UID
+                // nasce da tipo e id.
+                'id'      => empty($row['installment'])
+                    ? (int) $row['invoice_id']
+                    : -((int) $row['invoice_id'] * 100 + (int) $row['installment']),
                 'date'    => substr((string) $row['invoice_date_due'], 0, 10),
                 'title'   => trans('invoice', '', 'Fattura') . ' '
                     . ($row['invoice_number'] ?: ('#' . $row['invoice_id']))
+                    . (empty($row['installment']) ? '' : ' (' . trans('installment', '', 'Rata') . ' ' . $row['installment'] . '/' . $row['installment_count'] . ')')
                     . ' — ' . trim($row['client_name'] . ' ' . $row['client_surname']),
                 'amount'  => (float) $row['invoice_balance'],
                 'overdue' => (int) $row['days_overdue'] > 0,

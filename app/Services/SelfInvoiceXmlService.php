@@ -16,9 +16,12 @@ use App\Models\SelfInvoiceModel;
 class SelfInvoiceXmlService
 {
     /**
+     * @param int $attempt tentativi di invio precedenti: un file scartato si
+     *                     rimanda con un nome nuovo
+     *
      * @return array{xml: string, filename: string}
      */
-    public function build(array $company, array $doc): array
+    public function build(array $company, array $doc, int $attempt = 0): array
     {
         $fattura = new FatturaPA('FPR12');
         $country = strtoupper((string) $doc['supplier_country']);
@@ -55,7 +58,11 @@ class SelfInvoiceXmlService
 
         $fattura->set_trasmittente(['paese' => 'IT', 'codice' => $taxCode ?: $own]);
 
-        $progressive = 'Z' . str_pad(strtoupper(base_convert((string) $doc['self_invoice_id'], 10, 36)), 4, '0', STR_PAD_LEFT);
+        // Cinque caratteri: Z, tre per il documento, uno per il tentativo.
+        // La Z iniziale non si sovrappone ai progressivi delle fatture, che
+        // nascono dal numero.
+        $progressive = 'Z' . str_pad(strtoupper(base_convert((string) $doc['self_invoice_id'], 10, 36)), 3, '0', STR_PAD_LEFT)
+            . strtoupper(base_convert((string) ($attempt % 36), 10, 36));
 
         $fattura->set_intestazione([
             'tipodoc'     => $doc['doc_type'],

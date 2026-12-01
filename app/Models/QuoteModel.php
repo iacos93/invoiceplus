@@ -1057,39 +1057,12 @@ class QuoteModel extends IpBaseModel
     }
 
     /**
-     * Numero di proforma del preventivo: assegnato la prima volta e poi sempre
-     * lo stesso. Serie PF-n/anno, per azienda.
+     * Numero di proforma del preventivo (serie comune, vedi ProformaNumber).
      *
      * @return array{number: string, date: string}
      */
     public function assignProforma(array $quote): array
     {
-        if (!empty($quote['quote_proforma_number'])) {
-            return ['number' => $quote['quote_proforma_number'], 'date' => (string) $quote['quote_proforma_date']];
-        }
-
-        $year = date('Y');
-        $rows = $this->db->table('ip_quotes')
-            ->select('quote_proforma_number')
-            ->where('company_id', $quote['company_id'])
-            ->like('quote_proforma_number', '/' . $year, 'before')
-            ->get()->getResultArray();
-
-        $last = 0;
-
-        foreach ($rows as $row) {
-            if (preg_match('/^PF-(\d+)\//', (string) $row['quote_proforma_number'], $match)) {
-                $last = max($last, (int) $match[1]);
-            }
-        }
-
-        $assigned = ['number' => 'PF-' . ($last + 1) . '/' . $year, 'date' => date('Y-m-d')];
-
-        $this->update((int) $quote['quote_id'], [
-            'quote_proforma_number' => $assigned['number'],
-            'quote_proforma_date'   => $assigned['date'],
-        ]);
-
-        return $assigned;
+        return \App\Libraries\ProformaNumber::assign('ip_quotes', $quote);
     }
 }
