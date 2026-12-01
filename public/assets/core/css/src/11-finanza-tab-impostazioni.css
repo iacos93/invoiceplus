@@ -949,17 +949,30 @@
 .ip-global-search__kbd {
   position: absolute;
   right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ip-space-2);
   min-width: 18px;
-  padding: 1px 5px;
+  height: 20px;
+  padding: 1px 5px 0;
   border: 1px solid var(--ip-border);
   border-radius: 4px;
   background: var(--ip-bg, #f6f6f7);
   color: var(--ip-text-muted);
   font-size: var(--ip-text-xs);
-  line-height: 16px;
-  text-align: center;
+  line-height: 1;
   pointer-events: none;
 }
+/* Il simbolo del comando non sta nel sottoinsieme del monospazio e arriva dal
+   font di sistema, piu' piccolo delle maiuscole accanto: va ingrandito fino a
+   pareggiarle. "Ctrl" resta al corpo del tasto. */
+.ip-global-search__kbd .ip-kbd-mod.is-symbol { font-size: var(--ip-text-md); }
+/* JetBrains Mono appoggia le maiuscole mezzo pixel sotto il centro, e il
+   browser arrotonda il testo al pixel intero: solo una trasformazione sposta
+   di mezzo pixel. */
+.ip-global-search__kbd .ip-kbd-key,
+.ip-global-search__kbd .ip-kbd-mod:not(.is-symbol) { transform: translateY(-0.5px); }
 .ip-global-search__input:focus ~ .ip-global-search__kbd,
 .ip-global-search.is-filled .ip-global-search__kbd { display: none; }
 

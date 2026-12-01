@@ -599,6 +599,7 @@ document.addEventListener('ip:page-ready', initPageWidgets);
     var kbdMod = box.querySelector('.ip-kbd-mod');
     if (kbdMod && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
         kbdMod.textContent = '⌘';
+        kbdMod.classList.add('is-symbol');
     }
 
     document.addEventListener('keydown', function (e) {

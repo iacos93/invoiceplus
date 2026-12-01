@@ -1253,44 +1253,167 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   letter-spacing: 0.1em;
 }
 /* -----------------------------------------------------------------------------
-   7ter. Pagina Sicurezza account — i fattori come carte affiancate
+   7ter. Pagina Sicurezza account — fattori a sinistra, livello a destra
    ----------------------------------------------------------------------------
-   MFA e passkey sono due fattori dello stesso rango: su desktop stanno
-   affiancati (una griglia di due colonne), e ogni card porta lo stato
-   nell'header, non nascosto nel corpo. Il setup TOTP usa un "ticket" a bordo
-   tratteggiato — un QR da timbrare sull'app — e i codici di recupero sono
-   stampati in mono come una fila di talloncini. */
-.ip-factors {
+   Le due schede affiancate avevano contenuti di lunghezza molto diversa (un
+   pulsante da una parte, un elenco di chiavi dall'altra) e restavano per
+   meta' vuote. Ora i fattori stanno in colonna, dove possono allungarsi, e il
+   riepilogo li affianca. Ogni scheda e' fatta di righe a tutta larghezza, che
+   partono dalla stessa colonna dell'intestazione. */
+.ip-security__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ip-space-7);
 }
-@media (min-width: 992px) {
-  .ip-factors { grid-template-columns: 1fr 1fr; }
+.ip-security .card { margin: 0; }
+.ip-security__factors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ip-space-7);
+  min-width: 0;
 }
-/* Un solo ritmo verticale per tutta la pagina: il margin-bottom che il
-   tema da' a ogni .card, sommato al gap della griglia, rendeva le due
-   card di altezza diversa (stretch sul box esterno, non sul bordo) e la
-   distanza verso i codici di recupero diversa da quella tra le colonne.
-   Le card nella griglia azzerano il margine; lo spazio lo decide il gap. */
-.ip-factors { margin-bottom: var(--ip-space-7); }
-.ip-factors > .card { margin-bottom: 0; height: 100%; }
-.ip-backup-card { margin-bottom: var(--ip-space-7); }
-.ip-factor-card .card-header {
+@media (min-width: 992px) {
+  .ip-security__grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .ip-security__factors { grid-column: 1; grid-row: 1; }
+  .ip-security__level { grid-column: 2; grid-row: 1; }
+}
+.ip-security .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--ip-space-4);
 }
-.ip-factor-card .card-header .fa {
-  margin-right: 6px;
+.ip-sec-title {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
 }
+.ip-sec-title .fa { margin-right: var(--ip-space-3); }
+.ip-sec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ip-sec-row {
+  padding: var(--ip-card-body-y) var(--ip-card-pad-x);
+}
+.ip-security .card-body > * + *,
+.ip-sec-list > .ip-sec-row + .ip-sec-row { border-top: 1px solid var(--ip-border-soft); }
+.ip-sec-text,
+.ip-sec-note {
+  max-width: 68ch;
+  margin: 0;
+  line-height: 1.55;
+}
+.ip-sec-text { font-size: var(--ip-text-base); }
+.ip-sec-note {
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+}
+/* Campo e comandi in fila; sul telefono il campo prende la riga. */
+.ip-sec-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-4);
+}
+.ip-sec-form > .form-control { flex: 1 1 220px; width: auto; max-width: 360px; }
+.ip-sec-form > .form-control.ip-code-input {
+  flex: 0 1 180px;
+  font-family: var(--ip-mono);
+  letter-spacing: 0.18em;
+}
+.ip-sec-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ip-space-6);
+}
+.ip-sec-invite > .ip-sec-text { flex: 1 1 280px; }
+/* Livello di protezione: tre tacche, una per metodo. Il colore e' l'unico
+   segnale "a semaforo" e viaggia sempre insieme all'etichetta e al conteggio. */
+.ip-security__level { --ip-level: var(--ip-danger); }
+.ip-security__level.is-good { --ip-level: var(--ip-warning-text); }
+.ip-security__level.is-strong { --ip-level: var(--ip-success-text); }
+.ip-level__label {
+  margin: 0 0 var(--ip-space-5);
+  font-family: var(--ip-display);
+  font-size: var(--ip-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ip-level__meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--ip-space-2);
+}
+.ip-level__meter span {
+  height: 6px;
+  border-radius: var(--ip-radius-sm);
+  background: var(--ip-border);
+}
+.ip-level__meter span.is-on { background: var(--ip-level); }
+.ip-level__count {
+  margin: var(--ip-space-3) 0 var(--ip-space-5);
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+}
+.ip-level__method {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-4);
+  font-size: var(--ip-text-base);
+}
+.ip-level__method > .fa { color: var(--ip-text-muted); }
+.ip-level__name { flex: 1; min-width: 0; }
+/* Setup TOTP: passi numerati, il numero e' un contatore CSS perche' la lista
+   ordinata lo annuncia gia' ai lettori di schermo. */
+.ip-steps { counter-reset: ip-step; }
+.ip-step { counter-increment: ip-step; }
+.ip-step__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-4);
+  margin: 0 0 var(--ip-space-4);
+  font-size: var(--ip-text-md);
+}
+.ip-step__title label { margin: 0; font-weight: inherit; }
+.ip-step__title::before {
+  content: counter(ip-step);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ip-radius-sm);
+  background: var(--ip-primary-soft);
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-sm);
+}
+.ip-step__scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-8);
+  margin-top: var(--ip-space-6);
+}
+.ip-step__manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ip-space-3);
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 440px;
+}
+.ip-step__caption { font-size: var(--ip-text-sm); font-weight: 600; }
+/* Il QR resta su bianco anche nel tema scuro: e' carta da inquadrare. */
 .ip-totp-ticket {
   display: inline-block;
   padding: 12px;
   border: 1px dashed var(--ip-border-strong);
   border-radius: var(--ip-radius);
-  background: var(--ip-bg-card);
+  background: #fff;
 }
 .ip-totp-ticket img {
   display: block;
@@ -1300,20 +1423,23 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-secret-line {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--ip-space-3);
   font-family: var(--ip-mono, monospace);
   font-size: var(--ip-text-sm);
-  padding: 8px 10px;
+  padding: 6px 6px 6px 10px;
   background: var(--ip-primary-soft);
   border-radius: var(--ip-radius-sm);
   word-break: break-all;
 }
 .ip-secret-line button {
   flex: 0 0 auto;
+  min-width: var(--ip-control-h-sm);
+  min-height: var(--ip-control-h-sm);
   border: 0;
   background: none;
   color: var(--ip-text-muted);
-  padding: 2px 6px;
+  padding: 0;
   border-radius: var(--ip-radius-sm);
 }
 .ip-secret-line button:hover { color: var(--ip-text); background: var(--ip-hover); }
@@ -1321,91 +1447,66 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   outline: var(--ip-focus-ring);
   outline-offset: var(--ip-focus-offset);
 }
-.ip-backup-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: var(--ip-space-3, 10px);
-  margin: 0 0 var(--ip-space-4, 16px);
-  padding: 0;
-  list-style: none;
-  counter-reset: ip-backup;
-}
-/* Indice in grigio a sinistra: serve a dire "mi manca il 7" senza
-   rileggere tutto, e a spuntare i codici usati sul foglio stampato. */
-.ip-backup-stub::before {
-  content: counter(ip-backup, decimal-leading-zero);
-  font-weight: 400;
-  font-size: 0.85em;
-  color: var(--ip-text-muted, #888);
-  letter-spacing: 0;
-}
-.ip-backup-sep { color: var(--ip-text-muted, #888); margin: 0 1px; }
-.ip-backup-card .card-header { display: flex; justify-content: space-between; align-items: center; }
-.ip-backup-actions {
+.ip-codes-left {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: var(--ip-space-3, 12px);
-  border-top: 1px solid var(--ip-border);
+  gap: var(--ip-space-4);
 }
-.ip-backup-actions__save { display: flex; flex-wrap: wrap; gap: 8px; }
-/* Stampa: solo i codici, niente sidebar ne' pulsanti. */
-@media print {
-  body * { visibility: hidden; }
-  .ip-backup-card, .ip-backup-card * { visibility: visible; }
-  .ip-backup-card { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
-  .ip-backup-actions { display: none; }
+.ip-codes-left__count {
+  margin: 0 0 var(--ip-space-1);
+  font-size: var(--ip-text-base);
+  font-weight: 600;
 }
-.ip-backup-stub {
-  counter-increment: ip-backup;
+/* Disattivazione MFA: <details> nativo, trigger silenzioso in danger. */
+.ip-factor-danger summary {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-family: var(--ip-mono, monospace);
+  align-items: center;
+  min-height: var(--ip-control-h-sm);
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ip-danger-text);
+  font-size: var(--ip-text-base);
+}
+.ip-factor-danger summary::-webkit-details-marker { display: none; }
+.ip-factor-danger summary:hover { text-decoration: underline; }
+.ip-factor-danger summary:focus-visible {
+  outline: var(--ip-focus-ring);
+  outline-offset: var(--ip-focus-offset);
+  border-radius: var(--ip-radius-sm);
+}
+.ip-factor-danger__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ip-space-3);
+  margin: var(--ip-space-4) 0 0;
+}
+.ip-factor-danger__form label,
+.ip-passkey-register label {
+  margin: 0;
   font-size: var(--ip-text-sm);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  user-select: all;
-  padding: 8px 12px;
-  border: 1px solid var(--ip-border);
-  border-radius: var(--ip-radius-sm);
-  background: var(--ip-bg-card);
 }
 .ip-empty-passkeys {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: var(--ip-space-5);
-  text-align: center;
-  padding: 24px 12px;
-  border: 1px dashed var(--ip-border-strong);
-  border-radius: var(--ip-radius);
+  font-size: var(--ip-text-base);
   color: var(--ip-text-muted);
-  margin-bottom: 16px;
 }
 .ip-empty-passkeys .ip-passkey-mark {
   width: 28px;
   height: 28px;
-  opacity: 0.55;
 }
-/* Elenco passkey: una riga per chiave, nome sopra e date in una frase
-   sotto, cestino allineato a destra. Sostituisce la tabella a quattro
-   colonne, che con una o due chiavi era quasi tutta spazio vuoto. */
-.ip-passkey-list {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-  border: 1px solid var(--ip-border);
-  border-radius: var(--ip-radius);
-}
+/* Una riga per chiave, nome sopra e date in una frase sotto, cestino
+   allineato a destra. */
 .ip-passkey-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--ip-space-6);
 }
-.ip-passkey-item + .ip-passkey-item { border-top: 1px solid var(--ip-border-soft); }
 .ip-passkey-item__icon {
   flex: none;
   display: grid;
@@ -1413,7 +1514,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   width: 32px;
   height: 32px;
   border-radius: var(--ip-radius);
-  background: var(--ip-bg);
+  background: var(--ip-primary-soft);
   color: var(--ip-text-muted);
 }
 .ip-passkey-item__body {
@@ -1435,96 +1536,81 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   color: var(--ip-text-muted);
 }
 .ip-passkey-item__action { flex: none; margin: 0; }
-/* Disattivazione MFA: <details> nativo, trigger silenzioso in danger. */
-.ip-factor-danger summary {
-  cursor: pointer;
-  list-style: none;
-  color: var(--ip-danger-text);
-  font-size: var(--ip-text-base);
-}
-.ip-factor-danger summary::-webkit-details-marker { display: none; }
-.ip-factor-danger summary:hover { text-decoration: underline; }
-.ip-factor-danger summary:focus-visible {
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
-  border-radius: var(--ip-radius-sm);
-}
-/* Riepilogo stato in cima alla pagina: uno scudo tinta il livello e tre chip
-   elencano i fattori (password sempre attiva, MFA, passkey). Il colore dello
-   scudo è l'unico segnale "a semaforo" — il resto resta testo leggibile. */
-.ip-security-summary {
+.ip-passkey-register {
   display: flex;
-  gap: var(--ip-space-7);
-  align-items: flex-start;
-  margin-bottom: 16px;
-  padding: 18px 20px;
-  background: var(--ip-bg-card);
-  border: 1px solid var(--ip-border);
-  border-radius: var(--ip-radius);
-}
-.ip-security-summary__shield {
-  flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ip-radius);
-  background: var(--ip-primary-soft);
-  color: var(--ip-primary);
-  font-size: var(--ip-text-3xl);
-}
-/* Le icone stanno su fondo tinto: la tinta piena resta sotto 3:1 (ambra
-   2.2:1 sulla sua crema), la variante -text arriva a 4.97:1. */
-.ip-security-summary.is-strong .ip-security-summary__shield { background: var(--ip-success-bg); color: var(--ip-success-text); }
-.ip-security-summary.is-good   .ip-security-summary__shield { background: var(--ip-warning-bg); color: var(--ip-warning-text); }
-.ip-security-summary.is-weak   .ip-security-summary__shield { background: var(--ip-danger-bg);  color: var(--ip-danger); }
-.ip-security-summary__body { flex: 1 1 auto; min-width: 0; }
-.ip-security-summary__title {
-  font-family: var(--ip-display);
-  font-weight: 600;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-  margin: 0 0 4px;
-}
-.ip-security-summary__text {
-  color: var(--ip-text-muted);
-  font-size: var(--ip-text-base);
-  line-height: 1.55;
-  margin: 0 0 12px;
-}
-.ip-security-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ip-space-4);
+  flex-direction: column;
+  gap: var(--ip-space-3);
   margin: 0;
+}
+/* Il pulsante eredita da quello del login la larghezza piena: qui sta di
+   fianco al campo. */
+.ip-passkey-register .ip-passkey-btn { width: auto; }
+.ip-passkey-register .ip-passkey-mark { width: 16px; height: 16px; }
+/* La riga di stato vuota non deve lasciare un vuoto sotto il campo. */
+.ip-passkey-register .ip-webauthn-status { margin: 0; min-height: 0; }
+.ip-passkey-register .ip-webauthn-status:empty { margin-top: calc(-1 * var(--ip-space-3)); }
+/* Codici di recupero appena generati: bordo di pericolo perche' si vedono
+   una volta sola. */
+.ip-security .ip-backup-card {
+  margin-bottom: var(--ip-space-7);
+  border-color: var(--ip-danger);
+}
+.ip-backup-card .card-header { color: var(--ip-danger-text); }
+.ip-backup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--ip-space-4);
+  margin: 0 0 var(--ip-space-7);
   padding: 0;
   list-style: none;
+  counter-reset: ip-backup;
 }
-.ip-security-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ip-space-3);
-  padding: 6px 11px;
-  border: 1px solid var(--ip-border);
-  border-radius: 999px;
-  background: var(--ip-bg);
-  font-size: var(--ip-text-sm);
-  color: var(--ip-text-muted);
-}
-.ip-security-chip .fa { font-size: var(--ip-text-base); }
-.ip-security-chip.is-on {
-  color: var(--ip-text);
-  border-color: var(--ip-border-strong);
-  background: var(--ip-bg-card);
-}
-.ip-security-chip.is-on .fa { color: var(--ip-success-text); }
-.ip-security-chip__meta {
+.ip-backup-stub {
+  counter-increment: ip-backup;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   font-family: var(--ip-mono, monospace);
   font-size: var(--ip-text-sm);
-  color: var(--ip-text-muted);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  user-select: all;
+  padding: 8px 12px;
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius-sm);
+  background: var(--ip-bg-card);
 }
-.ip-security-chip.is-on .ip-security-chip__meta { color: var(--ip-success-text); }
+/* Indice in grigio a sinistra: serve a dire "mi manca il 7" senza
+   rileggere tutto, e a spuntare i codici usati sul foglio stampato. */
+.ip-backup-stub::before {
+  content: counter(ip-backup, decimal-leading-zero);
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--ip-text-muted);
+  letter-spacing: 0;
+}
+.ip-backup-sep { color: var(--ip-text-muted); margin: 0 1px; }
+.ip-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ip-space-4);
+  padding-top: var(--ip-space-6);
+  border-top: 1px solid var(--ip-border);
+}
+.ip-backup-actions__save { display: flex; flex-wrap: wrap; gap: var(--ip-space-4); }
+@media (pointer: coarse) {
+  .ip-secret-line button,
+  .ip-factor-danger summary { min-height: 44px; }
+  .ip-secret-line button { min-width: 44px; }
+}
+/* Stampa: solo i codici, niente sidebar ne' pulsanti. */
+@media print {
+  body * { visibility: hidden; }
+  .ip-backup-card, .ip-backup-card * { visibility: visible; }
+  .ip-security .ip-backup-card { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
+  .ip-backup-actions { display: none; }
+}
 /* Pill di stato negli header delle card: tinte il tema, non Bootstrap. */
 /* Pillola di stato degli header di card (pagina Sicurezza): resta una pillola,
    forma diversa dai timbri perché non è lo stato di un documento ma una
@@ -1544,15 +1630,11 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 .ip-status-pill.is-success { background: var(--ip-success-bg); color: var(--ip-success-text); }
 .ip-status-pill.is-warning { background: var(--ip-warning-bg); color: var(--ip-warning-text); }
+.ip-status-pill.is-danger { background: var(--ip-danger-bg); color: var(--ip-danger-text); }
 .ip-status-pill.is-muted {
   background: var(--ip-bg);
   color: var(--ip-text-muted);
   border-color: var(--ip-border);
-}
-/* Su schermi stretti lo scudo passa sopra il testo e le chip vanno a capo. */
-@media (max-width: 575px) {
-  .ip-security-summary { flex-direction: column; align-items: center; text-align: center; }
-  .ip-security-chips { justify-content: center; }
 }
 /* -----------------------------------------------------------------------------
     8. Stampa — il guscio sparisce, resta la carta

@@ -5,7 +5,7 @@
 
 <?= $this->include('layout/headerbar', ['title' => trans('security_title', '', 'Sicurezza account'), 'actions' => '']) ?>
 
-<div id="content" class="ip-settings-pane">
+<div id="content" class="ip-security">
     <?= $this->include('security/panel') ?>
 </div>
 <?= $this->endSection() ?>

@@ -13,6 +13,21 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - Il piede del menu laterale mostra il numero di versione installata.
 
+### Modificato
+
+- «Sicurezza account» ha una nuova impaginazione: verifica in due passaggi e
+  passkey in colonna, accanto il livello di protezione con lo stato dei tre
+  metodi e il pulsante «Cambia password». L'attivazione è divisa in due passi
+  numerati e i codici di recupero appena generati compaiono in cima alla
+  pagina; la scheda avvisa quando ne restano due o meno.
+
+### Corretto
+
+- Sicurezza account: copiando la chiave segreta l'icona conferma la copia; in
+  inglese non restano più scritte in italiano.
+- Barra in alto: la scorciatoia «⌘ K» / «Ctrl K» è centrata nel suo riquadro e
+  il simbolo del comando ha la stessa altezza della lettera.
+
 ## [v0.19.0] — 2026-12-01
 
 ### Modificato

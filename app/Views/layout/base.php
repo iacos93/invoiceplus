@@ -186,7 +186,7 @@
                      lo sostituisce con "⌘" su Mac/iPhone/iPad, così resta "⌘ K"
                      invece di "Ctrl K". Prima quello script non trovava nulla da
                      sostituire e restavano sempre le due forme. */ ?>
-            <kbd class="ip-global-search__kbd" aria-hidden="true"><span class="ip-kbd-mod">Ctrl</span> K</kbd>
+            <kbd class="ip-global-search__kbd" aria-hidden="true"><span class="ip-kbd-mod">Ctrl</span> <span class="ip-kbd-key">K</span></kbd>
             <div class="ip-global-search__panel" id="ip-global-search-results" role="listbox" hidden></div>
         </div>
 
