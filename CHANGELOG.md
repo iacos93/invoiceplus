@@ -9,8 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
+
 ### Corretto
 
+- **L'elenco delle fatture si ordina per numero.** Prima le fatture comparivano per data, quindi quelle importate da Fatture in Cloud, spesso con la stessa data, risultavano in un ordine senza senso. Ora si ordina per anno e poi per numero, dal più alto: 10 viene prima di 9. Resta invariato l'ordine per data nei ricavi e nella bacheca.
 - Fatture e preventivi: un errore durante la creazione o il salvataggio non
   lascia più il documento scritto a metà, con righe e totali che non tornano o
   il numero già consumato. Si annulla tutto e compare un messaggio di errore.

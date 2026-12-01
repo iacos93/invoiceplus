@@ -174,7 +174,13 @@ class Invoices extends BaseController
         $perPage = list_per_page();
         $page    = list_page('ip_invoices');
 
-        $invoices = $this->invoiceModel->getAllWithStatus($status, $year, $months, $favourite, $perPage, $page, $sign);
+        // Ordinamento per colonna scelto dall'utente: la chiave è controllata
+        // contro un elenco, il verso è asc o desc; il resto torna al default.
+        $sortKeys = ['number', 'date', 'due', 'client', 'status', 'total', 'balance'];
+        $sort     = in_array((string) $request->getGet('sort'), $sortKeys, true) ? (string) $request->getGet('sort') : '';
+        $dir      = strtolower((string) $request->getGet('dir')) === 'asc' ? 'asc' : 'desc';
+
+        $invoices = $this->invoiceModel->getAllWithStatus($status, $year, $months, $favourite, $perPage, $page, $sign, $sort, $dir);
 
         // Totali dell'intero periodo filtrato (non solo della pagina
         // mostrata): query aggregata separata, altrimenti sommando in PHP
@@ -198,6 +204,8 @@ class Invoices extends BaseController
             'months'           => $months,
             'favourite'        => $favourite,
             'sign'             => $sign,
+            'sort'             => $sort,
+            'dir'              => $dir,
             'period_totals'    => $periodTotals,
             'month_totals'     => $monthTotals,
             'month_year'       => $monthYear,

@@ -1624,3 +1624,10 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-receive-table th:nth-child(2) { width: 34%; }
   .ip-receive-table th:nth-child(3) { width: 16%; }
 }
+
+/* Intestazioni ordinabili dell'elenco fatture: il testo resta quello
+   dell'intestazione, la freccia indica il verso attivo. */
+.ip-sort-link { color: inherit; text-decoration: none; white-space: nowrap; }
+.ip-sort-link:hover,
+.ip-sort-link:focus-visible { text-decoration: underline; }
+.ip-sort-mark { font-size: 0.75em; margin-left: 0.25em; }

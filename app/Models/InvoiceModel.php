@@ -122,6 +122,33 @@ class InvoiceModel extends IpBaseModel
     /**
      * Join completo con clienti, importi, utenti e quote collegata.
      */
+    /**
+     * Ordinamento dell'elenco fatture per colonna. Le espressioni sono
+     * costanti scritte qui, mai dati dell'utente: l'unico input è la chiave
+     * scelta, e una chiave che non c'è torna all'ordine di default (anno e
+     * numero, dal più alto).
+     *
+     * @return list<array{0: string, 1: string}> coppie [espressione, direzione]
+     */
+    public static function ordinamento(string $sort, string $direzione): array
+    {
+        $anno   = [year_sql('ip_invoices.invoice_date_created'), $direzione];
+        $numero = ["LPAD(ip_invoices.invoice_number, 20, '0')", $direzione];
+
+        $colonne = [
+            'number'  => [$anno, $numero],
+            'date'    => [['ip_invoices.invoice_date_created', $direzione]],
+            'due'     => [['ip_invoices.invoice_date_due', $direzione]],
+            'client'  => [['ip_clients.client_name', $direzione]],
+            'status'  => [['ip_invoices.invoice_status_id', $direzione]],
+            'total'   => [['ip_invoice_amounts.invoice_total', $direzione]],
+            'balance' => [['ip_invoice_amounts.invoice_balance', $direzione]],
+        ];
+
+        // Il default ordina per anno e numero, come la colonna «Fattura».
+        return $colonne[$sort] ?? $colonne['number'];
+    }
+
     private function withFullJoins(): static
     {
         $daysOverdue = days_since_sql('ip_invoices.invoice_date_due');
@@ -255,7 +282,7 @@ class InvoiceModel extends IpBaseModel
     /**
      * Lista fatture filtrate per stato, anno, mese e preferiti con paginazione opzionale.
      */
-    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = ''): array
+    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = '', string $sort = '', string $dir = 'desc'): array
     {
         $this->withFullJoins();
 
@@ -272,8 +299,21 @@ class InvoiceModel extends IpBaseModel
 
         $this->scopeToCompany();
 
-        $this->orderBy('ip_invoices.invoice_date_created', 'DESC')
-             ->orderBy('ip_invoices.invoice_id', 'DESC');
+        // Per anno, poi per numero: ordinare solo per data metteva le fatture
+        // importate da Fatture in Cloud (tutte nello stesso giorno, o con date
+        // diverse dal numero) in un ordine che l'utente non riconosce. Il
+        // numero è testo, quindi si allinea a sinistra con gli zeri: 9 viene
+        // prima di 10. Ordinare per data resta nei ricavi e nella bacheca.
+        // Colonna scelta dall'utente, se è una delle ammesse: sempre seguita
+        // dall'id, così le righe con lo stesso valore restano in ordine fisso
+        // da una pagina all'altra.
+        $direzione = strtolower($dir) === 'asc' ? 'ASC' : 'DESC';
+
+        foreach (self::ordinamento($sort, $direzione) as [$espressione, $verso]) {
+            $this->orderBy($espressione, $verso, false);
+        }
+
+        $this->orderBy('ip_invoices.invoice_id', $direzione, false);
 
         if ($perPage > 0) {
             return $this->paginate($perPage, 'ip_invoices', $page);
