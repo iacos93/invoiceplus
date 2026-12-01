@@ -463,7 +463,9 @@ class QuoteModel extends IpBaseModel
                 'item_product_unit_id'  => $item['item_product_unit_id'] ?? null,
             ];
 
-            $newItemId = (int) $itemModel->insert($dbArray, true);
+            // Senza validazione: la copia riporta la riga com'è. Una riga
+            // d'archivio fuori dalle regole di oggi spariva senza dirlo.
+            $newItemId = (int) $itemModel->skipValidation()->insert($dbArray, true);
             $quoteItemAmountModel->calculate($newItemId);
         }
 

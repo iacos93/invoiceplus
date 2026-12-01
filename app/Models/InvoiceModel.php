@@ -750,7 +750,10 @@ class InvoiceModel extends IpBaseModel
                 'item_product_unit_id'  => $item['item_product_unit_id'] ?? null,
             ];
 
-            $newItemId = (int) $itemModel->insert($dbArray, true);
+            // Senza validazione: la copia riporta la riga com'è. Una riga
+            // d'archivio fuori dalle regole di oggi (senza prezzo, per
+            // esempio) spariva dalla copia senza dirlo.
+            $newItemId = (int) $itemModel->skipValidation()->insert($dbArray, true);
             $itemAmountModel->calculate($newItemId);
         }
 
@@ -826,7 +829,10 @@ class InvoiceModel extends IpBaseModel
                 'item_product_unit_id'  => $item['item_product_unit_id'] ?? null,
             ];
 
-            $newItemId = (int) $itemModel->insert($dbArray, true);
+            // Senza validazione: la copia riporta la riga com'è. Una riga
+            // d'archivio fuori dalle regole di oggi (senza prezzo, per
+            // esempio) spariva dalla copia senza dirlo.
+            $newItemId = (int) $itemModel->skipValidation()->insert($dbArray, true);
             $itemAmountModel->calculate($newItemId);
         }
 

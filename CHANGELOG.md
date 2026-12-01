@@ -9,6 +9,41 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- Fatture e preventivi: un errore durante la creazione o il salvataggio non
+  lascia più il documento scritto a metà, con righe e totali che non tornano o
+  il numero già consumato. Si annulla tutto e compare un messaggio di errore.
+- Anche copia di fatture e preventivi, note di credito e conversione di un
+  preventivo in fattura: se qualcosa va storto non resta un documento parziale
+  né un numero consumato, e al posto della pagina di errore compare il
+  messaggio.
+- Fatture e preventivi: una riga con la sola descrizione, senza nome
+  dell'articolo, ora viene salvata; prima spariva con un messaggio di successo.
+  Vale anche per l'importazione XML delle fatture emesse, la fattura creata da
+  un DDT, le copie, le note di credito e le ricorrenti.
+- Fatture e preventivi: se una riga non si può salvare (per esempio un codice
+  articolo oltre i 60 caratteri) si annulla l'intero salvataggio e il messaggio
+  indica quale riga e perché.
+- Server MCP: quantità, prezzi e sconti con decimali passati a fatture e
+  preventivi nuovi non vengono più moltiplicati (con la virgola come
+  separatore decimale, 2.5 diventava 25).
+- Server MCP: lo sconto percentuale delle righe di preventivo non va più perso,
+  una riga senza quantità vale 1 come dichiarato e le righe di fatture e
+  preventivi sono numerate nell'ordine in cui arrivano.
+- Fatture ricorrenti: un errore durante la generazione non lascia più una
+  fattura inviata vuota o parziale, con il numero consumato e il periodo già
+  avanzato, né ferma le ricorrenti successive. Quella fallita si annulla per
+  intero e si riprova al giro seguente del cron; l'email parte solo per le
+  fatture salvate.
+- Server MCP: l'importo con decimali di un pagamento non viene più
+  moltiplicato (con il punto per le migliaia, 100.5 diventava 1005), e un
+  importo entro il saldo non viene più rifiutato per lo stesso errore. I
+  pagamenti già registrati dal server MCP vanno confrontati con l'estratto
+  conto: la correzione non li modifica.
+- Server MCP: su una nota di credito il rimborso scritto in positivo viene
+  registrato negativo, come dal modulo web, e non può superare il residuo.
+
 ## [v0.23.0] — 2026-12-01
 
 ### Aggiunto

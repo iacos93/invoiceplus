@@ -118,59 +118,72 @@ class InvoicesAjax extends BaseController
                 return redirect()->to('/invoices/view/' . $invoiceId);
             }
 
-            $this->updateInvoiceFromPost($invoiceId, $post);
+            // Testata, righe, importi e numerazione insieme: un errore a metà
+            // lasciava la fattura salvata in parte, con totali che non
+            // tornavano con le righe.
+            $saved = $this->saveInTransaction(function () use ($invoiceId, $post): void {
+                $this->updateInvoiceFromPost($invoiceId, $post);
 
-            $itemModel = $this->model(ItemModel::class);
+                $itemModel = $this->model(ItemModel::class);
 
-            if (array_key_exists('items', $post)) {
-                // Salvataggio unico dalla schermata di modifica: tutte le righe
-                // viaggiano in JSON insieme alla testata, con gli id di quelle
-                // rimosse. Prima ogni riga aveva il proprio form e il proprio
-                // POST, quindi ogni aggiunta ricaricava la pagina e buttava via
-                // le modifiche non ancora salvate delle altre sezioni.
-                $this->syncItems(
-                    $invoiceId,
-                    $post['items'],
-                    (string) ($post['deleted_items'] ?? '')
-                );
-            } elseif (!empty($post['item_id'])) {
-                // La riga deve gia' appartenere a questa fattura:
-                // dbArrayFromItem() riscrive invoice_id con quello del POST,
-                // quindi un item_id estraneo non verrebbe rifiutato, verrebbe
-                // spostato qui dentro portando via il totale al documento di
-                // provenienza.
-                $existingItem = $itemModel->find((int) $post['item_id']);
+                if (array_key_exists('items', $post)) {
+                    // Salvataggio unico dalla schermata di modifica: tutte le righe
+                    // viaggiano in JSON insieme alla testata, con gli id di quelle
+                    // rimosse. Prima ogni riga aveva il proprio form e il proprio
+                    // POST, quindi ogni aggiunta ricaricava la pagina e buttava via
+                    // le modifiche non ancora salvate delle altre sezioni.
+                    $this->syncItems(
+                        $invoiceId,
+                        $post['items'],
+                        (string) ($post['deleted_items'] ?? '')
+                    );
+                } elseif (!empty($post['item_id'])) {
+                    // La riga deve gia' appartenere a questa fattura:
+                    // dbArrayFromItem() riscrive invoice_id con quello del POST,
+                    // quindi un item_id estraneo non verrebbe rifiutato, verrebbe
+                    // spostato qui dentro portando via il totale al documento di
+                    // provenienza.
+                    $existingItem = $itemModel->find((int) $post['item_id']);
 
-                if (!$existingItem || (int) $existingItem['invoice_id'] !== $invoiceId) {
-                    throw PageNotFoundException::forPageNotFound();
+                    if (!$existingItem || (int) $existingItem['invoice_id'] !== $invoiceId) {
+                        throw PageNotFoundException::forPageNotFound();
+                    }
+
+                    $savedId = $itemModel->saveItem((int) $post['item_id'], $itemModel->dbArrayFromItem($post));
+                    $this->requireRowSaved($savedId, $itemModel, 1);
+                    session()->setFlashdata('alert_success', trans('item_updated', '', 'Riga aggiornata correttamente'));
+                } elseif (trim((string) ($post['item_name'] ?? '')) !== ''
+                    || trim((string) ($post['item_description'] ?? '')) !== '') {
+                    // Bastano nome *o* descrizione, come per i preventivi
+                    // (QuoteItemModel::saveItems): una riga di sola descrizione è
+                    // legittima e di uso corrente. Prima la condizione guardava solo
+                    // item_name, quindi compilando descrizione, quantità e prezzo ma
+                    // lasciando vuoto "Articolo" si cadeva nel ramo finale: la riga
+                    // non veniva scritta e l'utente leggeva "Fattura aggiornata
+                    // correttamente", cioè un successo per un dato buttato via.
+                    $savedId = $itemModel->saveItem(null, $itemModel->dbArrayFromItem($post));
+                    $this->requireRowSaved($savedId, $itemModel, 1);
+                    session()->setFlashdata('alert_success', trans('item_added', '', 'Riga aggiunta correttamente'));
+                } elseif (array_key_exists('item_name', $post) || array_key_exists('item_description', $post)) {
+                    // Il POST veniva dalla riga di aggiunta (quei campi ci sono
+                    // sempre, anche vuoti) ma non c'era nulla da salvare: dirlo,
+                    // invece di rispondere con il messaggio di successo del
+                    // salvataggio testata, che qui sarebbe una bugia.
+                    session()->setFlashdata('alert_error', trans('item_empty', '', 'Riga non aggiunta: indica almeno un articolo o una descrizione.'));
+                } else {
+                    session()->setFlashdata('alert_success', trans('invoice_updated', '', 'Fattura aggiornata correttamente'));
                 }
 
-                $itemModel->saveItem((int) $post['item_id'], $itemModel->dbArrayFromItem($post));
-                session()->setFlashdata('alert_success', trans('item_updated', '', 'Riga aggiornata correttamente'));
-            } elseif (trim((string) ($post['item_name'] ?? '')) !== ''
-                || trim((string) ($post['item_description'] ?? '')) !== '') {
-                // Bastano nome *o* descrizione, come per i preventivi
-                // (QuoteItemModel::saveItems): una riga di sola descrizione è
-                // legittima e di uso corrente. Prima la condizione guardava solo
-                // item_name, quindi compilando descrizione, quantità e prezzo ma
-                // lasciando vuoto "Articolo" si cadeva nel ramo finale: la riga
-                // non veniva scritta e l'utente leggeva "Fattura aggiornata
-                // correttamente", cioè un successo per un dato buttato via.
-                $itemModel->saveItem(null, $itemModel->dbArrayFromItem($post));
-                session()->setFlashdata('alert_success', trans('item_added', '', 'Riga aggiunta correttamente'));
-            } elseif (array_key_exists('item_name', $post) || array_key_exists('item_description', $post)) {
-                // Il POST veniva dalla riga di aggiunta (quei campi ci sono
-                // sempre, anche vuoti) ma non c'era nulla da salvare: dirlo,
-                // invece di rispondere con il messaggio di successo del
-                // salvataggio testata, che qui sarebbe una bugia.
-                session()->setFlashdata('alert_error', trans('item_empty', '', 'Riga non aggiunta: indica almeno un articolo o una descrizione.'));
-            } else {
-                session()->setFlashdata('alert_success', trans('invoice_updated', '', 'Fattura aggiornata correttamente'));
-            }
+                // Attività fatturata: marcata come tale (stato 4), come Ajax CI3.
+                if (!empty($post['item_task_id'] ?? null)) {
+                    $this->setTaskStatus((int) $post['item_task_id'], 4);
+                }
+            });
 
-            // Attività fatturata: marcata come tale (stato 4), come Ajax CI3.
-            if (!empty($post['item_task_id'] ?? null)) {
-                $this->setTaskStatus((int) $post['item_task_id'], 4);
+            if (! $saved) {
+                session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+                return redirect()->to('/invoices/edit/' . $invoiceId);
             }
 
             // Il "+" delle righe manda stay=1: aggiungere una riga non e' finire
@@ -221,7 +234,6 @@ class InvoicesAjax extends BaseController
             $this->invoiceModel->dbArrayFromPost($post),
             $this->einvoiceFieldsFromPost($post)
         );
-        $invoiceId = $this->invoiceModel->create($dbArray);
 
         // Righe: JSON da campo nascosto (JS) o righe postate come array
         $items = [];
@@ -237,29 +249,49 @@ class InvoicesAjax extends BaseController
             $items = [ $post ];
         }
 
-        $itemModel = $this->model(ItemModel::class);
+        $invoiceId = 0;
 
-        foreach ($items as $item) {
-            // Il JS scarta già le righe vuote, ma il filtro va tenuto anche qui:
-            // il POST è pubblico, e dbArrayFromItem() non ha una sua guardia —
-            // una riga vuota diventerebbe una riga vera a zero nel documento.
-            if (trim((string) ($item['item_name'] ?? '')) === ''
-                && trim((string) ($item['item_description'] ?? '')) === '') {
-                continue;
+        // Fattura, righe e attività fatturate nella stessa transazione: senza,
+        // un errore lasciava un documento con una parte delle righe e il
+        // numero già consumato.
+        $saved = $this->saveInTransaction(function () use (&$invoiceId, $dbArray, $items): void {
+            $invoiceId = $this->invoiceModel->create($dbArray);
+
+            $itemModel = $this->model(ItemModel::class);
+
+            $row = 0;
+
+            foreach ($items as $item) {
+                $row++;
+
+                // Il JS scarta già le righe vuote, ma il filtro va tenuto anche qui:
+                // il POST è pubblico, e dbArrayFromItem() non ha una sua guardia —
+                // una riga vuota diventerebbe una riga vera a zero nel documento.
+                if (trim((string) ($item['item_name'] ?? '')) === ''
+                    && trim((string) ($item['item_description'] ?? '')) === '') {
+                    continue;
+                }
+
+                // La riga non ha ancora invoice_id al momento del submit del
+                // form di creazione: l'id esiste solo ora, dopo l'insert sopra.
+                $item['invoice_id'] = $invoiceId;
+                $savedId = $itemModel->saveItem(null, $itemModel->dbArrayFromItem($item));
+                $this->requireRowSaved($savedId, $itemModel, $row);
             }
 
-            // La riga non ha ancora invoice_id al momento del submit del
-            // form di creazione: l'id esiste solo ora, dopo l'insert sopra.
-            $item['invoice_id'] = $invoiceId;
-            $itemModel->saveItem(null, $itemModel->dbArrayFromItem($item));
-        }
-
-        // I task fatturati vengono marcati come fatturati (stato 4),
-        // come l'Ajax CI3 (update_status(4, item_task_id) a ogni salvataggio)
-        foreach ($items as $item) {
-            if (!empty($item['item_task_id'] ?? null)) {
-                $this->setTaskStatus((int) $item['item_task_id'], 4);
+            // I task fatturati vengono marcati come fatturati (stato 4),
+            // come l'Ajax CI3 (update_status(4, item_task_id) a ogni salvataggio)
+            foreach ($items as $item) {
+                if (!empty($item['item_task_id'] ?? null)) {
+                    $this->setTaskStatus((int) $item['item_task_id'], 4);
+                }
             }
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/invoices/form_create')->withInput();
         }
 
         session()->setFlashdata('alert_success', 'Fattura creata correttamente');
@@ -309,7 +341,18 @@ class InvoicesAjax extends BaseController
             $this->invoiceModel->dbArrayFromPost($post),
             $this->einvoiceFieldsFromPost($post)
         );
-        $invoiceId = $this->invoiceModel->create($dbArray);
+        $invoiceId = 0;
+
+        // InvoiceModel::create() scrive fattura, importi e imposta predefinita.
+        $saved = $this->saveInTransaction(function () use (&$invoiceId, $dbArray): void {
+            $invoiceId = $this->invoiceModel->create($dbArray);
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/invoices/form_create')->withInput();
+        }
 
         session()->setFlashdata('alert_success', 'Fattura creata correttamente');
 
@@ -606,21 +649,33 @@ class InvoicesAjax extends BaseController
             'invoice_fund_rate'          => $parentInvoice['invoice_fund_rate'] ?? null,
         ];
 
-        $creditInvoiceId = $this->invoiceModel->create($dbArray);
+        $creditInvoiceId = 0;
 
-        // Copia righe (quantita' negative) e imposte. Internamente la nota
-        // resta negativa: e' cosi' che dashboard, report e stime fiscali la
-        // sottraggono senza doverla riconoscere. Il tracciato invece esce con
-        // importi positivi (Invoices::generateXml rovescia le righe dei TD04).
-        $this->invoiceModel->copyCreditInvoice($parentInvoiceId, $creditInvoiceId);
+        // Testata, righe, imposte e segno insieme: una nota scritta a metà
+        // stornerebbe solo una parte della fattura.
+        $saved = $this->saveInTransaction(function () use (&$creditInvoiceId, $dbArray, $parentInvoiceId): void {
+            $creditInvoiceId = $this->invoiceModel->create($dbArray);
 
-        // invoice_sign = -1 come in CI3 (Ajax::create_credit): e' il flag che
-        // le viste usano per marcare la nota di credito nell'elenco. Sta in
-        // ip_invoice_amounts e il model degli importi non lo scrive mai,
-        // quindi si aggiorna qui con il builder.
-        db_connect()->table('ip_invoice_amounts')
-            ->where('invoice_id', $creditInvoiceId)
-            ->update(['invoice_sign' => '-1']);
+            // Copia righe (quantita' negative) e imposte. Internamente la nota
+            // resta negativa: e' cosi' che dashboard, report e stime fiscali la
+            // sottraggono senza doverla riconoscere. Il tracciato invece esce con
+            // importi positivi (Invoices::generateXml rovescia le righe dei TD04).
+            $this->invoiceModel->copyCreditInvoice($parentInvoiceId, $creditInvoiceId);
+
+            // invoice_sign = -1 come in CI3 (Ajax::create_credit): e' il flag che
+            // le viste usano per marcare la nota di credito nell'elenco. Sta in
+            // ip_invoice_amounts e il model degli importi non lo scrive mai,
+            // quindi si aggiorna qui con il builder.
+            db_connect()->table('ip_invoice_amounts')
+                ->where('invoice_id', $creditInvoiceId)
+                ->update(['invoice_sign' => '-1']);
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/invoices/view/' . $parentInvoiceId);
+        }
 
         session()->setFlashdata('alert_success', trans('credit_invoice_created', '', 'Nota di credito creata'));
 
@@ -696,9 +751,21 @@ class InvoicesAjax extends BaseController
             'invoice_discount_percent' => $sourceInvoice['invoice_discount_percent'],
         ];
 
-        $targetInvoiceId = $this->invoiceModel->create($dbArray);
+        $targetInvoiceId = 0;
 
-        $this->invoiceModel->copyInvoice($sourceInvoiceId, $targetInvoiceId);
+        // Senza transazione un errore lasciava una bozza con una parte delle
+        // righe e il numero già consumato.
+        $saved = $this->saveInTransaction(function () use (&$targetInvoiceId, $dbArray, $sourceInvoiceId): void {
+            $targetInvoiceId = $this->invoiceModel->create($dbArray);
+
+            $this->invoiceModel->copyInvoice($sourceInvoiceId, $targetInvoiceId);
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/invoices/view/' . $sourceInvoiceId);
+        }
 
         session()->setFlashdata('alert_success', trans('invoice_copied', '', 'Fattura copiata'));
 
@@ -766,8 +833,11 @@ class InvoicesAjax extends BaseController
 
         // --- Righe aggiornate e nuove --------------------------------------
         $order = 1;
+        $row   = 0;
 
         foreach ($items as $item) {
+            $row++;
+
             if (!is_array($item)) {
                 continue;
             }
@@ -800,7 +870,8 @@ class InvoicesAjax extends BaseController
 
             // Senza ricalcolo della fattura: lo fa una volta sola il
             // calculate() dopo il ciclo.
-            $itemModel->saveItem($itemId, $itemModel->dbArrayFromItem($item), false);
+            $savedId = $itemModel->saveItem($itemId, $itemModel->dbArrayFromItem($item), false);
+            $this->requireRowSaved($savedId, $itemModel, $row);
 
             // Attività fatturata: marcata come tale (stato 4).
             if (!empty($item['item_task_id'])) {

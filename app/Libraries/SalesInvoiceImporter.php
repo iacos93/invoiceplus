@@ -487,6 +487,13 @@ class SalesInvoiceImporter
                 'item_date_added'       => $doc['date'],
             ]);
 
+            // Una riga rifiutata annulla l'importazione del documento (la
+            // transazione è del chiamante): entrare con una riga in meno
+            // falserebbe il totale di una fattura già trasmessa.
+            if ($itemId === 0) {
+                throw new \RuntimeException('riga ' . ($i + 1) . ' non salvata: ' . $itemModel->saveErrorSummary());
+            }
+
             (new \App\Models\ItemAmountModel())->calculate($itemId);
         }
     }

@@ -525,6 +525,8 @@ return array (
   'sales_by_date' => 'Sales by Year',
   'sales_with_tax' => 'Sales with Tax',
   'save' => 'Save',
+  'item_rejected' => 'No changes were saved. Row %d is not valid: %s',
+  'save_rolled_back' => 'Save failed: no changes were saved. Please try again.',
   'select_family' => 'Select family',
   'select_unit' => 'Select unit',
   'select_payment_method' => 'Select the Payment Method',

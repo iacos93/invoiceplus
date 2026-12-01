@@ -533,6 +533,8 @@ return array (
   'sales_by_date' => 'Vendite per anno',
   'sales_with_tax' => 'Vendite con imposta',
   'save' => 'Salva',
+  'item_rejected' => 'Nessuna modifica è stata salvata. Riga %d non valida: %s',
+  'save_rolled_back' => 'Salvataggio non riuscito: nessuna modifica è stata salvata. Riprova.',
   'select_family' => 'Seleziona famiglia',
   'select_unit' => 'Seleziona unità',
   'select_payment_method' => 'Seleziona il metodo di pagamento',

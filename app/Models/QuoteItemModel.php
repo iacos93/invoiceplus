@@ -36,7 +36,9 @@ class QuoteItemModel extends IpBaseModel
 
     protected $validationRules = [
         'quote_id'          => 'required',
-        'item_name'         => 'required',
+        // Bastano nome *o* descrizione: una riga di sola descrizione è
+        // legittima, e i controller la lasciano passare di proposito.
+        'item_name'         => 'required_without[item_description]',
         'item_description'  => 'permit_empty',
         'item_quantity'     => 'permit_empty',
         'item_price'        => 'permit_empty',
@@ -51,7 +53,10 @@ class QuoteItemModel extends IpBaseModel
             'required' => 'Il preventivo e\' obbligatorio',
         ],
         'item_name' => [
-            'required' => 'Il nome dell\'articolo e\' obbligatorio',
+            'required_without' => 'Indica almeno il nome dell\'articolo o la descrizione.',
+        ],
+        'item_code' => [
+            'max_length' => 'Il codice articolo non può superare 60 caratteri.',
         ],
     ];
 

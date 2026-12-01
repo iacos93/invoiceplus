@@ -34,8 +34,9 @@ use App\Services\InvoiceMath;
  *
  * Convenzioni per i parametri:
  * - date: "YYYY-MM-DD"
- * - importi: numero decimale con punto ("100.50"); standardize_amount()
- *   normalizza comunque i separatori configurati nel sistema
+ * - importi: numero decimale con punto ("100.50"), accettato anche il testo nel
+ *   formato locale; standardize_amount() dei model legge solo quest'ultimo, quindi
+ *   un numero non gli va passato com'è (itemAmounts(), localAmount())
  * - campi facoltativi: ometterli invece di passare stringa vuota, così
  *   una stringa vuota non viene mai salvata al posto di un NULL
  */
@@ -338,7 +339,7 @@ class McpTools
             ],
             [
                 'name'        => 'create_payment',
-                'description' => 'Registra un pagamento su una fattura e ricalcola saldo e stato. L\'importo non può superare il saldo residuo.',
+                'description' => 'Registra un pagamento su una fattura e ricalcola saldo e stato. L\'importo non può superare il saldo residuo; su una nota di credito è il rimborso, registrato negativo anche se scritto positivo.',
                 'inputSchema' => [
                     'type'                 => 'object',
                     'additionalProperties' => false,
@@ -837,11 +838,12 @@ class McpTools
         $lines = [];
 
         foreach ($items as $item) {
+            $row     = self::itemAmounts($item);
             $amounts = InvoiceMath::lineAmounts(
-                (float) ($item['item_quantity'] ?? 1),
-                (float) ($item['item_price'] ?? 0),
-                (float) ($item['item_discount_amount'] ?? 0),
-                (float) ($item['item_discount_percent'] ?? 0),
+                (float) $row['item_quantity'],
+                (float) $row['item_price'],
+                (float) $row['item_discount_amount'],
+                (float) $row['item_discount_percent'],
                 0.0
             );
 
@@ -925,10 +927,10 @@ class McpTools
                 $item['invoice_id'] = $id;
 
                 $itemModel = new ItemModel();
-                $savedId   = $itemModel->saveItem(null, $itemModel->dbArrayFromItem($item));
+                $savedId   = $itemModel->saveItem(null, self::invoiceItemArray($item, (int) $index + 1));
 
                 // saveItem() restituisce 0 quando la validazione del model
-                // rifiuta la riga (es. descrizione vuota). Senza questo
+                // rifiuta la riga (es. né nome né descrizione). Senza questo
                 // controllo la fattura risultava creata con una riga in meno
                 // e un totale più basso, senza dirlo a nessuno.
                 if ($savedId <= 0) {
@@ -1146,7 +1148,7 @@ class McpTools
                 $item['quote_id'] = $id;
 
                 $itemModel = new QuoteItemModel();
-                $savedId   = $itemModel->saveItem(null, self::quoteItemArray($item));
+                $savedId   = $itemModel->saveItem(null, self::quoteItemArray($item, (int) $index + 1));
 
                 // Stessa ragione delle fatture: una riga rifiutata dalla
                 // validazione spariva in silenzio, lasciando un preventivo
@@ -1242,13 +1244,52 @@ class McpTools
         // su un documento di un'altra azienda.
         self::scopedFind(new InvoiceModel(), (int) ($post['invoice_id'] ?? 0), 'Fattura');
 
+        // Stessa sequenza del modulo web: segno del documento (su una nota di
+        // credito il pagamento è un rimborso, e senza il segno negativo il
+        // limite sul residuo non scattava), poi controllo e salvataggio.
+        $post['payment_amount'] = self::localAmount($post['payment_amount'] ?? null);
+        $post                   = $model->applyDocumentSign($post);
+
         if (!$model->validate($post)) {
             throw new \RuntimeException(implode(' ', $model->errors()));
         }
 
-        $paymentId = (int) $model->saveRecord(null, $model->dbArrayFromPost($post));
+        // Pagamento, importi e stato della fattura: tutto o niente.
+        $paymentId = self::inTransaction(static function () use ($model, $post): int {
+            $id = (int) $model->saveRecord(null, $model->dbArrayFromPost($post));
+
+            if ($id <= 0) {
+                throw new \RuntimeException('Pagamento non salvato: ' . $model->saveErrorSummary());
+            }
+
+            return $id;
+        });
 
         return ['payment_id' => $paymentId, 'success' => true];
+    }
+
+    /**
+     * L'importo di un pagamento scritto come lo si scriverebbe nel modulo web.
+     *
+     * PaymentModel legge il formato locale, sia nel controllo del saldo sia nel
+     * salvataggio: un numero con il punto decimale, come lo dichiara lo schema,
+     * perdeva il punto (100.5 diventava 1005). Il testo già in formato locale
+     * ("1.234,50") passa com'è. Ciò che non è un numero si rifiuta qui, perché
+     * validate() del model non applica le regole sul campo.
+     */
+    private static function localAmount(mixed $value): string
+    {
+        $text = trim((string) $value);
+
+        if (is_numeric($text)) {
+            return str_replace('.', (string) get_setting('decimal_point', ',') ?: '.', $text);
+        }
+
+        if (!is_numeric(standardize_amount($text))) {
+            throw new \RuntimeException('payment_amount è obbligatorio e deve essere un numero');
+        }
+
+        return $text;
     }
 
     // =====================================================================
@@ -1274,29 +1315,66 @@ class McpTools
     }
 
     /**
-     * Riga preventivo normalizzata come in QuotesAjax::saveItems() —
-     * quantità e prezzo standardizzati, aliquota 0 se assente, id opzionali
-     * a null (item_tax_rate_id NO: la colonna è NOT NULL). quote_id viene
-     * dal chiamante e passa dentro l'array, altrimenti la validazione della
-     * riga (required) lo scarterebbe in silenzio e il preventivo nascerebbe
-     * senza righe.
+     * Importi di riga come li dichiara lo schema: numeri con il punto
+     * decimale. standardize_amount() leggerebbe quel punto come separatore
+     * delle migliaia (2.5 diventava 25), quindi ci passa solo il testo scritto
+     * nel formato locale ("1.234,50"). La quantità omessa vale 1, come
+     * promette lo schema.
      *
      * @return array<string, mixed>
      */
-    private static function quoteItemArray(array $item): array
+    private static function itemAmounts(array $item): array
     {
-        $quantity = !empty($item['item_quantity'] ?? null) ? standardize_amount($item['item_quantity']) : 0;
-        $price    = !empty($item['item_price'] ?? null) ? standardize_amount($item['item_price']) : 0;
+        $amount = static function (string $field) use ($item) {
+            $value = $item[$field] ?? null;
+
+            if ($value === null || $value === '') {
+                return null;
+            }
+
+            return is_numeric($value) ? $value : standardize_amount($value);
+        };
 
         return [
-            'quote_id'             => (int) ($item['quote_id'] ?? 0),
-            'item_tax_rate_id'     => !empty($item['item_tax_rate_id'] ?? null) ? $item['item_tax_rate_id'] : 0,
-            'item_name'            => (string) ($item['item_name'] ?? ''),
-            'item_description'     => (string) ($item['item_description'] ?? ''),
-            'item_quantity'        => $quantity,
-            'item_price'           => $price,
-            'item_discount_amount' => !empty($item['item_discount_amount'] ?? null) ? standardize_amount($item['item_discount_amount']) : null,
+            'item_quantity'         => $amount('item_quantity') ?? 1,
+            'item_price'            => $amount('item_price') ?? 0,
+            'item_discount_amount'  => $amount('item_discount_amount'),
+            'item_discount_percent' => $amount('item_discount_percent'),
         ];
+    }
+
+    /**
+     * Riga fattura: quella di ItemModel::dbArrayFromItem(), pensata per i
+     * moduli web, con gli importi riletti da itemAmounts(). Senza un ordine
+     * esplicito vale la posizione nell'elenco ricevuto.
+     *
+     * @return array<string, mixed>
+     */
+    private static function invoiceItemArray(array $item, int $position): array
+    {
+        $item['item_order'] ??= $position;
+
+        return array_merge((new ItemModel())->dbArrayFromItem($item), self::itemAmounts($item));
+    }
+
+    /**
+     * Riga preventivo normalizzata come in QuotesAjax::saveItems() — aliquota
+     * 0 se assente (item_tax_rate_id è NOT NULL), ordine pari alla posizione
+     * nell'elenco ricevuto. quote_id viene dal chiamante e passa dentro
+     * l'array, altrimenti la validazione della riga (required) la
+     * rifiuterebbe.
+     *
+     * @return array<string, mixed>
+     */
+    private static function quoteItemArray(array $item, int $position): array
+    {
+        return [
+            'quote_id'         => (int) ($item['quote_id'] ?? 0),
+            'item_tax_rate_id' => !empty($item['item_tax_rate_id'] ?? null) ? $item['item_tax_rate_id'] : 0,
+            'item_name'        => (string) ($item['item_name'] ?? ''),
+            'item_description' => (string) ($item['item_description'] ?? ''),
+            'item_order'       => (int) ($item['item_order'] ?? $position),
+        ] + self::itemAmounts($item);
     }
 
     private static function limit(array $p): int

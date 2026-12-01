@@ -224,35 +224,48 @@ class DeliveryNotes extends BaseController
             return redirect()->to('/delivery_notes/view/' . $id);
         }
 
-        $invoiceModel = new \App\Models\InvoiceModel();
+        $invoiceId = 0;
 
-        $invoiceId = $invoiceModel->create($invoiceModel->dbArrayFromPost([
-            'user_id'              => session('user_id'),
-            'client_id'            => $note['client_id'],
-            // Stesso motivo della conversione preventivo → fattura: uno zero in
-            // default_invoice_group non fa scattare il fallback di
-            // company_setting(), e il DDT diventava una fattura su una serie
-            // inesistente.
-            'invoice_group_id'     => (new \App\Models\InvoiceGroupModel())
-                ->defaultGroupId((int) ($note['invoice_group_id'] ?? 0), 'default_invoice_group'),
-            'invoice_date_created' => date(date_format_setting()),
-        ]));
+        // Fattura, righe e collegamento al DDT insieme: con una riga rifiutata
+        // il documento non deve nascere incompleto.
+        $saved = $this->saveInTransaction(function () use (&$invoiceId, $note, $id): void {
+            $invoiceModel = new \App\Models\InvoiceModel();
 
-        $itemModel = new \App\Models\ItemModel();
-
-        foreach ((new DeliveryNoteItemModel())->getByNote($id) as $item) {
-            $itemModel->saveItem(null, $itemModel->dbArrayFromItem([
-                'invoice_id'       => $invoiceId,
-                'item_name'        => $item['item_name'],
-                'item_description' => $item['item_description'],
-                'item_quantity'    => $item['item_quantity'],
-                'item_product_id'  => $item['item_product_id'] ?? null,
-                'item_price'       => 0,
-                'item_order'       => $item['item_order'],
+            $invoiceId = $invoiceModel->create($invoiceModel->dbArrayFromPost([
+                'user_id'              => session('user_id'),
+                'client_id'            => $note['client_id'],
+                // Stesso motivo della conversione preventivo → fattura: uno zero in
+                // default_invoice_group non fa scattare il fallback di
+                // company_setting(), e il DDT diventava una fattura su una serie
+                // inesistente.
+                'invoice_group_id'     => (new \App\Models\InvoiceGroupModel())
+                    ->defaultGroupId((int) ($note['invoice_group_id'] ?? 0), 'default_invoice_group'),
+                'invoice_date_created' => date(date_format_setting()),
             ]));
-        }
 
-        $this->model->update($id, ['invoice_id' => $invoiceId]);
+            $itemModel = new \App\Models\ItemModel();
+
+            foreach (array_values((new DeliveryNoteItemModel())->getByNote($id)) as $index => $item) {
+                $savedId = $itemModel->saveItem(null, $itemModel->dbArrayFromItem([
+                    'invoice_id'       => $invoiceId,
+                    'item_name'        => $item['item_name'],
+                    'item_description' => $item['item_description'],
+                    'item_quantity'    => $item['item_quantity'],
+                    'item_product_id'  => $item['item_product_id'] ?? null,
+                    'item_price'       => 0,
+                    'item_order'       => $item['item_order'],
+                ]));
+                $this->requireRowSaved($savedId, $itemModel, $index + 1);
+            }
+
+            $this->model->update($id, ['invoice_id' => $invoiceId]);
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/delivery_notes/view/' . $id);
+        }
 
         session()->setFlashdata('alert_success',
             'Fattura creata dal DDT. I prezzi delle righe sono da compilare: il documento di trasporto non li contiene.');

@@ -200,6 +200,10 @@ final class InvoicesAjaxTest extends CIUnitTestCase
 
     public function testCreazioneAccettaUnClienteDellAzienda(): void
     {
+        // Dopo il salvataggio si svuota la cache del report, che è per azienda:
+        // senza una in sessione la andrebbe a cercare sul database.
+        session()->set('active_company_id', 1);
+
         $invoice = $this->createMock(InvoiceModel::class);
         $invoice->method('validate')->willReturn(true);
         $invoice->expects($this->once())->method('create')->willReturn(9);

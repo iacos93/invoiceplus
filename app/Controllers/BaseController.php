@@ -2,7 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Libraries\RigaRifiutataException;
 use CodeIgniter\Controller;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
@@ -94,5 +96,116 @@ abstract class BaseController extends Controller
         );
 
         return $savedId;
+    }
+
+    /** Perché l'ultimo saveInTransaction() ha annullato, quando si può dire. */
+    private ?string $saveRejection = null;
+
+    /** Messaggio per un salvataggio annullato da saveInTransaction(). */
+    protected function saveFailedMessage(): string
+    {
+        return $this->saveRejection
+            ?? trans('save_rolled_back', '', 'Salvataggio non riuscito: nessuna modifica è stata salvata. Riprova.');
+    }
+
+    /**
+     * Da chiamare dentro saveInTransaction() dopo il salvataggio di una riga:
+     * saveItem() torna 0 quando non scrive, e ignorarlo faceva annunciare un
+     * successo su un documento con una riga in meno.
+     *
+     * @param object $model il model che ha salvato, per il motivo del rifiuto
+     * @param int    $row   posizione della riga, a partire da 1
+     */
+    protected function requireRowSaved(int $savedId, object $model, int $row): void
+    {
+        if ($savedId > 0) {
+            return;
+        }
+
+        $errors = (array) $model->errors();
+
+        // Senza errori di validazione è stato il database a rifiutare: resta
+        // il messaggio generico, senza inventare un motivo.
+        if ($errors === []) {
+            throw new \RuntimeException('Riga ' . $row . ' non salvata');
+        }
+
+        throw new RigaRifiutataException(sprintf(
+            trans('item_rejected', '', 'Nessuna modifica è stata salvata. Riga %d non valida: %s'),
+            $row,
+            implode(' ', $errors)
+        ));
+    }
+
+    /**
+     * Esegue un salvataggio fatto di più scritture: o passano tutte o nessuna.
+     *
+     * Si apre con transBegin() e si controlla lo stato a mano perché una query
+     * rifiutata, dentro una transazione, non lancia niente: il codice prosegue
+     * (su MariaDB le scritture successive riescono anche) e solo
+     * transStatus() ricorda l'errore. Dall'altra parte, un'eccezione lasciava
+     * la transazione aperta con transStart/transComplete soltanto.
+     *
+     * In caso di errore si toglie l'eventuale messaggio di successo già messo
+     * in flashdata dal blocco; quello d'errore spetta al chiamante, che sa
+     * dove rimandare l'utente. Il 404 invece risale com'è, dopo il rollback.
+     *
+     * @param callable():void $save
+     *
+     * @return bool false se non è stato salvato niente
+     */
+    protected function saveInTransaction(callable $save): bool
+    {
+        $db    = db_connect();
+        $depth = $db->transDepth;
+
+        $this->saveRejection = null;
+
+        try {
+            if (! $db->transBegin()) {
+                throw new \RuntimeException('Transazione non avviata');
+            }
+
+            $save();
+
+            if ($db->transStatus() === false || ! $db->transCommit()) {
+                throw new \RuntimeException('Il database ha rifiutato una delle scritture');
+            }
+        } catch (\Throwable $e) {
+            // Più di un giro se l'errore è scoppiato dentro una transazione
+            // annidata (la numerazione ne apre una sua).
+            while ($db->transDepth > $depth && $db->transRollback()) {
+            }
+
+            // In strict mode lo stato fallito farebbe annullare anche le
+            // transazioni successive della stessa richiesta.
+            if ($depth === 0) {
+                $db->resetTransStatus();
+            }
+
+            session()->remove('alert_success');
+
+            if ($e instanceof PageNotFoundException) {
+                throw $e;
+            }
+
+            if ($e instanceof RigaRifiutataException) {
+                $this->saveRejection = $e->getMessage();
+            }
+
+            log_message('error', 'Salvataggio annullato: {message} in {file}:{line}', [
+                'message' => $e->getMessage(),
+                'file'    => $e->getFile(),
+                'line'    => $e->getLine(),
+            ]);
+
+            return false;
+        }
+
+        // Il report finanziario può essere stato ricalcolato da un'altra
+        // richiesta mentre le scritture non erano ancora confermate.
+        invalidate_finance_cache();
+
+        return true;
     }
 }

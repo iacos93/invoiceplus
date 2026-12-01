@@ -173,87 +173,126 @@ class Cron extends BaseController
 
     private function doRecur(): string
     {
-        $invoiceModel     = new InvoiceModel();
-        $recurringModel   = new InvoiceRecurringModel();
-        $recurringInvoices = $recurringModel->getActive();
+        $recurringInvoices = (new InvoiceRecurringModel())->getActive();
 
         $created = 0;
+        $failed  = 0;
 
         // Lettura una sola volta: è invariante rispetto al ciclo.
         $emailOnRecur = (int) get_setting('automatic_email_on_recur', 0) === 1;
 
         foreach ($recurringInvoices as $recurring) {
-            $sourceInvoice = $invoiceModel->getById((int) $recurring['invoice_id']);
+            $templateId   = (int) $recurring['invoice_id'];
+            $newInvoiceId = null;
 
-            if (!$sourceInvoice) {
-                continue;
-            }
+            // Un blocco per ricorrente: fattura, numero, prossima data e
+            // righe passano insieme o non passano. Senza, una copia fallita
+            // lasciava una fattura inviata vuota, il numero speso e il
+            // periodo già avanzato. saveInTransaction() qui va bene anche
+            // senza utente: la flashdata che ripulisce non esiste.
+            $saved = $this->saveInTransaction(function () use ($templateId, &$newInvoiceId): void {
+                $newInvoiceId = $this->generateRecurringInvoice($templateId);
+            });
 
-            // Come per solleciti e digest: l'azienda della fattura modello
-            // diventa quella attiva, cosi' numerazione, casella di invio
-            // (system_email_sender) e query scoped lavorano sull'azienda giusta.
-            session()->set('active_company_id', (int) $sourceInvoice['company_id']);
-
-            // Nuova fattura inviata, con numero generato. company_id va
-            // copiato esplicitamente dalla fattura sorgente: in cron non c'è
-            // sessione, quindi active_company_id() cadrebbe sull'azienda
-            // predefinita e la ricorrente finirebbe sotto un'altra azienda.
-            $dbArray = [
-                'company_id'          => $sourceInvoice['company_id'],
-                'client_id'           => $sourceInvoice['client_id'],
-                'invoice_group_id'    => $sourceInvoice['invoice_group_id'],
-                'invoice_status_id'   => 2,
-                // Niente invoice_date_due: la calcola create() con i giorni di
-                // pagamento del cliente. Passandola già fatta con
-                // getDateDue(oggi) valeva sempre il default globale, e la
-                // ricorrente scadeva diversamente dalla stessa fattura creata
-                // a mano per quel cliente.
-                'invoice_date_created' => date('Y-m-d'),
-                'invoice_terms'        => $sourceInvoice['invoice_terms'],
-                'invoice_discount_amount'  => $sourceInvoice['invoice_discount_amount'],
-                'invoice_discount_percent' => $sourceInvoice['invoice_discount_percent'],
-                'payment_method'      => $sourceInvoice['payment_method'],
-            ];
-
-            // create() genera gia' il numero per uno stato != bozza (e avanza
-            // il contatore della serie): rigenerarlo qui brucerebbe un secondo
-            // numero, creando buchi nella numerazione sequenziale.
-            $newInvoiceId = $invoiceModel->create($dbArray);
-
-            if (!$newInvoiceId) {
-                // Creazione fallita: la prossima data NON viene avanzata,
-                // così il prossimo giro riprova senza saltare un periodo.
-                log_message('error', 'Cron recur: creazione fattura fallita per la ricorrente #' . $recurring['invoice_id']);
+            if (!$saved) {
+                // Il motivo è già nel log; qui si dice quale ricorrente. Le
+                // altre proseguono, e questa si riprova al prossimo giro.
+                log_message('error', 'Cron recur: generazione annullata per la ricorrente #' . $templateId);
+                $failed++;
 
                 continue;
             }
 
-            // La data di ricorrenza si avanza solo dopo che la fattura
-            // esiste davvero: prima si rischiava di "bruciare" un periodo
-            // se la creazione falliva a metà.
-            $recurringModel->setNextRecurDate((int) $recurring['invoice_id']);
-
-            // Copia TUTTE le righe, le imposte e i campi custom. In CI3 si
-            // copiavano solo le righe "ricorrenti", ma ogni riga lo era per
-            // default e la vista aveva l'icona per escluderla; il porting ha
-            // perso l'icona e la colonna item_is_recurring e' nata a 0, cosi'
-            // ogni fattura ricorrente veniva generata vuota (totale 0,00).
-            // Finche' non torna un modo per escludere una riga, la ricorrente
-            // e' la copia integrale del modello.
-            $invoiceModel->copyInvoice((int) $recurring['invoice_id'], $newInvoiceId, false);
+            if ($newInvoiceId === null) {
+                continue;
+            }
 
             $created++;
 
-            // Email automatica se configurata
+            // Email automatica se configurata. Solo a commit avvenuto: una
+            // fattura spedita non si richiama indietro.
             if ($emailOnRecur) {
-                $this->sendRecurringEmail($newInvoiceId);
+                try {
+                    $this->sendRecurringEmail($newInvoiceId);
+                } catch (\Throwable $e) {
+                    // La fattura ormai esiste: l'invio si rifà a mano.
+                    log_message('error', 'Cron recur: email non inviata per la fattura #' . $newInvoiceId . ': ' . $e->getMessage());
+                }
             }
         }
 
         // return e non echo: doRecur() ora e' incapsulata in withCronLock(),
         // che deve propagare il messaggio come valore di ritorno (stesso
         // pattern degli altri metodi Cron, che gia' tornavano stringhe).
-        return 'Fatture ricorrenti generate: ' . $created;
+        return 'Fatture ricorrenti generate: ' . $created
+            . ($failed > 0 ? ', non riuscite: ' . $failed . ' (vedi il log)' : '');
+    }
+
+    /**
+     * Scrive la fattura di una ricorrente. Va chiamata dentro una
+     * transazione: sono più scritture che valgono solo tutte insieme.
+     *
+     * I model sono nuovi a ogni giro perché un'eccezione a metà query lascia
+     * le condizioni nel loro builder, e le erediterebbe la ricorrente dopo.
+     *
+     * @return int|null id della nuova fattura; null se il modello non c'è più
+     */
+    private function generateRecurringInvoice(int $templateId): ?int
+    {
+        $invoiceModel  = new InvoiceModel();
+        $sourceInvoice = $invoiceModel->getById($templateId);
+
+        if (!$sourceInvoice) {
+            return null;
+        }
+
+        // Come per solleciti e digest: l'azienda della fattura modello
+        // diventa quella attiva, cosi' numerazione, casella di invio
+        // (system_email_sender) e query scoped lavorano sull'azienda giusta.
+        session()->set('active_company_id', (int) $sourceInvoice['company_id']);
+
+        // Nuova fattura inviata, con numero generato. company_id va
+        // copiato esplicitamente dalla fattura sorgente: in cron non c'è
+        // sessione, quindi active_company_id() cadrebbe sull'azienda
+        // predefinita e la ricorrente finirebbe sotto un'altra azienda.
+        $dbArray = [
+            'company_id'          => $sourceInvoice['company_id'],
+            'client_id'           => $sourceInvoice['client_id'],
+            'invoice_group_id'    => $sourceInvoice['invoice_group_id'],
+            'invoice_status_id'   => 2,
+            // Niente invoice_date_due: la calcola create() con i giorni di
+            // pagamento del cliente. Passandola già fatta con
+            // getDateDue(oggi) valeva sempre il default globale, e la
+            // ricorrente scadeva diversamente dalla stessa fattura creata
+            // a mano per quel cliente.
+            'invoice_date_created' => date('Y-m-d'),
+            'invoice_terms'        => $sourceInvoice['invoice_terms'],
+            'invoice_discount_amount'  => $sourceInvoice['invoice_discount_amount'],
+            'invoice_discount_percent' => $sourceInvoice['invoice_discount_percent'],
+            'payment_method'      => $sourceInvoice['payment_method'],
+        ];
+
+        // create() genera gia' il numero per uno stato != bozza (e avanza
+        // il contatore della serie): rigenerarlo qui brucerebbe un secondo
+        // numero, creando buchi nella numerazione sequenziale.
+        $newInvoiceId = $invoiceModel->create($dbArray);
+
+        if (!$newInvoiceId) {
+            throw new \RuntimeException('Creazione della fattura fallita');
+        }
+
+        (new InvoiceRecurringModel())->setNextRecurDate($templateId);
+
+        // Copia TUTTE le righe, le imposte e i campi custom. In CI3 si
+        // copiavano solo le righe "ricorrenti", ma ogni riga lo era per
+        // default e la vista aveva l'icona per escluderla; il porting ha
+        // perso l'icona e la colonna item_is_recurring e' nata a 0, cosi'
+        // ogni fattura ricorrente veniva generata vuota (totale 0,00).
+        // Finche' non torna un modo per escludere una riga, la ricorrente
+        // e' la copia integrale del modello.
+        $invoiceModel->copyInvoice($templateId, $newInvoiceId, false);
+
+        return $newInvoiceId;
     }
 
     /**

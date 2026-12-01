@@ -49,88 +49,100 @@ class QuotesAjax extends BaseController
             return $this->jsonResponse(['success' => 0, 'validation_errors' => 'Preventivo non trovato']);
         }
 
-        // --- Righe rimosse nella schermata di modifica ---
-        // Esplicite (elenco di id) e non dedotte dall'assenza dal JSON: se il
-        // JavaScript non girasse, dedurle dall'assenza svuoterebbe il
-        // preventivo. Vanno prima degli inserimenti: cosi' l'item_order
-        // riassegnato in saveItems() non deve fare i conti con i buchi.
-        if (!empty($post['deleted_items'])) {
-            $this->deleteRemovedItems($quoteId, (string) $post['deleted_items']);
-        }
-
-        // --- Salva le righe ---
-        if (array_key_exists('items', $post)) {
-            // Salvataggio unico dalla modifica (o richiesta AJAX): tutte le
-            // righe in JSON insieme alla testata. "[]" e' significativo — vuol
-            // dire "non e' rimasta nessuna riga" — quindi si guarda la presenza
-            // della chiave, non che il valore sia non vuoto.
-            $items = json_decode((string) $post['items'], true);
-            if (is_array($items)) {
-                $this->saveItems($quoteId, $items);
-            }
-        } elseif (array_key_exists('item_name', $post) || array_key_exists('item_description', $post)) {
-            // Form riga singola: salva solo questa riga
-            $this->saveItems($quoteId, [$post]);
-        }
-
-        // --- Salva i dati del preventivo ---
-        if (array_key_exists('quote_date_created', $post) || array_key_exists('quote_number', $post)) {
-            $quoteNumber = (string) ($post['quote_number'] ?? '');
-            $statusId    = (int) ($post['quote_status_id'] ?? $quote['quote_status_id']);
-
-            // Genera il numero se necessario
-            if ($quoteNumber === '' && $statusId !== 1) {
-                $quoteNumber = $this->quoteModel->generateQuoteNumber($this->quoteModel->getInvoiceGroupId($quoteId));
+        // Righe, testata, importi e campi custom insieme: un errore a metà
+        // lasciava il preventivo salvato in parte.
+        $saved = $this->saveInTransaction(function () use ($quoteId, $quote, $post): void {
+            // --- Righe rimosse nella schermata di modifica ---
+            // Esplicite (elenco di id) e non dedotte dall'assenza dal JSON: se il
+            // JavaScript non girasse, dedurle dall'assenza svuoterebbe il
+            // preventivo. Vanno prima degli inserimenti: cosi' l'item_order
+            // riassegnato in saveItems() non deve fare i conti con i buchi.
+            if (!empty($post['deleted_items'])) {
+                $this->deleteRemovedItems($quoteId, (string) $post['deleted_items']);
             }
 
-            $discountAmount  = $post['quote_discount_amount'] ?? $quote['quote_discount_amount'];
-            $discountPercent = $post['quote_discount_percent'] ?? $quote['quote_discount_percent'];
-
-            $dbArray = [
-                'quote_number'          => $quoteNumber,
-                'quote_status_id'       => $statusId,
-                'notes'                 => $post['notes'] ?? $quote['notes'],
-                'quote_discount_amount' => standardize_amount($discountAmount === '' ? 0 : $discountAmount),
-                'quote_discount_percent' => standardize_amount($discountPercent === '' ? 0 : $discountPercent),
-            ];
-
-            // La password è write-only: la scheda non mostra quella salvata,
-            // quindi il campo vuoto vuol dire "non cambiarla", non "cancella".
-            // Solo un valore nuovo arriva al model, che lo converte in hash.
-            if (isset($post['quote_password']) && $post['quote_password'] !== '') {
-                $dbArray['quote_password'] = $post['quote_password'];
+            // --- Salva le righe ---
+            if (array_key_exists('items', $post)) {
+                // Salvataggio unico dalla modifica (o richiesta AJAX): tutte le
+                // righe in JSON insieme alla testata. "[]" e' significativo — vuol
+                // dire "non e' rimasta nessuna riga" — quindi si guarda la presenza
+                // della chiave, non che il valore sia non vuoto.
+                $items = json_decode((string) $post['items'], true);
+                if (is_array($items)) {
+                    $this->saveItems($quoteId, $items);
+                }
+            } elseif (array_key_exists('item_name', $post) || array_key_exists('item_description', $post)) {
+                // Form riga singola: salva solo questa riga
+                $this->saveItems($quoteId, [$post]);
             }
 
-            if (!empty($post['quote_date_created'])) {
-                $dbArray['quote_date_created'] = date_to_mysql($post['quote_date_created']);
-            }
-            if (!empty($post['quote_date_expires'])) {
-                $dbArray['quote_date_expires'] = date_to_mysql($post['quote_date_expires']);
+            // --- Salva i dati del preventivo ---
+            if (array_key_exists('quote_date_created', $post) || array_key_exists('quote_number', $post)) {
+                $quoteNumber = (string) ($post['quote_number'] ?? '');
+                $statusId    = (int) ($post['quote_status_id'] ?? $quote['quote_status_id']);
+
+                // Genera il numero se necessario
+                if ($quoteNumber === '' && $statusId !== 1) {
+                    $quoteNumber = $this->quoteModel->generateQuoteNumber($this->quoteModel->getInvoiceGroupId($quoteId));
+                }
+
+                $discountAmount  = $post['quote_discount_amount'] ?? $quote['quote_discount_amount'];
+                $discountPercent = $post['quote_discount_percent'] ?? $quote['quote_discount_percent'];
+
+                $dbArray = [
+                    'quote_number'          => $quoteNumber,
+                    'quote_status_id'       => $statusId,
+                    'notes'                 => $post['notes'] ?? $quote['notes'],
+                    'quote_discount_amount' => standardize_amount($discountAmount === '' ? 0 : $discountAmount),
+                    'quote_discount_percent' => standardize_amount($discountPercent === '' ? 0 : $discountPercent),
+                ];
+
+                // La password è write-only: la scheda non mostra quella salvata,
+                // quindi il campo vuoto vuol dire "non cambiarla", non "cancella".
+                // Solo un valore nuovo arriva al model, che lo converte in hash.
+                if (isset($post['quote_password']) && $post['quote_password'] !== '') {
+                    $dbArray['quote_password'] = $post['quote_password'];
+                }
+
+                if (!empty($post['quote_date_created'])) {
+                    $dbArray['quote_date_created'] = date_to_mysql($post['quote_date_created']);
+                }
+                if (!empty($post['quote_date_expires'])) {
+                    $dbArray['quote_date_expires'] = date_to_mysql($post['quote_date_expires']);
+                }
+
+                // Numero riscritto a mano: smette di essere "provvisorio", così
+                // l'uscita dalla bozza non lo rimpiazza.
+                if ($quoteNumber !== (string) $quote['quote_number']) {
+                    $dbArray['quote_number_is_draft'] = false;
+                }
+
+                $this->quoteModel->update($quoteId, $dbArray);
+
+                // Uscita dalla bozza: il provvisorio lascia il posto al definitivo.
+                if ($statusId !== 1) {
+                    $this->quoteModel->finalizeNumber($quoteId);
+                }
             }
 
-            // Numero riscritto a mano: smette di essere "provvisorio", così
-            // l'uscita dalla bozza non lo rimpiazza.
-            if ($quoteNumber !== (string) $quote['quote_number']) {
-                $dbArray['quote_number_is_draft'] = false;
+            // Ricalcola per sconti e modifiche
+            (new QuoteAmountModel())->calculate($quoteId);
+
+            // --- Salva i campi custom ---
+            if (!empty($post['custom'])) {
+                $customValues = $this->parseCustomPost($post['custom']);
+                if ($customValues) {
+                    (new QuoteCustomModel())->saveCustom($quoteId, $customValues);
+                }
             }
+        });
 
-            $this->quoteModel->update($quoteId, $dbArray);
-
-            // Uscita dalla bozza: il provvisorio lascia il posto al definitivo.
-            if ($statusId !== 1) {
-                $this->quoteModel->finalizeNumber($quoteId);
-            }
-        }
-
-        // Ricalcola per sconti e modifiche
-        (new QuoteAmountModel())->calculate($quoteId);
-
-        // --- Salva i campi custom ---
-        if (!empty($post['custom'])) {
-            $customValues = $this->parseCustomPost($post['custom']);
-            if ($customValues) {
-                (new QuoteCustomModel())->saveCustom($quoteId, $customValues);
-            }
+        if (! $saved) {
+            return $this->jsonResponse(
+                ['success' => 0, 'validation_errors' => $this->saveFailedMessage()],
+                $quoteId,
+                '/quotes/edit/' . $quoteId
+            );
         }
 
         // Senza quoteId jsonResponse() rimandava a /quotes, cioe' all'ELENCO
@@ -179,13 +191,16 @@ class QuotesAjax extends BaseController
     {
         $itemModel = new QuoteItemModel();
         $itemOrder = 1;
+        $row       = 0;
 
         foreach ($items as $item) {
+            $row++;
+
             $itemName        = (string) ($item['item_name'] ?? '');
             $itemDescription = (string) ($item['item_description'] ?? '');
 
             // Salta le righe vuote (custom IT: si tiene anche la sola descrizione)
-            if ($itemName === '' && $itemDescription === '') {
+            if (trim($itemName) === '' && trim($itemDescription) === '') {
                 continue;
             }
 
@@ -243,7 +258,7 @@ class QuotesAjax extends BaseController
                 }
             }
 
-            $itemModel->saveItem($itemId, $dbArray);
+            $this->requireRowSaved($itemModel->saveItem($itemId, $dbArray), $itemModel, $row);
 
             $itemOrder++;
         }
@@ -312,8 +327,6 @@ class QuotesAjax extends BaseController
                 return redirect()->to('/quotes/form_create')->withInput();
             }
 
-            $quoteId = $this->quoteModel->create($this->quoteModel->dbArrayFromPost($post));
-
             // Righe dal form di creazione: "items" in JSON (tabella righe della
             // schermata nuova) oppure i campi item_* di un singolo form.
             $items = [];
@@ -328,11 +341,23 @@ class QuotesAjax extends BaseController
                 $items = [$post];
             }
 
-            if ($items) {
-                $this->saveItems($quoteId, $items);
-            }
+            $quoteId = 0;
 
-            (new QuoteAmountModel())->calculate($quoteId);
+            $saved = $this->saveInTransaction(function () use (&$quoteId, $post, $items): void {
+                $quoteId = $this->quoteModel->create($this->quoteModel->dbArrayFromPost($post));
+
+                if ($items) {
+                    $this->saveItems($quoteId, $items);
+                }
+
+                (new QuoteAmountModel())->calculate($quoteId);
+            });
+
+            if (! $saved) {
+                session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+                return redirect()->to('/quotes/form_create')->withInput();
+            }
 
             session()->setFlashdata('alert_success', 'Preventivo creato correttamente');
 
@@ -496,8 +521,6 @@ class QuotesAjax extends BaseController
             return redirect()->to('/quotes');
         }
 
-        $db = \Config\Database::connect();
-
         // Crea la fattura (bozza)
         // company_setting() considera 0 un valore valido, quindi il default a 1
         // non scattava mai su un'azienda con default_invoice_group = 0 (il
@@ -573,103 +596,97 @@ class QuotesAjax extends BaseController
             'payment_method'         => $clientPrefs['client_default_payment_method_id'] ?? 0,
         ];
 
-        if ((int) get_setting('generate_invoice_number_for_draft') === 1) {
-            $dbArray['invoice_number'] = (new InvoiceGroupModel())->generateInvoiceNumber($invoiceGroupId);
-        } else {
-            // Stessa regola di InvoiceModel::create(): la bozza prende il numero
-            // provvisorio dalla serie bozze dell'azienda. Senza questo ramo la
-            // fattura nata da un preventivo restava senza numero mentre quella
-            // creata a mano riceveva il T-, e le due strade numeravano diverso.
-            [$draftNum, $isDraftFlag] = (new \App\Models\InvoiceModel())->draftNumber($invoiceGroupId);
-            if ($draftNum) {
-                $dbArray['invoice_number']          = $draftNum;
-                $dbArray['invoice_number_is_draft'] = (bool) $isDraftFlag;
+        $invoiceId = 0;
+
+        // Numero, fattura, importi, righe, imposte e aggancio al preventivo
+        // sono scritture separate: o passano tutte o nessuna. La numerazione
+        // sta dentro, altrimenti un fallimento brucia il progressivo.
+        $saved = $this->saveInTransaction(function () use (&$invoiceId, $dbArray, $invoiceGroupId, $quoteId): void {
+            $db = db_connect();
+
+            if ((int) get_setting('generate_invoice_number_for_draft') === 1) {
+                $dbArray['invoice_number'] = (new InvoiceGroupModel())->generateInvoiceNumber($invoiceGroupId);
+            } else {
+                // Stessa regola di InvoiceModel::create(): la bozza prende il numero
+                // provvisorio dalla serie bozze dell'azienda. Senza questo ramo la
+                // fattura nata da un preventivo restava senza numero mentre quella
+                // creata a mano riceveva il T-, e le due strade numeravano diverso.
+                [$draftNum, $isDraftFlag] = (new \App\Models\InvoiceModel())->draftNumber($invoiceGroupId);
+                if ($draftNum) {
+                    $dbArray['invoice_number']          = $draftNum;
+                    $dbArray['invoice_number_is_draft'] = (bool) $isDraftFlag;
+                }
             }
+
+            $db->table('ip_invoices')->insert($dbArray);
+            $invoiceId = (int) $db->insertID();
+
+            // Riga importi fattura
+            $db->table('ip_invoice_amounts')->insert(['invoice_id' => $invoiceId]);
+
+            // Copia le righe
+            foreach ((new QuoteItemModel())->getByQuote($quoteId) as $item) {
+                $db->table('ip_invoice_items')->insert([
+                    'invoice_id'           => $invoiceId,
+                    'item_tax_rate_id'     => $item['item_tax_rate_id'],
+                    'item_product_id'      => $item['item_product_id'],
+                    // Il codice scritto sulla riga (MEPA, articolo concordato)
+                    // segue la riga anche nella conversione: e' il dato che finisce
+                    // in fattura, non un dettaglio del preventivo.
+                    'item_code'            => $item['item_code'] ?? null,
+                    'item_name'            => $item['item_name'],
+                    'item_description'     => $item['item_description'],
+                    'item_quantity'        => $item['item_quantity'],
+                    'item_price'           => $item['item_price'],
+                    'item_product_unit_id' => $item['item_product_unit_id'],
+                    'item_product_unit'    => $item['item_product_unit'],
+                    'item_discount_amount' => $item['item_discount_amount'],
+                    // Senza questo campo, uno sconto percentuale sulla riga del
+                    // preventivo si perdeva alla conversione: i totali iniziali
+                    // restavano giusti (copiati di peso da ip_quote_item_amounts),
+                    // ma qualunque modifica successiva della riga ricalcolava
+                    // senza lo sconto percentuale originario, alterando il
+                    // totale in modo silenzioso.
+                    'item_discount_percent' => $item['item_discount_percent'] ?? null,
+                    'item_order'           => $item['item_order'],
+                ]);
+
+                $itemId = (int) $db->insertID();
+
+                $db->table('ip_invoice_item_amounts')->insert([
+                    'item_id'       => $itemId,
+                    'item_subtotal' => $item['item_subtotal'],
+                    'item_tax_total' => $item['item_tax_total'],
+                    'item_discount' => $item['item_discount'],
+                    'item_total'    => $item['item_total'],
+                ]);
+            }
+
+            // Copia le tasse preventivo
+            foreach ((new QuoteTaxRateModel())->getByQuote($quoteId) as $taxRate) {
+                $db->table('ip_invoice_tax_rates')->insert([
+                    'invoice_id'               => $invoiceId,
+                    'tax_rate_id'              => $taxRate['tax_rate_id'],
+                    'include_item_tax'         => $taxRate['include_item_tax'],
+                    'invoice_tax_rate_amount'  => $taxRate['quote_tax_rate_amount'],
+                ]);
+            }
+
+            // Ricalcola gli importi della fattura
+            // Routine ufficiale degli importi fattura: quella locale qui sotto
+            // aggiornava totale e imponibile ma non pagato/saldo, così la fattura
+            // nata da un preventivo risultava con saldo zero pur non essendo pagata.
+            (new \App\Models\InvoiceAmountModel())->calculate($invoiceId);
+
+            // Aggancia la fattura al preventivo
+            $this->quoteModel->update($quoteId, ['invoice_id' => $invoiceId]);
+        });
+
+        if (! $saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/quotes/view/' . $quoteId);
         }
-
-        // Transazione: la sequenza fattura + importi + righe + tasse e' fatta
-        // di insert grezzi separati. Senza transStart/transComplete, un
-        // fallimento a meta' (es. un insert riga in errore) lasciava una
-        // fattura orfana con solo alcune righe -- e con generate_invoice_number
-        // attivo aveva gia' bruciato un numero definitivo.
-        $db->transStart();
-
-        $db->table('ip_invoices')->insert($dbArray);
-        $invoiceId = (int) $db->insertID();
-
-        // Riga importi fattura
-        $db->table('ip_invoice_amounts')->insert(['invoice_id' => $invoiceId]);
-
-        // Copia le righe
-        foreach ((new QuoteItemModel())->getByQuote($quoteId) as $item) {
-            $db->table('ip_invoice_items')->insert([
-                'invoice_id'           => $invoiceId,
-                'item_tax_rate_id'     => $item['item_tax_rate_id'],
-                'item_product_id'      => $item['item_product_id'],
-                // Il codice scritto sulla riga (MEPA, articolo concordato)
-                // segue la riga anche nella conversione: e' il dato che finisce
-                // in fattura, non un dettaglio del preventivo.
-                'item_code'            => $item['item_code'] ?? null,
-                'item_name'            => $item['item_name'],
-                'item_description'     => $item['item_description'],
-                'item_quantity'        => $item['item_quantity'],
-                'item_price'           => $item['item_price'],
-                'item_product_unit_id' => $item['item_product_unit_id'],
-                'item_product_unit'    => $item['item_product_unit'],
-                'item_discount_amount' => $item['item_discount_amount'],
-                // Senza questo campo, uno sconto percentuale sulla riga del
-                // preventivo si perdeva alla conversione: i totali iniziali
-                // restavano giusti (copiati di peso da ip_quote_item_amounts),
-                // ma qualunque modifica successiva della riga ricalcolava
-                // senza lo sconto percentuale originario, alterando il
-                // totale in modo silenzioso.
-                'item_discount_percent' => $item['item_discount_percent'] ?? null,
-                'item_order'           => $item['item_order'],
-            ]);
-
-            $itemId = (int) $db->insertID();
-
-            $db->table('ip_invoice_item_amounts')->insert([
-                'item_id'       => $itemId,
-                'item_subtotal' => $item['item_subtotal'],
-                'item_tax_total' => $item['item_tax_total'],
-                'item_discount' => $item['item_discount'],
-                'item_total'    => $item['item_total'],
-            ]);
-        }
-
-        // Copia le tasse preventivo
-        foreach ((new QuoteTaxRateModel())->getByQuote($quoteId) as $taxRate) {
-            $db->table('ip_invoice_tax_rates')->insert([
-                'invoice_id'               => $invoiceId,
-                'tax_rate_id'              => $taxRate['tax_rate_id'],
-                'include_item_tax'         => $taxRate['include_item_tax'],
-                'invoice_tax_rate_amount'  => $taxRate['quote_tax_rate_amount'],
-            ]);
-        }
-
-        // Ricalcola gli importi della fattura
-        // Routine ufficiale degli importi fattura: quella locale qui sotto
-        // aggiornava totale e imponibile ma non pagato/saldo, così la fattura
-        // nata da un preventivo risultava con saldo zero pur non essendo pagata.
-        (new \App\Models\InvoiceAmountModel())->calculate($invoiceId);
-
-        // Aggancia la fattura al preventivo
-        $this->quoteModel->update($quoteId, ['invoice_id' => $invoiceId]);
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            session()->setFlashdata('alert_error', 'Conversione in fattura fallita, nessuna modifica salvata');
-
-            return redirect()->to('/quotes');
-        }
-
-        // Qui la fattura nasce da un insert grezzo sul builder, che non passa
-        // dagli eventi di InvoiceModel: senza questa chiamata la conversione
-        // preventivo -> fattura resterebbe l'unico percorso di creazione che
-        // lascia "Utile e imposte" con i dati vecchi.
-        invalidate_finance_cache();
 
         session()->setFlashdata('alert_success', 'Fattura creata dal preventivo correttamente');
 
@@ -713,7 +730,19 @@ class QuotesAjax extends BaseController
         // copyQuote() legge la sorgente con find(): il perimetro va imposto qui,
         // altrimenti si porta dentro l'azienda attiva una copia integrale --
         // cliente, righe, prezzi, note -- di un preventivo che non le appartiene.
-        $newId = $this->quoteModel->findScoped($quoteId) ? $this->quoteModel->copyQuote($quoteId) : 0;
+        $newId = 0;
+
+        if ($this->quoteModel->findScoped($quoteId)) {
+            $saved = $this->saveInTransaction(function () use (&$newId, $quoteId): void {
+                $newId = $this->quoteModel->copyQuote($quoteId);
+            });
+
+            if (! $saved) {
+                session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+                return redirect()->to('/quotes/view/' . $quoteId);
+            }
+        }
 
         if ($newId) {
             session()->setFlashdata('alert_success', 'Preventivo copiato correttamente');
