@@ -159,7 +159,8 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   right: 18px;
   z-index: 3;
   padding: 7px 13px;
-  border-radius: 999px;
+  /* Stesso angolo dei comandi dell'app (era una pillola, l'unica). */
+  border-radius: var(--ip-radius);
   border: 1px solid var(--ip-border);
   background: var(--ip-bg-card);
   color: var(--ip-text-muted);
@@ -362,7 +363,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   .ip-topbar-left:has(+ .ip-global-search) { flex-shrink: 0; }
 }
 .ip-topbar .ip-brand-subtitle { color: var(--ip-navbar-text); opacity: 0.7; }
-.ip-auth-brand-mark .ip-brand-subtitle { color: rgba(255, 255, 255, 0.72); }
+.ip-auth-brand-mark .ip-brand-subtitle { color: var(--ip-brand-panel-muted); }
 .ip-topbar-link {
   display: inline-flex;
   align-items: center;
@@ -821,12 +822,12 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
 .ip-auth-brand {
   display: none;
   flex: 1 1 46%;
-  /* Scuro in entrambi i temi: qui fa da marchio, non da barra di comandi. */
+  /* Segue il tema: chiaro con il filetto come la topbar, scuro nel tema scuro. */
   background:
-    radial-gradient(120% 90% at 85% -10%, rgba(255, 255, 255, 0.07) 0%, transparent 55%),
-    radial-gradient(120% 100% at -10% 110%, rgba(0, 0, 0, 0.18) 0%, transparent 60%),
+    radial-gradient(120% 90% at 85% -10%, var(--ip-brand-panel-glow) 0%, transparent 55%),
     var(--ip-brand-panel-bg);
-  color: #f4f4f5;
+  border-right: 1px solid var(--ip-brand-panel-line);
+  color: var(--ip-brand-panel-text);
   padding: 56px 7%;
   flex-direction: column;
   justify-content: space-between;
@@ -838,7 +839,7 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
   display: flex;
   align-items: center;
   gap: var(--ip-space-6);
-  color: #fff;
+  color: var(--ip-brand-panel-strong);
 }
 /* Sfondo scuro: fold/body neutri quasi-neri diventano invisibili, vanno
    ribaltati su toni chiari. L'accento rosso resta invariato (contrasta bene
@@ -846,7 +847,7 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
 /* Stesso discorso della topbar: il logo a colori fissi si legge bene anche
    sul pannello scuro del login, niente override verso il bianco. */
 .ip-auth-brand-mark .ip-brand-mark { width: 36px; height: 36px; }
-.ip-auth-brand-mark .ip-brand-name { color: #fff; }
+.ip-auth-brand-mark .ip-brand-name { color: var(--ip-brand-panel-strong); }
 .ip-auth-brand-copy { max-width: 460px; }
 .ip-auth-brand-copy h1 {
   font-family: var(--ip-display);
@@ -854,43 +855,43 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
   font-size: clamp(2rem, 3.2vw, 2.75rem);
   line-height: 1.12;
   letter-spacing: -0.015em;
-  color: #fff;
+  color: var(--ip-brand-panel-strong);
   margin: 0 0 18px;
   /* Bilanciato: a 460px il titolo andava a capo lasciando "ordine." da solo
      sulla seconda riga, una parola orfana proprio nella frase più grande. */
   text-wrap: balance;
 }
 .ip-auth-brand-copy p {
-  color: rgba(244, 244, 245, 0.72);
+  color: var(--ip-brand-panel-muted);
   font-size: var(--ip-text-lg);
   line-height: 1.6;
   margin: 0 0 28px;
   max-width: 380px;
 }
 /* Indice del registro: righe separate da filetti, la sigla in mono a destra. */
-.ip-auth-points { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.ip-auth-points { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ip-brand-panel-line); }
 .ip-auth-points li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--ip-space-6);
   padding: var(--ip-space-6) 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid var(--ip-brand-panel-line);
   font-size: var(--ip-text-base);
-  color: rgba(244, 244, 245, 0.88);
+  color: var(--ip-brand-panel-text);
 }
 .ip-auth-points__tag {
   flex: 0 0 auto;
   font-family: var(--ip-mono);
   font-size: var(--ip-text-xs);
   letter-spacing: 0.04em;
-  color: rgba(244, 244, 245, 0.6);
+  color: var(--ip-brand-panel-muted);
 }
 .ip-auth-brand-foot {
   font-size: var(--ip-text-sm);
-  /* A 0.45 il testo composto sulla notte stava a 4.21:1, sotto 4.5 per i
-     12px: a 0.60 sale a 6.71:1 e resta il tono più spento del pannello. */
-  color: rgba(244, 244, 245, 0.6);
+  /* Il tono più spento del pannello, ma sopra 4.5:1 in entrambi i temi:
+     sono 12px. */
+  color: var(--ip-brand-panel-muted);
   display: flex;
   align-items: center;
   gap: var(--ip-space-4);

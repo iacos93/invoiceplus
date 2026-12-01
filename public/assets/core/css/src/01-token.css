@@ -446,8 +446,15 @@ a:hover {
   --ip-navbar-line-strong: var(--ip-text);
   --ip-navbar-focus:       var(--ip-primary);
   --ip-navbar-avatar-bg:   color-mix(in srgb, var(--ip-text) 12%, transparent);
-  /* Pannello di marca della pagina di accesso: scuro in entrambi i temi. */
-  --ip-brand-panel-bg:     #0a0d14;
+  /* Pannello di marca della pagina di accesso: segue il tema come la topbar.
+     Scuro anche nel chiaro era l'unica superficie fuori tema dell'app, da
+     quando la topbar è diventata chiara. */
+  --ip-brand-panel-bg:     var(--ip-bg-card);
+  --ip-brand-panel-glow:   color-mix(in srgb, var(--ip-primary) 7%, transparent);
+  --ip-brand-panel-text:   var(--ip-text);
+  --ip-brand-panel-strong: var(--ip-text-strong);
+  --ip-brand-panel-muted:  var(--ip-text-muted);
+  --ip-brand-panel-line:   var(--ip-border);
 
   --ip-radius:        4px;      /* raggi corti: la landing usa l'angolo "sharp" */
   --ip-radius-sm:     3px;
@@ -617,6 +624,11 @@ html[data-theme="dark"] {
   --ip-navbar-focus:       rgba(255, 255, 255, 0.75);
   --ip-navbar-avatar-bg:   rgba(255, 255, 255, 0.16);
   --ip-brand-panel-bg:     #131824;
+  --ip-brand-panel-glow:   rgba(255, 255, 255, 0.07);
+  --ip-brand-panel-text:   rgba(244, 244, 245, 0.88);
+  --ip-brand-panel-strong: #fff;
+  --ip-brand-panel-muted:  rgba(244, 244, 245, 0.72);
+  --ip-brand-panel-line:   rgba(255, 255, 255, 0.14);
 
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
   --ip-focus-ring:        2px solid var(--ip-primary);
