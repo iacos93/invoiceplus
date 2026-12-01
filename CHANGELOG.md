@@ -9,6 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- Copia dei backup fuori dal server su uno storage S3 compatibile (per esempio
+  Cubbit) con `tools/backup-offsite.sh`: si attiva con `OFFSITE_REMOTE` in
+  `writable/cron-runner.conf`, la lancia il cron dopo il backup e «Stato del
+  sistema» avvisa se smette di riuscire.
+
 ## [v0.21.0] — 2026-12-01
 
 ### Aggiunto

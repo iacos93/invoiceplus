@@ -568,4 +568,29 @@ final class SystemStatusTest extends CIUnitTestCase
             'due giorni'  => [172800, '2 giorni fa'],
         ];
     }
+
+    /** La copia esterna è facoltativa; una volta avviata, un guasto si vede. */
+    public function testCopiaFuoriDalServer(): void
+    {
+        $dir = sys_get_temp_dir() . '/ip_offsite_' . bin2hex(random_bytes(4));
+        mkdir($dir, 0700, true);
+        $now     = 1_800_000_000;
+        $service = new \App\Services\SystemStatus($dir, $dir, $dir, $now);
+
+        try {
+            $this->assertNull($service->offsiteCheck());
+
+            touch($dir . '/offsite.configured');
+            $this->assertSame('Nessuna copia riuscita', $service->offsiteCheck()['detail']);
+
+            file_put_contents($dir . '/offsite.last', (string) ($now - 3600));
+            $this->assertSame(\App\Services\SystemStatus::OK, $service->offsiteCheck()['state']);
+
+            file_put_contents($dir . '/offsite.last', (string) ($now - 10 * 86400));
+            $this->assertSame(\App\Services\SystemStatus::WARNING, $service->offsiteCheck()['state']);
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            rmdir($dir);
+        }
+    }
 }

@@ -72,17 +72,50 @@ final class SystemStatus
      */
     public function checks(): array
     {
-        return [
+        $offsite = $this->offsiteCheck();
+
+        return array_values(array_filter([
             $this->phpCheck(),
             $this->writableCheck(),
             $this->backupCheck(),
             $this->filesBackupCheck(),
+            $offsite,
             $this->restoreCheck(),
             $this->cronCheck(),
             $this->environmentCheck(),
             $this->diskCheck(),
             $this->logCheck(),
             $this->orphanCheck(),
+        ]));
+    }
+
+    /**
+     * La copia dei backup fuori dal server (tools/backup-offsite.sh). null
+     * quando non è stata configurata: è facoltativa. Una volta avviata, un
+     * guasto non deve restare solo nel log del cron.
+     *
+     * @return array{key: string, label: string, state: string, detail: string, hint: string}|null
+     */
+    public function offsiteCheck(): ?array
+    {
+        if (! is_file($this->cronDir . '/offsite.configured')) {
+            return null;
+        }
+
+        $marker = $this->cronDir . '/offsite.last';
+        // Il momento sta dentro il file, scritto solo a copia verificata.
+        $last   = is_file($marker) ? (int) trim((string) file_get_contents($marker)) : 0;
+        $age    = max(0, $this->now - $last);
+        $ok     = $last > 0 && $age <= self::BACKUP_MAX_AGE;
+
+        return [
+            'key'    => 'offsite',
+            'label'  => 'Copia fuori dal server',
+            'state'  => $ok ? self::OK : self::WARNING,
+            'detail' => $last > 0 ? 'Ultima copia riuscita ' . self::age($age) : 'Nessuna copia riuscita',
+            'hint'   => $ok
+                ? ''
+                : 'I backup non stanno arrivando sullo storage esterno: controlla writable/cron/cron.log (job "offsite") e le credenziali di rclone.',
         ];
     }
 

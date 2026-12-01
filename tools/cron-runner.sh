@@ -176,3 +176,13 @@ if [ "$(cat "${LOG_DIR}/backup.last" 2>/dev/null || echo 0)" -gt "$(cat "${LOG_D
     rm -f "${LOG_DIR}/verify.last"
 fi
 run_cli      verify       $DAY         1800   "$PHP_BIN" spark backup:verify
+
+# Copia fuori dal server (S3 o altro remoto rclone), solo se configurata con
+# OFFSITE_REMOTE in cron-runner.conf. Come la verifica, segue il backup: se il
+# dump è più nuovo dell'ultima copia riuscita, la copia è dovuta ora.
+if [ -n "${OFFSITE_REMOTE:-}" ]; then
+    if [ "$(cat "${LOG_DIR}/backup.last" 2>/dev/null || echo 0)" -gt "$(cat "${LOG_DIR}/offsite.last" 2>/dev/null || echo 0)" ]; then
+        rm -f "${LOG_DIR}/offsite.last"
+    fi
+    run_cli  offsite      $DAY         3600   sh tools/backup-offsite.sh
+fi

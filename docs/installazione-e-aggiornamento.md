@@ -471,6 +471,31 @@ segreti e non vanno in un file che resta accanto ai dump. Conserva a parte
 `encryption.key`: senza, i segreti cifrati nel database (token dei canali SdI,
 password delle caselle) diventano illeggibili anche con un dump perfetto.
 
+### Copia fuori dal server (S3)
+
+`tools/backup-offsite.sh` copia dump e zip dei file su un remoto
+[rclone](https://rclone.org), poi controlla che ci siano tutti. Copia, non
+sincronizza: la rotazione locale non cancella nulla sullo storage.
+
+1. Sul server, come utente del sito, `rclone config`: crea il remoto S3
+   (provider «Other»; per Cubbit endpoint `https://s3.cubbit.eu`, regione
+   `eu-west-1`, nessun location constraint). Conviene una chiave che possa
+   toccare solo il bucket dei backup.
+2. Crea sopra un remoto `crypt` che punti a una cartella di quel bucket: il
+   dump contiene i dati fiscali in chiaro. **Conserva le password del remoto
+   cifrato fuori dal server**: senza, le copie non si leggono.
+3. In `writable/cron-runner.conf`:
+
+   ```sh
+   OFFSITE_REMOTE="cubbit-crypt:"
+   OFFSITE_KEEP_DAYS=90    # facoltativa; senza, non si cancella nulla
+   ```
+
+4. Prima prova a mano: `tools/backup-offsite.sh`. Poi ci pensa il cron, dopo
+   ogni backup, e **Stato del sistema** mostra «Copia fuori dal server».
+
+Per riprendere i file: `rclone copy cubbit-crypt: cartella-vuota/`.
+
 ### Verifica del ripristino
 
 Sapere che il dump esiste non basta: un file può essere prodotto ogni giorno e
