@@ -303,7 +303,7 @@ Il server di sviluppo risponde su <http://localhost:8080>.
 
 ## Versioni
 
-La prima versione pubblica è la `v0.1`; l'ultima è la `v0.19.0`, che accorcia le pagine lunghe su telefono, rende «Assegna voci» a pagine e ritocca il contrasto dei due temi. La `v0.18.0` adatta al telefono righe dei documenti, liste, tabelle e calendario, porta in testata la barra di caricamento e prova il ripristino del backup ogni giorno. La `v0.17.0` uniforma i pulsanti, fa seguire il tema alle anteprime dei documenti e rinnova il foglio XML «Invoice+». La `v0.16.0` calcola il Netto di «Utile e imposte» dagli F24 pagati e rifinisce la coerenza di pulsanti, card e report. La `v0.15.1` porta la carta intestata anche nell'anteprima
+La prima versione pubblica è la `v0.1`; l'ultima è la `v0.20.0`, che aggiunge registri e liquidazione IVA, bollo, autofatture, pagamento a rate, proforma, bonifici SEPA e magazzino. La `v0.19.0` accorcia le pagine lunghe su telefono, rende «Assegna voci» a pagine e ritocca il contrasto dei due temi. La `v0.18.0` adatta al telefono righe dei documenti, liste, tabelle e calendario, porta in testata la barra di caricamento e prova il ripristino del backup ogni giorno. La `v0.17.0` uniforma i pulsanti, fa seguire il tema alle anteprime dei documenti e rinnova il foglio XML «Invoice+». La `v0.16.0` calcola il Netto di «Utile e imposte» dagli F24 pagati e rifinisce la coerenza di pulsanti, card e report. La `v0.15.1` porta la carta intestata anche nell'anteprima
 a schermo. La `v0.15.0` dà la carta intestata (logo e dati
 dell'azienda) alle pagine dopo la prima di fatture, preventivi e DDT. La
 `v0.14.9` dà la serie bozze anche alla fattura nata da

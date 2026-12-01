@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.20.0] — 2026-12-01
+
 ### Aggiunto
 
 - «Magazzino» (sotto Prodotti): carichi, scarichi e inventari, scorta minima e
