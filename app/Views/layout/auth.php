@@ -95,10 +95,19 @@
         <div class="ip-auth-brand-copy">
             <h1><?= esc(trans('auth_headline', '', 'La tua fatturazione, in ordine.')) ?></h1>
             <p><?= esc(trans('auth_subline', '', 'Fatture, preventivi e incassi su un unico registro. Tutto sotto controllo, senza fogli sparsi.')) ?></p>
+            <?php /* Un indice a righe, come un registro, al posto delle tre
+                     spunte generiche: nomina quello che il programma fa. */ ?>
             <ul class="ip-auth-points">
-                <li><i class="fa fa-regular fa-file-text" aria-hidden="true"></i><?= esc(trans('auth_point_billing', '', 'Fatture e preventivi in pochi passi')) ?></li>
-                <li><i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i><?= esc(trans('auth_point_payments', '', 'Incassi e scadenze sempre sotto controllo')) ?></li>
-                <li><i class="fa fa-solid fa-chart-column" aria-hidden="true"></i><?= esc(trans('auth_point_reports', '', 'Report chiari su chi ti deve cosa')) ?></li>
+                <?php foreach ([
+                    ['auth_point_billing', 'Fatture, preventivi e DDT', 'FatturaPA · SdI'],
+                    ['auth_point_payments', 'Incassi, scadenze e F24', 'Calendario'],
+                    ['auth_point_reports', 'Banca e controllo di gestione', 'Report'],
+                ] as [$chiave, $testo, $voce]): ?>
+                <li>
+                    <span><?= esc(trans($chiave, '', $testo)) ?></span>
+                    <span class="ip-auth-points__tag"><?= esc(trans($chiave . '_tag', '', $voce)) ?></span>
+                </li>
+                <?php endforeach; ?>
             </ul>
         </div>
 
@@ -113,6 +122,16 @@
     <!-- Pannello modulo -->
     <main class="ip-auth-form">
         <div class="ip-auth-card">
+            <?php /* Sotto i 992px il pannello del brand sparisce: senza un logo
+                     caricato la pagina non diceva piu' di che programma fosse. */ ?>
+            <?php if (logo_url('login') === '' && logo_url('login-dark') === ''): ?>
+            <div class="ip-auth-compact-mark">
+                <svg class="ip-brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <?= $this->include('layout/brand_mark') ?>
+                </svg>
+                <span class="ip-brand-name"><?= esc($app_title) ?></span>
+            </div>
+            <?php endif; ?>
             <?php
                 // Il logo sta in writable/uploads, non raggiungibile via http:
                 // lo serve la rotta logo/... (controller Media) con cache lunga,

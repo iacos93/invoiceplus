@@ -184,6 +184,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
     top: 10px;
     right: 10px;
     padding: 7px 9px;
+    justify-content: center;
   }
   .ip-auth-theme-toggle .ip-theme-toggle__label,
   html[data-theme="dark"] .ip-auth-theme-toggle .ip-theme-toggle__label[data-action="light"] {
@@ -870,26 +871,24 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
   margin: 0 0 28px;
   max-width: 380px;
 }
-.ip-auth-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ip-space-6); }
+/* Indice del registro: righe separate da filetti, la sigla in mono a destra. */
+.ip-auth-points { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 .ip-auth-points li {
   display: flex;
-  align-items: center;
-  gap: var(--ip-space-5);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ip-space-6);
+  padding: var(--ip-space-6) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   font-size: var(--ip-text-base);
   color: rgba(244, 244, 245, 0.88);
 }
-.ip-auth-points i {
-  width: 28px;
-  height: 28px;
+.ip-auth-points__tag {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--ip-primary);
-  color: var(--ip-on-primary);
-  font-size: var(--ip-text-sm);
-  font-weight: 600;
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-xs);
+  letter-spacing: 0.04em;
+  color: rgba(244, 244, 245, 0.6);
 }
 .ip-auth-brand-foot {
   font-size: var(--ip-text-sm);
@@ -911,6 +910,18 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
   width: 100%;
   max-width: 400px;
 }
+.ip-auth-compact-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ip-space-5);
+  margin-bottom: var(--ip-space-8);
+}
+.ip-auth-compact-mark .ip-brand-mark { width: 36px; height: 36px; }
+.ip-auth-compact-mark .ip-brand-name { color: var(--ip-text-strong); }
+@media (min-width: 992px) {
+  .ip-auth-compact-mark { display: none; }
+}
 /* Logo caricato dall'utente: quando esiste anche la variante per tema scuro
    (Impostazioni > Generali) la pagina rende entrambe le immagini e sceglie qui
    quale mostrare — il tema vive su html[data-theme] ed è deciso dal browser,
@@ -924,31 +935,65 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   box-shadow: var(--ip-shadow-sm);
-  padding: 26px 26px 22px;
+  padding: 28px;
 }
-/* Pulsante "Accedi": stesso blu del brand (var(--ip-primary), non un rosso
-   fisso scollegato dal tema), a piena larghezza. Niente lift né scia lucida
-   al passaggio del mouse: nessun altro bottone dell'app si solleva, e
-   un'ombra ferma sul tema scuro (dove --ip-primary si ribalta in
-   quasi-bianco, vedi regola html[data-theme="dark"] .btn-primary sopra)
-   restava comunque scura — qui basta lo scambio colore già previsto da
-   Bootstrap sul :hover.
-
-   Altezza: prima il padding 14px sommato al corpo 16px portava il bottone a
-   54px, contro i 38px del "Accedi con passkey" che gli sta 6px sotto e i 36px
-   dei campi sopra. In una card da 400px due pulsanti a tutta larghezza di
-   altezze diverse sembravano appartenere a due pagine; il padding orizzontale
-   resta più generoso (14px) per non stringere il testo, quello verticale scende
-   a 6px, la stessa misura del pulsante passkey: stessa altezza, stesso giro. */
-.ip-auth-form-box .btn-primary {
+@media (max-width: 480px) {
+  .ip-auth-form { padding: 64px 16px 32px; }
+  .ip-auth-form-box { padding: 22px 18px; }
+}
+/* Pulsante "Accedi": a piena larghezza e alto quanto i campi sopra, come il
+   pulsante passkey sotto. Niente lift ne' scia al passaggio del mouse: nessun
+   altro bottone dell'app si solleva. */
+.ip-auth-form-box .btn-primary,
+.ip-auth-form-box .ip-passkey-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ip-space-4);
   width: 100%;
-  margin-bottom: 14px;
-  padding: 6px 14px;
-  font-size: var(--ip-text-lg);
+  min-height: var(--ip-control-h);
+  font-size: var(--ip-text-md);
   font-weight: 600;
-  letter-spacing: 0.025em;
   border-radius: var(--ip-radius-sm);
 }
+.ip-auth-form-box .btn-primary { margin-bottom: 14px; }
+.ip-auth-form-box .btn-primary .fa-margin { margin: 0; }
+@media (pointer: coarse) {
+  .ip-auth-form-box .btn-primary,
+  .ip-auth-form-box .ip-passkey-btn,
+  .ip-auth-form-box .form-control { min-height: 44px; }
+  .ip-auth-reveal__btn { width: 44px; }
+}
+/* Password: occhio dentro il campo, «dimenticata» sulla riga dell'etichetta. */
+.ip-auth-password { position: relative; }
+.ip-auth-reveal { position: relative; }
+.ip-auth-reveal .form-control { padding-right: 46px; }
+.ip-auth-reveal__btn {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--ip-radius-sm);
+  background: transparent;
+  color: var(--ip-text-muted);
+}
+.ip-auth-reveal__btn:hover { color: var(--ip-text); }
+.ip-auth-reveal__btn .fa-eye-slash,
+.ip-auth-reveal__btn[aria-pressed="true"] .fa-eye { display: none; }
+.ip-auth-reveal__btn[aria-pressed="true"] .fa-eye-slash { display: inline-block; }
+.ip-auth-forgot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: var(--ip-text-sm);
+  line-height: 1.5;
+  color: var(--ip-text-muted);
+  text-decoration: none;
+}
+.ip-auth-forgot:hover { color: var(--ip-primary); text-decoration: underline; }
 .ip-auth-form-box .btn-primary:focus-visible {
   outline: var(--ip-focus-ring);
   outline-offset: var(--ip-focus-offset);
@@ -1030,8 +1075,8 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   line-height: 1.5;
   color: var(--ip-text-muted);
   margin: 10px 0 0;
-  min-height: 17px;
 }
+.ip-webauthn-status:empty { margin: 0; }
 .ip-webauthn-status.is-error { color: var(--ip-danger); }
 /* Caselle del codice: sei celle da modulo stampato. Ogni cella è un input
    vero (digitabile, navigabile, accessibile); la coordinazione fra celle

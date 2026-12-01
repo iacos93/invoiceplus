@@ -3,31 +3,46 @@
 <?= $this->section('content') ?>
 
 <div class="ip-auth-head">
-    <h2><?= trans('login') ?></h2>
+    <h2><?= esc(trans('auth_title', '', 'Accedi')) ?></h2>
     <p><?= trans('auth_welcome_back', '', 'Accedi al tuo registro di fatturazione.') ?></p>
 </div>
 
-<form method="post" action="<?= site_url('sessions/login') ?>">
+<form method="post" action="<?= site_url('sessions/login') ?>" id="ip-login-form">
     <?= csrf_field() ?>
 
     <div class="ip-doc-field">
         <label for="email" class="form-badge"><?= trans('email') ?></label>
         <input type="email" name="email" id="email" class="form-control"
                placeholder="<?= esc(trans('login_email_placeholder', '', 'nome@studio.it')) ?>"
-               autocomplete="email" required autofocus
+               autocomplete="email" required <?= old('email') ? '' : 'autofocus' ?>
                value="<?= esc(old('email')) ?>">
     </div>
 
-    <div class="ip-doc-field">
+    <?php /* Il link sta accanto all'etichetta ma nel sorgente viene dopo il
+             campo (la posizione la dà il CSS): da email, Tab porta alla
+             password e non fuori dal modulo. */ ?>
+    <div class="ip-doc-field ip-auth-password">
         <label for="password" class="form-badge"><?= trans('password') ?></label>
-        <input type="password" name="password" id="password" class="form-control"
-               autocomplete="current-password" required>
+        <div class="ip-auth-reveal">
+            <input type="password" name="password" id="password" class="form-control"
+                   autocomplete="current-password" required <?= old('email') ? 'autofocus' : '' ?>>
+            <button type="button" class="ip-auth-reveal__btn" id="ip-password-reveal"
+                    aria-controls="password" aria-pressed="false"
+                    aria-label="<?= esc(trans('show_password', '', 'Mostra password'), 'attr') ?>"
+                    title="<?= esc(trans('show_password', '', 'Mostra password'), 'attr') ?>">
+                <i class="fa fa-solid fa-eye" aria-hidden="true"></i>
+                <i class="fa fa-solid fa-eye-slash" aria-hidden="true"></i>
+            </button>
+        </div>
+        <a href="<?= site_url('sessions/passwordreset') ?>" class="ip-auth-forgot">
+            <?= trans('forgot_your_password') ?>
+        </a>
     </div>
 
     <input type="hidden" name="btn_login" value="true">
 
     <button type="submit" class="btn btn-primary">
-        <i class="fa fa-solid fa-right-to-bracket fa-margin" aria-hidden="true"></i> <?= trans('login') ?>
+        <i class="fa fa-solid fa-right-to-bracket fa-margin" aria-hidden="true"></i> <?= esc(trans('auth_title', '', 'Accedi')) ?>
     </button>
 </form>
 
@@ -53,11 +68,24 @@
 
 <p class="ip-webauthn-status" id="ip-webauthn-status" role="status" aria-live="polite"></p>
 
-<div class="ip-auth-foot">
-    <a href="<?= site_url('sessions/passwordreset') ?>" class="btn-link-secondary">
-        <?= trans('forgot_your_password') ?>
-    </a>
-</div>
+<script>
+    (function () {
+        var btn = document.getElementById('ip-password-reveal');
+        var campo = document.getElementById('password');
+        var form = document.getElementById('ip-login-form');
+        if (!btn || !campo || !form) { return; }
+        function mostra(si) {
+            campo.type = si ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', si ? 'true' : 'false');
+        }
+        btn.addEventListener('click', function () {
+            mostra(campo.type === 'password');
+        });
+        // Si torna coperta prima dell'invio: il gestore delle password
+        // riconosce il campo solo se e' di tipo password.
+        form.addEventListener('submit', function () { mostra(false); });
+    })();
+</script>
 
 <script src="<?php _core_asset('js/webauthn.js'); ?>"></script>
 <?= $this->endSection() ?>

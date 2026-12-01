@@ -15,6 +15,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- La pagina di accesso è ridisegnata: titolo e pulsante «Accedi», pulsante per
+  mostrare la password, «Hai dimenticato la password?» accanto al campo,
+  pulsanti alti quanto i campi, marchio visibile anche sul telefono e, a
+  sinistra, un indice delle funzioni al posto dell'elenco con le icone.
 - «Sicurezza account» ha una nuova impaginazione: verifica in due passaggi e
   passkey in colonna, accanto il livello di protezione con lo stato dei tre
   metodi e il pulsante «Cambia password». L'attivazione è divisa in due passi
