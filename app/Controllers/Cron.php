@@ -224,6 +224,14 @@ class Cron extends BaseController
         // return e non echo: doRecur() ora e' incapsulata in withCronLock(),
         // che deve propagare il messaggio come valore di ritorno (stesso
         // pattern degli altri metodi Cron, che gia' tornavano stringhe).
+        // Con una ricorrente non generata il giro non è riuscito: un 500 fa
+        // scrivere FALLITO a cron-runner.sh (curl -f) e la pagina Stato del
+        // sistema lo mostra, invece di un «generate: 3» che sembrava tutto a
+        // posto. Il runner non segna il giro come fatto e riprova al prossimo.
+        if ($failed > 0) {
+            $this->response->setStatusCode(500);
+        }
+
         return 'Fatture ricorrenti generate: ' . $created
             . ($failed > 0 ? ', non riuscite: ' . $failed . ' (vedi il log)' : '');
     }
@@ -304,7 +312,21 @@ class Cron extends BaseController
         $invoiceModel = new InvoiceModel();
         $invoice      = $invoiceModel->getById($invoiceId);
 
-        if (!$invoice || empty($invoice['client_email']) || !$this->hasSender()) {
+        // L'invio automatico è attivo: ogni motivo per cui la fattura non
+        // parte va nel log, altrimenti l'utente la crede spedita.
+        if (!$invoice) {
+            return;
+        }
+
+        if (empty($invoice['client_email'])) {
+            log_message('warning', 'Cron recur: fattura #' . $invoiceId . ' non inviata, il cliente non ha un indirizzo email');
+
+            return;
+        }
+
+        if (!$this->hasSender()) {
+            log_message('warning', 'Cron recur: fattura #' . $invoiceId . ' non inviata, nessuna casella di invio configurata');
+
             return;
         }
 
@@ -312,6 +334,8 @@ class Cron extends BaseController
         $html = $this->renderInvoiceHtml($invoiceId);
 
         if ($html === '') {
+            log_message('error', 'Cron recur: fattura #' . $invoiceId . ' non inviata, PDF non generato');
+
             return;
         }
 
@@ -332,9 +356,15 @@ class Cron extends BaseController
             'Cordiali saluti, ' . $this->companyName((int) $invoice['company_id']));
         $email->attach($tmpPath);
 
-        $email->send();
+        // send() torna false senza eccezione quando il server di posta rifiuta:
+        // prima questo caso non lasciava traccia.
+        $sent = $email->send();
 
         @unlink($tmpPath);
+
+        if (!$sent) {
+            log_message('error', 'Cron recur: fattura #' . $invoiceId . ' non inviata, il server di posta ha rifiutato il messaggio');
+        }
     }
 
     /**

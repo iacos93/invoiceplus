@@ -151,6 +151,9 @@ final class RicorrentiAtomicheTest extends CIUnitTestCase
         $this->assertNotNull($esito, 'L\'errore ha interrotto il cron');
         $this->assertStringContainsString('Fatture ricorrenti generate: 1', $esito);
         $this->assertStringContainsString('non riuscite: 1', $esito);
+        // cron-runner.sh usa curl -f: senza un codice di errore il giro
+        // risultava riuscito anche con una ricorrente persa.
+        $this->assertSame(500, $this->ultimoStato);
         $this->assertSame(0, $this->testDb->transDepth, 'Transazione rimasta aperta');
         $this->assertTrue($this->testDb->transStatus(), 'Lo stato fallito si trascina sulle transazioni successive');
 
@@ -305,10 +308,16 @@ final class RicorrentiAtomicheTest extends CIUnitTestCase
     // -----------------------------------------------------------------
 
     /** Un giro del cron dalla sua rotta; null se un errore arriva fino in fondo. */
+    /** Codice HTTP dell'ultimo giro: 500 se una ricorrente non è nata. */
+    private int $ultimoStato = 0;
+
     private function eseguiCron(): ?string
     {
         try {
-            return (string) $this->get('cron/recur/' . self::CHIAVE)->response()->getBody();
+            $risposta          = $this->get('cron/recur/' . self::CHIAVE)->response();
+            $this->ultimoStato = $risposta->getStatusCode();
+
+            return (string) $risposta->getBody();
         } catch (\Throwable $e) {
             return null;
         } finally {

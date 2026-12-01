@@ -446,9 +446,11 @@ jobs:
           IP_PDF_TEST_DB: invoiceplus_test
 
       # Soglia sotto il valore attuale di proposito: deve cogliere un crollo,
-      # non trasformare ogni refactoring in un negoziato.
+      # non trasformare ogni refactoring in un negoziato. Portata da 45 a 55
+      # il 01/12/2026 con la copertura misurata al 57%: a 45 si poteva perdere
+      # più di un decimo del codice provato senza che nessuno se ne accorgesse.
       - name: Verifica la soglia di copertura
-        run: php tools/coverage_gate.php 45
+        run: php tools/coverage_gate.php 55
 
       - name: Conserva il report di copertura
         uses: actions/upload-artifact@v6

@@ -16,6 +16,8 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
 
 ### Corretto
+- **Il cron delle ricorrenti segnala i fallimenti.** Se una fattura ricorrente non viene generata, il giro risponde con un errore: `cron-runner.sh` lo registra come fallito, Stato del sistema lo mostra e il giro si ripete al passaggio successivo. Prima rispondeva «riuscito» e il problema si vedeva solo nel log.
+- **Email delle ricorrenti non inviate ora lasciano traccia.** Cliente senza indirizzo, nessuna casella di invio, PDF non generato o messaggio rifiutato dal server di posta finiscono nel log, invece di passare in silenzio.
 - **Pagina di accesso coerente con il tema.** Il pannello di sinistra restava scuro anche nel tema chiaro, l'unica superficie fuori tema da quando la barra in alto è chiara: ora segue il tema, con i colori presi dai token. Il pulsante del tema ha gli stessi angoli dei comandi dell'app, invece della forma a pillola.
 - **Note di credito in coda all'elenco fatture.** Con l'ordine per numero, le note con lettere nel numero (come «NC1») finivano in cima, perché una lettera viene dopo ogni cifra. Ora stanno dopo le fatture dello stesso anno, ordinate per numero tra loro.
 - **Spazio tra titolo e timbri.** Nell'intestazione della fattura i timbri di stato (Pagato, Bloccata, esito SdI) erano attaccati al numero: ora c'è lo stesso respiro del resto dell'interfaccia.
