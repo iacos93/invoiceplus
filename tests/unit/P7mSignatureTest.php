@@ -228,7 +228,7 @@ final class P7mSignatureTest extends CIUnitTestCase
     </CedentePrestatore>
     <CessionarioCommittente>
       <DatiAnagrafici>
-        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>02369560038</IdCodice></IdFiscaleIVA>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>09876543210</IdCodice></IdFiscaleIVA>
         <Anagrafica><Denominazione>Cliente</Denominazione></Anagrafica>
       </DatiAnagrafici>
     </CessionarioCommittente>

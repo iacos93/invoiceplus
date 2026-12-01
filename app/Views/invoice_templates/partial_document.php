@@ -25,7 +25,7 @@ $badge  = $_pd['badge']  ?? ($badge  ?? '');
 $cols = $show_item_discounts ? 5 : 4;
 
 // Identita' di chi emette: la ragione sociale dell'azienda del documento, non
-// il nome dell'account. Chi riceve la fattura deve leggere "Novatech Srl", non
+// il nome dell'account. Chi riceve la fattura deve leggere "Esempio Srl", non
 // "Admin"; la persona resta sotto, e solo se aggiunge informazione.
 $company_name = trim((string) ($invoice->emitter_name ?? ''));
 $person_name  = trim((string) ($invoice->user_name ?? ''));

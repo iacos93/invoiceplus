@@ -33,16 +33,16 @@ final class SdiInvoiceCheckTest extends CIUnitTestCase
         return array_merge([
             'invoice_carta_docente' => false,
             'client_id'             => 71,
-            'client_name'           => 'Maria Angela',
-            'client_surname'        => 'Zema',
+            'client_name'           => 'Anna Maria',
+            'client_surname'        => 'Bianchi',
             'client_type'           => 'person',
-            'client_address_1'      => 'Via Vergano, 6',
-            'client_zip'            => '28021',
-            'client_city'           => 'Borgomanero',
-            'emitter_name'          => 'Novatech di Fabio Iacovino',
-            'emitter_address_1'     => 'Via Vergano, 6',
-            'emitter_zip'           => '28021',
-            'emitter_city'          => 'Borgomanero',
+            'client_address_1'      => 'Via Roma, 1',
+            'client_zip'            => '20100',
+            'client_city'           => 'Milano',
+            'emitter_name'          => 'Azienda di Prova di Mario Rossi',
+            'emitter_address_1'     => 'Via Roma, 1',
+            'emitter_zip'           => '20100',
+            'emitter_city'          => 'Milano',
             'company_id'            => 1,
         ], $overrides);
     }
@@ -62,7 +62,7 @@ final class SdiInvoiceCheckTest extends CIUnitTestCase
 
         $this->assertCount(1, $problems);
         $this->assertSame('client', $problems[0]['party']);
-        $this->assertSame('Maria Angela Zema', $problems[0]['name']);
+        $this->assertSame('Anna Maria Bianchi', $problems[0]['name']);
         $this->assertSame(['Indirizzo', 'CAP', 'Comune'], $problems[0]['fields']);
     }
 
@@ -79,7 +79,7 @@ final class SdiInvoiceCheckTest extends CIUnitTestCase
 
         $this->assertCount(1, $problems);
         $this->assertSame('company', $problems[0]['party']);
-        $this->assertSame('Novatech di Fabio Iacovino', $problems[0]['name']);
+        $this->assertSame('Azienda di Prova di Mario Rossi', $problems[0]['name']);
         $this->assertSame(['Comune'], $problems[0]['fields']);
     }
 
@@ -110,7 +110,7 @@ final class SdiInvoiceCheckTest extends CIUnitTestCase
 
     public function testNomeDelClienteSecondoIlTipo(): void
     {
-        $this->assertSame('Maria Angela Zema', SdiInvoiceCheck::clientLabel($this->invoice()));
+        $this->assertSame('Anna Maria Bianchi', SdiInvoiceCheck::clientLabel($this->invoice()));
         $this->assertSame('Istituto Mario Rossi', SdiInvoiceCheck::clientLabel($this->invoice([
             'client_name'    => 'Istituto Mario Rossi',
             'client_surname' => '',

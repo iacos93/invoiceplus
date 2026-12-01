@@ -43,7 +43,7 @@ final class PdfRunningHeadTest extends CIUnitTestCase
 
     public function testIlMarcatoreTornaIndietroUguale(): void
     {
-        $head = ['logo' => '', 'name' => 'Novatech -- Srl', 'details' => 'P.IVA: 123 · Via Roma 1'];
+        $head = ['logo' => '', 'name' => 'Esempio -- Srl', 'details' => 'P.IVA: 123 · Via Roma 1'];
 
         $this->assertSame($head, pdf_running_head_parse('<p>x</p>' . pdf_running_head_marker($head)));
     }
@@ -56,7 +56,7 @@ final class PdfRunningHeadTest extends CIUnitTestCase
     public function testUnLogoFuoriDaiCaricamentiVieneScartato(): void
     {
         $head = pdf_running_head_parse(pdf_running_head_marker([
-            'logo' => '/etc/passwd', 'name' => 'Novatech', 'details' => '',
+            'logo' => '/etc/passwd', 'name' => 'Esempio', 'details' => '',
         ]));
 
         $this->assertSame('', $head['logo'] ?? null);

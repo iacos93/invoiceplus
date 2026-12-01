@@ -289,8 +289,8 @@ class Companies extends BaseController
      * Serie di numerazione selezionabili come predefinite per un'azienda.
      *
      * Sono quelle dell'azienda in questione — non dell'azienda attiva: si
-     * modifica la Holding restando operativi su Novatech, e offrire le serie
-     * di Novatech produrrebbe esattamente il riferimento incrociato che le
+     * modifica la Holding restando operativi sull'altra azienda, e offrire le
+     * serie di quella produrrebbe esattamente il riferimento incrociato che le
      * colonne per azienda servono a evitare. Le vecchie serie senza
      * company_id non esistono piu': BackfillOrphanCompanyData le ha assegnate.
      */

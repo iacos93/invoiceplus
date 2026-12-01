@@ -96,7 +96,7 @@
 /* Tessera anagrafica: il biglietto da visita del cliente. Identità testuale
    e — a destra — la piastra dei codici fiscali. Il monogramma con le iniziali
    non c'è più: ripeteva il nome scritto accanto e, sulle ragioni sociali,
-   dava sigle sbagliate («2WARE S.R.L.» → «2S»). */
+   dava sigle sbagliate («3ALFA S.R.L.» → «3S»). */
 .ip-client-masthead__body {
   display: flex;
   gap: var(--ip-space-9);

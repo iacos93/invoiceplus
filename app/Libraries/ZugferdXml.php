@@ -92,7 +92,7 @@ class ZugferdXml
     /**
      * Elemento con contenuto testuale. Il secondo argomento di
      * DOMDocument::createElement() NON viene escapato: una "&" in una
-     * ragione sociale ("C&C S.p.A.") era letta come inizio di entita' e
+     * ragione sociale ("Rossi & C. S.p.A.") era letta come inizio di entita' e
      * faceva fallire la generazione dell'intero XML. Il nodo di testo
      * invece escapa da se'.
      */

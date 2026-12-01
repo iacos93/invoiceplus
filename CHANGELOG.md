@@ -1416,12 +1416,12 @@ d'accesso di preventivi e allegati).
   quante chiavi doppie ci sono da correggere.
 - **Le iniziali del cliente arrivano a tre.** Il monogramma della tessera si
   fermava alle prime due lettere, e le ragioni sociali lunghe finivano per
-  coincidere: «ICS Duca d'Aosta», «ICS Giovanni XXIII» e «ICS Filippo Maria
-  Beltrami» erano tutte «IC». Ora si prendono le iniziali delle prime tre
-  parole che contano («IDA», «IGX», «IFM») e il carattere scende di misura per
+  coincidere: «ICS Valle d'Oro», «ICS Giardino Verde» e «ICS Monte
+  Chiaro» erano tutte «IC». Ora si prendono le iniziali delle prime tre
+  parole che contano («IVO», «IGV», «IMC») e il carattere scende di misura per
   farle stare nella piastrella; chi ha un nome di due parole vede lo stesso
-  monogramma di prima. L'articolo eliso non ruba più l'iniziale: «d'Aosta»
-  conta come «Aosta».
+  monogramma di prima. L'articolo eliso non ruba più l'iniziale: «d'Oro»
+  conta come «Oro».
 - **Azienda e anno fermi in cima alla barra laterale.** I due selettori erano
   già in testa al menu, ma scorrevano via con esso: su una pagina lunga, o con
   le sezioni aperte, cambiarli voleva dire risalire. Ora restano fissi in alto,

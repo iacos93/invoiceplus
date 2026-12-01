@@ -68,8 +68,8 @@ final class SupplierEnrichmentTest extends CodeIgniter\Test\CIUnitTestCase
         // salva la riga e il fornitore resta senza indirizzo e CAP: si tiene il
         // primo indirizzo, che è quello che il campo può contenere.
         $this->assertSame(
-            'support@lundax.com',
-            SupplierModel::firstValidEmail('support@lundax.com invoice@lundax.com')
+            'support@fornitore.example',
+            SupplierModel::firstValidEmail('support@fornitore.example invoice@fornitore.example')
         );
         $this->assertSame('a@b.it', SupplierModel::firstValidEmail(' a@b.it , c@d.it '));
         $this->assertSame('a@b.it', SupplierModel::firstValidEmail('<a@b.it>'));
@@ -80,8 +80,8 @@ final class SupplierEnrichmentTest extends CodeIgniter\Test\CIUnitTestCase
     public function testKeepsExistingValueEvenWhenDifferent(): void
     {
         $this->assertSame([], SupplierModel::emptyFields(
-            ['supplier_iban' => 'IT39C0326822300052205863520'],
-            ['supplier_iban' => 'IT15L0306945221100000008405']
+            ['supplier_iban' => 'IT60X0542811101000000123456'],
+            ['supplier_iban' => 'IT60X0542811101000000123457']
         ));
     }
 }

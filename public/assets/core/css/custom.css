@@ -5831,7 +5831,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 /* Tessera anagrafica: il biglietto da visita del cliente. Identità testuale
    e — a destra — la piastra dei codici fiscali. Il monogramma con le iniziali
    non c'è più: ripeteva il nome scritto accanto e, sulle ragioni sociali,
-   dava sigle sbagliate («2WARE S.R.L.» → «2S»). */
+   dava sigle sbagliate («3ALFA S.R.L.» → «3S»). */
 .ip-client-masthead__body {
   display: flex;
   gap: var(--ip-space-9);
@@ -12526,7 +12526,7 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
 
 /* Badge accanto a un numero documento (XML nella lista costi): sotto il
    numero, non di fianco — i numeri dei fornitori sono lunghi
-   (2026F001340825) e il badge in linea allargava la colonna. */
+   (2026FT000012345) e il badge in linea allargava la colonna. */
 .ip-num-tag {
   /* Riga sua ma larga quanto il contenuto. Era display: table, che sul badge
      (inline-flex) annullava il padding: il testo toccava il bordo. */

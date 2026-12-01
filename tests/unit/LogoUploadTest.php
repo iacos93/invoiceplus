@@ -17,10 +17,10 @@ final class LogoUploadTest extends CIUnitTestCase
 {
     public function testIlLogoDellAziendaVinceSuQuelloGlobale(): void
     {
-        $azienda = ['invoice_logo' => 'company3-invoice_logo-novatech.svg'];
+        $azienda = ['invoice_logo' => 'company3-invoice_logo-esempio.svg'];
 
         $this->assertSame(
-            'company3-invoice_logo-novatech.svg',
+            'company3-invoice_logo-esempio.svg',
             LogoUpload::pick($azienda, 'invoice_logo', 'invoice_logo-comune.png')
         );
     }
@@ -49,10 +49,10 @@ final class LogoUploadTest extends CIUnitTestCase
     {
         // Il testo a piè di pagina usa la stessa scelta dei loghi: quello
         // dell'azienda se compilato, altrimenti quello delle Impostazioni.
-        $srl = ['pdf_invoice_footer' => 'Iacovino S.r.l. — Cap. soc. 10.000 € i.v.'];
+        $srl = ['pdf_invoice_footer' => 'Esempio S.r.l. — Cap. soc. 10.000 € i.v.'];
 
         $this->assertSame(
-            'Iacovino S.r.l. — Cap. soc. 10.000 € i.v.',
+            'Esempio S.r.l. — Cap. soc. 10.000 € i.v.',
             LogoUpload::pick($srl, 'pdf_invoice_footer', 'Testo comune')
         );
         $this->assertSame('Testo comune', LogoUpload::pick(['pdf_invoice_footer' => ''], 'pdf_invoice_footer', 'Testo comune'));

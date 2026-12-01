@@ -41,13 +41,13 @@ final class SdiAlertTest extends CIUnitTestCase
             'Cliente Uno S.p.A.',
             'IT01234567890_00007.xml',
             'Codice 00305: IdFiscaleIVA del CessionarioCommittente non valido',
-            'Novatech Srl',
+            'Esempio Srl',
             'https://esempio.it/invoices/view/15'
         );
 
         $this->assertStringContainsString('2026/15', $mail['subject']);
         $this->assertStringContainsString('scartata', $mail['subject']);
-        $this->assertStringContainsString('Novatech Srl', $mail['subject']);
+        $this->assertStringContainsString('Esempio Srl', $mail['subject']);
 
         foreach ([
             'Cliente Uno S.p.A.',
@@ -65,7 +65,7 @@ final class SdiAlertTest extends CIUnitTestCase
 
     public function testLaMancataConsegnaDiceDiAvvisareIlCliente(): void
     {
-        $mail = SdiAlert::compose('MC', '2026/16', '', '', '', 'Novatech Srl', 'https://esempio.it/x');
+        $mail = SdiAlert::compose('MC', '2026/16', '', '', '', 'Esempio Srl', 'https://esempio.it/x');
 
         $this->assertStringContainsString('mancata consegna', $mail['subject']);
         $this->assertStringContainsString('area riservata', $mail['body']);
@@ -76,7 +76,7 @@ final class SdiAlertTest extends CIUnitTestCase
 
     public function testLImpossibilitaDiRecapitoAllaPaHaIlSuoTesto(): void
     {
-        $mail = SdiAlert::compose('AT', '2026/17', 'Comune di Prova', '', 'x', 'Novatech Srl', 'https://esempio.it/y');
+        $mail = SdiAlert::compose('AT', '2026/17', 'Comune di Prova', '', 'x', 'Esempio Srl', 'https://esempio.it/y');
 
         $this->assertStringContainsString('pubblica amministrazione', $mail['body']);
         $this->assertStringContainsString('codice univoco ufficio', $mail['body']);

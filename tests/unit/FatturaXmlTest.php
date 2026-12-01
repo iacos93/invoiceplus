@@ -30,8 +30,8 @@ final class FatturaXmlTest extends CodeIgniter\Test\CIUnitTestCase
     </CedentePrestatore>
     <CessionarioCommittente>
       <DatiAnagrafici>
-        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>02369560038</IdCodice></IdFiscaleIVA>
-        <CodiceFiscale>CVNFBA93T27B019C</CodiceFiscale>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>09876543210</IdCodice></IdFiscaleIVA>
+        <CodiceFiscale>RSSMRA80A01F205X</CodiceFiscale>
         <Anagrafica><Denominazione>Cliente</Denominazione></Anagrafica>
       </DatiAnagrafici>
     </CessionarioCommittente>
@@ -68,10 +68,10 @@ XML;
         <Anagrafica><Denominazione>Fornitore Srl</Denominazione></Anagrafica>
       </DatiAnagrafici>
       <Sede>
-        <Indirizzo>Via del Lavoro</Indirizzo>
+        <Indirizzo>Via dell'Industria</Indirizzo>
         <NumeroCivico>40</NumeroCivico>
-        <CAP>20010</CAP>
-        <Comune>Baranzate</Comune>
+        <CAP>20100</CAP>
+        <Comune>Milano</Comune>
         <Provincia>MI</Provincia>
         <Nazione>IT</Nazione>
       </Sede>
@@ -82,7 +82,7 @@ XML;
     </CedentePrestatore>
     <CessionarioCommittente>
       <DatiAnagrafici>
-        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>02369560038</IdCodice></IdFiscaleIVA>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>09876543210</IdCodice></IdFiscaleIVA>
         <Anagrafica><Denominazione>Cliente</Denominazione></Anagrafica>
       </DatiAnagrafici>
     </CessionarioCommittente>
@@ -106,7 +106,7 @@ XML;
       <CondizioniPagamento>TP02</CondizioniPagamento>
       <DettaglioPagamento>
         <ModalitaPagamento>MP05</ModalitaPagamento>
-        <IBAN>IT39C0326822300052205863520</IBAN>
+        <IBAN>IT60X0542811101000000123456</IBAN>
       </DettaglioPagamento>
     </DatiPagamento>
   </FatturaElettronicaBody>
@@ -118,14 +118,14 @@ XML;
         $this->assertIsArray($parsed);
         // Sede e contatti del cedente: vengono dallo stesso documento e servono
         // all'anagrafica del fornitore, che prima restava senza indirizzo.
-        $this->assertSame('Via del Lavoro 40', $parsed['supplier_address']);
-        $this->assertSame('20010', $parsed['supplier_zip']);
-        $this->assertSame('Baranzate', $parsed['supplier_city']);
+        $this->assertSame("Via dell'Industria 40", $parsed['supplier_address']);
+        $this->assertSame('20100', $parsed['supplier_zip']);
+        $this->assertSame('Milano', $parsed['supplier_city']);
         $this->assertSame('MI', $parsed['supplier_state']);
         $this->assertSame('IT', $parsed['supplier_country']);
         $this->assertSame('amministrazione@fornitore.it', $parsed['supplier_email']);
         $this->assertSame('0212345678', $parsed['supplier_phone']);
-        $this->assertSame('IT39C0326822300052205863520', $parsed['supplier_iban']);
+        $this->assertSame('IT60X0542811101000000123456', $parsed['supplier_iban']);
     }
 
     public function testParseWithoutSedeLeavesSupplierFieldsEmpty(): void
@@ -149,8 +149,8 @@ XML;
         $this->assertSame('TD01', $parsed['document_type']);
         $this->assertSame(263.08, $parsed['amount']);
         $this->assertSame(320.96, $parsed['total']);
-        $this->assertSame('IT02369560038', $parsed['customer_vat']);
-        $this->assertSame('CVNFBA93T27B019C', $parsed['customer_tax_code']);
+        $this->assertSame('IT09876543210', $parsed['customer_vat']);
+        $this->assertSame('RSSMRA80A01F205X', $parsed['customer_tax_code']);
     }
 
     public function testNotaDiCreditoVaInNegativo(): void
@@ -199,9 +199,9 @@ XML;
 
     public function testNormalizzazionePartitaIva(): void
     {
-        $this->assertSame('02369560038', PurchaseInvoiceImporter::normalizeId('IT 02369560038'));
-        $this->assertSame('02369560038', PurchaseInvoiceImporter::normalizeId('02369560038'));
-        $this->assertSame('CVNFBA93T27B019C', PurchaseInvoiceImporter::normalizeId('cvnfba93t27b019c'));
+        $this->assertSame('09876543210', PurchaseInvoiceImporter::normalizeId('IT 09876543210'));
+        $this->assertSame('09876543210', PurchaseInvoiceImporter::normalizeId('09876543210'));
+        $this->assertSame('RSSMRA80A01F205X', PurchaseInvoiceImporter::normalizeId('rssmra80a01f205x'));
         // Prefisso estero: resta com'è, non è una partita IVA italiana.
         $this->assertSame('IE3668997OH', PurchaseInvoiceImporter::normalizeId('IE3668997OH'));
     }
@@ -289,16 +289,16 @@ XML;
 <?xml version="1.0" encoding="UTF-8"?>
 <ns3:FatturaElettronica xmlns:ns3="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPA12">
   <FatturaElettronicaHeader>
-    <DatiTrasmissione><CodiceDestinatario>UF5C73</CodiceDestinatario></DatiTrasmissione>
-    <CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>02369560038</IdCodice></IdFiscaleIVA>
-      <Anagrafica><Nome>Fabio</Nome><Cognome>Iacovino</Cognome></Anagrafica></DatiAnagrafici></CedentePrestatore>
-    <CessionarioCommittente><DatiAnagrafici><CodiceFiscale>94065690037</CodiceFiscale><Anagrafica><Denominazione>ICS Duca d'Aosta</Denominazione></Anagrafica></DatiAnagrafici>
-      <Sede><Indirizzo>B.do D'Azeglio, 1</Indirizzo><CAP>28100</CAP><Comune>Novara</Comune><Provincia>NO</Provincia><Nazione>IT</Nazione></Sede></CessionarioCommittente>
+    <DatiTrasmissione><CodiceDestinatario>ABC123</CodiceDestinatario></DatiTrasmissione>
+    <CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>09876543210</IdCodice></IdFiscaleIVA>
+      <Anagrafica><Nome>Mario</Nome><Cognome>Rossi</Cognome></Anagrafica></DatiAnagrafici></CedentePrestatore>
+    <CessionarioCommittente><DatiAnagrafici><CodiceFiscale>90000000001</CodiceFiscale><Anagrafica><Denominazione>ICS Valle d'Oro</Denominazione></Anagrafica></DatiAnagrafici>
+      <Sede><Indirizzo>Via dell'Esempio, 1</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune><Provincia>RM</Provincia><Nazione>IT</Nazione></Sede></CessionarioCommittente>
   </FatturaElettronicaHeader>
   <FatturaElettronicaBody>
     <DatiGenerali>
       <DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa><Data>2026-01-26</Data><Numero>1</Numero></DatiGeneraliDocumento>
-      <DatiOrdineAcquisto><IdDocumento>5494296</IdDocumento><Data>2025-07-08</Data><CodiceCIG>B7A29925E8</CodiceCIG></DatiOrdineAcquisto>
+      <DatiOrdineAcquisto><IdDocumento>1000001</IdDocumento><Data>2025-07-08</Data><CodiceCIG>B000000A01</CodiceCIG></DatiOrdineAcquisto>
     </DatiGenerali>
     <DatiBeniServizi>
       <DettaglioLinee><NumeroLinea>1</NumeroLinea><Descrizione>Assistenza // dettaglio</Descrizione><Quantita>4.00</Quantita><PrezzoUnitario>93.00</PrezzoUnitario>
@@ -315,12 +315,12 @@ XML;
         $doc = (new FatturaXml())->parseIssued($xml);
 
         $this->assertSame('FPA12', $doc['format']);
-        $this->assertSame('02369560038', $doc['supplier']['vat']);
-        $this->assertSame("ICS Duca d'Aosta", $doc['customer']['name']);
-        $this->assertSame('94065690037', $doc['customer']['tax_code']);
+        $this->assertSame('09876543210', $doc['supplier']['vat']);
+        $this->assertSame("ICS Valle d'Oro", $doc['customer']['name']);
+        $this->assertSame('90000000001', $doc['customer']['tax_code']);
         $this->assertSame('1', $doc['number']);
-        $this->assertSame('B7A29925E8', $doc['order']['cig']);
-        $this->assertSame('5494296', $doc['order']['id']);
+        $this->assertSame('B000000A01', $doc['order']['cig']);
+        $this->assertSame('1000001', $doc['order']['id']);
         $this->assertCount(2, $doc['lines']);
         $this->assertSame(25.0, $doc['lines'][0]['discount_percent']);
         $this->assertSame(286.8852459, $doc['lines'][1]['price']);

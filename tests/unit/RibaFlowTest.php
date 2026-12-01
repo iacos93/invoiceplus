@@ -21,7 +21,7 @@ final class RibaFlowTest extends CIUnitTestCase
 
     private function azienda(): array
     {
-        return ['company_name' => 'Novatech Srl', 'company_tax_code' => '01234567890', 'company_vat_id' => '01234567890'];
+        return ['company_name' => 'Esempio Srl', 'company_tax_code' => '01234567890', 'company_vat_id' => '01234567890'];
     }
 
     private function conto(): array

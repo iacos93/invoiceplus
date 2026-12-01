@@ -31,7 +31,7 @@ final class CalendarServiceTest extends CIUnitTestCase
             'type'    => 'invoice',
             'id'      => 42,
             'date'    => '2026-09-15',
-            'title'   => 'Fattura 2026/12 — Novatech Srl',
+            'title'   => 'Fattura 2026/12 — Esempio Srl',
             'amount'  => 1200.5,
             'overdue' => false,
             'url'     => 'https://esempio.it/invoices/view/42',

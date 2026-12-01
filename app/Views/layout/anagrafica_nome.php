@@ -44,7 +44,7 @@ $anCell   = (string) ($_an['cell'] ?? '');
     <?php endif; ?>
     <?php if ($anMeta !== ''): ?>
         <?php // Il tipo va su una riga sua, sotto il nome: accodato sulla stessa
-              // riga si leggeva come parte della ragione sociale ("Anna Di Capua
+              // riga si leggeva come parte della ragione sociale ("Mario Rossi
               // Persona fisica"), e il nome perdeva il suo confine. ?>
         <div class="ip-anagrafica-meta"><?= $anMeta ?></div>
     <?php endif; ?>

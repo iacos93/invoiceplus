@@ -15,8 +15,8 @@ final class SetupGuideTest extends CIUnitTestCase
     private function facts(array $over = []): array
     {
         return $over + [
-            'company_id' => 1, 'company_name' => 'Novatech di Fabio Iacovino', 'company_vat' => '02369560038',
-            'company_addr' => 'Via Vergano 6', 'company_city' => 'Borgomanero', 'logo' => true, 'footer' => true,
+            'company_id' => 1, 'company_name' => 'Azienda di Prova di Mario Rossi', 'company_vat' => '01234567890',
+            'company_addr' => 'Via Roma 1', 'company_city' => 'Milano', 'logo' => true, 'footer' => true,
             'tax_rates' => 3, 'sdi_chosen' => true, 'cron_key' => true, 'backup' => true, 'mfa' => true, 'production' => true,
         ];
     }

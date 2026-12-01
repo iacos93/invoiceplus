@@ -102,9 +102,9 @@ XML;
         <ImportoTotaleDocumento>122.00</ImportoTotaleDocumento>
       </DatiGeneraliDocumento>
       <DatiContratto>
-        <IdDocumento>8868853</IdDocumento>
+        <IdDocumento>1000002</IdDocumento>
         <Data>2025-12-12</Data>
-        <CodiceCIG>B9937C8EA1</CodiceCIG>
+        <CodiceCIG>B000000A02</CodiceCIG>
       </DatiContratto>
     </DatiGenerali>
     <DatiBeniServizi>
@@ -157,7 +157,7 @@ XML;
 
         $this->assertNotNull($tabellaRiferimenti);
         $this->assertStringContainsString('Contratto', (string) $tabellaRiferimenti->textContent);
-        $this->assertStringContainsString('8868853 del 12-12-2025 CIG: B9937C8EA1', (string) $tabellaRiferimenti->textContent);
+        $this->assertStringContainsString('1000002 del 12-12-2025 CIG: B000000A02', (string) $tabellaRiferimenti->textContent);
         $this->assertStringNotContainsString('------------------------', $html);
     }
 

@@ -214,7 +214,7 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
             'invoice_paid'                => 0.0,
             'invoice_balance'             => 122.0,
             'invoice_terms'               => '',
-            'emitter_name'                => 'Novatech Srl',
+            'emitter_name'                => 'Esempio Srl',
             'user_name'                   => 'Fabio',
             'emitter_vat_id'              => '',
             'emitter_tax_code'            => '',
@@ -275,7 +275,7 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
                 'client_phone' => '',
             ],
             'user'                => [
-                'emitter_name' => 'Novatech Srl', 'user_name' => 'Fabio',
+                'emitter_name' => 'Esempio Srl', 'user_name' => 'Mario',
                 'emitter_vat_id' => '', 'emitter_tax_code' => '',
                 'emitter_address_1' => '', 'user_address_2' => '',
                 'emitter_city' => '', 'emitter_zip' => '', 'emitter_state' => '', 'emitter_country' => '',
