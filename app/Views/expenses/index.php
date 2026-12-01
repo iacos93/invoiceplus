@@ -189,6 +189,7 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
         </div>
 
         <div id="expenses-table-wrap">
+        <?= \App\Libraries\ListSort::select(['date' => trans('date', '', 'Data'), 'number' => trans('number', '', 'Numero'), 'supplier' => trans('supplier', '', 'Fornitore'), 'category' => trans('category', '', 'Categoria'), 'net' => trans('subtotal', '', 'Imponibile'), 'tax' => trans('vat', '', 'IVA'), 'total' => trans('total', '', 'Totale')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse" id="expenses-list-table">
                 <thead>
@@ -203,19 +204,19 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                                    aria-label="<?= esc(trans('bulk_select_all_expenses', '', 'Seleziona tutte le spese in pagina'), 'attr') ?>">
                         </label>
                     </th>
-                    <th scope="col"><?= trans('date', '', 'Data') ?></th>
-                    <th scope="col"><?= trans('number', '', 'Numero') ?></th>
+                    <?= \App\Libraries\ListSort::th('date', trans('date', '', 'Data'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('number', trans('number', '', 'Numero'), $sort, $dir, current_url()) ?>
                     <th scope="col"><?= trans('status', '', 'Stato') ?></th>
-                    <th scope="col"><?= trans('supplier', '', 'Fornitore') ?></th>
-                    <th scope="col" class="ip-col-secondary"><?= trans('category', '', 'Categoria') ?></th>
-                    <th scope="col" class="amount ip-col-secondary"><?= trans('subtotal', '', 'Imponibile') ?></th>
+                    <?= \App\Libraries\ListSort::th('supplier', trans('supplier', '', 'Fornitore'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('category', trans('category', '', 'Categoria'), $sort, $dir, current_url(), 'ip-col-secondary') ?>
+                    <?= \App\Libraries\ListSort::th('net', trans('subtotal', '', 'Imponibile'), $sort, $dir, current_url(), 'amount ip-col-secondary') ?>
                     <?php
                     // IVA solo sugli schermi larghi (>= 1400 px): è la differenza
                     // fra Totale e Imponibile, e sotto quella larghezza la tabella
                     // usciva dal contenitore facendo scorrere tutta la pagina.
                     ?>
-                    <th scope="col" class="amount d-none d-xxl-table-cell"><?= trans('vat', '', 'IVA') ?></th>
-                    <th scope="col" class="amount"><?= trans('total', '', 'Totale') ?></th>
+                    <?= \App\Libraries\ListSort::th('tax', trans('vat', '', 'IVA'), $sort, $dir, current_url(), 'amount d-none d-xxl-table-cell') ?>
+                    <?= \App\Libraries\ListSort::th('total', trans('total', '', 'Totale'), $sort, $dir, current_url(), 'amount') ?>
                     <th scope="col" class="amount"><?= trans('balance', '', 'Da pagare') ?></th>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr>

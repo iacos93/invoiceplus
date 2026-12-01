@@ -27,19 +27,20 @@
         </div>
 
         <div id="clients-table-wrap">
+            <?= \App\Libraries\ListSort::select(['name' => trans('client_name'), 'email' => trans('email'), 'phone' => trans('phone'), 'balance' => trans('balance')], $sort, $dir, current_url()) ?>
             <div class="table-responsive">
                 <table class="table table-hover ip-clickable-rows ip-table-card-collapse" id="clients-list-table">
                     <thead>
                     <tr>
-                        <th scope="col"><?= trans('client_name') ?></th>
+                        <?= \App\Libraries\ListSort::th('name', trans('client_name'), $sort, $dir, current_url()) ?>
                         <?php // "Email" e "Telefono", non "Indirizzo email" e "Numero di
                               // telefono": sono le stesse colonne dei fornitori, che le
                               // chiamano così, e un'intestazione di tre parole allarga la
                               // colonna spingendo verso il centro il nome, l'unico dato che
                               // si scorre davvero. ?>
-                        <th scope="col"><?= trans('email') ?></th>
-                        <th scope="col"><?= trans('phone') ?></th>
-                        <th class="amount" scope="col"><?= trans('balance') ?></th>
+                        <?= \App\Libraries\ListSort::th('email', trans('email'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('phone', trans('phone'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('balance', trans('balance'), $sort, $dir, current_url(), 'amount') ?>
                         <th scope="col"><?= trans('options') ?></th>
                     </tr>
                     </thead>

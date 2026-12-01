@@ -30,9 +30,27 @@ class DeliveryNotes extends BaseController
         $state   = (string) ($request->getGet('state') ?? '');
         $state   = in_array($state, ['open', 'invoiced'], true) ? $state : '';
 
+        $ordine = \App\Libraries\ListSort::leggi(['number', 'date', 'client', 'reason', 'carrier', 'invoice']);
+
+        $note = \App\Libraries\ListSort::ordinaRighe(
+            $this->model->getAll(selected_year(), $state),
+            [
+                'number'  => ['delivery_note_number', 'numero'],
+                'date'    => ['delivery_note_date'],
+                'client'  => ['client_name'],
+                'reason'  => ['transport_reason'],
+                'carrier' => ['carrier'],
+                'invoice' => ['invoice_number', 'numero'],
+            ],
+            $ordine['sort'],
+            $ordine['dir']
+        );
+
         return view('delivery_notes/index', [
-            'notes' => $this->model->getAll(selected_year(), $state),
+            'notes' => $note,
             'state' => $state,
+            'sort'  => $ordine['sort'],
+            'dir'   => $ordine['dir'],
         ]);
     }
 

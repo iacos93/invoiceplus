@@ -72,17 +72,33 @@ class ProductModel extends IpBaseModel
      * La lista è paginata: il catalogo cresce con i dati utente e il resto
      * dell'app legge una pagina alla volta.
      */
-    public function getAllWithJoins(?int $perPage = null, int $page = 1): array
+    public function getAllWithJoins(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
     {
         $this->scopeToCompany();
 
-        return $this->select('ip_products.*, ip_families.family_name, ip_units.unit_name, ip_tax_rates.tax_rate_percent')
+        $this->select('ip_products.*, ip_families.family_name, ip_units.unit_name, ip_tax_rates.tax_rate_percent')
             ->join('ip_families', 'ip_families.family_id = ip_products.family_id', 'left')
             ->join('ip_units', 'ip_units.unit_id = ip_products.unit_id', 'left')
-            ->join('ip_tax_rates', 'ip_tax_rates.tax_rate_id = ip_products.tax_rate_id', 'left')
-            ->orderBy('ip_families.family_name', 'ASC')
-            ->orderBy('ip_products.product_name', 'ASC')
-            ->listFetch($perPage, $page, 'ip_products');
+            ->join('ip_tax_rates', 'ip_tax_rates.tax_rate_id = ip_products.tax_rate_id', 'left');
+
+        // Senza colonna: famiglia, poi nome, in crescente come sempre.
+        if ($sort === '') {
+            $this->orderBy('ip_families.family_name', 'ASC')
+                 ->orderBy('ip_products.product_name', 'ASC');
+        } else {
+            \App\Libraries\ListSort::applica($this, [
+                'family' => ['ip_families.family_name'],
+                'sku'    => ['ip_products.product_sku'],
+                'name'   => ['ip_products.product_name'],
+                'price'  => ['ip_products.product_price'],
+                'unit'   => ['ip_units.unit_name'],
+                'tax'    => ['ip_tax_rates.tax_rate_percent'],
+            ], $sort, $dir, ['ip_products.product_name']);
+
+            $this->orderBy('ip_products.product_id', \App\Libraries\ListSort::sql($dir), false);
+        }
+
+        return $this->listFetch($perPage, $page, 'ip_products');
     }
 
     /**

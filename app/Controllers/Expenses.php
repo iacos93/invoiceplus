@@ -54,7 +54,9 @@ class Expenses extends BaseController
         $perPage = list_per_page();
         $page    = list_page('ip_expenses');
 
-        $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page);
+        $ordine = \App\Libraries\ListSort::leggi(['date', 'number', 'supplier', 'category', 'net', 'tax', 'total']);
+
+        $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page, $ordine['sort'], $ordine['dir']);
 
         // Totali del periodo filtrato, non della pagina mostrata: con la
         // somma delle sole righe in pagina il piede sarebbe cambiato a ogni
@@ -69,6 +71,8 @@ class Expenses extends BaseController
             'months'        => $months,
             'paid'          => $paid,
             'sign'          => $sign,
+            'sort'          => $ordine['sort'],
+            'dir'           => $ordine['dir'],
             'period_totals' => $periodTotals,
             'month_totals'  => $this->expenseModel->getMonthlyTotals($monthYear, $paid, $sign),
             'month_year'    => $monthYear,

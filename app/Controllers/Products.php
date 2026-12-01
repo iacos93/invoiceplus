@@ -24,9 +24,13 @@ class Products extends BaseController
 
     public function index()
     {
+        $ordine = \App\Libraries\ListSort::leggi(['family', 'sku', 'name', 'price', 'unit', 'tax']);
+
         $data = [
-            'products' => $this->productModel->getAllWithJoins(list_per_page(), list_page('ip_products')),
+            'products' => $this->productModel->getAllWithJoins(list_per_page(), list_page('ip_products'), $ordine['sort'], $ordine['dir']),
             'pager'    => $this->productModel->pager,
+            'sort'     => $ordine['sort'],
+            'dir'      => $ordine['dir'],
             'group'    => 'ip_products',
         ];
 

@@ -26,13 +26,19 @@ class Tasks extends BaseController
 
     public function index()
     {
-        return redirect()->to('/tasks/status/all');
+        $query = (string) service('request')->getUri()->getQuery();
+
+        return redirect()->to('/tasks/status/all' . ($query !== '' ? '?' . $query : ''));
     }
 
     public function status(string $status = 'all')
     {
+        $ordine = \App\Libraries\ListSort::leggi(['status', 'name', 'finish', 'project', 'price']);
+
         $data = [
-            'tasks'         => $this->taskModel->getAllWithProject($status, list_per_page(), list_page('ip_tasks')),
+            'tasks'         => $this->taskModel->getAllWithProject($status, list_per_page(), list_page('ip_tasks'), $ordine['sort'], $ordine['dir']),
+            'sort'          => $ordine['sort'],
+            'dir'           => $ordine['dir'],
             'status'        => $status,
             'task_statuses' => $this->taskModel->statuses(),
             // Aggregato globale voluto: serve ai pulsanti di filtro, non alla pagina.

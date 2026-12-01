@@ -245,7 +245,7 @@ class QuoteModel extends IpBaseModel
     /**
      * Lista preventivi filtrata per stato, anno, mese e preferiti.
      */
-    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1): array
+    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sort = '', string $dir = 'desc'): array
     {
         $this->withFullJoins();
 
@@ -260,8 +260,17 @@ class QuoteModel extends IpBaseModel
 
         $this->scopeToCompany();
 
-        $this->orderBy('ip_quotes.quote_date_created', 'DESC')
-             ->orderBy('ip_quotes.quote_id', 'DESC');
+        // Colonna scelta dall'elenco; senza, come sempre: data, poi id.
+        \App\Libraries\ListSort::applica($this, [
+            'number'  => [year_sql('ip_quotes.quote_date_created'), "LPAD(ip_quotes.quote_number, 20, '0')"],
+            'date'    => ['ip_quotes.quote_date_created'],
+            'expires' => ['ip_quotes.quote_date_expires'],
+            'client'  => ['ip_clients.client_name'],
+            'status'  => ['ip_quotes.quote_status_id'],
+            'total'   => ['ip_quote_amounts.quote_total'],
+        ], $sort, $dir, ['ip_quotes.quote_date_created']);
+
+        $this->orderBy('ip_quotes.quote_id', \App\Libraries\ListSort::sql($dir), false);
 
         if ($perPage > 0) {
             return $this->paginate($perPage, 'ip_quotes', $page);

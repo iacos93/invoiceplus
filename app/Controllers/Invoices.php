@@ -51,7 +51,9 @@ class Invoices extends BaseController
             session()->keepFlashdata($key);
         }
 
-        return redirect()->to('/invoices/status/all');
+        $query = (string) service('request')->getUri()->getQuery();
+
+        return redirect()->to('/invoices/status/all' . ($query !== '' ? '?' . $query : ''));
     }
 
     /**
@@ -176,9 +178,9 @@ class Invoices extends BaseController
 
         // Ordinamento per colonna scelto dall'utente: la chiave è controllata
         // contro un elenco, il verso è asc o desc; il resto torna al default.
-        $sortKeys = ['number', 'date', 'due', 'client', 'status', 'total', 'balance'];
-        $sort     = in_array((string) $request->getGet('sort'), $sortKeys, true) ? (string) $request->getGet('sort') : '';
-        $dir      = strtolower((string) $request->getGet('dir')) === 'asc' ? 'asc' : 'desc';
+        $ordine = \App\Libraries\ListSort::leggi(['number', 'date', 'due', 'client', 'status', 'total', 'balance']);
+        $sort   = $ordine['sort'];
+        $dir    = $ordine['dir'];
 
         $invoices = $this->invoiceModel->getAllWithStatus($status, $year, $months, $favourite, $perPage, $page, $sign, $sort, $dir);
 

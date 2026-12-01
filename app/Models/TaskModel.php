@@ -81,7 +81,7 @@ class TaskModel extends IpBaseModel
      *
      * @return list<array<string, mixed>>
      */
-    public function getAllWithProject(string $status = 'all', ?int $perPage = null, int $page = 1): array
+    public function getAllWithProject(string $status = 'all', ?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
     {
         $this->select('ip_tasks.*, ip_projects.project_name, (CASE WHEN ip_tasks.task_status != 4 AND ' . days_since_sql('ip_tasks.task_finish_date') . ' > 0 THEN 1 ELSE 0 END) AS is_overdue', false)
             ->join('ip_projects', 'ip_projects.project_id = ip_tasks.project_id', 'left')
@@ -96,8 +96,22 @@ class TaskModel extends IpBaseModel
 
         $this->scopeToCompany(null, 'ip_clients');
 
-        return $this->orderBy('ip_projects.project_name', 'ASC')
-            ->orderBy('ip_tasks.task_name', 'ASC')
+        if ($sort === '') {
+            $this->orderBy('ip_projects.project_name', 'ASC')
+                 ->orderBy('ip_tasks.task_name', 'ASC');
+        } else {
+            \App\Libraries\ListSort::applica($this, [
+                'status'  => ['ip_tasks.task_status'],
+                'name'    => ['ip_tasks.task_name'],
+                'finish'  => ['ip_tasks.task_finish_date'],
+                'project' => ['ip_projects.project_name'],
+                'price'   => ['ip_tasks.task_price'],
+            ], $sort, $dir, ['ip_tasks.task_name']);
+
+            $this->orderBy('ip_tasks.task_id', \App\Libraries\ListSort::sql($dir), false);
+        }
+
+        return $this
             ->listFetch($perPage, $page, 'ip_tasks');
     }
 

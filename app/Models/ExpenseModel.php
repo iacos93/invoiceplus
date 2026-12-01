@@ -110,13 +110,22 @@ class ExpenseModel extends IpBaseModel
      * di pagina da cui riprendere. Il conteggio per il badge e i totali del
      * periodo arrivano da getPeriodTotals(), non dalle righe mostrate.
      */
-    public function getPage(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', int $perPage = 15, int $page = 1): array
+    public function getPage(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', int $perPage = 15, int $page = 1, string $sort = '', string $dir = 'desc'): array
     {
         $this->withJoins();
         $this->applyListFilters($year, $month, $paid, $sign);
 
-        return $this->orderBy('ip_expenses.expense_date', 'DESC')
-            ->orderBy('ip_expenses.expense_id', 'DESC')
+        \App\Libraries\ListSort::applica($this, [
+            'date'     => ['ip_expenses.expense_date'],
+            'number'   => [year_sql('ip_expenses.expense_date'), "LPAD(ip_expenses.expense_number, 20, '0')"],
+            'supplier' => ['ip_expenses.supplier_name'],
+            'category' => ['ip_expense_categories.expense_category_name'],
+            'net'      => ['ip_expenses.expense_amount'],
+            'tax'      => ['ip_expenses.expense_tax'],
+            'total'    => ['ip_expenses.expense_total'],
+        ], $sort, $dir, ['ip_expenses.expense_date']);
+
+        return $this->orderBy('ip_expenses.expense_id', \App\Libraries\ListSort::sql($dir), false)
             ->paginate($perPage, 'ip_expenses', $page);
     }
 

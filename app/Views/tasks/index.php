@@ -68,16 +68,18 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
             </div>
         </div>
 
+        <?= \App\Libraries\ListSort::select(['status' => trans('status'), 'name' => trans('task_name'), 'finish' => trans('task_finish_date'), 'project' => trans('project'), 'price' => trans('task_price')], $sort, $dir, current_url()) ?>
+
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse" id="tasks-list-table">
 
             <thead>
             <tr>
-                <th scope="col"><?= trans('status') ?></th>
-                <th scope="col"><?= trans('task_name') ?></th>
-                <th scope="col"><?= trans('task_finish_date') ?></th>
-                <th scope="col"><?= trans('project') ?></th>
-                <th scope="col" class="amount"><?= trans('task_price') ?></th>
+                <?= \App\Libraries\ListSort::th('status', trans('status'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('name', trans('task_name'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('finish', trans('task_finish_date'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('project', trans('project'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('price', trans('task_price'), $sort, $dir, current_url(), 'amount') ?>
                 <th scope="col"><?= trans('options') ?></th>
             </tr>
             </thead>

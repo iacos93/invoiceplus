@@ -31,8 +31,25 @@ class Riba extends BaseController
         $ribaMethods = (new PaymentMethodModel())->ribaMethodIds();
         $accounts    = (new BankAccountModel())->getRibaEligibleOrdered();
 
+        $ordine = \App\Libraries\ListSort::leggi(['invoice', 'client', 'iban', 'due', 'balance']);
+
+        $invoices = \App\Libraries\ListSort::ordinaRighe(
+            $this->presentable($ribaMethods),
+            [
+                'invoice' => ['invoice_number', 'numero'],
+                'client'  => ['client_name'],
+                'iban'    => ['client_iban'],
+                'due'     => ['invoice_date_due'],
+                'balance' => ['invoice_balance'],
+            ],
+            $ordine['sort'],
+            $ordine['dir']
+        );
+
         return view('riba/index', [
-            'invoices'        => $this->presentable($ribaMethods),
+            'invoices'        => $invoices,
+            'sort'            => $ordine['sort'],
+            'dir'             => $ordine['dir'],
             'has_riba_method' => $ribaMethods !== [],
             'accounts'        => $accounts,
             'has_riba_account' => $accounts !== [],

@@ -22,6 +22,8 @@
             </div>
         </div>
 
+        <?= \App\Libraries\ListSort::select(['name' => trans('supplier', '', 'Fornitore'), 'email' => trans('email', '', 'Email')], $sort, $dir, current_url()) ?>
+
         <div class="table-responsive">
             <?php /* ip-table-card-collapse non è un dettaglio: è la classe che
                      sotto i 576px trasforma le righe in schede usando i
@@ -31,8 +33,8 @@
             <table class="table table-hover ip-clickable-rows ip-table-card-collapse" id="suppliers-list-table">
                 <thead>
                 <tr>
-                    <th scope="col"><?= trans('supplier', '', 'Fornitore') ?></th>
-                    <th scope="col"><?= trans('email', '', 'Email') ?></th>
+                    <?= \App\Libraries\ListSort::th('name', trans('supplier', '', 'Fornitore'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('email', trans('email', '', 'Email'), $sort, $dir, current_url()) ?>
                     <th class="amount" scope="col"><?= trans('expenses', '', 'Spese') ?></th>
                     <th class="amount" scope="col"><?= trans('total', '', 'Totale') ?></th>
                     <th class="amount" scope="col"><?= trans('balance', '', 'Da pagare') ?></th>

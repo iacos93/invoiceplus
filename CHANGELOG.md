@@ -10,10 +10,13 @@ Le regole per scrivere le voci e preparare una release sono in
 ## [Non pubblicata]
 
 ### Aggiunto
+- **«Ordina per» sul telefono.** Sotto i 576 px le liste diventano a schede e le intestazioni spariscono: un selettore sopra la lista offre le stesse colonne, in verso crescente o decrescente, e conserva i filtri.
+- **Ordinamento per colonna anche nelle altre liste.** Preventivi, pagamenti, spese, clienti, fornitori, prodotti, attività, DDT, F24 e RiBa: ogni intestazione ordinabile mostra un triangolo e un clic inverte il verso. Le colonne calcolate dopo, come spese, totale e saldo dei fornitori, non sono ordinabili.
 
 - **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
 
 ### Corretto
+- **Spazio tra titolo e timbri.** Nell'intestazione della fattura i timbri di stato (Pagato, Bloccata, esito SdI) erano attaccati al numero: ora c'è lo stesso respiro del resto dell'interfaccia.
 
 - **Esito SdI allo stesso formato dei timbri di stato.** Il badge «Trasmessa da altro gestionale» nell'intestazione e nei dettagli della fattura era più piccolo degli altri stati (10 px contro 11 px). Ora ha la stessa forma.
 

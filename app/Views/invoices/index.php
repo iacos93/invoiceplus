@@ -252,33 +252,10 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
             </div>
         </div>
         <div id="filter_results">
+        <?= \App\Libraries\ListSort::select(['number' => trans('invoice', '', 'Fattura'), 'date' => trans('created', '', 'Creata'), 'due' => trans('due_date', '', 'Scadenza'), 'client' => trans('client_name', '', 'Cliente'), 'status' => trans('status', '', 'Stato'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Saldo')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse">
 
-                <?php
-                // Intestazioni ordinabili: il link conserva filtri e anno, torna
-                // alla prima pagina e alterna asc/desc sulla stessa colonna.
-                // Un link (non un pulsante) resta navigabile da tastiera e
-                // lettori di schermo; aria-sort dice quale colonna comanda.
-                $sortHref = function (string $key) use ($sort, $dir): string {
-                    $q = service('request')->getGet();
-                    unset($q['page_ip_invoices'], $q['page']);
-                    $q['sort'] = $key;
-                    $q['dir']  = ($sort === $key && $dir === 'asc') ? 'desc' : 'asc';
-
-                    return current_url() . '?' . http_build_query($q);
-                };
-                $sortTh = function (string $key, string $label, string $classe = '') use ($sort, $dir, $sortHref): string {
-                    $attiva  = $sort === $key;
-                    $aria    = $attiva ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none';
-                    $freccia = $attiva ? ($dir === 'asc' ? '▲' : '▼') : '';
-
-                    return '<th' . ($classe !== '' ? ' class="' . $classe . '"' : '') . ' scope="col" aria-sort="' . $aria . '">'
-                        . '<a class="ip-sort-link" href="' . esc($sortHref($key)) . '">' . esc($label)
-                        . ($freccia !== '' ? ' <span class="ip-sort-mark" aria-hidden="true">' . $freccia . '</span>' : '')
-                        . '</a></th>';
-                };
-                ?>
                 <thead>
                 <tr>
                     <th class="ip-bulk-col ip-hide-on-mobile" scope="col">
@@ -292,11 +269,11 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                         </label>
                     </th>
                     <th class="ip-fav-col ip-hide-on-mobile" scope="col"><span class="visually-hidden"><?= trans('favourite', '', 'Preferito') ?></span></th>
-                    <?= $sortTh('status', trans('status', '', 'Stato')) ?>
-                    <?= $sortTh('number', trans('invoice', '', 'Fattura')) ?>
-                    <?= $sortTh('date', trans('created', '', 'Creata'), 'ip-hide-on-mobile ip-col-secondary') ?>
-                    <?= $sortTh('due', trans('due_date', '', 'Scadenza')) ?>
-                    <?= $sortTh('client', trans('client_name', '', 'Cliente')) ?>
+                    <?= \App\Libraries\ListSort::th('status', trans('status', '', 'Stato'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('number', trans('invoice', '', 'Fattura'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('date', trans('created', '', 'Creata'), $sort, $dir, current_url(), 'ip-hide-on-mobile ip-col-secondary') ?>
+                    <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('client', trans('client_name', '', 'Cliente'), $sort, $dir, current_url()) ?>
                     <?php
                     // Imponibile e IVA restano colonne proprie, come nella
                     // lista spese: senza, il piede totale non aveva una colonna
@@ -305,8 +282,8 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                     ?>
                     <th class="amount ip-hide-on-mobile ip-col-secondary" scope="col"><?= trans('subtotal', '', 'Imponibile') ?></th>
                     <th class="amount d-none d-xxl-table-cell" scope="col"><?= trans('vat', '', 'IVA') ?></th>
-                    <?= $sortTh('total', trans('total', '', 'Totale'), 'amount') ?>
-                    <?= $sortTh('balance', trans('balance', '', 'Saldo'), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('total', trans('total', '', 'Totale'), $sort, $dir, current_url(), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Saldo'), $sort, $dir, current_url(), 'amount') ?>
                     <th class="ip-hide-on-mobile" scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr>
                 </thead>

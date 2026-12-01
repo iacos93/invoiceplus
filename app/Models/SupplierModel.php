@@ -69,7 +69,7 @@ class SupplierModel extends IpBaseModel
      * visibili. La seconda passata filtra su supplier_id con whereIn e
      * lascia lavorare l'indice. I numeri per fornitore restano identici.
      */
-    public function getPage(string $status, ?int $perPage = null, int $page = 1): array
+    public function getPage(string $status, ?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
     {
         $this->scopeToCompany();
 
@@ -79,7 +79,21 @@ class SupplierModel extends IpBaseModel
             $this->where('ip_suppliers.supplier_active', false);
         }
 
-        $suppliers = $this->orderBy('supplier_name', 'ASC')->listFetch($perPage, $page);
+        // Solo le colonne che il database ordina davvero: fornitore ed email.
+        // Spese, totale e saldo si calcolano dopo, per pagina, e ordinarli qui
+        // ordinerebbe soltanto la pagina mostrata.
+        if ($sort === '') {
+            $this->orderBy('supplier_name', 'ASC');
+        } else {
+            \App\Libraries\ListSort::applica($this, [
+                'name'  => ['supplier_name'],
+                'email' => ['supplier_email'],
+            ], $sort, $dir, ['supplier_name']);
+
+            $this->orderBy('supplier_id', \App\Libraries\ListSort::sql($dir), false);
+        }
+
+        $suppliers = $this->listFetch($perPage, $page);
 
         if ($suppliers === []) {
             return [];

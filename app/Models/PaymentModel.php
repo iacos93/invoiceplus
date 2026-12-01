@@ -148,11 +148,20 @@ class PaymentModel extends IpBaseModel
      * nelle liste". Le esportazioni continuano a leggere tutto il periodo da
      * getInPeriod(); qui serve solo ciò che si vede.
      */
-    public function getPage(int $perPage, int $page = 1): array
+    public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc'): array
     {
-        return $this->withJoins()
-            ->orderBy('ip_payments.payment_date', 'DESC')
-            ->orderBy('ip_payments.payment_id', 'DESC')
+        $query = $this->withJoins();
+
+        \App\Libraries\ListSort::applica($query, [
+            'date'    => ['ip_payments.payment_date'],
+            'invoice' => [year_sql('ip_invoices.invoice_date_created'), "LPAD(ip_invoices.invoice_number, 20, '0')"],
+            'client'  => ['ip_clients.client_name'],
+            'amount'  => ['ip_payments.payment_amount'],
+            'method'  => ['ip_payment_methods.payment_method_name'],
+        ], $sort, $dir, ['ip_payments.payment_date']);
+
+        return $query
+            ->orderBy('ip_payments.payment_id', \App\Libraries\ListSort::sql($dir), false)
             ->paginate($perPage, 'ip_payments', $page);
     }
 

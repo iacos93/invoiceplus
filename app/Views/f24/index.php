@@ -23,13 +23,14 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                 <span class="badge text-bg-secondary"><?= count($items) ?></span>
             </div>
         </div>
+        <?= \App\Libraries\ListSort::select(['due' => trans('due_date', '', 'Scadenza'), 'period' => trans('period', '', 'Periodo'), 'amount' => trans('amount', '', 'Importo'), 'paid' => trans('paid_on', '', 'Pagato il')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-clickable-rows ip-table-card-collapse">
                 <thead><tr>
-                    <th scope="col"><?= trans('due_date', '', 'Scadenza') ?></th>
-                    <th scope="col"><?= trans('period', '', 'Periodo') ?></th>
-                    <th scope="col" class="amount"><?= trans('amount', '', 'Importo') ?></th>
-                    <th scope="col"><?= trans('paid_on', '', 'Pagato il') ?></th>
+                    <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('period', trans('period', '', 'Periodo'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('amount', trans('amount', '', 'Importo'), $sort, $dir, current_url(), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('paid', trans('paid_on', '', 'Pagato il'), $sort, $dir, current_url()) ?>
                     <th scope="col"><?= trans('file', '', 'Modello') ?></th>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr></thead>

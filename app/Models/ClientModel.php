@@ -181,11 +181,24 @@ class ClientModel extends IpBaseModel
      * Lista clienti ordinata per nome (equivalente di default_order_by()
      * CI3), ristretta all'azienda attiva.
      */
-    public function getAllOrdered(?int $perPage = null, int $page = 1): array
+    public function getAllOrdered(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
     {
         $this->scopeToCompany();
-        $this->orderBy('ip_clients.client_name', 'ASC')
-             ->orderBy('ip_clients.client_surname', 'ASC');
+
+        // Senza colonna resta l'ordine alfabetico di sempre, in crescente.
+        if ($sort === '') {
+            $this->orderBy('ip_clients.client_name', 'ASC')
+                 ->orderBy('ip_clients.client_surname', 'ASC');
+        } else {
+            \App\Libraries\ListSort::applica($this, [
+                'name'    => ['ip_clients.client_name', 'ip_clients.client_surname'],
+                'email'   => ['ip_clients.client_email'],
+                'phone'   => ['ip_clients.client_phone'],
+                'balance' => ['client_invoice_balance'],
+            ], $sort, $dir, ['ip_clients.client_name']);
+
+            $this->orderBy('ip_clients.client_id', \App\Libraries\ListSort::sql($dir), false);
+        }
 
         return $this->listFetch($perPage, $page);
     }

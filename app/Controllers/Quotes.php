@@ -33,7 +33,11 @@ class Quotes extends BaseController
 
     public function index()
     {
-        return redirect()->to('/quotes/status/all');
+        // Filtri e ordinamento della lista (?sort=&dir=&year=…) arrivano qui
+        // dai link dell'elenco: vanno conservati nel passaggio.
+        $query = (string) service('request')->getUri()->getQuery();
+
+        return redirect()->to('/quotes/status/all' . ($query !== '' ? '?' . $query : ''));
     }
 
     public function status(string $status = 'all')
@@ -57,14 +61,19 @@ class Quotes extends BaseController
         // ogni preventivo dell'archivio con tutti i join, ignorando "Numero di
         // elementi nelle liste". I totali della barra periodo non ne
         // risentono: arrivano da getPeriodTotals(), aggregato a parte.
+        $ordine = \App\Libraries\ListSort::leggi(['number', 'date', 'expires', 'client', 'status', 'total']);
+
         $quotes = $this->quoteModel->getAllWithStatus(
-            $status, $year, $months, $favourite, list_per_page(), list_page('ip_quotes')
+            $status, $year, $months, $favourite, list_per_page(), list_page('ip_quotes'),
+            $ordine['sort'], $ordine['dir']
         );
 
         $data = [
             'quotes'         => $quotes,
             'pager'          => $this->quoteModel->pager,
             'status'         => $status,
+            'sort'           => $ordine['sort'],
+            'dir'            => $ordine['dir'],
             'quote_statuses' => $this->quoteModel->statuses(),
             'years'          => $this->quoteModel->getAvailableYears(),
             'year'           => $year,

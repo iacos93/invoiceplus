@@ -32,7 +32,9 @@ class Clients extends BaseController
 
     public function index()
     {
-        return redirect()->to('/clients/status/active');
+        $query = (string) service('request')->getUri()->getQuery();
+
+        return redirect()->to('/clients/status/active' . ($query !== '' ? '?' . $query : ''));
     }
 
     public function status(string $status = 'active')
@@ -46,11 +48,15 @@ class Clients extends BaseController
         $perPage = list_per_page();
         $page    = list_page('ip_clients');
 
-        $clients = $this->clientModel->withTotalBalance()->getAllOrdered($perPage, $page);
+        $ordine = \App\Libraries\ListSort::leggi(['name', 'email', 'phone', 'balance']);
+
+        $clients = $this->clientModel->withTotalBalance()->getAllOrdered($perPage, $page, $ordine['sort'], $ordine['dir']);
 
         $data = [
             'status'  => $status,
             'clients' => $clients,
+            'sort'    => $ordine['sort'],
+            'dir'     => $ordine['dir'],
             'pager'   => $this->clientModel->pager,
             'group'   => 'ip_clients',
         ];

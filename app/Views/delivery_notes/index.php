@@ -23,15 +23,16 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('delivery_notes
                 <span class="badge text-bg-secondary"><?= count($notes) ?></span>
             </div>
         </div>
+        <?= \App\Libraries\ListSort::select(['number' => trans('number', '', 'Numero'), 'date' => trans('date', '', 'Data'), 'client' => trans('client', '', 'Destinatario'), 'reason' => trans('transport_reason', '', 'Causale'), 'carrier' => trans('carrier', '', 'Vettore'), 'invoice' => trans('invoice', '', 'Fattura')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-clickable-rows ip-table-card-collapse">
                 <thead><tr>
-                    <th scope="col"><?= trans('number', '', 'Numero') ?></th>
-                    <th scope="col"><?= trans('date', '', 'Data') ?></th>
-                    <th scope="col"><?= trans('client', '', 'Destinatario') ?></th>
-                    <th scope="col"><?= trans('transport_reason', '', 'Causale') ?></th>
-                    <th scope="col"><?= trans('carrier', '', 'Vettore') ?></th>
-                    <th scope="col"><?= trans('invoice', '', 'Fattura') ?></th>
+                    <?= \App\Libraries\ListSort::th('number', trans('number', '', 'Numero'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('date', trans('date', '', 'Data'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('client', trans('client', '', 'Destinatario'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('reason', trans('transport_reason', '', 'Causale'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('carrier', trans('carrier', '', 'Vettore'), $sort, $dir, current_url()) ?>
+                    <?= \App\Libraries\ListSort::th('invoice', trans('invoice', '', 'Fattura'), $sort, $dir, current_url()) ?>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr></thead>
                 <tbody>

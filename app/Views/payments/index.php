@@ -55,6 +55,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form'
             </div>
         </div>
     <div id="payments-table-wrap">
+    <?= \App\Libraries\ListSort::select(['date' => trans('date'), 'invoice' => trans('invoice'), 'client' => trans('client'), 'amount' => trans('amount'), 'method' => trans('payment_method')], $sort, $dir, current_url()) ?>
     <div class="table-responsive">
         <table class="table table-hover ip-table-card-collapse">
             <thead>
@@ -70,11 +71,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form'
                     </label>
                 </th>
                 <th scope="col"><?= trans('status', '', 'Stato') ?></th>
-                <th scope="col"><?= trans('date') ?></th>
-                <th scope="col"><?= trans('invoice') ?></th>
-                <th scope="col"><?= trans('client') ?></th>
-                <th scope="col" class="amount"><?= trans('amount') ?></th>
-                <th scope="col"><?= trans('payment_method') ?></th>
+                <?= \App\Libraries\ListSort::th('date', trans('date'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('invoice', trans('invoice'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('client', trans('client'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('amount', trans('amount'), $sort, $dir, current_url(), 'amount') ?>
+                <?= \App\Libraries\ListSort::th('method', trans('payment_method'), $sort, $dir, current_url()) ?>
                 <th scope="col"><?= trans('options') ?></th>
             </tr>
             </thead>

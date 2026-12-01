@@ -28,16 +28,22 @@ class Suppliers extends BaseController
 
     public function index()
     {
-        return redirect()->to('/suppliers/status/active');
+        // Filtri e ordinamento arrivano con la query string: si conservano.
+        $query = (string) service('request')->getUri()->getQuery();
+
+        return redirect()->to('/suppliers/status/active' . ($query !== '' ? '?' . $query : ''));
     }
 
     public function status(string $status = 'active')
     {
         $perPage = list_per_page();
+        $ordine  = \App\Libraries\ListSort::leggi(['name', 'email']);
 
         return view('suppliers/index', [
             'status'    => $status,
-            'suppliers' => $this->supplierModel->getPage($status, $perPage, list_page('ip_suppliers')),
+            'suppliers' => $this->supplierModel->getPage($status, $perPage, list_page('ip_suppliers'), $ordine['sort'], $ordine['dir']),
+            'sort'      => $ordine['sort'],
+            'dir'       => $ordine['dir'],
             'pager'     => $this->supplierModel->pager,
             'group'     => 'ip_suppliers',
         ]);

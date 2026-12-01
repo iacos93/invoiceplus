@@ -26,7 +26,19 @@ class F24 extends BaseController
         $state   = (string) ($request->getGet('state') ?? '');
         $state   = in_array($state, ['open', 'paid'], true) ? $state : '';
 
-        $items = $this->model->getAll(selected_year(), $state);
+        $ordine = \App\Libraries\ListSort::leggi(['due', 'period', 'amount', 'paid']);
+
+        $items = \App\Libraries\ListSort::ordinaRighe(
+            $this->model->getAll(selected_year(), $state),
+            [
+                'due'    => ['f24_due_date'],
+                'period' => ['f24_period'],
+                'amount' => ['f24_amount'],
+                'paid'   => ['f24_paid_date'],
+            ],
+            $ordine['sort'],
+            $ordine['dir']
+        );
 
         $total = 0.0;
         $open  = 0.0;
@@ -38,6 +50,8 @@ class F24 extends BaseController
         }
 
         return view('f24/index', [
+            'sort' => $ordine['sort'],
+            'dir'  => $ordine['dir'],
             'items'         => $items,
             'state'         => $state,
             'period_totals' => ['count' => count($items), 'total' => $total, 'balance' => $open],

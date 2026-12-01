@@ -137,6 +137,9 @@ body:has(.ip-topbar) {
    alto spostava anche la linea di base degli altri. */
 #headerbar .headerbar-title .badge {
   vertical-align: middle;
+  /* Lo spazio di un solo carattere tra titolo e timbro sembrava un refuso:
+     il respiro è un token, non un carattere di testo. */
+  margin-left: var(--ip-space-3);
 }
 /* Slot destinato a breadcrumb/metadata sotto il titolo (opt-in via .headerbar-meta) */
 #headerbar .headerbar-meta {

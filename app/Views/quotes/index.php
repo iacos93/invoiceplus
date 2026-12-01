@@ -192,6 +192,7 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
             </div>
         </div>
         <div id="quotes-table-wrap">
+        <?= \App\Libraries\ListSort::select(['number' => trans('quote'), 'date' => trans('created'), 'expires' => trans('expires'), 'client' => trans('client_name'), 'status' => trans('status'), 'total' => trans('total')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse">
             <thead>
@@ -203,13 +204,13 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                     </label>
                 </th>
                 <th class="ip-fav-col ip-hide-on-mobile" scope="col"><span class="visually-hidden"><?= trans('favourite', '', 'Preferito') ?></span></th>
-                <th scope="col"><?= trans('status') ?></th>
-                <th scope="col"><?= trans('quote') ?></th>
-                <th scope="col" class="ip-col-secondary"><?= trans('created') ?></th>
-                <th scope="col"><?= trans('expires') ?></th>
-                <th scope="col"><?= trans('client_name') ?></th>
+                <?= \App\Libraries\ListSort::th('status', trans('status'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('number', trans('quote'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('date', trans('created'), $sort, $dir, current_url(), 'ip-col-secondary') ?>
+                <?= \App\Libraries\ListSort::th('expires', trans('expires'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('client', trans('client_name'), $sort, $dir, current_url()) ?>
                 <th scope="col"><?= trans('invoice', '', 'Fattura') ?></th>
-                <th class="amount" scope="col"><?= trans('total') ?></th>
+                <?= \App\Libraries\ListSort::th('total', trans('total'), $sort, $dir, current_url(), 'amount') ?>
                 <th scope="col"><?= trans('options') ?></th>
             </tr>
             </thead>

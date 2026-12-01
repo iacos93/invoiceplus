@@ -1044,6 +1044,9 @@ body:has(.ip-topbar) {
    alto spostava anche la linea di base degli altri. */
 #headerbar .headerbar-title .badge {
   vertical-align: middle;
+  /* Lo spazio di un solo carattere tra titolo e timbro sembrava un refuso:
+     il respiro è un token, non un carattere di testo. */
+  margin-left: var(--ip-space-3);
 }
 /* Slot destinato a breadcrumb/metadata sotto il titolo (opt-in via .headerbar-meta) */
 #headerbar .headerbar-meta {
@@ -14871,12 +14874,61 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-receive-table th:nth-child(3) { width: 16%; }
 }
 
-/* Intestazioni ordinabili dell'elenco fatture: il testo resta quello
-   dell'intestazione, la freccia indica il verso attivo. */
-.ip-sort-link { color: inherit; text-decoration: none; white-space: nowrap; }
+/* Intestazioni ordinabili (ListSort::th): testo dell'intestazione e un
+   triangolo disegnato in CSS, sempre della stessa misura. A riposo è tenue,
+   sulla colonna che comanda prende il colore del testo e indica il verso;
+   nelle colonne degli importi resta a destra come i valori. */
+.ip-sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ip-space-2);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .ip-sort-link:hover,
-.ip-sort-link:focus-visible { text-decoration: underline; }
-.ip-sort-mark { font-size: 0.75em; margin-left: 0.25em; }
+.ip-sort-link:focus-visible { color: var(--ip-text); text-decoration: none; }
+th[aria-sort="ascending"] .ip-sort-link,
+th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
+.ip-sort-mark {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  /* Tenue ma leggibile: a 0.3 sul grigio delle intestazioni il triangolo
+     scompariva nel tema scuro. */
+  opacity: 0.5;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.ip-sort-link:hover .ip-sort-mark.ip-sort-idle,
+.ip-sort-link:focus-visible .ip-sort-mark.ip-sort-idle { opacity: 0.85; }
+.ip-sort-mark.ip-sort-desc { opacity: 1; }
+.ip-sort-mark.ip-sort-asc { opacity: 1; transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ip-sort-mark { transition: none; }
+}
+/* «Ordina per» (ListSort::select): solo dove la tabella diventa a schede e
+   le intestazioni spariscono. Stessa rientranza delle righe della card. */
+.ip-sort-select { display: none; }
+@media (max-width: 575.98px) {
+  .ip-sort-select {
+    display: flex;
+    align-items: center;
+    gap: var(--ip-space-3);
+    padding: var(--ip-space-3) var(--ip-card-pad-x);
+    border-bottom: 1px solid var(--ip-border);
+  }
+  .ip-sort-select label {
+    flex: none;
+    margin: 0;
+    font-size: var(--ip-text-sm);
+    color: var(--ip-text-muted);
+  }
+  .ip-sort-select select,
+  .ip-sort-select .ip-select { flex: 1; min-width: 0; }
+}
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

@@ -34,9 +34,13 @@ class Payments extends BaseController
 
     public function index()
     {
+        $ordine = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
+
         $data = [
-            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments')),
+            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir']),
             'pager'    => $this->paymentModel->pager,
+            'sort'     => $ordine['sort'],
+            'dir'      => $ordine['dir'],
         ];
 
         return view('payments/index', $data);

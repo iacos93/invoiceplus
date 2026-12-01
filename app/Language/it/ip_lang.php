@@ -1950,4 +1950,9 @@ return array (
   'lipe_role' => 'Codice carica del dichiarante',
   'lipe_title' => 'Comunicazione delle liquidazioni (LIPE)',
   'lipe_help' => 'Scarica l\'XML del trimestre, controllalo, firmalo e trasmettilo dal portale «Fatture e Corrispettivi». Non gestisce liquidazione di gruppo, subfornitura, versamenti auto UE e crediti d\'imposta.',
+  'sort_by' => 'Ordina per',
+  'sort_default' => 'Predefinito',
+  'sort_ascending' => 'crescente',
+  'sort_descending' => 'decrescente',
+  'sort_apply' => 'Ordina',
 );

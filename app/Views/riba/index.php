@@ -79,11 +79,11 @@ $actions = '<div class="headerbar-total">'
                             <input type="checkbox" id="riba_all"
                                    aria-label="<?= esc(trans('select_all', '', 'Seleziona tutte le fatture')) ?>">
                         </th>
-                        <th scope="col"><?= trans('invoice', '', 'Fattura') ?></th>
-                        <th scope="col"><?= trans('client', '', 'Cliente') ?></th>
-                        <th scope="col"><?= trans('iban', '', 'IBAN debitore') ?></th>
-                        <th scope="col" class="ip-items-table__num"><?= trans('due_date', '', 'Scadenza') ?></th>
-                        <th scope="col" class="ip-items-table__total"><?= trans('balance', '', 'Da incassare') ?></th>
+                        <?= \App\Libraries\ListSort::th('invoice', trans('invoice', '', 'Fattura'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('client', trans('client', '', 'Cliente'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('iban', trans('iban', '', 'IBAN debitore'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url(), 'ip-items-table__num') ?>
+                        <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Da incassare'), $sort, $dir, current_url(), 'ip-items-table__total') ?>
                     </tr>
                     </thead>
                     <tbody>

@@ -1932,4 +1932,9 @@ return array (
   'lipe_role' => 'Declarant role code',
   'lipe_title' => 'Periodic VAT communication (LIPE)',
   'lipe_help' => 'Download the quarter XML, check it, sign it and send it through the Revenue Agency portal. Group settlement, subcontracting, EU car payments and tax credits are not handled.',
+  'sort_by' => 'Sort by',
+  'sort_default' => 'Default',
+  'sort_ascending' => 'ascending',
+  'sort_descending' => 'descending',
+  'sort_apply' => 'Sort',
 );

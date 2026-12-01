@@ -24,18 +24,20 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
             </div>
         </div>
 
+        <?= \App\Libraries\ListSort::select(['family' => trans('family'), 'sku' => trans('product_sku'), 'name' => trans('product_name'), 'price' => trans('product_price'), 'unit' => trans('product_unit'), 'tax' => trans('tax_rate')], $sort, $dir, current_url()) ?>
+
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse" id="products-list-table">
 
             <thead>
             <tr>
-                <th scope="col"><?= trans('family') ?></th>
-                <th scope="col"><?= trans('product_sku') ?></th>
-                <th scope="col"><?= trans('product_name') ?></th>
+                <?= \App\Libraries\ListSort::th('family', trans('family'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('sku', trans('product_sku'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('name', trans('product_name'), $sort, $dir, current_url()) ?>
                 <th scope="col"><?= trans('product_description') ?></th>
-                <th scope="col" class="amount"><?= trans('product_price') ?></th>
-                <th scope="col"><?= trans('product_unit') ?></th>
-                <th scope="col"><?= trans('tax_rate') ?></th>
+                <?= \App\Libraries\ListSort::th('price', trans('product_price'), $sort, $dir, current_url(), 'amount') ?>
+                <?= \App\Libraries\ListSort::th('unit', trans('product_unit'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('tax', trans('tax_rate'), $sort, $dir, current_url()) ?>
                 <th scope="col"><?= trans('options') ?></th>
             </tr>
             </thead>
