@@ -30,6 +30,9 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- Telefono, Bacheca: nei documenti recenti un nome cliente lungo non si riduce
+  più ai soli puntini, la riga toccata si evidenzia per intero e le finestre
+  senza voci hanno icona, testo e pulsante al centro.
 - Telefono, Bacheca: negli elenchi recenti il nome del cliente non compariva
   e ogni documento occupava mezza schermata.
 - Pagina di accesso e portale clienti: in produzione caricano il foglio di

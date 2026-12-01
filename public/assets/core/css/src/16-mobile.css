@@ -374,11 +374,23 @@
   #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td::before { content: none; }
   #main-content .ip-recent-table tbody tr > td:nth-child(3) { grid-area: 1 / 1; }
   #main-content .ip-recent-table tbody tr > td:nth-child(5) { grid-area: 1 / 2; justify-self: end; }
-  #main-content .ip-recent-table tbody tr > td:nth-child(4) {
+  /* Il nome e' un blocco in linea: con i puntini sulla cella, uno lungo
+     spariva per intero e restavano solo quelli. I puntini stanno sul nome,
+     che prende lo spazio accanto all'iniziale. */
+  #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td:nth-child(4) {
     grid-area: 2 / 1;
-    overflow: hidden;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    /* La distanza dall'iniziale c'e' gia': il gap delle celle la raddoppiava. */
+    gap: 0;
+    min-width: 0;
+  }
+  #main-content .ip-recent-table td > .ip-client-chip__name {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
   #main-content .ip-recent-table tbody tr > td:nth-child(1) { grid-area: 2 / 2; justify-self: end; }
   #main-content .ip-recent-table tbody tr:has(> td:nth-child(5)) > td:nth-child(2) {
@@ -392,6 +404,28 @@
     font-size: inherit;
   }
   #main-content .ip-recent-table .ip-row-meta { display: inline; }
+
+  /* Il passaggio e il fuoco si disegnavano cella per cella, a rettangoli
+     staccati: nella riga compatta valgono per la riga intera. */
+  #main-content .ip-recent-table.table-hover > tbody > tr:has(> td:nth-child(5)) > td {
+    background: transparent;
+    box-shadow: none;
+  }
+  #main-content .ip-recent-table tbody tr.ip-row-link:focus-within { background: var(--ip-primary-soft); }
+
+  /* Finestra senza voci: icona, frase e pulsante in colonna, al centro. */
+  #main-content .ip-recent-table tbody tr.empty-row,
+  #main-content .ip-recent-table tbody tr.empty-row > td {
+    display: block;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    text-align: center;
+  }
+  #main-content .ip-recent-table tbody tr.empty-row > td { padding: var(--ip-space-8) var(--ip-card-pad-x); }
+  #main-content .ip-recent-table tbody tr.empty-row > td::before { content: none; }
+  #main-content .ip-recent-table tr.empty-row .empty-icon { display: block; margin: 0 0 var(--ip-space-5); }
+  #main-content .ip-recent-table tr.empty-row .empty-actions { justify-content: center; margin-top: var(--ip-space-6); }
 }
 
 /* ---- assegna voci ---- */
