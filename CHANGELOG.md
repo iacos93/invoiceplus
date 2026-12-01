@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.23.0] — 2026-12-01
+
 ### Aggiunto
 
 - Liquidazione IVA: esportazione XML della comunicazione delle liquidazioni
