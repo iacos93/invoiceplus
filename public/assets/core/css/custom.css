@@ -4405,6 +4405,12 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
    sembrava un errore. Resta il marchio; il link conserva l'aria-label. */
 @media (max-width: 575.98px) {
   .ip-topbar .ip-brand-text { display: none; }
+  /* Hamburger e segno non si stringono: con min-width:0 il blocco cedeva
+     spazio al campo di ricerca, il link scendeva a pochi pixel e la
+     piastrella finiva sotto il campo. A cedere è la ricerca. Solo dove la
+     ricerca c'è: nel portale ospiti il blocco contiene anche il menu, che
+     deve poter scorrere. */
+  .ip-topbar-left:has(+ .ip-global-search) { flex-shrink: 0; }
 }
 .ip-topbar .ip-brand-subtitle { color: var(--ip-navbar-text); opacity: 0.7; }
 .ip-auth-brand-mark .ip-brand-subtitle { color: rgba(255, 255, 255, 0.72); }
