@@ -27,6 +27,8 @@ Le regole per scrivere le voci e preparare una release sono in
   inglese non restano più scritte in italiano.
 - Barra in alto: la scorciatoia «⌘ K» / «Ctrl K» è centrata nel suo riquadro e
   il simbolo del comando ha la stessa altezza della lettera.
+- Sicurezza account: i pulsanti accanto a un campo hanno la sua stessa
+  altezza.
 
 ## [v0.19.0] — 2026-12-01
 

@@ -5378,6 +5378,10 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   font-family: var(--ip-mono);
   letter-spacing: 0.18em;
 }
+/* In fila con un campo il pulsante ne prende l'altezza: a 30px accanto a 36
+   la riga sembrava disallineata. La catena lunga serve a superare la
+   sagoma comune dei pulsanti, definita piu' avanti con un ID. */
+#main-content .ip-security .ip-sec-form > .btn.btn { min-height: var(--ip-control-h); }
 .ip-sec-invite {
   display: flex;
   flex-wrap: wrap;
@@ -5657,6 +5661,8 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 @media (pointer: coarse) {
   .ip-secret-line button,
   .ip-factor-danger summary { min-height: 44px; }
+  .ip-sec-form > .form-control,
+  #main-content .ip-security .ip-sec-form > .btn.btn { min-height: 44px; }
   .ip-secret-line button { min-width: 44px; }
 }
 /* Stampa: solo i codici, niente sidebar ne' pulsanti. */
