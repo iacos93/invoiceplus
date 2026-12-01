@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.19.0] — 2026-12-01
+
 ### Modificato
 
 - Telefono: il pulsante del menu ha la stessa forma degli altri comandi della
