@@ -9,13 +9,17 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.24.0] — 2026-12-01
+
 ### Aggiunto
+
 - **«Ordina per» sul telefono.** Sotto i 576 px le liste diventano a schede e le intestazioni spariscono: un selettore sopra la lista offre le stesse colonne, in verso crescente o decrescente, e conserva i filtri.
 - **Ordinamento per colonna anche nelle altre liste.** Preventivi, pagamenti, spese, clienti, fornitori, prodotti, attività, DDT, F24 e RiBa: ogni intestazione ordinabile mostra un triangolo e un clic inverte il verso. Le colonne calcolate dopo, come spese, totale e saldo dei fornitori, non sono ordinabili.
 
 - **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
 
 ### Corretto
+
 - **Il cron delle ricorrenti segnala i fallimenti.** Se una fattura ricorrente non viene generata, il giro risponde con un errore: `cron-runner.sh` lo registra come fallito, Stato del sistema lo mostra e il giro si ripete al passaggio successivo. Prima rispondeva «riuscito» e il problema si vedeva solo nel log.
 - **Email delle ricorrenti non inviate ora lasciano traccia.** Cliente senza indirizzo, nessuna casella di invio, PDF non generato o messaggio rifiutato dal server di posta finiscono nel log, invece di passare in silenzio.
 - **Pagina di accesso coerente con il tema.** Il pannello di sinistra restava scuro anche nel tema chiaro, l'unica superficie fuori tema da quando la barra in alto è chiara: ora segue il tema, con i colori presi dai token. Il pulsante del tema ha gli stessi angoli dei comandi dell'app, invece della forma a pillola.
