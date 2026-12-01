@@ -33,6 +33,8 @@ Le regole per scrivere le voci e preparare una release sono in
 - Tema chiaro: il fondo pagina si stacca meglio da card, testata e menu;
   celle vuote dei report, badge delle fasce nei crediti scaduti, zeri del
   bilancino e contatore del filtro attivo si leggono senza sforzo.
+- Tema scuro: nei Crediti scaduti e nelle Vendite per anno zeri e celle vuote
+  non si confondono più con il fondo.
 - Telefono: il logo nella barra in alto non finisce più sotto il campo di
   ricerca.
 - Telefono, Bacheca: nei documenti recenti un nome cliente lungo non si riduce

@@ -911,11 +911,6 @@ html[data-theme="dark"] .ip-report-card:hover .ip-report-card__desc {
     color: var(--ip-text);
 }
 
-html[data-theme="dark"] .ip-aging-table td.ip-aging-range.is-empty,
-html[data-theme="dark"] .ip-sales-year-table td.ip-quarter-cell.is-empty {
-    color: var(--ip-border);
-}
-
 /* Sul fondo scuro gli rgba tarati sul bianco perdono contrasto: i badge
    della rampa vanno ricalcolati sui token dark. */
 html[data-theme="dark"] .ip-aging-range-badge--1 { background: color-mix(in srgb, var(--ip-warning) 16%, transparent); }
