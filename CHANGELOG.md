@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.21.0] — 2026-12-01
+
 ### Aggiunto
 
 - Liquidazione IVA per cassa, con la data del pagamento sulle spese (presa
