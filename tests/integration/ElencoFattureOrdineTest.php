@@ -107,6 +107,18 @@ final class ElencoFattureOrdineTest extends CIUnitTestCase
         $this->assertSame(['10', '9', '2'], $this->numeriOrdinati('colonna_inesistente', 'desc'));
     }
 
+    public function testLeNoteDiCreditoStannoDopoLeFattureDellAnno(): void
+    {
+        // «NC1» confrontato come testo verrebbe prima di ogni numero in
+        // decrescente: le note di credito vanno in coda, in ogni verso.
+        $this->creaFattura('NC1', '2031-05-01', 'TD04');
+        $this->creaFattura('2', '2031-01-10');
+        $this->creaFattura('10', '2031-03-01');
+
+        $this->assertSame(['10', '2', 'NC1'], $this->numeriOrdinati('number', 'desc'));
+        $this->assertSame(['2', '10', 'NC1'], $this->numeriOrdinati('number', 'asc'));
+    }
+
     /** @return list<string> */
     private function numeriOrdinati(string $sort, string $dir): array
     {
@@ -129,7 +141,7 @@ final class ElencoFattureOrdineTest extends CIUnitTestCase
         ));
     }
 
-    private function creaFattura(string $numero, string $data): void
+    private function creaFattura(string $numero, string $data, ?string $tipo = null): void
     {
         $db = db_connect();
 
@@ -141,6 +153,7 @@ final class ElencoFattureOrdineTest extends CIUnitTestCase
             'invoice_number'       => $numero,
             'invoice_date_created' => $data,
             'invoice_status_id'    => 2,
+            'invoice_doc_type'     => $tipo,
         ]);
 
         $this->creati[] = (int) $db->insertID();

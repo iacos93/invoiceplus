@@ -16,6 +16,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
 
 ### Corretto
+- **Note di credito in coda all'elenco fatture.** Con l'ordine per numero, le note con lettere nel numero (come «NC1») finivano in cima, perché una lettera viene dopo ogni cifra. Ora stanno dopo le fatture dello stesso anno, ordinate per numero tra loro.
 - **Spazio tra titolo e timbri.** Nell'intestazione della fattura i timbri di stato (Pagato, Bloccata, esito SdI) erano attaccati al numero: ora c'è lo stesso respiro del resto dell'interfaccia.
 
 - **Esito SdI allo stesso formato dei timbri di stato.** Il badge «Trasmessa da altro gestionale» nell'intestazione e nei dettagli della fattura era più piccolo degli altri stati (10 px contro 11 px). Ora ha la stessa forma.

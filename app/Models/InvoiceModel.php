@@ -135,8 +135,15 @@ class InvoiceModel extends IpBaseModel
         $anno   = [year_sql('ip_invoices.invoice_date_created'), $direzione];
         $numero = ["LPAD(ip_invoices.invoice_number, 20, '0')", $direzione];
 
+        // Le note di credito hanno una numerazione loro, spesso con lettere
+        // («NC1»): mescolate ai numeri delle fatture finivano in cima, perché
+        // una lettera viene dopo ogni cifra. Stanno dopo le fatture dell'anno,
+        // in qualunque verso, ciascun gruppo ordinato per numero.
+        $nota = ["CASE WHEN ip_invoices.invoice_doc_type IN ('" . implode("', '", \App\Libraries\FatturaXml::CREDIT_NOTE_TYPES) . "')"
+            . " OR ip_invoice_amounts.invoice_sign = '-1' THEN 1 ELSE 0 END", 'ASC'];
+
         $colonne = [
-            'number'  => [$anno, $numero],
+            'number'  => [$anno, $nota, $numero],
             'date'    => [['ip_invoices.invoice_date_created', $direzione]],
             'due'     => [['ip_invoices.invoice_date_due', $direzione]],
             'client'  => [['ip_clients.client_name', $direzione]],
