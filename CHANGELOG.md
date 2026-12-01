@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.22.1] — 2026-12-01
+
 ### Corretto
 
 - «Stato del sistema»: una copia fuori dal server eseguita da un cron di
