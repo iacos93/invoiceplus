@@ -282,15 +282,19 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
 
     public function testLaLipeSiScaricaDalleLiquidazioni(): void
     {
-        $this->testDb->table('ip_companies')->where('company_id', 1)->update([
-            'company_vat_id' => 'IT01234567890', 'company_tax_code' => 'RSSMRA80A01F205X', 'company_form' => 'semplificato',
+        // Azienda propria della prova: quella della copia può non avere partita
+        // IVA, e active_company() tiene in memoria le aziende già lette.
+        $this->testDb->table('ip_companies')->insert([
+            'company_name' => 'Collaudo LIPE', 'company_vat_id' => 'IT01234567890',
+            'company_tax_code' => 'RSSMRA80A01F205X', 'company_form' => 'semplificato',
         ]);
+        $session = ['active_company_id' => (int) $this->testDb->insertID()] + $this->sessione();
 
-        $response = $this->withSession($this->sessione())->get('/vat/lipe/1?year=2026');
+        $response = $this->withSession($session)->get('/vat/lipe/1?year=2026');
 
         $this->assertSame(200, $response->response()->getStatusCode());
         $this->assertStringContainsString('<iv:CodiceFornitura>IVP18</iv:CodiceFornitura>', (string) $response->response()->getBody());
-        $this->assertStringContainsString('LIPE', $this->pagina('/vat?year=2026'));
+        $this->assertStringContainsString('LIPE', (string) $this->withSession($session)->get('/vat?year=2026')->response()->getBody());
     }
 
     private function pagina(string $url): string
