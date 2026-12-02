@@ -24,7 +24,7 @@ class CompanyModel extends IpBaseModel
     protected $allowedFields = [
         'company_name', 'company_vat_id', 'company_tax_code', 'company_sdi_code', 'company_address_1',
         'company_city', 'company_state', 'company_zip', 'company_country',
-        'company_phone', 'company_email', 'company_form', 'company_coefficient',
+        'company_phone', 'company_email', 'company_form', 'company_regime_fiscale', 'company_coefficient',
         'company_contributions', 'company_inps_scheme', 'company_forfettario_startup',
         'company_add_regionale', 'company_add_comunale',
         'company_tax_extras',
@@ -78,6 +78,7 @@ class CompanyModel extends IpBaseModel
         // Il regime decide come si calcola tutta la stima: un valore fuori
         // elenco la farebbe ripiegare in silenzio su quello ordinario.
         'company_form'          => 'permit_empty|in_list[forfettario,semplificato,societa_capitali]',
+        'company_regime_fiscale' => 'permit_empty|in_list[RF01,RF02,RF04,RF05,RF06,RF07,RF08,RF09,RF10,RF11,RF12,RF13,RF14,RF15,RF16,RF17,RF18,RF19,RF20,RF21]',
         'company_coefficient'   => 'permit_empty|decimal|greater_than[0]|less_than_equal_to[100]',
         'company_contributions' => 'permit_empty|decimal|greater_than_equal_to[0]',
         'company_inps_scheme'   => 'permit_empty|in_list[separata,artigiani]',

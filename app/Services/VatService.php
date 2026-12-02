@@ -30,6 +30,67 @@ class VatService
     public const ADVANCE_MINIMUM = 103.29;
 
     /**
+     * Come un'operazione di vendita conta nel pro rata: 'right' se dà diritto
+     * a detrazione (imponibile, non imponibile, inversione contabile), 'exempt'
+     * se è esente (Natura N4), 'none' se non entra nel calcolo (escluse dalla
+     * base imponibile N1, non soggette N2, altre).
+     *
+     * È la distinzione dell'art. 19-bis, c. 1, DPR 633/1972 (ora nel Testo
+     * unico IVA, D.Lgs. 10/2026): rapporto fra le operazioni che danno diritto
+     * a detrazione e le stesse più le esenti. Il gestionale non riconosce le
+     * esclusioni del comma 2 (cessioni di beni ammortizzabili, passaggi
+     * interni, esenti accessorie o estranee all'attività): chi le ha deve
+     * correggere la stima.
+     */
+    public static function proRataBucket(?float $rate, ?string $natura): string
+    {
+        $natura = strtoupper(trim((string) $natura));
+
+        if ($natura === '') {
+            return $rate !== null && $rate > 0 ? 'right' : 'none';
+        }
+
+        return match (true) {
+            str_starts_with($natura, 'N4') => 'exempt',
+            str_starts_with($natura, 'N3'), str_starts_with($natura, 'N6') => 'right',
+            default => 'none',
+        };
+    }
+
+    /**
+     * Percentuale di detrazione definitiva, intera. Il testo di legge la
+     * arrotonda «all'unità superiore o inferiore a seconda che la parte
+     * decimale superi o meno i cinque decimi»: 86,5 resta 86, 86,51 diventa 87.
+     * Senza operazioni nell'anno non c'è un valore da stimare (null).
+     */
+    public static function definitiveProRata(float $withRight, float $exempt): ?int
+    {
+        $total = $withRight + $exempt;
+
+        if ($total <= 0.0) {
+            return null;
+        }
+
+        $percent = max(0.0, min(100.0, $withRight / $total * 100));
+        $floor   = (int) floor($percent);
+        // Tolleranza di 1e-9 per i decimali che il calcolo in virgola mobile
+        // sporca (86,5 che esce 86,50000000001): sono ancora «cinque decimi».
+        $up = ($percent - $floor) > 0.5 + 1e-9;
+
+        return $floor + ($up ? 1 : 0);
+    }
+
+    /**
+     * Conguaglio del pro rata: la differenza di imposta detraibile fra la
+     * percentuale definitiva e quella provvisoria applicata durante l'anno.
+     * Positivo = IVA in più da detrarre, negativo = IVA da restituire.
+     */
+    public static function proRataAdjustment(float $deductibleAtFull, float $provisional, int $definitive): float
+    {
+        return round($deductibleAtFull * ($definitive - $provisional) / 100, 2);
+    }
+
+    /**
      * Acconto di dicembre suggerito col metodo storico, a partire dall'ultimo
      * periodo dell'anno precedente (il suo debito al lordo dell'acconto).
      *

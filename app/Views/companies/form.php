@@ -115,6 +115,30 @@
                     <?php endforeach; ?>
 
                     <div class="ip-doc-field ip-doc-field--full">
+                        <label class="ip-doc-label" for="company_regime_fiscale">
+                            <?= trans('regime_fiscale', '', 'Regime fiscale in fattura elettronica') ?>
+                        </label>
+                        <?php $regimeScelto = (string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale')); ?>
+                        <select name="company_regime_fiscale" id="company_regime_fiscale" class="form-control simple-select"
+                                data-minimum-results-for-search="Infinity">
+                            <option value=""<?= $regimeScelto === '' ? ' selected' : '' ?>>
+                                <?= esc(trans('regime_fiscale_auto', '', 'Automatico (RF19 per il forfettario, altrimenti RF01)')) ?>
+                            </option>
+                            <?php foreach (\App\Libraries\RegimeFiscale::all() as $codice => $descrizione): ?>
+                                <option value="<?= esc($codice, 'attr') ?>"<?= $regimeScelto === $codice ? ' selected' : '' ?>>
+                                    <?= esc($codice . ' — ' . $descrizione) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="ip-number-help">
+                            <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
+                        </p>
+                        <?php if (!empty($errors['company_regime_fiscale'])): ?>
+                            <span class="ip-field-error"><?= esc($errors['company_regime_fiscale']) ?></span>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="company_carta_docente_code">
                             <?= trans('carta_docente_code', '', 'Codice esercente Carta del Docente') ?>
                         </label>

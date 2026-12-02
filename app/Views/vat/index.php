@@ -22,8 +22,124 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
 
     <div class="alert alert-info small">
         <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-        <?= trans('vat_help', '', 'Riepilogo gestionale: vendite per data di emissione, acquisti per data del documento. Non calcola il conguaglio del pro rata. I registri seguono la data del documento anche per cassa.') ?>
+        <?= trans('vat_help', '', 'Riepilogo gestionale: vendite per data di emissione, acquisti per data del documento. Il conguaglio del pro rata è solo stimato (vedi sotto) e non entra nella liquidazione. I registri seguono la data del documento anche per cassa.') ?>
     </div>
+
+    <?php
+    // Il risultato dell'anno viene prima: la liquidazione è ciò che si apre la
+    // pagina per leggere, impostazioni e LIPE si toccano di rado. Stava in
+    // fondo, sotto il modulo, e i totali dell'anno non c'erano affatto.
+    $vatDebit    = array_sum(array_column($periods, 'debit'));
+    $vatDeduct   = array_sum(array_column($periods, 'credit'));
+    $vatPayable  = array_sum(array_column($periods, 'payable'));
+    $lastPeriod  = $periods === [] ? null : $periods[array_key_last($periods)];
+    $vatYearEnd  = $lastPeriod === null ? 0.0 : (float) $lastPeriod['credit_carried'];
+    ?>
+    <?= view('layout/summary_strip', ['items' => [
+        ['label' => trans('vat_debit', '', 'IVA a debito'), 'value' => format_currency($vatDebit)],
+        ['label' => trans('vat_deductible', '', 'IVA detraibile'), 'value' => format_currency($vatDeduct)],
+        ['label' => trans('vat_payable_year', '', 'Da versare nell\'anno'), 'value' => format_currency($vatPayable), 'tone' => $vatPayable > 0 ? 'warning' : 'default'],
+        ['label' => trans('vat_credit_year_end', '', 'A credito a fine anno'), 'value' => format_currency($vatYearEnd), 'tone' => $vatYearEnd > 0 ? 'success' : 'default'],
+    ]]) ?>
+
+    <div class="card ip-table-card">
+        <div class="card-header ip-table-card-header">
+            <div class="ip-table-card-title">
+                <span class="card-header-icon"><i class="fa fa-solid fa-percent" aria-hidden="true"></i></span>
+                <span class="ip-table-card-label"><?= trans('vat_settlement', '', 'Liquidazione IVA') ?></span>
+            </div>
+        </div>
+            <div class="table-responsive">
+                <table class="table table-hover ip-table-card-collapse">
+                <thead>
+                <tr>
+                    <th scope="col"><?= trans('period', '', 'Periodo') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_debit', '', 'IVA a debito') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_deductible', '', 'IVA detraibile') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_carried', '', 'Riporti') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_payable', '', 'Da versare') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_credit_left', '', 'A credito') ?></th>
+                    <th scope="col" class="text-end text-nowrap"><?= trans('due_date', '', 'Scadenza') ?></th>
+                    <th scope="col">F24</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($periods as $row): ?>
+                    <?php
+                    $name = $periodicity === VatService::QUARTERLY
+                        ? sprintf(trans('quarter_n', '', '%d° trimestre'), $row['index'])
+                        : $monthNames[$row['index']] ?? $row['label'];
+                    $carried = $row['previous_debt'] - $row['previous_credit'];
+                    ?>
+                    <tr>
+                        <td data-label="<?= esc(trans('period', '', 'Periodo'), 'attr') ?>"><a href="<?= site_url('vat/register/sales?year=' . $year . '&period=' . $row['index']) ?>"><?= esc(ucfirst((string) $name)) ?></a></td>
+                        <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['debit']) ?></td>
+                        <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit']) ?></td>
+                        <td data-label="<?= esc(trans('vat_carried', '', 'Riporti'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($carried) ?></td>
+                        <td data-label="<?= esc(trans('vat_payable', '', 'Da versare'), 'attr') ?>" class="text-end text-nowrap">
+                            <?= format_currency($row['payable']) ?>
+                            <?php if ($row['advance'] > 0): ?>
+                                <p class="ip-number-help"><?= esc(sprintf(trans('vat_advance_deducted', '', 'acconto scalato: %s'), format_currency($row['advance']))) ?></p>
+                            <?php endif; ?>
+                            <?php if ($row['interest'] > 0): ?>
+                                <p class="ip-number-help"><?= esc(sprintf(trans('vat_interest_included', '', 'interessi 1%%: %s'), format_currency($row['interest']))) ?></p>
+                            <?php elseif ($row['debt_carried'] > 0): ?>
+                                <p class="ip-number-help"><?= trans('vat_below_minimum', '', 'sotto il minimo: si riporta') ?></p>
+                            <?php endif; ?>
+                        </td>
+                        <td data-label="<?= esc(trans('vat_credit_left', '', 'A credito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit_carried']) ?></td>
+                        <td data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>" class="text-end text-nowrap"><?= esc(date_from_mysql($row['deadline'])) ?></td>
+                        <td data-label="F24">
+                            <?php if (isset($f24[$row['label']])): ?>
+                                <a href="<?= site_url('f24/form/' . (int) $f24[$row['label']]['f24_id']) ?>">
+                                    <?= empty($f24[$row['label']]['f24_paid_date']) ? trans('f24_registered', '', 'Delega registrata') : trans('paid', '', 'Pagato') ?>
+                                </a>
+                            <?php elseif ($row['payable'] > 0 && !$forfettario): ?>
+                                <a class="btn btn-sm btn-secondary" title="<?= esc(trans('tax_code_f24', '', 'Codice tributo') . ' ' . $row['tax_code'], 'attr') ?>"
+                                   href="<?= site_url('f24/form') ?>?amount=<?= number_format($row['payable'], 2, '.', '') ?>&amp;period=<?= rawurlencode($row['label']) ?>&amp;due=<?= esc($row['deadline'], 'url') ?>">
+                                    <?= esc($row['tax_code']) ?> <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
+                                </a>
+                            <?php else: ?>
+                                <span class="text-muted">—</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+    <?php
+    // Stima del pro rata definitivo, solo informativa: si mostra quando c'è
+    // qualcosa da conguagliare (operazioni esenti, o una percentuale
+    // provvisoria diversa da 100). Non entra nella liquidazione sopra.
+    $stima = $pro_rata_estimate ?? null;
+    if ($stima !== null && $stima['percent'] !== null && ($stima['exempt'] > 0 || (float) $stima['provisional'] !== 100.0)):
+        $conguaglio = (float) $stima['adjustment'];
+    ?>
+    <section class="ip-doc-section">
+        <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('vat_prorata_estimate_title', '', 'Pro rata: stima del conguaglio') ?></h2></div>
+        <div class="ip-doc-section__body">
+            <?= view('layout/summary_strip', ['items' => [
+                ['label' => trans('vat_prorata_definitive', '', 'Pro rata definitivo stimato'), 'value' => $stima['percent'] . '%'],
+                ['label' => trans('vat_prorata_provisional', '', 'Provvisorio applicato'), 'value' => rtrim(rtrim(number_format((float) $stima['provisional'], 2, ',', ''), '0'), ',') . '%'],
+                ['label' => $conguaglio >= 0 ? trans('vat_prorata_extra', '', 'IVA in più da detrarre') : trans('vat_prorata_back', '', 'IVA da restituire'),
+                 'value' => format_currency(abs($conguaglio)), 'tone' => $conguaglio < 0 ? 'warning' : 'success'],
+            ]]) ?>
+            <p class="ip-number-help">
+                <?= esc(sprintf(
+                    trans('vat_prorata_basis', '', 'Calcolo sulle vendite dell\'anno: %s con diritto a detrazione, %s esenti, arrotondato all\'unità come dice l\'art. 19-bis del DPR 633/1972 (ora nel Testo unico IVA). Il conguaglio si espone nella dichiarazione annuale o nella liquidazione di dicembre: qui è solo una stima e non cambia la tabella.'),
+                    format_currency($stima['with_right']),
+                    format_currency($stima['exempt'])
+                )) ?>
+            </p>
+            <p class="ip-number-help">
+                <?= esc(trans('vat_prorata_limits', '', 'Non riconosce le esclusioni del comma 2: cessioni di beni ammortizzabili, passaggi interni, operazioni esenti accessorie o estranee all\'attività. Se ne hai, correggi la percentuale con il tuo commercialista.')) ?>
+            </p>
+        </div>
+    </section>
+    <?php endif; ?>
 
     <section class="ip-doc-section">
             <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('settings', '', 'Impostazioni') ?></h2></div>
@@ -97,72 +213,5 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
         </section>
     <?php endif; ?>
 
-    <div class="card ip-table-card">
-        <div class="card-header ip-table-card-header">
-            <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-percent" aria-hidden="true"></i></span>
-                <span class="ip-table-card-label"><?= trans('vat_settlement', '', 'Liquidazione IVA') ?></span>
-            </div>
-        </div>
-            <div class="table-responsive">
-                <table class="table table-hover ip-table-card-collapse">
-                <thead>
-                <tr>
-                    <th scope="col"><?= trans('period', '', 'Periodo') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_debit', '', 'IVA a debito') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_deductible', '', 'IVA detraibile') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_carried', '', 'Riporti') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_payable', '', 'Da versare') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('vat_credit_left', '', 'A credito') ?></th>
-                    <th scope="col" class="text-end text-nowrap"><?= trans('due_date', '', 'Scadenza') ?></th>
-                    <th scope="col">F24</th>
-                </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($periods as $row): ?>
-                    <?php
-                    $name = $periodicity === VatService::QUARTERLY
-                        ? sprintf(trans('quarter_n', '', '%d° trimestre'), $row['index'])
-                        : $monthNames[$row['index']] ?? $row['label'];
-                    $carried = $row['previous_debt'] - $row['previous_credit'];
-                    ?>
-                    <tr>
-                        <td data-label="<?= esc(trans('period', '', 'Periodo'), 'attr') ?>"><a href="<?= site_url('vat/register/sales?year=' . $year . '&period=' . $row['index']) ?>"><?= esc(ucfirst((string) $name)) ?></a></td>
-                        <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['debit']) ?></td>
-                        <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit']) ?></td>
-                        <td data-label="<?= esc(trans('vat_carried', '', 'Riporti'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($carried) ?></td>
-                        <td data-label="<?= esc(trans('vat_payable', '', 'Da versare'), 'attr') ?>" class="text-end text-nowrap">
-                            <?= format_currency($row['payable']) ?>
-                            <?php if ($row['advance'] > 0): ?>
-                                <p class="ip-number-help"><?= esc(sprintf(trans('vat_advance_deducted', '', 'acconto scalato: %s'), format_currency($row['advance']))) ?></p>
-                            <?php endif; ?>
-                            <?php if ($row['interest'] > 0): ?>
-                                <p class="ip-number-help"><?= esc(sprintf(trans('vat_interest_included', '', 'interessi 1%%: %s'), format_currency($row['interest']))) ?></p>
-                            <?php elseif ($row['debt_carried'] > 0): ?>
-                                <p class="ip-number-help"><?= trans('vat_below_minimum', '', 'sotto il minimo: si riporta') ?></p>
-                            <?php endif; ?>
-                        </td>
-                        <td data-label="<?= esc(trans('vat_credit_left', '', 'A credito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit_carried']) ?></td>
-                        <td data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>" class="text-end text-nowrap"><?= esc(date_from_mysql($row['deadline'])) ?></td>
-                        <td data-label="F24">
-                            <?php if (isset($f24[$row['label']])): ?>
-                                <a href="<?= site_url('f24/form/' . (int) $f24[$row['label']]['f24_id']) ?>">
-                                    <?= empty($f24[$row['label']]['f24_paid_date']) ? trans('f24_registered', '', 'Delega registrata') : trans('paid', '', 'Pagato') ?>
-                                </a>
-                            <?php elseif ($row['payable'] > 0 && !$forfettario): ?>
-                                <a class="btn btn-sm btn-secondary" title="<?= esc(trans('tax_code_f24', '', 'Codice tributo') . ' ' . $row['tax_code'], 'attr') ?>"
-                                   href="<?= site_url('f24/form') ?>?amount=<?= number_format($row['payable'], 2, '.', '') ?>&amp;period=<?= rawurlencode($row['label']) ?>&amp;due=<?= esc($row['deadline'], 'url') ?>">
-                                    <?= esc($row['tax_code']) ?> <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
-                                </a>
-                            <?php else: ?>
-                                <span class="text-muted">—</span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-            </div>
-        </div>
 </div>
 <?= $this->endSection() ?>

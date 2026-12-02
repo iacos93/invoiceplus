@@ -92,6 +92,56 @@ class VatReport
     }
 
     /**
+     * Stima del pro rata definitivo dell'anno e del conguaglio rispetto alla
+     * percentuale provvisoria. Non entra nella liquidazione: è un'informazione
+     * per decidere cosa dichiarare. Le vendite arrivano dal registro; l'IVA
+     * detraibile degli acquisti è quella al 100%, da cui il conguaglio.
+     *
+     * @return array{with_right: float, exempt: float, percent: ?int, provisional: float, deductible: float, adjustment: ?float}
+     */
+    public function proRataEstimate(int $year, float $provisional, bool $cash = false): array
+    {
+        $from = $year . '-01-01';
+        $to   = $year . '-12-31';
+
+        $withRight = 0.0;
+        $exempt    = 0.0;
+
+        foreach ($this->sales($from, $to) as $row) {
+            // Le autofatture non sono operazioni attive dell'azienda.
+            if (! empty($row['self'])) {
+                continue;
+            }
+
+            $bucket = VatService::proRataBucket($row['rate'] ?? null, $row['natura'] ?? null);
+
+            if ($bucket === 'right') {
+                $withRight += (float) $row['taxable'];
+            } elseif ($bucket === 'exempt') {
+                $exempt += (float) $row['taxable'];
+            }
+        }
+
+        $deductible = 0.0;
+        $purchases  = $cash ? $this->cashPurchases($from, $to) : $this->purchases($from, $to);
+
+        foreach ($purchases as $row) {
+            $deductible += $cash ? (float) $row['tax'] : (float) $row['deductible'];
+        }
+
+        $percent = VatService::definitiveProRata($withRight, $exempt);
+
+        return [
+            'with_right'  => round($withRight, 2),
+            'exempt'      => round($exempt, 2),
+            'percent'     => $percent,
+            'provisional' => $provisional,
+            'deductible'  => round($deductible, 2),
+            'adjustment'  => $percent === null ? null : VatService::proRataAdjustment($deductible, $provisional, $percent),
+        ];
+    }
+
+    /**
      * Registro degli acquisti: una riga per spesa. La quota detraibile viene
      * dalla categoria (100% se la spesa non ne ha una).
      *

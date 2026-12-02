@@ -46,6 +46,7 @@ class Vat extends BaseController
         return view('vat/index', [
             'f24'         => $f24,
             'pro_rata'    => $proRata,
+            'pro_rata_estimate' => $report->proRataEstimate($year, $proRata, $cash),
             'advance'     => $advance,
             'suggested'   => $suggested,
             'cash'        => $cash,

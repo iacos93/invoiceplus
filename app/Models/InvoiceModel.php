@@ -199,6 +199,8 @@ class InvoiceModel extends IpBaseModel
             ip_users.user_vat_id,
             ip_users.user_tax_code,
             ip_companies.company_name              AS emitter_name,
+            ip_companies.company_regime_fiscale     AS emitter_regime_fiscale,
+            ip_companies.company_form               AS emitter_form,
             ip_companies.company_vat_id             AS emitter_vat_id,
             ip_companies.company_tax_code           AS emitter_tax_code,
             ip_companies.company_address_1          AS emitter_address_1,
@@ -759,7 +761,7 @@ class InvoiceModel extends IpBaseModel
      * Copia righe, imposte e campi custom da una fattura sorgente a una destinazione
      * (equivalente di copy_invoice() CI3).
      */
-    public function copyInvoice(int $sourceId, int $targetId, bool $copyRecurringItemsOnly = false): void
+    public function copyInvoice(int $sourceId, int $targetId, bool $copyRecurringItemsOnly = false, bool $skipExcluded = false): void
     {
         $itemModel      = new ItemModel();
         $itemAmountModel = new ItemAmountModel();
@@ -772,6 +774,12 @@ class InvoiceModel extends IpBaseModel
 
         foreach ($items as $item) {
             if ($copyRecurringItemsOnly && empty($item['item_is_recurring'])) {
+                continue;
+            }
+
+            // Righe segnate «non nelle ricorrenti»: restano nel modello e non
+            // passano nella fattura generata.
+            if ($skipExcluded && ! empty($item['item_skip_recurring'])) {
                 continue;
             }
 
