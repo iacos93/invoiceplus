@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.25.0] — 2026-12-02
+
 ### Aggiunto
 
 - **Pro rata: stima del conguaglio.** Nella pagina della liquidazione IVA compare il pro rata definitivo stimato dalle vendite dell'anno (operazioni con diritto a detrazione sul totale con le esenti, arrotondato all'unità come dice l'art. 19-bis del DPR 633/1972), il confronto con la percentuale provvisoria e l'IVA da detrarre in più o da restituire. È solo una stima e non cambia la tabella; non riconosce le esclusioni del comma 2 (beni ammortizzabili, esenti accessorie).
