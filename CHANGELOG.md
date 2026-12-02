@@ -10,6 +10,7 @@ Le regole per scrivere le voci e preparare una release sono in
 ## [Non pubblicata]
 
 ## [v0.26.0] — 2026-12-02
+
 ### Modificato
 
 - **Card IVA della bacheca allineata alla Liquidazione IVA.** Prima sottraeva dall'IVA delle vendite quella *lorda* degli acquisti, senza quota detraibile, pro rata, IVA per cassa, credito dall'anno prima e acconto: poteva indicare un credito che la liquidazione non riconosceva. Ora il saldo è quello di `Liquidazione IVA` (stesso anno, stessi numeri), le righe si chiamano «IVA a debito» e «IVA detraibile», il titolo porta il link alla liquidazione dell'anno e con «Tutti gli anni» la card mostra l'anno in corso dichiarandolo. Per le imprese forfettarie la card non compare.
