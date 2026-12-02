@@ -9,6 +9,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.26.1] — 2026-12-02
+
+### Corretto
+
+- **Esito «Trasmessa da altro gestionale» fuori dalla card.** Nella pagina di una fattura importata il badge dell'esito, nella card «Sistema di Interscambio», non andava a capo e usciva dal bordo destro; ora resta dentro, anche su telefono. Lo stesso vale per il badge nel titolo, che può andare a capo invece di uscire dalla riga.
+
 ## [v0.26.0] — 2026-12-02
 
 ### Modificato

@@ -750,6 +750,13 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-base);
   font-variant-numeric: tabular-nums;
   word-break: break-word;
+  min-width: 0;
+}
+/* Un timbro di stato nella colonna del valore (esito SdI «Trasmessa da altro
+   gestionale») è una frase lunga: senza a capo usciva dalla card. */
+.ip-preview__totals dd .badge {
+  white-space: normal;
+  max-width: 100%;
 }
 .ip-preview__totals dt.is-total,
 .ip-preview__totals dd.is-total {

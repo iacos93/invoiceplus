@@ -43,7 +43,11 @@ if ($is_draft_number) {
 if (!empty($sdi_transmission)) {
     // Stessa forma degli altri timbri di stato (ip-status): senza, il badge
     // dell'esito restava a 10px contro gli 11px di Pagato e Bloccata.
-    $title .= ' <span class="badge ip-status ip-sdi-badge text-bg-' . \App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito']) . '">'
+    // L'esito IMP ("Trasmessa da altro gestionale") è una frase lunga: senza
+    // a capo esce dal titolo quando la riga è stretta. Ha una classe a parte
+    // che le consente di andare a capo.
+    $sdiBadgeClass = $sdi_transmission['esito'] === 'IMP' ? ' ip-sdi-badge--imported' : '';
+    $title .= ' <span class="badge ip-status ip-sdi-badge' . $sdiBadgeClass . ' text-bg-' . \App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito']) . '">'
         . esc(\App\Libraries\Sdi\SdiSender::esitoLabel($sdi_transmission['esito']))
         . '</span>';
 }
