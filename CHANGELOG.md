@@ -9,13 +9,32 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Pro rata: stima del conguaglio.** Nella pagina della liquidazione IVA compare il pro rata definitivo stimato dalle vendite dell'anno (operazioni con diritto a detrazione sul totale con le esenti, arrotondato all'unità come dice l'art. 19-bis del DPR 633/1972), il confronto con la percentuale provvisoria e l'IVA da detrarre in più o da restituire. È solo una stima e non cambia la tabella; non riconosce le esclusioni del comma 2 (beni ammortizzabili, esenti accessorie).
+- **Righe escluse dalle fatture ricorrenti.** Sul modello di una fattura ricorrente ogni riga ha la casella «Non nelle fatture ricorrenti»: la riga resta nel modello e non passa nelle fatture generate. Prima la ricorrente era sempre la copia integrale del modello.
+- **Regime fiscale per azienda nella fattura elettronica.** Nella scheda azienda si sceglie il codice di `<RegimeFiscale>` tra quelli dell'Allegato A delle specifiche 1.10, compreso il nuovo RF21 (forfetario di APS e ODV, ammesso dall'11 gennaio 2027). Prima il codice veniva da un campo personalizzato dell'utente legato a una variabile d'ambiente: senza quella configurazione ogni fattura usciva come RF01, anche per un forfettario. Ora, con «Automatico», un'azienda forfettaria esce come RF19; il vecchio campo resta come ripiego. Le anteprime XML mostrano anche la descrizione di RF21.
+- **Fornitori ordinabili anche per spese, totale e saldo.** Si calcolano con la stessa somma della lista, scritta come sottoquery, quindi l'ordine vale su tutti i fornitori e non solo sulla pagina mostrata.
+
+### Modificato
+
+- **Barra in alto più semplice su telefono e tablet.** Sotto i 992 px restano menu, marchio, ricerca e utente, tutti alla stessa altezza: il nome accanto al marchio lascia la barra e «Installa app» passa nel menu dell'utente. Il logo nella barra misura 32 px come il pulsante del menu: prima il margine trasparente del disegno lo faceva sembrare più piccolo.
+- **Logo con gli angoli dei pulsanti.** La piastrella del marchio aveva angoli molto arrotondati, diversi da pulsanti e campi; ora usa lo stesso raggio, nella barra, nella pagina di accesso, nella favicon, nell'icona dell'app e nel logo del README.
+- **Liquidazione IVA: prima il risultato.** La tabella dei periodi stava in fondo, sotto impostazioni e LIPE, e i totali dell'anno non c'erano. Ora la pagina apre con IVA a debito, IVA detraibile, importo da versare nell'anno e credito a fine anno, seguiti dalla tabella; impostazioni e LIPE vanno sotto.
+
+### Corretto
+
+- **«Riduci movimento» non nasconde più gli elementi per qualche istante.** Le entrate a cascata (pagina di accesso, grafici della bacheca, righe delle liste) partono invisibili e compaiono con un ritardo: con la riduzione del movimento la durata era già azzerata, ma il ritardo no, e gli elementi restavano vuoti fino a 600 ms. Ora compaiono subito.
+- **Sui dispositivi touch gli elementi non restano spostati dopo un tocco.** Mesi della barra del periodo, stella dei preferiti, icone del menu e freccia della bacheca si spostavano o ingrandivano al passaggio del mouse; su telefono e tablet quello stato restava attivo dopo il tocco. Ora il movimento c'è solo con mouse o trackpad.
+- **I pulsanti animano solo colori, ombra e pressione.** Animavano ogni proprietà, dimensioni comprese: cambiando stato un pulsante si allargava sotto gli occhi invece di comparire già pronto.
+- **Il collegamento alle fatture nella scheda cliente rispetta «riduci movimento»**: scorre senza animazione quando il sistema lo chiede.
+
 ## [v0.24.0] — 2026-12-01
 
 ### Aggiunto
 
 - **«Ordina per» sul telefono.** Sotto i 576 px le liste diventano a schede e le intestazioni spariscono: un selettore sopra la lista offre le stesse colonne, in verso crescente o decrescente, e conserva i filtri.
 - **Ordinamento per colonna anche nelle altre liste.** Preventivi, pagamenti, spese, clienti, fornitori, prodotti, attività, DDT, F24 e RiBa: ogni intestazione ordinabile mostra un triangolo e un clic inverte il verso. Le colonne calcolate dopo, come spese, totale e saldo dei fornitori, non sono ordinabili.
-
 - **Elenco fatture ordinabile per colonna.** Un clic sull'intestazione ordina per stato, numero, data di creazione, scadenza, cliente, totale o saldo; un secondo clic inverte il verso. Filtri e anno restano, e la lista torna alla prima pagina.
 
 ### Corretto
