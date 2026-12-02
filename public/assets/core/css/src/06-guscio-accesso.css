@@ -301,6 +301,9 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 }
 /* Al passaggio il segno si schiarisce appena: è il riscontro che prima dava
    il chip, senza ritinteggiare i colori del marchio. */
+/* Nella barra la piastrella riempie il riquadro (viewBox 1..23): 32px come il
+   pulsante del menu e quello dell'utente, senza margine interno. */
+.ip-brand-mark--bar { padding: 0; }
 .ip-brand:hover .ip-brand-mark,
 .ip-brand:focus .ip-brand-mark {
   filter: brightness(1.12);
@@ -351,10 +354,23 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Sotto i 576px il nome non ha spazio: l'ellissi lo riduceva a "Inv..." e
-   sembrava un errore. Resta il marchio; il link conserva l'aria-label. */
-@media (max-width: 575.98px) {
+/* Dove compare il pulsante del menu (sotto i 992px) il nome lascia la barra:
+   menu, marchio, nome, ricerca e comandi in fila erano troppi, e il marchio
+   basta a dire dove si è. Il link conserva l'aria-label. */
+@media (max-width: 991.98px) {
   .ip-topbar .ip-brand-text { display: none; }
+  .ip-topbar-right > .ip-install-btn { display: none; }
+  /* Una sola altezza per la fila: menu, marchio e utente sono a 32px, il
+     campo a 36 faceva una barra a gradini. */
+  .ip-topbar .ip-global-search__input { height: 32px; }
+}
+/* La voce «Installa app» del menu utente vive solo dove la barra non ha il
+   pulsante. */
+.ip-install-item { display: none; }
+@media (max-width: 991.98px) {
+  .ip-install-item { display: block; }
+}
+@media (max-width: 575.98px) {
   /* Hamburger e segno non si stringono: con min-width:0 il blocco cedeva
      spazio al campo di ricerca, il link scendeva a pochi pixel e la
      piastrella finiva sotto il campo. A cedere è la ricerca. Solo dove la

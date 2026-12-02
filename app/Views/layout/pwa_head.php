@@ -120,7 +120,10 @@
                 help.hidden = true;   // nasce chiuso: il toggle sotto lo apre
                 document.body.appendChild(help);
             }
-            var r = b.getBoundingClientRect();
+            // Dalla voce del menu utente il menu si chiude al clic: il fumetto
+            // si aggancia al pulsante dell'utente, che resta al suo posto.
+            var ancora = b.closest('.ip-user-menu') ? (document.querySelector('.ip-user-button') || b) : b;
+            var r = ancora.getBoundingClientRect();
             help.textContent = istruzioni();
             help.style.top = (r.bottom + 8) + 'px';
             help.style.right = Math.max(8, window.innerWidth - r.right) + 'px';

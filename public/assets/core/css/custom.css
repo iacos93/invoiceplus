@@ -833,6 +833,11 @@ html::-webkit-scrollbar-thumb:hover { background: var(--ip-border-strong); }
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    /* Anche i ritardi: le entrate a cascata (accesso, grafici, righe delle
+       liste) partono da opacità 0 con fill "both", e con la sola durata
+       azzerata restavano invisibili per tutto il ritardo, fino a 600ms. */
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -1433,7 +1438,17 @@ hr {
 .btn {
   border-radius: var(--ip-radius-sm);
   font-weight: 500;
-  transition: all var(--ip-transition);
+  /* Solo le proprietà che cambiano davvero al passaggio e alla pressione.
+     Con "all" si animavano anche dimensioni e rientri quando un pulsante
+     cambiava classe (stato di caricamento, gruppo a scheda su telefono), e
+     il pulsante si allargava sotto gli occhi invece di comparire già pronto. */
+  transition:
+    color var(--ip-transition),
+    background-color var(--ip-transition),
+    border-color var(--ip-transition),
+    box-shadow var(--ip-transition),
+    transform var(--ip-transition),
+    opacity var(--ip-transition);
   border: 1px solid transparent;
 }
 /* L'allineamento di default e' sulla baseline: in un pulsante alto 30px le
@@ -2794,8 +2809,12 @@ a:focus {
   margin-left: 4px;
   transition: transform var(--ip-transition);
 }
-.dashboard-content .table > tbody > tr:last-child > td.text-end a:hover .fa-arrow-right {
-  transform: translateX(2px);
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .dashboard-content .table > tbody > tr:last-child > td.text-end a:hover .fa-arrow-right {
+    transform: translateX(2px);
+  }
 }
 /* Righe overview (quote/invoice status totals): stile "elenco importi",
    senza zebratura per un look più pulito nelle card di riepilogo. */
@@ -4363,6 +4382,9 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 }
 /* Al passaggio il segno si schiarisce appena: è il riscontro che prima dava
    il chip, senza ritinteggiare i colori del marchio. */
+/* Nella barra la piastrella riempie il riquadro (viewBox 1..23): 32px come il
+   pulsante del menu e quello dell'utente, senza margine interno. */
+.ip-brand-mark--bar { padding: 0; }
 .ip-brand:hover .ip-brand-mark,
 .ip-brand:focus .ip-brand-mark {
   filter: brightness(1.12);
@@ -4413,10 +4435,23 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Sotto i 576px il nome non ha spazio: l'ellissi lo riduceva a "Inv..." e
-   sembrava un errore. Resta il marchio; il link conserva l'aria-label. */
-@media (max-width: 575.98px) {
+/* Dove compare il pulsante del menu (sotto i 992px) il nome lascia la barra:
+   menu, marchio, nome, ricerca e comandi in fila erano troppi, e il marchio
+   basta a dire dove si è. Il link conserva l'aria-label. */
+@media (max-width: 991.98px) {
   .ip-topbar .ip-brand-text { display: none; }
+  .ip-topbar-right > .ip-install-btn { display: none; }
+  /* Una sola altezza per la fila: menu, marchio e utente sono a 32px, il
+     campo a 36 faceva una barra a gradini. */
+  .ip-topbar .ip-global-search__input { height: 32px; }
+}
+/* La voce «Installa app» del menu utente vive solo dove la barra non ha il
+   pulsante. */
+.ip-install-item { display: none; }
+@media (max-width: 991.98px) {
+  .ip-install-item { display: block; }
+}
+@media (max-width: 575.98px) {
   /* Hamburger e segno non si stringono: con min-width:0 il blocco cedeva
      spazio al campo di ricerca, il link scendeva a pochi pixel e la
      piastrella finiva sotto il campo. A cedere è la ricerca. Solo dove la
@@ -8643,7 +8678,11 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
    dà 2.28:1 sul bianco, la sua variante -text 5.42:1. */
 .ip-fav-toggle:hover {
   color: var(--ip-warning-text);
-  transform: scale(1.15);
+}
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .ip-fav-toggle:hover { transform: scale(1.15); }
 }
 .ip-fav-toggle.is-on { color: var(--ip-warning-text); }
 
@@ -13312,7 +13351,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Barra dei mesi: il pulsante si alza di un pixel sotto il mouse e si
    comprime quando lo si preme — la stessa pressione dei .btn, che da soli
    non coprono questi link. */
-.ip-period-month:hover:not(.is-active) { transform: translateY(-1px); }
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .ip-period-month:hover:not(.is-active) { transform: translateY(-1px); }
+}
 .ip-period-month:active { transform: scale(.97); }
 @keyframes ip-chip-pick {
   from { opacity: .4; transform: scale(.94); }
@@ -14378,8 +14421,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-nav-link i:first-child {
   transition: transform 160ms ease;
 }
-.ip-nav-link:hover i:first-child {
-  transform: translateX(2px);
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .ip-nav-link:hover i:first-child {
+    transform: translateX(2px);
+  }
 }
 
 @media print {
@@ -14942,6 +14989,20 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   .ip-sort-select select,
   .ip-sort-select .ip-select { flex: 1; min-width: 0; }
 }
+
+/* «Non nelle fatture ricorrenti» (document_item_table.php): una riga di
+   servizio sotto la descrizione, a misura del testo piccolo. */
+.ip-item-row__skip {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-3);
+  margin: var(--ip-space-3) 0 0;
+  padding-left: 0;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  cursor: pointer;
+}
+.ip-item-row__skip .form-check-input { float: none; margin: 0; flex: none; }
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

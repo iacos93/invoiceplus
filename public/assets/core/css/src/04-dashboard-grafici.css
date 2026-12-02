@@ -142,8 +142,12 @@ a:focus {
   margin-left: 4px;
   transition: transform var(--ip-transition);
 }
-.dashboard-content .table > tbody > tr:last-child > td.text-end a:hover .fa-arrow-right {
-  transform: translateX(2px);
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .dashboard-content .table > tbody > tr:last-child > td.text-end a:hover .fa-arrow-right {
+    transform: translateX(2px);
+  }
 }
 /* Righe overview (quote/invoice status totals): stile "elenco importi",
    senza zebratura per un look più pulito nelle card di riepilogo. */

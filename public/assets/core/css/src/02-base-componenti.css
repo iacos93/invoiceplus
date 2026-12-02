@@ -514,7 +514,17 @@ hr {
 .btn {
   border-radius: var(--ip-radius-sm);
   font-weight: 500;
-  transition: all var(--ip-transition);
+  /* Solo le proprietà che cambiano davvero al passaggio e alla pressione.
+     Con "all" si animavano anche dimensioni e rientri quando un pulsante
+     cambiava classe (stato di caricamento, gruppo a scheda su telefono), e
+     il pulsante si allargava sotto gli occhi invece di comparire già pronto. */
+  transition:
+    color var(--ip-transition),
+    background-color var(--ip-transition),
+    border-color var(--ip-transition),
+    box-shadow var(--ip-transition),
+    transform var(--ip-transition),
+    opacity var(--ip-transition);
   border: 1px solid transparent;
 }
 /* L'allineamento di default e' sulla baseline: in un pulsante alto 30px le

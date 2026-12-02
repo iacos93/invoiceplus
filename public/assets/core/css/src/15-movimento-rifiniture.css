@@ -50,7 +50,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Barra dei mesi: il pulsante si alza di un pixel sotto il mouse e si
    comprime quando lo si preme — la stessa pressione dei .btn, che da soli
    non coprono questi link. */
-.ip-period-month:hover:not(.is-active) { transform: translateY(-1px); }
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .ip-period-month:hover:not(.is-active) { transform: translateY(-1px); }
+}
 .ip-period-month:active { transform: scale(.97); }
 @keyframes ip-chip-pick {
   from { opacity: .4; transform: scale(.94); }
@@ -1116,8 +1120,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-nav-link i:first-child {
   transition: transform 160ms ease;
 }
-.ip-nav-link:hover i:first-child {
-  transform: translateX(2px);
+/* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
+   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+@media (hover: hover) {
+  .ip-nav-link:hover i:first-child {
+    transform: translateX(2px);
+  }
 }
 
 @media print {
@@ -1680,3 +1688,17 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   .ip-sort-select select,
   .ip-sort-select .ip-select { flex: 1; min-width: 0; }
 }
+
+/* «Non nelle fatture ricorrenti» (document_item_table.php): una riga di
+   servizio sotto la descrizione, a misura del testo piccolo. */
+.ip-item-row__skip {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-3);
+  margin: var(--ip-space-3) 0 0;
+  padding-left: 0;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  cursor: pointer;
+}
+.ip-item-row__skip .form-check-input { float: none; margin: 0; flex: none; }

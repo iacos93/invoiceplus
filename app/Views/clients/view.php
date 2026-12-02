@@ -277,7 +277,7 @@ $actions = '<div class="ip-doc-actions">'
                         <p class="ip-client-stat-hint">
                             <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
                             <a href="#clientInvoices" class="ip-client-stat-hint-link"
-                               onclick="event.preventDefault(); var t = document.getElementById('tab-clientInvoices'); if (t) { t.click(); t.scrollIntoView({behavior: 'smooth', block: 'start'}); }">
+                               onclick="event.preventDefault(); var t = document.getElementById('tab-clientInvoices'); if (t) { t.click(); t.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); }">
                                 <?= (int) $client_overdue_count ?> <?= trans('invoices') ?> <?= trans('overdue_hint', '', 'scadute da incassare') ?>
                             </a>
                         </p>

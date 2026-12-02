@@ -154,7 +154,10 @@
             <?php /* Sotto i 576px il nome è nascosto via CSS (non ci sta):
                      l'aria-label tiene il link con un nome accessibile. */ ?>
             <a class="ip-brand" href="<?= site_url('dashboard') ?>" aria-label="<?= esc($app_title, 'attr') ?>">
-                <svg class="ip-brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <?php /* viewBox stretto sulla piastrella (1..23): senza il margine
+                         trasparente del disegno la piastrella misura quanto il
+                         pulsante del menu accanto, 32px, invece di 29. */ ?>
+                <svg class="ip-brand-mark ip-brand-mark--bar" viewBox="1 1 22 22" aria-hidden="true" focusable="false">
                     <?= $this->include('layout/brand_mark') ?>
                 </svg>
                 <span class="ip-brand-text">
@@ -242,6 +245,15 @@
                             <i class="fa fa-solid fa-sun" aria-hidden="true"></i>
                             <span class="ip-theme-toggle__label" data-action="dark"><?= esc(trans('theme_dark', '', 'Tema scuro')) ?></span>
                             <span class="ip-theme-toggle__label" data-action="light"><?= esc(trans('theme_light', '', 'Tema chiaro')) ?></span>
+                        </button>
+                    </li>
+                    <?php /* Sotto i 992px «Installa app» lascia la barra e sta qui:
+                             la barra di un telefono aveva menu, marchio, ricerca,
+                             installazione e utente in fila. Stesso data-ip-install
+                             del pulsante: lo script li mostra e nasconde insieme. */ ?>
+                    <li class="ip-install-item">
+                        <button type="button" class="dropdown-item" data-ip-install hidden>
+                            <i class="fa fa-solid fa-download fa-margin" aria-hidden="true"></i><?= esc(trans('pwa_install', '', 'Installa app')) ?>
                         </button>
                     </li>
                     <li><?= anchor('users/form/' . session('user_id'), '<i class="fa fa-solid fa-user fa-margin" aria-hidden="true"></i>' . trans('profile', '', 'Profilo'), 'class="dropdown-item"') ?></li>

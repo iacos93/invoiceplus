@@ -3,7 +3,7 @@
   <!-- Stesso logo su fondo scuro: cambiano solo il colore del testo e del
        "+", perché la piastrella blu sul navy resta leggibile com'è. -->
   <g transform="translate(66 64) scale(3)">
-    <rect x="1" y="1" width="22" height="22" rx="6" fill="#1E73B8"/>
+    <rect x="1" y="1" width="22" height="22" rx="3" fill="#1E73B8"/>
     <rect x="5.4" y="5.6" width="13.2" height="2.5" rx="1.25" fill="#fff"/>
     <rect x="5.4" y="10.2" width="7.4" height="2.5" rx="1.25" fill="#fff" opacity=".8"/>
     <rect x="5.4" y="14.8" width="4.2" height="2.5" rx="1.25" fill="#fff" opacity=".6"/>

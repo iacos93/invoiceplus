@@ -9,7 +9,7 @@
        Il PNG accanto si rigenera da qui, non si disegna a mano:
          rsvg-convert -w 32 -h 32 favicon.svg -o favicon.png -->
   <g transform="scale(23.2727)">
-    <rect x="0" y="0" width="22" height="22" rx="6" fill="#1E73B8"/>
+    <rect x="0" y="0" width="22" height="22" rx="3" fill="#1E73B8"/>
     <g transform="translate(-1.8 -2)">
       <rect x="5.4" y="5.6" width="13.2" height="2.5" rx="1.25" fill="#fff"/>
       <rect x="5.4" y="10.2" width="7.4" height="2.5" rx="1.25" fill="#fff" opacity=".8"/>

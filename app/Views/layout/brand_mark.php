@@ -14,7 +14,7 @@
  * stanno in custom.css (.ip-mark-*), gli stessi di favicon.svg e logo.svg.
  */
 ?>
-<rect class="ip-mark-tile" x="1" y="1" width="22" height="22" rx="6"/>
+<rect class="ip-mark-tile" x="1" y="1" width="22" height="22" rx="3"/>
 <rect class="ip-mark-line" x="5.4" y="5.6" width="13.2" height="2.5" rx="1.25"/>
 <rect class="ip-mark-line ip-mark-line--2" x="5.4" y="10.2" width="7.4" height="2.5" rx="1.25"/>
 <rect class="ip-mark-line ip-mark-line--3" x="5.4" y="14.8" width="4.2" height="2.5" rx="1.25"/>

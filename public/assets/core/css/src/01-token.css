@@ -831,6 +831,11 @@ html::-webkit-scrollbar-thumb:hover { background: var(--ip-border-strong); }
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    /* Anche i ritardi: le entrate a cascata (accesso, grafici, righe delle
+       liste) partono da opacità 0 con fill "both", e con la sola durata
+       azzerata restavano invisibili per tutto il ritardo, fino a 600ms. */
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
