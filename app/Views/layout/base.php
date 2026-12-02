@@ -350,8 +350,10 @@
         [
             'label' => trans('sidebar_analysis', '', 'Analisi'),
             'items' => [
-                ['schedule', 'fa-solid fa-hourglass-half', trans('schedule', '', 'Scadenzario'), []],
-                ['calendar', 'fa-solid fa-calendar', trans('calendar', '', 'Calendario'), []],
+                // Scadenzario e Calendario erano due pagine sulle stesse
+                // scadenze: una sola voce, con l'elenco per fascia di ritardo
+                // e la griglia del mese come due viste.
+                ['calendar', 'fa-solid fa-hourglass-half', trans('deadlines', '', 'Scadenze'), []],
                 ['reconciliation', 'fa-solid fa-right-left', trans('reconciliation', '', 'Riconciliazione'), []],
                 ['vat', 'fa-solid fa-percent', trans('vat', '', 'IVA'), []],
                 ['finance', 'fa-solid fa-scale-balanced', trans('finance', '', 'Utile e imposte'), []],

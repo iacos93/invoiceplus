@@ -89,7 +89,10 @@ final class DashboardOverviewTest extends CIUnitTestCase
         $this->assertCount(6, $dati['quote_series']);
         $this->assertCount(6, $dati['expense_series']);
         $this->assertCount(6, $dati['profit_series']);
-        $this->assertCount(6, $dati['iva_series']);
+        // La card IVA segue la liquidazione: stesso saldo, stesso anno.
+        $this->assertContains(count($dati['iva_series']), [4, 12]);
+        $posizione = (new \App\Libraries\VatReport())->position((int) $dati['iva_year']);
+        $this->assertEqualsWithDelta($posizione['net'], $dati['iva_total'], 0.001);
         $this->assertGreaterThanOrEqual(1.0, (float) $dati['chart_max']);
 
         // "Tutti gli anni" non ha un anno precedente: niente delta.

@@ -494,7 +494,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('reports/sales_by_client', 'Reports::salesByClient');
     $routes->get('reports/payment_history', 'Reports::paymentHistory');
     $routes->post('reports/payment_history', 'Reports::paymentHistory');
-    // Scadenzario (registro scadenze aperte)
+    // Il vecchio Scadenzario vive ora nell'elenco di Scadenze (calendar): la
+    // rotta resta per i segnalibri e rimanda lì.
     $routes->get('schedule', 'Schedule::index');
 
     // Filtro anno globale (selettore in topbar)

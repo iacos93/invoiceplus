@@ -87,7 +87,7 @@ final class SimulazioneFunzionamentoTest extends CIUnitTestCase
             'reports/sales_by_client', 'reports/sales_by_year',
             'finance', 'management', 'management/accounts', 'management/assign',
             'management/budget', 'management/cashflow', 'f24', 'f24/form', 'f24/import',
-            'riba', 'reconciliation', 'calendar', 'calendar?vista=elenco', 'schedule',
+            'riba', 'reconciliation', 'calendar', 'calendar?vista=elenco', 'calendar?vista=mese', 'schedule',
             'companies', 'companies/form', 'users', 'users/form', 'user_clients/create',
             'settings', 'sdi/settings', 'mcp/settings', 'security',
             'custom_fields', 'custom_fields/form', 'custom_values',
@@ -173,34 +173,36 @@ final class SimulazioneFunzionamentoTest extends CIUnitTestCase
     }
 
     /**
-     * La vista a elenco è una pagina vera, non un ritorno silenzioso alla
-     * griglia: se il parametro smettesse di essere letto, qui si vedrebbe.
+     * L'elenco delle scadenze è una pagina vera, non un ritorno silenzioso
+     * alla griglia: senza un mese nell'indirizzo la pagina apre sull'elenco
+     * (filtro per tipo, nessuna freccia dei mesi), con un mese apre la griglia.
      */
-    public function testIlCalendarioSiApreAElenco(): void
+    public function testLeScadenzeSiApronoAElencoEAGriglia(): void
     {
-        try {
-            $corpo = (string) $this->withSession($this->sessione())
-                ->get('calendar/' . date('Y') . '/' . date('n') . '?vista=elenco')
-                ->response()->getBody();
-        } catch (\Throwable $e) {
-            $this->fail('GET calendar?vista=elenco: ' . get_class($e) . ' — ' . $e->getMessage());
+        $leggi = function (string $url): string {
+            try {
+                return (string) $this->withSession($this->sessione())->get($url)->response()->getBody();
+            } catch (\Throwable $e) {
+                $this->fail("GET {$url}: " . get_class($e) . ' — ' . $e->getMessage());
+            }
+        };
+
+        foreach (['calendar', 'calendar?vista=elenco', 'calendar?vista=elenco&tipo=f24'] as $url) {
+            $corpo = $leggi($url);
+
+            $this->assertStringContainsString('ip-schedule-filter', $corpo, $url);
+            $this->assertStringNotContainsString('ip-calendar-grid', $corpo, $url);
+            $this->assertStringNotContainsString('ip-calendar-nav', $corpo, $url);
         }
 
-        $this->assertStringContainsString('ip-calendar-agenda', $corpo);
-        $this->assertStringNotContainsString('ip-calendar-grid', $corpo);
+        $griglia = $leggi('calendar/' . date('Y') . '/' . date('n'));
 
-        // Le frecce del mese devono restare in elenco: senza il parametro la
-        // vista scelta spariva a ogni cambio mese.
-        $this->assertMatchesRegularExpression(
-            '/href="[^"]*\?vista=elenco"[^>]*aria-label="Precedente"/',
-            $corpo,
-            'La freccia del mese precedente non conserva la vista a elenco'
-        );
-        $this->assertMatchesRegularExpression(
-            '/href="[^"]*\?vista=elenco"[^>]*aria-label="Prossimo"/',
-            $corpo,
-            'La freccia del mese successivo non conserva la vista a elenco'
-        );
+        $this->assertStringContainsString('ip-calendar-grid', $griglia);
+        $this->assertStringContainsString('ip-calendar-nav', $griglia);
+        $this->assertStringNotContainsString('ip-schedule-filter', $griglia);
+
+        // La vista scelta esplicitamente vince su quella predefinita.
+        $this->assertStringContainsString('ip-calendar-grid', $leggi('calendar?vista=mese'));
     }
 
     /**

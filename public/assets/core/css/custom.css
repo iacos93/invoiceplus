@@ -15003,6 +15003,23 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   cursor: pointer;
 }
 .ip-item-row__skip .form-check-input { float: none; margin: 0; flex: none; }
+
+/* Filtro per tipo dell'elenco Scadenze: un gruppo compatto sopra il riepilogo,
+   non a tutta larghezza; il numero accanto all'etichetta in monospazio e più
+   tenue, come i conteggi degli altri filtri. */
+.ip-schedule-filter {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: var(--ip-space-6);
+}
+.ip-schedule-filter .btn { flex: 0 0 auto; }
+.ip-schedule-filter__count {
+  margin-left: var(--ip-space-2);
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-xs);
+  opacity: 0.7;
+}
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

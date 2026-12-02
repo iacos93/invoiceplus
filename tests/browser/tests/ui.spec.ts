@@ -22,7 +22,7 @@ const PAGINE = [
     '/f24', '/f24/form', '/f24/import', '/riba',
     '/products', '/products/form', '/families', '/families/form', '/units', '/units/form',
     '/tasks/status/all', '/tasks/form', '/projects', '/projects/form',
-    '/schedule', '/calendar', '/reconciliation', '/finance',
+    '/calendar?vista=elenco', '/calendar?vista=mese', '/reconciliation', '/finance',
     '/management', '/management/cashflow', '/management/accounts', '/management/budget', '/management/assign',
     '/import/form', '/reports', '/reports/invoice_aging', '/reports/payment_history',
     '/reports/sales_by_client', '/reports/sales_by_year',

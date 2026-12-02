@@ -19,6 +19,10 @@ class Calendar extends BaseController
 {
     public function index(?int $year = null, ?int $month = null)
     {
+        // Un mese nell'indirizzo (calendar/2026/12) è una richiesta della
+        // griglia; senza, la pagina apre sull'elenco delle scadenze aperte.
+        $monthRequested = $year !== null || $month !== null;
+
         $today = new \DateTimeImmutable('today');
         $year  = $year ?: (int) $today->format('Y');
         $month = $month ?: (int) $today->format('n');
@@ -61,38 +65,41 @@ class Calendar extends BaseController
         $prev = $first->modify('-1 month');
         $next = $first->modify('+1 month');
 
-        // Due letture dello stesso mese: la griglia dice dove cade una
-        // scadenza, l'elenco dice cosa scade e in che ordine. La scelta viaggia
-        // come parametro dell'indirizzo — una seconda rotta sarebbe una seconda
-        // pagina da tenere allineata a questa.
-        $viewMode = $this->request->getGet('vista') === 'elenco' ? 'elenco' : 'mese';
-        $monthDays = [];
+        // Due letture delle stesse scadenze: l'elenco dice cosa scade e quanto
+        // è in ritardo (era lo Scadenzario), la griglia dice dove cade ogni
+        // giorno del mese. La scelta viaggia come parametro dell'indirizzo —
+        // una seconda rotta sarebbe una seconda pagina da tenere allineata.
+        $requested = (string) $this->request->getGet('vista');
+        $viewMode  = in_array($requested, ['mese', 'elenco'], true)
+            ? $requested
+            : ($monthRequested ? 'mese' : 'elenco');
+
+        $buckets    = [];
+        $typeCounts = [];
+        $type       = '';
 
         if ($viewMode === 'elenco') {
-            // Giorno della settimana nella lingua dell'interfaccia, data sempre
-            // giorno/mese/anno: è l'ordine in cui una scadenza si legge qui. Il
-            // formato data delle Impostazioni resta com'è — serve a compilare i
-            // campi, non a leggere un elenco.
-            $weekday = new \IntlDateFormatter(
-                service('request')->getLocale() ?? 'it',
-                \IntlDateFormatter::NONE,
-                \IntlDateFormatter::NONE,
-                null,
-                null,
-                'EEEE'
-            );
+            $all = $calendar->events();
 
-            foreach ($calendar->daysOfMonth($calendar->events(), sprintf('%04d-%02d', $year, $month)) as $day) {
-                $stamp = new \DateTimeImmutable($day['date']);
+            // Anno scelto nella barra in alto (0 = tutti), come faceva lo
+            // Scadenzario: filtra per anno di scadenza.
+            $filterYear = selected_year();
 
-                $monthDays[] = [
-                    'date'     => $day['date'],
-                    'weekday'  => ucfirst((string) $weekday->format($stamp)),
-                    'label'    => $stamp->format('d/m/Y'),
-                    'is_today' => $day['date'] === $today->format('Y-m-d'),
-                    'events'   => $day['events'],
-                ];
+            if ($filterYear > 0) {
+                $all = array_values(array_filter(
+                    $all,
+                    static fn (array $e): bool => (int) substr($e['date'], 0, 4) === $filterYear
+                ));
             }
+
+            foreach ($all as $event) {
+                $typeCounts[$event['type']] = ($typeCounts[$event['type']] ?? 0) + 1;
+            }
+
+            $type = (string) $this->request->getGet('tipo');
+            $type = in_array($type, ['invoice', 'f24', 'task'], true) ? $type : '';
+
+            $buckets = $calendar->agingBuckets($calendar->filterByType($all, $type), $today->format('Y-m-d'));
         }
 
         $feedToken = decrypt_secret((string) get_setting('calendar_feed_token', ''));
@@ -114,7 +121,9 @@ class Calendar extends BaseController
                 array_slice(['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'], 0, $weekStart)
             )),
             'view_mode'   => $viewMode,
-            'month_days'  => $monthDays,
+            'buckets'     => $buckets,
+            'type_counts' => $typeCounts,
+            'type_filter' => $type,
             'feed_url'    => $feedToken ? site_url('calendar/feed/' . $feedToken) : null,
             // Link "aggiungi con un click" per i client di calendario più
             // diffusi. Nessuno di questi fa nulla di diverso dal copiare

@@ -1,7 +1,7 @@
 <?= $this->extend('layout/base') ?>
 <?= $this->section('content') ?>
 <?php
-$this->setVar('pageTitle', trans('calendar', '', 'Calendario'));
+$this->setVar('pageTitle', trans('deadlines', '', 'Scadenze'));
 
 $today = new DateTimeImmutable('today');
 
@@ -22,11 +22,11 @@ $typeInfo = [
 // ricaricarla non perde il mese aperto.
 $view_switch = '<div class="btn-group btn-group-sm ip-calendar-view" role="group" aria-label="' . esc(trans('calendar_view', '', 'Vista'), 'attr') . '">'
     . '<a class="btn btn-sm ' . ($view_mode === 'mese' ? 'btn-primary' : 'btn-secondary') . '"'
-    . ' href="' . site_url('calendar/' . $year . '/' . $month) . '"'
+    . ' href="' . site_url('calendar/' . $year . '/' . $month . '?vista=mese') . '"'
     . ($view_mode === 'mese' ? ' aria-current="page"' : '') . '>'
     . '<i class="fa fa-solid fa-calendar" aria-hidden="true"></i> ' . trans('calendar_view_month', '', 'Mese') . '</a>'
     . '<a class="btn btn-sm ' . ($view_mode === 'elenco' ? 'btn-primary' : 'btn-secondary') . '"'
-    . ' href="' . site_url('calendar/' . $year . '/' . $month . '?vista=elenco') . '"'
+    . ' href="' . site_url('calendar?vista=elenco') . '"'
     . ($view_mode === 'elenco' ? ' aria-current="page"' : '') . '>'
     . '<i class="fa fa-solid fa-list" aria-hidden="true"></i> ' . trans('calendar_view_list', '', 'Elenco') . '</a>'
     . '</div>';
@@ -39,12 +39,17 @@ $keep_view = $view_mode === 'elenco' ? '?vista=elenco' : '';
 $actions = $view_switch . '<button type="button" class="btn btn-secondary btn-sm ip-calendar-feed-toggle" data-ip-feed-toggle'
     . ' aria-expanded="false" aria-controls="ip-calendar-feed">'
     . '<i class="fa fa-solid fa-rss" aria-hidden="true"></i> ' . trans('calendar_subscribe', '', 'Sottoscrivi')
-    . '</button>'
-    . '<div class="btn-group btn-group-sm ip-calendar-nav">'
+    . '</button>';
+
+// Le frecce dei mesi hanno senso solo sulla griglia: l'elenco mostra tutte le
+// scadenze aperte, senza un mese.
+if ($view_mode === 'mese') {
+    $actions .= '<div class="btn-group btn-group-sm ip-calendar-nav">'
     . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $prev_year . '/' . $prev_month . $keep_view) . '" aria-label="' . esc(trans('previous', '', 'Precedente'), 'attr') . '"><i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i></a>'
     . '<a class="btn btn-secondary" href="' . site_url('calendar/' . (int) $today->format('Y') . '/' . (int) $today->format('n') . $keep_view) . '">' . trans('today', '', 'Oggi') . '</a>'
     . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $next_year . '/' . $next_month . $keep_view) . '" aria-label="' . esc(trans('next', '', 'Successivo'), 'attr') . '"><i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i></a>'
     . '</div>';
+}
 
 // Il riepilogo laterale raggruppa le scadenze del mese per stato, non in una
 // lista piatta: "scadute" e "oggi" saltano subito all'occhio, il resto è il
@@ -78,7 +83,7 @@ foreach ($upcoming as $event) {
     }
 }
 ?>
-<?= $this->include('layout/headerbar', ['title' => esc($month_label), 'actions' => $actions]) ?>
+<?= $this->include('layout/headerbar', ['title' => esc($view_mode === 'mese' ? $month_label : trans('deadlines', '', 'Scadenze')), 'actions' => $actions]) ?>
 
 <div id="content">
 
@@ -129,57 +134,133 @@ foreach ($upcoming as $event) {
     <div class="ip-calendar-layout<?= $view_mode === 'elenco' ? ' ip-calendar-layout--single' : '' ?>">
 
 <?php if ($view_mode === 'elenco'): ?>
-        <?php /* Elenco del mese: stesse scadenze della griglia, un giorno per
-                 riga e la data all'italiana (giorno/mese/anno). I totali in
-                 testa sono quelli del pannello laterale: qui il pannello non
-                 c'è, perché ripeterebbe le stesse righe accanto a se stesso. */ ?>
-        <div class="card ip-calendar-card ip-calendar-agenda">
-            <div class="card-body no-padding">
-                <dl class="ip-calendar-totals">
-                    <div>
-                        <dt><?= trans('calendar_month_amount', '', 'In scadenza nel mese') ?></dt>
-                        <dd><?= format_currency($month_amount) ?></dd>
-                    </div>
-                    <?php if ($overdue_amount > 0): ?>
-                        <div class="is-overdue">
-                            <dt><?= trans('calendar_overdue_amount', '', 'Di cui scaduto') ?></dt>
-                            <dd><?= format_currency($overdue_amount) ?></dd>
-                        </div>
-                    <?php endif; ?>
-                </dl>
-                <?php if (empty($month_days)): ?>
-                    <p class="ip-number-help" style="padding: var(--ip-card-body-y) var(--ip-card-pad-x)">
-                        <?= trans('calendar_no_upcoming', '', 'Nessuna scadenza in questo mese.') ?>
-                    </p>
-                <?php else: ?>
-                    <?php foreach ($month_days as $day): ?>
-                        <section class="ip-agenda-day <?= $day['is_today'] ? 'is-today' : '' ?>">
-                            <h2 class="ip-agenda-day__head">
-                                <span class="ip-agenda-day__weekday"><?= esc($day['weekday']) ?></span>
-                                <span class="ip-agenda-day__date"><?= esc($day['label']) ?></span>
-                                <?php if ($day['is_today']): ?>
-                                    <span class="ip-agenda-today"><?= trans('today', '', 'Oggi') ?></span>
-                                <?php endif; ?>
-                                <span class="ip-agenda-day__count"><?= count($day['events']) ?></span>
-                            </h2>
-                            <ul class="ip-calendar-list ip-agenda-day__list">
-                                <?php foreach ($day['events'] as $event): ?>
-                                    <li class="<?= $event['overdue'] ? 'is-overdue' : '' ?>">
-                                        <a href="<?= esc($event['url']) ?>">
-                                            <span class="ip-agenda-event__badge ip-agenda-event__badge--<?= esc($event['type']) ?>"><?= esc($typeInfo[$event['type']]['label'] ?? $event['type']) ?></span>
-                                            <span class="ip-calendar-list__title"><?= esc($event['title']) ?></span>
-                                            <?php if ($event['amount'] !== null): ?>
-                                                <span class="ip-calendar-list__amount"><?= format_currency($event['amount']) ?></span>
-                                            <?php endif; ?>
-                                        </a>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </section>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
+        <?php
+        // Elenco delle scadenze aperte per fascia di ritardo: era lo
+        // Scadenzario, ora legge dalla stessa lista della griglia e del feed
+        // (CalendarService) invece di una query sua.
+        $list_url   = site_url('calendar') . '?vista=elenco';
+        $typeChips  = [
+            ''        => [trans('all_deadlines', '', 'Tutte'), array_sum($type_counts)],
+            'invoice' => [trans('invoices', '', 'Fatture'), $type_counts['invoice'] ?? 0],
+            'f24'     => ['F24', $type_counts['f24'] ?? 0],
+            'task'    => [trans('tasks', '', 'Attività'), $type_counts['task'] ?? 0],
+        ];
+
+        $open_count    = 0;
+        $receivable    = 0.0;
+        $overdue_total = (float) ($buckets['overdue']['total'] ?? 0);
+
+        foreach ($buckets as $bucket) {
+            $open_count += $bucket['count'];
+
+            foreach ($bucket['events'] as $event) {
+                if ($event['type'] === 'invoice') {
+                    $receivable += (float) $event['amount'];
+                }
+            }
+        }
+        ?>
+        <div class="ip-schedule-filter btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('type', '', 'Tipo'), 'attr') ?>">
+            <?php foreach ($typeChips as $chipKey => [$chipLabel, $chipCount]): ?>
+                <a class="btn btn-sm <?= $type_filter === $chipKey ? 'btn-primary' : 'btn-secondary' ?>"
+                   href="<?= esc($list_url . ($chipKey !== '' ? '&tipo=' . $chipKey : ''), 'attr') ?>"
+                   <?= $type_filter === $chipKey ? 'aria-current="page"' : '' ?>>
+                    <?= esc($chipLabel) ?> <span class="ip-schedule-filter__count"><?= (int) $chipCount ?></span>
+                </a>
+            <?php endforeach; ?>
         </div>
+
+        <?php if ($open_count === 0): ?>
+            <div class="card ip-calendar-card">
+                <div class="card-body">
+                    <p class="ip-number-help m-0"><?= trans('no_open_deadlines', '', 'Nessuna scadenza aperta.') ?></p>
+                </div>
+            </div>
+        <?php else: ?>
+            <?= view('layout/summary_strip', ['items' => [
+                ['label' => trans('open_deadlines', '', 'Scadenze aperte'), 'value' => (string) $open_count],
+                ['label' => trans('total_balance', '', 'Da incassare'), 'value' => $receivable > 0 ? format_currency($receivable) : null],
+                ['label' => trans('overdue', '', 'Scaduto'), 'value' => $overdue_total > 0 ? format_currency($overdue_total) : null, 'tone' => 'danger'],
+            ]]) ?>
+
+            <?php foreach ($buckets as $bucketKey => $bucket): ?>
+                <?php if ($bucket['count'] === 0) { continue; } ?>
+                <div class="card ip-table-card mb-3 ip-schedule-bucket ip-schedule-bucket--<?= esc($bucket['class']) ?>">
+                    <div class="card-header ip-table-card-header">
+                        <div class="ip-table-card-title">
+                            <span class="card-header-icon"><i class="fa fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+                            <span class="ip-table-card-label"><?= esc(trans('schedule_' . $bucketKey, '', $bucket['label'])) ?></span>
+                            <span class="badge text-bg-secondary"><?= (int) $bucket['count'] ?></span>
+                        </div>
+                        <span class="ip-schedule-bucket-total"><?= format_currency($bucket['total']) ?></span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover ip-table-card-collapse">
+                            <thead>
+                            <tr>
+                                <th scope="col"><?= trans('due_date', '', 'Scadenza') ?></th>
+                                <th scope="col"><?= trans('type', '', 'Tipo') ?></th>
+                                <th scope="col"><?= trans('description', '', 'Descrizione') ?></th>
+                                <th scope="col" class="amount"><?= trans('balance', '', 'Saldo') ?></th>
+                                <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($bucket['events'] as $event): ?>
+                                <?php $left = (int) $event['days_left']; ?>
+                                <tr>
+                                    <td data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>">
+                                        <span class="<?= $left < 0 ? 'text-danger fw-semibold' : '' ?>"><?= esc(date_from_mysql($event['date'])) ?></span>
+                                        <span class="ip-schedule-days">
+                                            <?php if ($left < 0): ?>
+                                                <?= esc(sprintf(trans('days_late', '', '%s g di ritardo'), abs($left))) ?>
+                                            <?php elseif ($left === 0): ?>
+                                                <?= trans('due_today', '', 'oggi') ?>
+                                            <?php else: ?>
+                                                <?= esc(sprintf(trans('days_left', '', 'fra %s g'), $left)) ?>
+                                            <?php endif; ?>
+                                        </span>
+                                    </td>
+                                    <td data-label="<?= esc(trans('type', '', 'Tipo'), 'attr') ?>">
+                                        <span class="ip-agenda-event__badge ip-agenda-event__badge--<?= esc($event['type']) ?>"><?= esc($typeInfo[$event['type']]['label'] ?? $event['type']) ?></span>
+                                    </td>
+                                    <td data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>">
+                                        <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>
+                                    </td>
+                                    <td class="amount" data-label="<?= esc(trans('balance', '', 'Saldo'), 'attr') ?>">
+                                        <?php if ($event['amount'] !== null): ?>
+                                            <strong><?= format_currency($event['amount']) ?></strong>
+                                            <?php if (($event['type'] ?? '') === 'invoice' && ($event['paid'] ?? 0) > 0): ?>
+                                                <small class="ip-schedule-days"><?= esc(sprintf(trans('schedule_of_total', '', 'su %s, pagato %s'), format_currency($event['total']), format_currency($event['paid']))) ?></small>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <span class="text-muted">—</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td data-label="<?= esc(trans('options', '', 'Opzioni'), 'attr') ?>">
+                                        <div class="btn-group btn-group-sm">
+                                            <?php if ($event['type'] === 'invoice'): ?>
+                                                <a class="btn btn-secondary" href="<?= site_url('payments/form?invoice_id=' . (int) $event['invoice_id']) ?>">
+                                                    <i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i> <?= trans('enter_payment', '', 'Incassa') ?>
+                                                </a>
+                                                <?php if (!empty($event['can_remind'])): ?>
+                                                    <a class="btn btn-secondary" href="<?= site_url('mailer/invoice/' . (int) $event['invoice_id']) ?>">
+                                                        <i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <?= trans('send_email', '', 'Sollecita') ?>
+                                                    </a>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <a class="btn btn-secondary" href="<?= esc($event['url'], 'attr') ?>"><?= trans('open_deadline', '', 'Apri') ?></a>
+                                            <?php endif; ?>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
 <?php else: ?>
         <div class="card ip-calendar-card">
             <div class="table-responsive">

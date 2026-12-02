@@ -17,23 +17,26 @@ class Vat extends BaseController
 {
     public function index()
     {
-        $year        = $this->year();
-        $periodicity = $this->periodicity();
-        $opening     = (float) get_setting($this->key('vat_credit_' . $year), 0);
+        $year   = $this->year();
+        $report = new VatReport();
 
-        $report  = new VatReport();
-        $proRata = (float) get_setting($this->key('vat_prorata_' . $year), 100);
-        $advance = (float) get_setting($this->key('vat_advance_' . $year), 0);
-        $cash    = (int) get_setting($this->key('vat_cash'), 0) === 1;
-        $periods = $report->settlement($year, $periodicity, $opening, $advance, $proRata, $cash);
+        // Le stesse impostazioni che legge la card IVA della Bacheca.
+        $settings    = $report->yearSettings($year);
+        $periodicity = $settings['periodicity'];
+        $opening     = $settings['opening'];
+        $proRata     = $settings['pro_rata'];
+        $advance     = $settings['advance'];
+        $cash        = $settings['cash'];
+        $periods     = $report->settlement($year, $periodicity, $opening, $advance, $proRata, $cash);
 
         // Acconto suggerito dall'anno precedente, con i suoi parametri.
-        $previous  = $report->settlement(
+        $before   = $report->yearSettings($year - 1);
+        $previous = $report->settlement(
             $year - 1,
             $periodicity,
-            (float) get_setting($this->key('vat_credit_' . ($year - 1)), 0),
-            (float) get_setting($this->key('vat_advance_' . ($year - 1)), 0),
-            (float) get_setting($this->key('vat_prorata_' . ($year - 1)), 100),
+            $before['opening'],
+            $before['advance'],
+            $before['pro_rata'],
             $cash
         );
         $suggested = VatService::suggestedAdvance($previous[count($previous) - 1]);

@@ -209,9 +209,15 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertSame(302, $response->response()->getStatusCode());
         $this->assertSame(1, $this->testDb->table('ip_stock_movements')->where('expense_id', $expense)->countAllResults());
 
-        foreach (['/delivery_notes/form', '/schedule', '/vat?year=2031', $url] as $page) {
+        foreach (['/delivery_notes/form', '/calendar?vista=elenco', '/calendar/2026/12?vista=mese', '/vat?year=2031', $url] as $page) {
             $this->assertSame(200, $this->withSession($this->sessione())->get($page)->response()->getStatusCode(), $page);
         }
+
+        // Il vecchio Scadenzario rimanda all'elenco delle scadenze: i segnalibri
+        // devono continuare ad aprire il posto giusto.
+        $vecchio = $this->withSession($this->sessione())->get('/schedule')->response();
+        $this->assertSame(302, $vecchio->getStatusCode());
+        $this->assertStringContainsString('calendar?vista=elenco', $vecchio->getHeaderLine('Location'));
     }
 
     public function testLaProformaDiUnaFatturaSeguelaStessaSerie(): void

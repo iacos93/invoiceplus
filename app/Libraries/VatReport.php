@@ -92,6 +92,72 @@ class VatReport
     }
 
     /**
+     * Impostazioni IVA di un anno per l'azienda attiva: periodicità, credito
+     * dall'anno prima, acconto di dicembre, pro rata provvisorio e IVA per
+     * cassa. Le leggono la pagina Liquidazione IVA e la card della Bacheca,
+     * così non possono interpretarle in due modi.
+     *
+     * @return array{periodicity: string, opening: float, advance: float, pro_rata: float, cash: bool}
+     */
+    public function yearSettings(int $year): array
+    {
+        $key = static fn (string $name): string => $name . '_c' . (int) active_company_id();
+
+        return [
+            'periodicity' => get_setting($key('vat_periodicity'), '') === VatService::QUARTERLY
+                ? VatService::QUARTERLY
+                : VatService::MONTHLY,
+            'opening'  => (float) get_setting($key('vat_credit_' . $year), 0),
+            'advance'  => (float) get_setting($key('vat_advance_' . $year), 0),
+            'pro_rata' => (float) get_setting($key('vat_prorata_' . $year), 100),
+            'cash'     => (int) get_setting($key('vat_cash'), 0) === 1,
+        ];
+    }
+
+    /**
+     * La posizione IVA dell'anno, quella della liquidazione: IVA a debito,
+     * IVA detraibile (dopo quota di categoria e pro rata), quanto si versa
+     * nell'anno e il credito che resta a dicembre. La Bacheca la mostra
+     * invece di una differenza fra IVA delle vendite e IVA lorda delle spese,
+     * che ignorava quota detraibile, pro rata, cassa, credito dall'anno prima
+     * e acconto.
+     *
+     * 'net' è positivo se c'è da versare, negativo se resta un credito.
+     *
+     * @return array{year: int, debit: float, credit: float, payable: float, credit_end: float, net: float, series: list<float>}
+     */
+    public function position(int $year): array
+    {
+        $s       = $this->yearSettings($year);
+        $periods = $this->settlement($year, $s['periodicity'], $s['opening'], $s['advance'], $s['pro_rata'], $s['cash']);
+
+        $debit    = 0.0;
+        $credit   = 0.0;
+        $payable  = 0.0;
+        $series   = [];
+
+        foreach ($periods as $row) {
+            $debit   += (float) $row['debit'];
+            $credit  += (float) $row['credit'];
+            $payable += (float) $row['payable'];
+            $series[] = round((float) $row['debit'] - (float) $row['credit'], 2);
+        }
+
+        $last      = $periods === [] ? null : $periods[array_key_last($periods)];
+        $creditEnd = $last === null ? 0.0 : (float) $last['credit_carried'];
+
+        return [
+            'year'       => $year,
+            'debit'      => round($debit, 2),
+            'credit'     => round($credit, 2),
+            'payable'    => round($payable, 2),
+            'credit_end' => round($creditEnd, 2),
+            'net'        => round($payable - $creditEnd, 2),
+            'series'     => $series,
+        ];
+    }
+
+    /**
      * Stima del pro rata definitivo dell'anno e del conguaglio rispetto alla
      * percentuale provvisoria. Non entra nella liquidazione: è un'informazione
      * per decidere cosa dichiarare. Le vendite arrivano dal registro; l'IVA

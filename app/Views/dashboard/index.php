@@ -644,8 +644,9 @@ $windowsToggle .= '</div></div>';
         </section>
 
         <!-- IVA -->
+        <?php if (empty($iva_hidden)): ?>
         <section class="ip-window" data-window="iva">
-            <?= $winHead('iva', trans('dashboard_iva', '', 'IVA'), site_url('invoices/status/all'), 'fa-solid fa-percent') ?>
+            <?= $winHead('iva', trans('dashboard_iva', '', 'IVA'), site_url('vat?year=' . (int) $iva_year), 'fa-solid fa-percent') ?>
                 <div class="ip-window-body ip-window-body--kpi">
                     <div class="ip-window-body-kpi-main">
                         <?php
@@ -659,17 +660,18 @@ $windowsToggle .= '</div></div>';
                         ?>
                         <div class="card-label"><?= $ivaCredit
                             ? trans('dashboard_iva_credit', '', 'IVA a credito')
-                            : trans('dashboard_iva_payable', '', 'IVA da pagare') ?></div>
+                            : trans('dashboard_iva_payable', '', 'IVA da pagare') ?>
+                            <span class="text-muted">· <?= (int) $iva_year ?></span></div>
                         <div class="card-value<?= $ivaCredit ? ' card-value-success' : '' ?>">
                             <?= format_currency(abs($iva_total)) ?>
                         </div>
                         <dl class="ip-iva-detail">
                             <div class="ip-iva-row">
-                                <dt><?= trans('dashboard_iva_subtext', '', 'Vendite') ?></dt>
+                                <dt><?= trans('dashboard_iva_debit', '', 'IVA a debito') ?></dt>
                                 <dd><?= format_currency($iva_payable_tax) ?></dd>
                             </div>
                             <div class="ip-iva-row">
-                                <dt><?= trans('dashboard_iva_subtext_purchase', '', 'Acquisti') ?></dt>
+                                <dt><?= trans('dashboard_iva_deductible', '', 'IVA detraibile') ?></dt>
                                 <dd>&minus;<?= format_currency($iva_purchase_tax) ?></dd>
                             </div>
                             <div class="ip-iva-row ip-iva-row--split">
@@ -684,6 +686,7 @@ $windowsToggle .= '</div></div>';
                     </div>
                 </div>
         </section>
+        <?php endif; ?>
 
         <!-- GRAFICO RICAVI + GRAFICO COSTI (due finestre affiancate, come
              le due finestre grafico di Fattura24). -->

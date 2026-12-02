@@ -9,6 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.26.0] — 2026-12-02
+### Modificato
+
+- **Card IVA della bacheca allineata alla Liquidazione IVA.** Prima sottraeva dall'IVA delle vendite quella *lorda* degli acquisti, senza quota detraibile, pro rata, IVA per cassa, credito dall'anno prima e acconto: poteva indicare un credito che la liquidazione non riconosceva. Ora il saldo è quello di `Liquidazione IVA` (stesso anno, stessi numeri), le righe si chiamano «IVA a debito» e «IVA detraibile», il titolo porta il link alla liquidazione dell'anno e con «Tutti gli anni» la card mostra l'anno in corso dichiarandolo. Per le imprese forfettarie la card non compare.
+- **Scadenzario e Calendario in una pagina sola: «Scadenze».** Erano due pagine sulle stesse scadenze, con due definizioni diverse. Ora c'è una voce di menu e due viste: **Elenco**, con le scadenze aperte per fascia di ritardo (scadute, entro 7 giorni, entro 30, oltre), i totali in testa, un filtro per tipo (fatture, F24, attività) e i comandi «Incassa» e «Sollecita» sulle fatture; **Mese**, la griglia di sempre con le frecce dei mesi. L'elenco legge dalla stessa lista della griglia e del feed `.ics`. Il vecchio indirizzo `/schedule` rimanda all'elenco, quindi i segnalibri continuano a funzionare.
+
+
 ## [v0.25.0] — 2026-12-02
 
 ### Aggiunto

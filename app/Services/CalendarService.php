@@ -20,6 +20,19 @@ use App\Models\TaskModel;
 class CalendarService
 {
     /**
+     * Fasce dell'elenco, per distanza dalla scadenza: la stessa divisione del
+     * vecchio Scadenzario (scadute, entro 7 giorni, entro 30, oltre).
+     *
+     * @var array<string, array{label: string, class: string}>
+     */
+    public const BUCKETS = [
+        'overdue' => ['label' => 'Scadute',        'class' => 'danger'],
+        'week'    => ['label' => 'Entro 7 giorni', 'class' => 'warning'],
+        'month'   => ['label' => 'Entro 30 giorni', 'class' => 'info'],
+        'later'   => ['label' => 'Oltre 30 giorni', 'class' => 'neutral'],
+    ];
+
+    /**
      * Tutte le scadenze aperte, in un'unica lista.
      *
      * @return list<array{
@@ -47,6 +60,12 @@ class CalendarService
                 'amount'  => (float) $row['invoice_balance'],
                 'overdue' => (int) $row['days_overdue'] > 0,
                 'url'     => site_url('invoices/view/' . $row['invoice_id']),
+                // Per l'elenco: i comandi «Incassa» e «Sollecita» e il totale
+                // della fattura. Griglia e feed .ics non li leggono.
+                'invoice_id' => (int) $row['invoice_id'],
+                'total'      => (float) $row['invoice_total'],
+                'paid'       => (float) $row['invoice_paid'],
+                'can_remind' => !empty($row['client_email']),
             ];
         }
 
@@ -112,6 +131,65 @@ class CalendarService
         usort($events, static fn(array $a, array $b): int => $a['date'] <=> $b['date']);
 
         return $events;
+    }
+
+    /**
+     * Le scadenze dell'elenco, raggruppate per fascia di ritardo.
+     *
+     * Pura: riceve gli eventi e la data di oggi. La fascia dipende dai giorni
+     * fra oggi e la scadenza, non dal flag `overdue` della fonte: una
+     * scadenza di oggi non è scaduta, e una attività in ritardo lo è per
+     * data come una fattura. Le fasce restano nell'ordine di BUCKETS anche
+     * vuote, così la vista le stampa sempre nella stessa sequenza.
+     *
+     * @param list<array<string, mixed>> $events
+     *
+     * @return array<string, array{label: string, class: string, events: list<array<string, mixed>>, total: float, count: int}>
+     */
+    public function agingBuckets(array $events, string $today): array
+    {
+        $buckets = [];
+
+        foreach (self::BUCKETS as $key => $meta) {
+            $buckets[$key] = $meta + ['events' => [], 'total' => 0.0, 'count' => 0];
+        }
+
+        $base = new \DateTimeImmutable($today);
+
+        foreach ($events as $event) {
+            // Giorni mancanti alla scadenza: negativo = in ritardo.
+            $left = (int) $base->diff(new \DateTimeImmutable($event['date']))->format('%r%a');
+
+            $key = match (true) {
+                $left < 0   => 'overdue',
+                $left <= 7  => 'week',
+                $left <= 30 => 'month',
+                default     => 'later',
+            };
+
+            $buckets[$key]['events'][] = $event + ['days_left' => $left];
+            $buckets[$key]['total']   += (float) ($event['amount'] ?? 0);
+            $buckets[$key]['count']++;
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * Solo le scadenze di un tipo ('invoice', 'f24', 'task'); un tipo vuoto o
+     * sconosciuto le lascia tutte.
+     *
+     * @param list<array<string, mixed>> $events
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function filterByType(array $events, string $type): array
+    {
+        if (!in_array($type, ['invoice', 'f24', 'task'], true)) {
+            return $events;
+        }
+
+        return array_values(array_filter($events, static fn (array $e): bool => $e['type'] === $type));
     }
 
     /**
