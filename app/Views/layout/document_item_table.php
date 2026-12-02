@@ -30,6 +30,8 @@
  *   $unit_groups   array   unita' di misura
  *   $doc_form_id   string  id del <form> testata a cui legare i campi nascosti
  *   $doc_has_tasks bool    (solo fatture) tiene il collegamento riga-attivita'
+ *   $doc_recurring_template bool  (solo fatture) il documento e' il modello di una
+ *                          ricorrente: ogni riga offre «Non nelle ricorrenti»
  */
 
 // $this->include(view, [...]) in CodeIgniter 4 non estrae il secondo parametro
@@ -42,6 +44,7 @@ $tax_rates     = $_di['tax_rates']     ?? ($tax_rates ?? []);
 $unit_groups   = $_di['unit_groups']   ?? ($unit_groups ?? []);
 $doc_form_id   = $_di['doc_form_id']   ?? ($doc_form_id ?? 'invoice_details_form');
 $doc_has_tasks = $_di['doc_has_tasks'] ?? ($doc_has_tasks ?? false);
+$doc_recurring_template = $_di['doc_recurring_template'] ?? ($doc_recurring_template ?? false);
 
 // Voci di ricavo del Bilancino. Vuoto per i preventivi (non generano ricavi)
 // e per le installazioni che non hanno ancora un piano dei conti: in quel
@@ -107,6 +110,7 @@ foreach ($doc_initial_items === null ? $items : [] as $item) {
         'item_discount_percent' => format_amount($item['item_discount_percent']),
         'item_tax_rate_id'      => (string) (int) ($item['item_tax_rate_id'] ?? 0),
         'costing_account_id'    => ($item['costing_account_id'] ?? null) ? (string) (int) $item['costing_account_id'] : '',
+        'item_skip_recurring'   => ! empty($item['item_skip_recurring']) ? '1' : '',
     ];
 }
 
@@ -232,6 +236,15 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                       data-field="item_description" maxlength="1000"
                       placeholder="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"
                       aria-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"></textarea>
+            <?php /* Solo sul modello di una ricorrente: la riga resta qui e non
+                     passa nelle fatture generate. Una casella vera, non un
+                     campo a parte: lo script la legge come "1" o vuoto. */ ?>
+            <?php if ($doc_recurring_template): ?>
+                <label class="ip-item-row__skip form-check">
+                    <input type="checkbox" class="form-check-input" data-field="item_skip_recurring">
+                    <span class="form-check-label"><?= esc(trans('item_skip_recurring', '', 'Non nelle fatture ricorrenti')) ?></span>
+                </label>
+            <?php endif; ?>
             <?php /* Voce di ricavo del Bilancino, per riga: una fattura può
                      contenere vendita di merce e prestazione di servizio, che
                      nel conto economico riclassificato vanno in voci diverse.

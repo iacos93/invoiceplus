@@ -79,15 +79,22 @@ class SupplierModel extends IpBaseModel
             $this->where('ip_suppliers.supplier_active', false);
         }
 
-        // Solo le colonne che il database ordina davvero: fornitore ed email.
-        // Spese, totale e saldo si calcolano dopo, per pagina, e ordinarli qui
-        // ordinerebbe soltanto la pagina mostrata.
+        // Spese, totale e saldo si mostrano calcolati a parte, per pagina, ma si
+        // ordinano con la stessa somma scritta come sottoquery: ordinare dopo
+        // il calcolo ordinerebbe soltanto la pagina mostrata. Le formule sono
+        // quelle di totalsFor(); senza spese il valore è 0, non NULL.
+        $perFornitore = static fn (string $aggregato): string => '(SELECT COALESCE(' . $aggregato
+            . ', 0) FROM ip_expenses ex WHERE ex.supplier_id = ip_suppliers.supplier_id)';
+
         if ($sort === '') {
             $this->orderBy('supplier_name', 'ASC');
         } else {
             \App\Libraries\ListSort::applica($this, [
-                'name'  => ['supplier_name'],
-                'email' => ['supplier_email'],
+                'name'     => ['supplier_name'],
+                'email'    => ['supplier_email'],
+                'expenses' => [$perFornitore('COUNT(*)')],
+                'total'    => [$perFornitore('SUM(ex.expense_total)')],
+                'balance'  => [$perFornitore('SUM(ex.expense_total - ex.expense_paid)')],
             ], $sort, $dir, ['supplier_name']);
 
             $this->orderBy('supplier_id', \App\Libraries\ListSort::sql($dir), false);

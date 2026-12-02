@@ -32,6 +32,7 @@ class ItemModel extends IpBaseModel
         'item_discount_percent',
         'item_order',
         'item_is_recurring',
+        'item_skip_recurring',
         'item_product_unit',
         'item_product_unit_id',
         // Voce del piano dei conti del Bilancino (vedi CostingAccountModel).
@@ -246,6 +247,8 @@ class ItemModel extends IpBaseModel
             'item_discount_percent' => !empty($data['item_discount_percent'] ?? null) ? standardize_amount($data['item_discount_percent']) : null,
             'item_order'           => $data['item_order'] ?? 0,
             'item_is_recurring'    => $data['item_is_recurring'] ?? 0,
+            // Dalla casella della riga: «1»/true se spuntata, vuoto altrimenti.
+            'item_skip_recurring'  => in_array($data['item_skip_recurring'] ?? 0, [1, '1', true, 'on'], true) ? 1 : 0,
             // La voce di ricavo viaggia con la riga dal motore dei documenti:
             // un valore vuoto significa "non assegnata", non zero (0 non è un
             // id valido e farebbe fallire il vincolo logico del report).

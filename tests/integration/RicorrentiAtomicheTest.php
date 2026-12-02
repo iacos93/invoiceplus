@@ -175,6 +175,27 @@ final class RicorrentiAtomicheTest extends CIUnitTestCase
     }
 
     /** Il giro dopo riprende la ricorrente fallita, senza saltare il periodo. */
+    public function testUnaRigaEsclusaNonPassaNellaFatturaGenerata(): void
+    {
+        $id     = $this->creaRicorrente();
+        $ultima = $this->numero('SELECT MAX(invoice_id) FROM ip_invoices');
+
+        // «B» resta nel modello ma non va nelle fatture generate.
+        $this->testDb->table('ip_invoice_items')->where('invoice_id', $id)->where('item_name', 'B')->update(['item_skip_recurring' => 1]);
+
+        $esito = $this->eseguiCron();
+
+        $this->assertStringContainsString('Fatture ricorrenti generate: 1', (string) $esito);
+
+        $nate = $this->nate($ultima);
+
+        $this->assertCount(1, $nate);
+        $this->assertSame(1, $this->numero('SELECT COUNT(*) FROM ip_invoice_items WHERE invoice_id = ' . $nate[0]));
+        $this->assertSame(100, $this->numero('SELECT invoice_total FROM ip_invoice_amounts WHERE invoice_id = ' . $nate[0]));
+        // Il modello non perde la riga.
+        $this->assertSame(2, $this->numero('SELECT COUNT(*) FROM ip_invoice_items WHERE invoice_id = ' . $id));
+    }
+
     public function testIlGiroSuccessivoGeneraLaRicorrenteFallita(): void
     {
         $id     = $this->creaRicorrente();

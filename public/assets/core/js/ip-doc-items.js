@@ -347,7 +347,13 @@
             if (values) {
                 var f = fieldsOf(row);
                 Object.keys(values).forEach(function (key) {
-                    if (f[key]) { f[key].value = values[key]; }
+                    if (!f[key]) { return; }
+                    // Le caselle (es. «non nelle ricorrenti») si spuntano, non hanno un value da scrivere.
+                    if (f[key].type === "checkbox") {
+                        f[key].checked = values[key] === "1" || values[key] === true;
+                    } else {
+                        f[key].value = values[key];
+                    }
                 });
                 // item_id non e' un campo compilabile: identifica la riga gia'
                 // salvata, e serve al submit per distinguere update da insert.
@@ -402,7 +408,10 @@
                 var f    = fieldsOf(row);
                 var item = {};
 
-                Object.keys(f).forEach(function (key) { item[key] = f[key].value; });
+                Object.keys(f).forEach(function (key) {
+                    // «1» se spuntata, vuoto altrimenti: lato server vale come booleano.
+                    item[key] = f[key].type === "checkbox" ? (f[key].checked ? "1" : "") : f[key].value;
+                });
 
                 // Le righe lasciate vuote non vanno salvate: la tabella parte
                 // gia' con una riga pronta, che spesso resta intatta. Bastano

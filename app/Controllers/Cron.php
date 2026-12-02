@@ -298,7 +298,7 @@ class Cron extends BaseController
         // ogni fattura ricorrente veniva generata vuota (totale 0,00).
         // Finche' non torna un modo per escludere una riga, la ricorrente
         // e' la copia integrale del modello.
-        $invoiceModel->copyInvoice($templateId, $newInvoiceId, false);
+        $invoiceModel->copyInvoice($templateId, $newInvoiceId, false, true);
 
         return $newInvoiceId;
     }

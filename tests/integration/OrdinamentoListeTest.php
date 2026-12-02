@@ -80,7 +80,7 @@ final class OrdinamentoListeTest extends CIUnitTestCase
             'pagamenti'  => ['pagamenti', ['date', 'invoice', 'client', 'amount', 'method'], ['amount' => 'payment_amount']],
             'spese'      => ['spese', ['date', 'number', 'supplier', 'category', 'net', 'tax', 'total'], ['net' => 'expense_amount', 'tax' => 'expense_tax', 'total' => 'expense_total']],
             'clienti'    => ['clienti', ['name', 'email', 'phone', 'balance'], ['balance' => 'client_invoice_balance']],
-            'fornitori'  => ['fornitori', ['name', 'email'], []],
+            'fornitori'  => ['fornitori', ['name', 'email', 'expenses', 'total', 'balance'], ['expenses' => 'expense_count', 'total' => 'expense_total', 'balance' => 'expense_balance']],
             'prodotti'   => ['prodotti', ['family', 'sku', 'name', 'price', 'unit', 'tax'], ['price' => 'product_price', 'tax' => 'tax_rate_percent']],
             'attivita'   => ['attivita', ['status', 'name', 'finish', 'project', 'price'], ['price' => 'task_price']],
         ];

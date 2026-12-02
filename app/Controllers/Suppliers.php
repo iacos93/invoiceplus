@@ -37,7 +37,7 @@ class Suppliers extends BaseController
     public function status(string $status = 'active')
     {
         $perPage = list_per_page();
-        $ordine  = \App\Libraries\ListSort::leggi(['name', 'email']);
+        $ordine  = \App\Libraries\ListSort::leggi(['name', 'email', 'expenses', 'total', 'balance']);
 
         return view('suppliers/index', [
             'status'    => $status,

@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <?= \App\Libraries\ListSort::select(['name' => trans('supplier', '', 'Fornitore'), 'email' => trans('email', '', 'Email')], $sort, $dir, current_url()) ?>
+        <?= \App\Libraries\ListSort::select(['name' => trans('supplier', '', 'Fornitore'), 'email' => trans('email', '', 'Email'), 'expenses' => trans('expenses', '', 'Spese'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Da pagare')], $sort, $dir, current_url()) ?>
 
         <div class="table-responsive">
             <?php /* ip-table-card-collapse non è un dettaglio: è la classe che
@@ -35,9 +35,9 @@
                 <tr>
                     <?= \App\Libraries\ListSort::th('name', trans('supplier', '', 'Fornitore'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('email', trans('email', '', 'Email'), $sort, $dir, current_url()) ?>
-                    <th class="amount" scope="col"><?= trans('expenses', '', 'Spese') ?></th>
-                    <th class="amount" scope="col"><?= trans('total', '', 'Totale') ?></th>
-                    <th class="amount" scope="col"><?= trans('balance', '', 'Da pagare') ?></th>
+                    <?= \App\Libraries\ListSort::th('expenses', trans('expenses', '', 'Spese'), $sort, $dir, current_url(), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('total', trans('total', '', 'Totale'), $sort, $dir, current_url(), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Da pagare'), $sort, $dir, current_url(), 'amount') ?>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr>
                 </thead>

@@ -325,6 +325,9 @@ $actions .= '</div>';
             'unit_groups'   => $unit_groups,
             'doc_form_id'   => 'invoice_details_form',
             'doc_has_tasks' => true,
+            // La casella «Non nelle ricorrenti» ha senso solo sul modello di una
+            // fattura ricorrente: altrove sarebbe un comando che non fa niente.
+            'doc_recurring_template' => !empty($invoice['invoice_is_recurring']),
             'doc_costing_accounts' => $costing_accounts ?? [],
         ]) ?>
 
