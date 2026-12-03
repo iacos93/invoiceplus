@@ -58,7 +58,10 @@
                             <?php if (!empty($errors['bank_account_id'])): ?><span class="ip-field-error"><?= esc($errors['bank_account_id']) ?></span><?php endif; ?>
                         </div>
                     <?php endif; ?>
-                    <div class="ip-doc-field ip-doc-field--full">
+                    <?php /* Accanto al conto e non a tutta riga: con sei campi la
+                             griglia resta piena, invece del conto da solo con
+                             mezza cella vuota accanto. */ ?>
+                    <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_note"><?= trans('note', '', 'Nota') ?></label>
                         <textarea name="f24_note" id="f24_note" rows="2" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
                     </div>

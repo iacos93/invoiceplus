@@ -9201,10 +9201,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    campi è già a una colonna, quindi anche le righe dei tributi diventano
    schede a due colonne con l'etichetta sopra il campo (data-label emesso dal
    partial) e il cestino a fianco. */
-.ip-f24-lines {
-  table-layout: fixed;
-  max-width: 760px;
-}
+.ip-f24-lines { table-layout: fixed; }
 .ip-f24-lines th {
   font-size: var(--ip-text-sm);
   white-space: nowrap;
@@ -9226,10 +9223,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-f24-lines > tbody > tr > td,
 .ip-f24-lines > tfoot > tr > td { background: transparent; box-shadow: none; }
 .ip-f24-lines .form-control { min-width: 0; }
-/* La spiegazione si ferma alla stessa larghezza della tabella: una riga di
-   testo che corre per tutta la scheda sopra una tabella larga 760px sembra
-   appartenere a un altro blocco. */
-.ip-f24-lines-help { max-width: 760px; }
+/* Sotto la spiegazione serve aria: .ip-number-help ha solo il margine sopra,
+   e la tabella le restava attaccata. La frase sta su una riga finché c'è
+   spazio; quando va a capo, text-wrap: balance divide le righe invece di
+   lasciare «liquidazione.» da sola sotto un rigo pieno. */
+.ip-f24-lines-help {
+  margin: 0 0 var(--ip-space-4);
+  text-wrap: balance;
+}
 .ip-f24-lines__total {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
