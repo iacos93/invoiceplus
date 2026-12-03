@@ -277,6 +277,19 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testIlModuloF24SeparaIDocumentiDaiDatiDellaDelega(): void
+    {
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+
+        // Modello e quietanza stanno affiancati in una sezione loro: nella
+        // griglia dei campi la quietanza restava da sola, mezza riga sotto il
+        // modello, con una cella vuota accanto.
+        $this->assertSame(1, preg_match('~id="f24-documents".*?name="f24_file".*?name="f24_receipt_file".*?</section>~s', $html));
+
+        // La delega si compila in tre passi: dati, documenti, tributi.
+        $this->assertStringContainsString('<span class="ip-doc-step">3</span>', $html);
+    }
+
     public function testLaNotaDelRiportoMostraIlCreditoDellAnnoPrima(): void
     {
         // Il ciclo della tabella usa una sua $carried (il riporto di ogni

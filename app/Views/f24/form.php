@@ -14,9 +14,15 @@
                 <div class="ip-doc-grid">
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_due_date"><?= trans('due_date', '', 'Scadenza') ?></label>
-                        <input type="text" name="f24_due_date" id="f24_due_date" class="form-control datepicker"
+                        <input type="text" name="f24_due_date" id="f24_due_date" class="form-control datepicker" required
                                value="<?= esc($model->formValue('f24_due_date') ? date_from_mysql($model->formValue('f24_due_date')) : date(date_format_setting())) ?>">
                         <?php if (!empty($errors['f24_due_date'])): ?><span class="ip-field-error"><?= esc($errors['f24_due_date']) ?></span><?php endif; ?>
+                    </div>
+                    <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="f24_amount"><?= trans('amount', '', 'Importo') ?></label>
+                        <input type="text" name="f24_amount" id="f24_amount" class="form-control amount" inputmode="decimal" required
+                               value="<?= esc(format_amount($model->formValue('f24_amount'))) ?>">
+                        <?php if (!empty($errors['f24_amount'])): ?><span class="ip-field-error"><?= esc($errors['f24_amount']) ?></span><?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
                         <?php /* Etichette dedicate, non le chiavi generiche: 'period',
@@ -25,16 +31,12 @@
                                  di riserva, quindi il campo si presentava senza
                                  dire quale file fosse né di che periodo. */ ?>
                         <label class="ip-doc-label" for="f24_period"><?= trans('f24_period_label', '', 'Periodo di riferimento') ?></label>
-                        <input type="text" name="f24_period" id="f24_period" class="form-control"
+                        <?php /* Il tetto è quello del modello (20): senza, una frase
+                                 lunga si scopriva rifiutata solo al salvataggio. */ ?>
+                        <input type="text" name="f24_period" id="f24_period" class="form-control" maxlength="20"
                                placeholder="<?= esc(trans('f24_period_hint', '', 'Es. 2° trimestre 2026'), 'attr') ?>"
                                value="<?= esc(old('f24_period', $model->formValue('f24_period'))) ?>">
                         <?php if (!empty($errors['f24_period'])): ?><span class="ip-field-error"><?= esc($errors['f24_period']) ?></span><?php endif; ?>
-                    </div>
-                    <div class="ip-doc-field">
-                        <label class="ip-doc-label" for="f24_amount"><?= trans('amount', '', 'Importo') ?></label>
-                        <input type="text" name="f24_amount" id="f24_amount" class="form-control amount"
-                               value="<?= esc(format_amount($model->formValue('f24_amount'))) ?>">
-                        <?php if (!empty($errors['f24_amount'])): ?><span class="ip-field-error"><?= esc($errors['f24_amount']) ?></span><?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_paid_date"><?= trans('paid_on', '', 'Pagato il') ?></label>
@@ -56,6 +58,25 @@
                             <?php if (!empty($errors['bank_account_id'])): ?><span class="ip-field-error"><?= esc($errors['bank_account_id']) ?></span><?php endif; ?>
                         </div>
                     <?php endif; ?>
+                    <div class="ip-doc-field ip-doc-field--full">
+                        <label class="ip-doc-label" for="f24_note"><?= trans('note', '', 'Nota') ?></label>
+                        <textarea name="f24_note" id="f24_note" rows="2" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <?php /* I due allegati in una sezione propria: sono i documenti che si
+                 conservano, non dati da compilare. Nella griglia dei campi la
+                 quietanza finiva da sola mezza riga sotto il modello, con una
+                 cella vuota accanto. */ ?>
+        <section class="ip-doc-section" id="f24-documents">
+            <div class="ip-doc-section__head">
+                <span class="ip-doc-step">2</span>
+                <h2 class="ip-doc-section__title"><?= trans('f24_documents', '', 'Documenti') ?></h2>
+            </div>
+            <div class="ip-doc-section__body">
+                <div class="ip-doc-grid">
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_file"><?= trans('f24_file_label', '', 'Modello (PDF)') ?></label>
                         <?php
@@ -94,10 +115,6 @@
                         <?php if (!empty($errors['f24_receipt_protocol'])): ?><span class="ip-field-error"><?= esc($errors['f24_receipt_protocol']) ?></span><?php endif; ?>
                     </div>
                 </div>
-                <div class="ip-doc-field" style="margin-top:16px">
-                    <label class="ip-doc-label" for="f24_note"><?= trans('note', '', 'Nota') ?></label>
-                    <textarea name="f24_note" id="f24_note" rows="2" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
-                </div>
             </div>
         </section>
 
@@ -112,11 +129,11 @@
                  data-thousands="<?= esc((string) get_setting('thousands_separator', '.'), 'attr') ?>"
                  data-decimal="<?= esc((string) get_setting('decimal_point', ','), 'attr') ?>">
             <div class="ip-doc-section__head">
-                <span class="ip-doc-step">2</span>
+                <span class="ip-doc-step">3</span>
                 <h2 class="ip-doc-section__title"><?= trans('f24_lines_title', '', 'Tributi') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <p class="ip-number-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo della delega è il loro saldo. Il credito IVA annuale compensato (codice 6099, nella colonna «a credito», con l\'anno del credito) si toglie da solo dal credito riportato nella Liquidazione IVA.') ?></p>
+                <p class="ip-number-help ip-f24-lines-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo della delega è il loro saldo. Il credito IVA annuale compensato (codice 6099, nella colonna «a credito», con l\'anno del credito) si toglie da solo dal credito riportato nella Liquidazione IVA.') ?></p>
                 <?php if (!empty($errors['f24_lines'])): ?><p class="ip-field-error" role="alert"><?= esc($errors['f24_lines']) ?></p><?php endif; ?>
                 <div class="table-responsive">
                     <table class="table ip-f24-lines">

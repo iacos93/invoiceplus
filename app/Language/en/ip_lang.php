@@ -990,6 +990,7 @@ return array (
   'export_xml_zip' => 'FatturaPA XML (ZIP)',
   'exports' => 'Exports',
   'f24_data' => 'Delegation data',
+  'f24_documents' => 'Documents',
   'f24_period_label' => 'Reference period',
   'f24_bank_account_label' => 'Debit account',
   'f24_file_label' => 'Template (PDF)',

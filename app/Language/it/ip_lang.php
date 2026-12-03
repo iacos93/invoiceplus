@@ -1010,6 +1010,7 @@ return array (
   'export_xml_zip' => 'XML FatturaPA (ZIP)',
   'exports' => 'Esportazione',
   'f24_data' => 'Dati della delega',
+  'f24_documents' => 'Documenti',
   'f24_period_label' => 'Periodo di riferimento',
   'f24_bank_account_label' => 'Conto di addebito',
   'f24_file_label' => 'Modello (PDF)',

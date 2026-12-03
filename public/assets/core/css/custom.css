@@ -9184,6 +9184,107 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   margin-top: 12px;
 }
 
+
+/* -----------------------------------------------------------------------------
+   34c. Modulo F24 — righe dei tributi
+   --------------------------------------------------------------------------
+   La tabella delle righe era l'unica senza misure: quattro colonne uguali, così
+   «Codice tributo» stava largo quanto un importo e «A debito» restavano una
+   casella da 300px per quattro cifre. Con table-layout: fixed le colonne seguono
+   il contenuto (codice e anno stretti, importi larghi) e non si allargano più
+   con la finestra; la tabella si ferma alla larghezza di lettura degli altri
+   form, invece di attraversare tutta la scheda.
+
+   Sotto i 576px cinque campi su una riga non si leggono: l'intestazione
+   sparisce e ogni riga diventa una scheda a due colonne con l'etichetta sopra
+   il campo (data-label emesso dal partial), il cestino a fianco. */
+.ip-f24-lines {
+  table-layout: fixed;
+  max-width: 760px;
+}
+.ip-f24-lines th {
+  font-size: var(--ip-text-sm);
+  white-space: nowrap;
+}
+.ip-f24-lines th:nth-child(1) { width: 20%; }
+.ip-f24-lines th:nth-child(2) { width: 16%; }
+.ip-f24-lines th:nth-child(3),
+.ip-f24-lines th:nth-child(4) { width: 26%; }
+.ip-f24-lines th:nth-child(5) { width: 44px; }
+.ip-f24-lines td { vertical-align: middle; }
+/* Le celle si dipingono col fondo pagina (scuro nel tema notturno): dentro una
+   scheda più chiara la riga diventava un rettangolo scuro attorno ai campi.
+   L'intestazione tiene il suo fondo, come nei registri. */
+.ip-f24-lines > tbody > tr > td,
+.ip-f24-lines > tfoot > tr > td { background: transparent; box-shadow: none; }
+.ip-f24-lines .form-control { min-width: 0; }
+/* La spiegazione si ferma alla stessa larghezza della tabella: una riga di
+   testo che corre per tutta la scheda sopra una tabella larga 760px sembra
+   appartenere a un altro blocco. */
+.ip-f24-lines-help { max-width: 760px; }
+.ip-f24-lines__total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* Senza righe l'intestazione annuncia colonne che non ci sono: resta il
+   pulsante, e la spiegazione sopra dice già che le righe sono facoltative. */
+.ip-f24-lines:not(:has(tbody tr)) thead { display: none; }
+.ip-f24-lines tfoot > tr > td { border-bottom: 0; }
+.ip-f24-lines .btn { white-space: nowrap; }
+
+@media (max-width: 575.98px) {
+  .ip-f24-lines thead { display: none; }
+  .ip-f24-lines,
+  .ip-f24-lines tbody,
+  .ip-f24-lines tfoot { display: block; width: 100%; }
+  .ip-f24-lines tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    gap: var(--ip-space-3) var(--ip-space-4);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ip-border-soft);
+  }
+  /* Il selettore completo (tbody > tr > td) serve a togliere anche il bordo
+     superiore che .table > tbody > tr > td mette su ogni cella: in modalità
+     scheda disegnerebbe una riga in mezzo al campo. */
+  .ip-f24-lines tbody > tr > td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    /* .table dipinge ogni cella col fondo del canvas: in modalità scheda
+       restavano rettangoli più scuri dietro le etichette. */
+    background: transparent;
+    box-shadow: none;
+  }
+  /* Codice e anno in alto, debito e credito sotto, cestino a destra di
+     entrambe le righe. Le posizioni sono esplicite: con l'inserimento
+     automatico il terzo campo finirebbe nella colonna del cestino. */
+  .ip-f24-lines tbody td:nth-child(3) { grid-column: 1; grid-row: 2; }
+  .ip-f24-lines tbody td:nth-child(4) { grid-column: 2; grid-row: 2; }
+  .ip-f24-lines tbody td:nth-child(5) { grid-column: 3; grid-row: 1 / span 2; align-self: end; }
+  .ip-f24-lines tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: var(--ip-text-xs);
+    color: var(--ip-text-muted);
+  }
+  .ip-f24-lines tbody td:nth-child(5)::before { content: none; }
+  .ip-f24-lines tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ip-space-4);
+  }
+  .ip-f24-lines tfoot td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+}
 /* -----------------------------------------------------------------------------
    35. Esportazioni
    --------------------------------------------------------------------------

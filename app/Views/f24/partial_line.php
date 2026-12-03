@@ -10,14 +10,21 @@
  * @var array{code: string, year: string, debit: string, credit: string} $line
  */
 ?>
+<?php /* Sotto i 576px la tabella si legge come una scheda per riga: le
+         intestazioni spariscono e ogni casella porta la propria in data-label,
+         così i quattro campi restano identificabili anche stretti. */ ?>
 <tr>
-    <td><input type="text" name="line_code[]" class="form-control form-control-sm" maxlength="6" autocomplete="off"
+    <td data-label="<?= esc(trans('f24_line_code', '', 'Codice tributo'), 'attr') ?>">
+        <input type="text" name="line_code[]" class="form-control form-control-sm" maxlength="6" autocomplete="off"
                aria-label="<?= esc(trans('f24_line_code', '', 'Codice tributo'), 'attr') ?>" value="<?= esc($line['code']) ?>"></td>
-    <td><input type="text" name="line_year[]" class="form-control form-control-sm" inputmode="numeric" maxlength="4"
+    <td data-label="<?= esc(trans('f24_line_year', '', 'Anno di riferimento'), 'attr') ?>">
+        <input type="text" name="line_year[]" class="form-control form-control-sm" inputmode="numeric" maxlength="4"
                aria-label="<?= esc(trans('f24_line_year', '', 'Anno di riferimento'), 'attr') ?>" value="<?= esc($line['year']) ?>"></td>
-    <td><input type="text" name="line_debit[]" class="form-control form-control-sm text-end" inputmode="decimal"
+    <td data-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>">
+        <input type="text" name="line_debit[]" class="form-control form-control-sm text-end" inputmode="decimal"
                aria-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>" value="<?= esc($line['debit']) ?>"></td>
-    <td><input type="text" name="line_credit[]" class="form-control form-control-sm text-end" inputmode="decimal"
+    <td data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>">
+        <input type="text" name="line_credit[]" class="form-control form-control-sm text-end" inputmode="decimal"
                aria-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>" value="<?= esc($line['credit']) ?>"></td>
     <td class="text-end">
         <button type="button" class="btn btn-secondary ip-field-icon" data-f24-remove
