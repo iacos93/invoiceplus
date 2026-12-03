@@ -277,6 +277,40 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testLaNotaDelRiportoMostraIlCreditoDellAnnoPrima(): void
+    {
+        // Il ciclo della tabella usa una sua $carried (il riporto di ogni
+        // mese): quando la vista la riceveva con lo stesso nome, la nota
+        // mostrava il riporto di dicembre al posto del credito di fine anno.
+        $this->testDb->transBegin();
+
+        try {
+            (new SettingModel())->setSettings([
+                'vat_periodicity_c1'      => 'monthly',
+                'vat_credit_2035_c1'      => '0',
+                'vat_credit_2036_c1'      => '1500',
+                'vat_credit_used_2037_c1' => '400',
+            ]);
+            (new ReflectionClass(SettingModel::class))->getProperty('settingsCache')->setValue(null, null);
+
+            $html = html_entity_decode(
+                (string) $this->withSession($this->sessione())->get('/vat?year=2037')->response()->getBody(),
+                ENT_QUOTES | ENT_HTML5
+            );
+
+            // format_currency() separa il simbolo con uno spazio non
+            // separabile: si normalizzano gli spazi da entrambe le parti.
+            $spazi = static fn (string $t): string => (string) preg_replace('/\s+/u', ' ', $t);
+
+            $this->assertStringContainsString(
+                $spazi('cioè ' . format_currency(1500.0) . ' con cui chiude il 2036 meno ' . format_currency(400.0)),
+                $spazi($html)
+            );
+        } finally {
+            $this->testDb->transRollback();
+        }
+    }
+
     public function testUnClienteConDocumentiNonSiElimina(): void
     {
         $row = $this->testDb->query('SELECT client_id FROM ip_invoices WHERE company_id = 1 ORDER BY invoice_id DESC LIMIT 1')->getRow();

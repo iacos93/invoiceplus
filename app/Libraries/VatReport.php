@@ -24,6 +24,17 @@ class VatReport
     private array $salesCache = [];
 
     /**
+     * Credito di fine anno già calcolato, per anno: il riporto di un anno
+     * chiede quello dell'anno prima, e la pagina lo legge più volte.
+     *
+     * @var array<int, float>
+     */
+    private array $carriedCache = [];
+
+    /** Primo anno con documenti dell'azienda attiva (null = non ancora letto). */
+    private ?int $firstYear = null;
+
+    /**
      * Registro delle vendite: una riga per fattura e per aliquota/Natura.
      *
      * 'regime' vale 'ordinaria', 'split' (IVA versata dal cliente) oppure
@@ -111,21 +122,99 @@ class VatReport
      * cassa. Le leggono la pagina Liquidazione IVA e la card della Bacheca,
      * così non possono interpretarle in due modi.
      *
-     * @return array{periodicity: string, opening: float, advance: float, pro_rata: float, cash: bool}
+     * Il credito dall'anno prima, se non è stato scritto per quell'anno, è il
+     * credito con cui l'app chiude l'anno precedente ('opening_auto' true).
+     * Andava ricopiato a mano ogni gennaio, e chi lavora in split payment ha un
+     * credito che cresce di anno in anno: dimenticarlo falsava tutta la
+     * liquidazione dell'anno dopo. Una cifra scritta, zero compreso, vince
+     * sempre: serve quando il credito è stato rimborsato o compensato in F24,
+     * cose che l'app non registra.
+     *
+     * 'credit_used' è la parte di quel credito usata fuori dalla liquidazione
+     * nell'anno: compensata in F24 con altri tributi o chiesta a rimborso. Le
+     * deleghe F24 dell'app registrano solo il totale, non i codici tributo,
+     * quindi non si può ricavare: la si scrive, e il riporto automatico la
+     * toglie restando automatico. Su una cifra scritta a mano non agisce: chi
+     * la scrive ha già fatto il conto.
+     *
+     * @return array{periodicity: string, opening: float, opening_auto: bool, carried: float, credit_used: float, advance: float, pro_rata: float, cash: bool}
      */
     public function yearSettings(int $year): array
     {
-        $key = static fn (string $name): string => $name . '_c' . (int) active_company_id();
+        $key     = static fn (string $name): string => $name . '_c' . (int) active_company_id();
+        $stored  = get_setting($key('vat_credit_' . $year), null);
+        $auto    = $stored === null || trim((string) $stored) === '';
+        $used    = max(0.0, (float) get_setting($key('vat_credit_used_' . $year), 0));
+        $carried = $auto ? $this->carriedCredit($year - 1) : 0.0;
 
         return [
             'periodicity' => get_setting($key('vat_periodicity'), '') === VatService::QUARTERLY
                 ? VatService::QUARTERLY
                 : VatService::MONTHLY,
-            'opening'  => (float) get_setting($key('vat_credit_' . $year), 0),
+            'opening'      => $auto ? max(0.0, round($carried - $used, 2)) : (float) $stored,
+            'opening_auto' => $auto,
+            'carried'      => $carried,
+            'credit_used'  => $used,
             'advance'  => (float) get_setting($key('vat_advance_' . $year), 0),
             'pro_rata' => (float) get_setting($key('vat_prorata_' . $year), 100),
             'cash'     => (int) get_setting($key('vat_cash'), 0) === 1,
         ];
+    }
+
+    /**
+     * Credito IVA con cui la liquidazione dell'anno chiude a dicembre, con le
+     * impostazioni di quell'anno (quindi anche col suo riporto, che risale
+     * anno per anno). Prima del primo anno con documenti vale zero: la catena
+     * si ferma lì invece di risalire all'infinito.
+     */
+    public function carriedCredit(int $year): float
+    {
+        if (isset($this->carriedCache[$year])) {
+            return $this->carriedCache[$year];
+        }
+
+        if ($year < $this->firstYear()) {
+            return $this->carriedCache[$year] = 0.0;
+        }
+
+        $s       = $this->yearSettings($year);
+        $periods = $this->settlement($year, $s['periodicity'], $s['opening'], $s['advance'], $s['pro_rata'], $s['cash']);
+        $last    = $periods === [] ? [] : $periods[array_key_last($periods)];
+
+        return $this->carriedCache[$year] = round((float) ($last['credit_carried'] ?? 0), 2);
+    }
+
+    /**
+     * Primo anno con una fattura emessa o una spesa dell'azienda attiva. Senza
+     * documenti è l'anno prossimo, così ogni riporto vale zero.
+     */
+    private function firstYear(): int
+    {
+        if ($this->firstYear !== null) {
+            return $this->firstYear;
+        }
+
+        $db    = db_connect();
+        $dates = [];
+
+        $invoices = scope_builder_to_company(
+            $db->table('ip_invoices')->selectMin('invoice_date_created', 'first')->where('invoice_status_id !=', 1),
+            'ip_invoices'
+        )->get()->getRowArray();
+        $dates[] = $invoices['first'] ?? null;
+
+        $expenses = scope_builder_to_company(
+            $db->table('ip_expenses')->selectMin('expense_date', 'first'),
+            'ip_expenses'
+        )->get()->getRowArray();
+        $dates[] = $expenses['first'] ?? null;
+
+        $years = array_map(
+            static fn ($d): int => (int) substr((string) $d, 0, 4),
+            array_filter($dates, static fn ($d): bool => !empty($d))
+        );
+
+        return $this->firstYear = $years === [] ? (int) date('Y') + 1 : min($years);
     }
 
     /**

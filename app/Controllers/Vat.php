@@ -54,6 +54,9 @@ class Vat extends BaseController
             'year'        => $year,
             'periodicity' => $periodicity,
             'opening'     => $opening,
+            'opening_auto' => $settings['opening_auto'],
+            'carried_credit' => $settings['carried'],
+            'credit_used' => $settings['credit_used'],
             'periods'     => $periods,
             'vat_split'   => $split,
             'forfettario' => (active_company()['company_form'] ?? '') === 'forfettario',
@@ -152,15 +155,21 @@ class Vat extends BaseController
         }
 
         $year   = $this->year((int) $request->getPost('year'));
+        // Vuoto vuol dire «riporta da solo il credito di fine anno precedente»
+        // (VatReport::yearSettings): si salva vuoto, non zero, perché uno zero
+        // scritto è una scelta (credito rimborsato o già compensato).
         $credit = trim((string) $request->getPost('opening_credit'));
-        $credit = $credit === '' ? 0.0 : (float) standardize_amount($credit);
+        $credit = $credit === '' ? '' : max(0.0, (float) standardize_amount($credit));
 
         $settings = new SettingModel();
         $settings->setSetting(
             $this->key('vat_periodicity'),
             $request->getPost('periodicity') === VatService::QUARTERLY ? VatService::QUARTERLY : VatService::MONTHLY
         );
-        $settings->setSetting($this->key('vat_credit_' . $year), max(0.0, $credit));
+        $settings->setSetting($this->key('vat_credit_' . $year), $credit);
+
+        $used = trim((string) $request->getPost('credit_used'));
+        $settings->setSetting($this->key('vat_credit_used_' . $year), $used === '' ? 0 : max(0.0, (float) standardize_amount($used)));
 
         $advance = trim((string) $request->getPost('advance'));
         $settings->setSetting($this->key('vat_advance_' . $year), $advance === '' ? 0 : max(0.0, (float) standardize_amount($advance)));
