@@ -498,6 +498,12 @@ span.ip-status-bar-seg { cursor: default; }
     font-weight: 600;
     color: var(--ip-text-muted);
   }
+  /* L'etichetta del totale (es. «Totale 2026») prende una riga intera: da sola
+     il flex la affiancava alla prima colonna («Totale 2026 … IVA a debito»),
+     e sembrava che il totale fosse quell'IVA. */
+  .ip-table-card table.ip-table-card-collapse tfoot td.ip-table-total-label {
+    flex: 0 0 100%;
+  }
   .ip-list-totals__label {
     white-space: normal;
     text-align: left;

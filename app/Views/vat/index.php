@@ -113,7 +113,7 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                          periodo per periodo non significa niente. */ ?>
                 <tfoot>
                 <tr class="fw-semibold">
-                    <td><?= trans('total', '', 'Totale') ?> <?= (int) $year ?></td>
+                    <td class="ip-table-total-label"><?= trans('total', '', 'Totale') ?> <?= (int) $year ?></td>
                     <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatDebit) ?></td>
                     <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatDeduct) ?></td>
                     <td></td>
@@ -126,6 +126,7 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
             </table>
             </div>
         </div>
+
 
     <?php
     // Stima del pro rata definitivo, solo informativa: si mostra quando c'è
