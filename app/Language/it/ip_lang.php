@@ -1973,7 +1973,7 @@ return array (
   'vat_credit_used_help' => 'Chiesto a rimborso o compensato nel %d in deleghe F24 registrate senza righe. Si toglie dal credito riportato.',
   'vat_credit_used_f24' => 'Già contati dalle deleghe F24 con il codice 6099: %s.',
   'f24_lines_title' => 'Tributi',
-  'f24_lines_help' => 'Facoltativo. Con le righe l\'importo della delega è il loro saldo. Il credito IVA annuale compensato (codice 6099, nella colonna «a credito», con l\'anno del credito) si toglie da solo dal credito riportato nella Liquidazione IVA.',
+  'f24_lines_help' => 'Facoltativo. Con le righe l\'importo è il loro saldo; il credito IVA 6099 si scala da solo dalla liquidazione.',
   'f24_line_code' => 'Codice tributo',
   'f24_line_year' => 'Anno di riferimento',
   'f24_line_debit' => 'A debito',

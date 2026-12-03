@@ -133,7 +133,7 @@
                 <h2 class="ip-doc-section__title"><?= trans('f24_lines_title', '', 'Tributi') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <p class="ip-number-help ip-f24-lines-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo della delega è il loro saldo. Il credito IVA annuale compensato (codice 6099, nella colonna «a credito», con l\'anno del credito) si toglie da solo dal credito riportato nella Liquidazione IVA.') ?></p>
+                <p class="ip-number-help ip-f24-lines-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo è il loro saldo; il credito IVA 6099 si scala da solo dalla liquidazione.') ?></p>
                 <?php if (!empty($errors['f24_lines'])): ?><p class="ip-field-error" role="alert"><?= esc($errors['f24_lines']) ?></p><?php endif; ?>
                 <div class="table-responsive">
                     <table class="table ip-f24-lines">

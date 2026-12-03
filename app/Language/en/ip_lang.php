@@ -1955,7 +1955,7 @@ return array (
   'vat_credit_used_help' => 'Claimed as a refund or offset in %d in F24 forms saved without lines. It is deducted from the credit carried over.',
   'vat_credit_used_f24' => 'Already counted from F24 forms with code 6099: %s.',
   'f24_lines_title' => 'Taxes',
-  'f24_lines_help' => 'Optional. With lines, the form amount is their balance. The annual VAT credit offset (code 6099, in the credit column, with the credit year) is deducted automatically from the credit carried over in the VAT settlement.',
+  'f24_lines_help' => 'Optional. With lines the amount is their balance; VAT credit 6099 is deducted automatically from the return.',
   'f24_line_code' => 'Tax code',
   'f24_line_year' => 'Reference year',
   'f24_line_debit' => 'Debit',
