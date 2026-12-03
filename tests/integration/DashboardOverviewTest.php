@@ -3,6 +3,7 @@
 use App\Models\SettingModel;
 use App\Services\DashboardOverview;
 use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\FeatureTestTrait;
 
 /**
  * La Panoramica era un metodo da duecentosettanta righe dentro il controller:
@@ -19,6 +20,8 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class DashboardOverviewTest extends CIUnitTestCase
 {
+    use FeatureTestTrait;
+
     private const DB_COPY = 'invoiceplane_posttest';
 
     private ?\CodeIgniter\Database\BaseConnection $testDb = null;
@@ -147,6 +150,39 @@ final class DashboardOverviewTest extends CIUnitTestCase
             $this->assertIsArray($dati['donut_data']);
         } finally {
             $_SESSION['active_company_id'] = 1;
+            $this->testDb->transRollback();
+        }
+    }
+
+    public function testLaFinestraIvaNonCompareNelPannelloPerUnaForfettaria(): void
+    {
+        // Stesso caso del test sopra, ma sulla pagina vera: con la card
+        // nascosta il pannello «Personalizza finestre» non deve offrire una
+        // finestra che non mostra niente.
+        $companyId = 990002;
+
+        $this->testDb->transBegin();
+        $this->testDb->table('ip_companies')->insert([
+            'company_id'   => $companyId,
+            'company_name' => 'Forfettaria di prova',
+            'company_form' => 'forfettario',
+        ]);
+
+        $utente = (int) ($this->testDb->query('SELECT user_id FROM ip_users ORDER BY user_id LIMIT 1')->getRow()->user_id ?? 1);
+
+        try {
+            $corpo = (string) $this->withSession([
+                'user_id'           => $utente,
+                'user_type'         => 1,
+                'user_name'         => 'Admin',
+                'active_company_id' => $companyId,
+            ])->get('dashboard')->response()->getBody();
+
+            $this->assertStringNotContainsString('<input type="checkbox" value="iva"', $corpo);
+            // Le altre finestre restano, pannello compreso.
+            $this->assertStringContainsString('<input type="checkbox" value="ricavi"', $corpo);
+            $this->assertStringContainsString('ip-windows-panel', $corpo);
+        } finally {
             $this->testDb->transRollback();
         }
     }

@@ -140,6 +140,17 @@ $windowsList = [
     ['id' => 'attivita',         'title' => trans('tasks')],
 ];
 
+// Un'azienda forfettaria non ha la card IVA (iva_hidden): nel pannello
+// resterebbe una finestra da ripristinare che non mostra niente. Il residuo
+// in localStorage non fa danni, applyHidden() agisce solo sulle finestre
+// presenti.
+if (!empty($iva_hidden)) {
+    $windowsList = array_values(array_filter(
+        $windowsList,
+        static fn(array $win): bool => $win['id'] !== 'iva'
+    ));
+}
+
 // Trend badge: Δ% vs anno precedente. $delta è null quando il confronto
 // non ha senso (es. anno precedente a zero, oppure anno corrente
 // "tutti gli anni" che non ha un predecessore). $invert true per le KPI
