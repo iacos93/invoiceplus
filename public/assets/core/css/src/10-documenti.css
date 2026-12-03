@@ -1293,9 +1293,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    con la finestra; la tabella si ferma alla larghezza di lettura degli altri
    form, invece di attraversare tutta la scheda.
 
-   Sotto i 576px cinque campi su una riga non si leggono: l'intestazione
-   sparisce e ogni riga diventa una scheda a due colonne con l'etichetta sopra
-   il campo (data-label emesso dal partial), il cestino a fianco. */
+   Sotto i 768px cinque campi su una riga non ci stanno: a 576 la tabella
+   chiedeva più spazio della colonna, «Anno di riferimento» sforava la sua
+   cella e il cestino usciva dalla fascia dell'intestazione. Lì la griglia dei
+   campi è già a una colonna, quindi anche le righe dei tributi diventano
+   schede a due colonne con l'etichetta sopra il campo (data-label emesso dal
+   partial) e il cestino a fianco. */
 .ip-f24-lines {
   table-layout: fixed;
   max-width: 760px;
@@ -1304,11 +1307,16 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   font-size: var(--ip-text-sm);
   white-space: nowrap;
 }
+/* Le percentuali sono tarate sul caso più stretto (768px, tabella 690px):
+   «Anno di riferimento» chiede 125px e con il 16% ne aveva 110, quindi
+   sforava nella colonna accanto. L'ultima resta al 6% perché il cestino è
+   largo 30px: dichiararla in px la faceva crescere con lo spazio avanzato
+   fino a 90px di vuoto a destra della tabella. */
 .ip-f24-lines th:nth-child(1) { width: 20%; }
-.ip-f24-lines th:nth-child(2) { width: 16%; }
+.ip-f24-lines th:nth-child(2) { width: 19%; }
 .ip-f24-lines th:nth-child(3),
-.ip-f24-lines th:nth-child(4) { width: 26%; }
-.ip-f24-lines th:nth-child(5) { width: 44px; }
+.ip-f24-lines th:nth-child(4) { width: 24%; }
+.ip-f24-lines th:nth-child(5) { width: 6%; }
 .ip-f24-lines td { vertical-align: middle; }
 /* Le celle si dipingono col fondo pagina (scuro nel tema notturno): dentro una
    scheda più chiara la riga diventava un rettangolo scuro attorno ai campi.
@@ -1330,7 +1338,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-f24-lines tfoot > tr > td { border-bottom: 0; }
 .ip-f24-lines .btn { white-space: nowrap; }
 
-@media (max-width: 575.98px) {
+@media (max-width: 767.98px) {
   .ip-f24-lines thead { display: none; }
   .ip-f24-lines,
   .ip-f24-lines tbody,
