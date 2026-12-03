@@ -31,6 +31,11 @@ class Vat extends BaseController
 
         // Acconto suggerito dall'anno precedente, con i parametri di quell'anno.
         $suggested = $report->suggestedAdvance($year);
+
+        // IVA in scissione dei pagamenti: la versa l'ente, quindi non è debito
+        // del venditore e la liquidazione non la conta. Si mostra sotto la
+        // tabella, con la stessa classificazione della card IVA in Bacheca.
+        $split = $report->splitVat($report->sales($year . '-01-01', $year . '-12-31'));
         $f24     = array_column(
             (new F24Model())->scopeToCompany()->whereIn('f24_period', array_merge(array_column($periods, 'label'), ['Acconto IVA ' . $year]))->findAll(),
             null,
@@ -50,6 +55,7 @@ class Vat extends BaseController
             'periodicity' => $periodicity,
             'opening'     => $opening,
             'periods'     => $periods,
+            'vat_split'   => $split,
             'forfettario' => (active_company()['company_form'] ?? '') === 'forfettario',
         ]);
     }

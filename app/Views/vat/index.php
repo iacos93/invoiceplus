@@ -127,6 +127,17 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
             </div>
         </div>
 
+    <?php if ($vat_split > 0): ?>
+    <?php /* Fuori dal `<dl>` e dal debito: non è un addendo della
+             liquidazione, è IVA che il cliente versa allo Stato per noi. */ ?>
+    <p class="ip-number-help ip-vat-split-note">
+        <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
+        <?= esc(sprintf(
+            trans('vat_split_paid_by_entities', '', 'IVA versata da enti (split payment): %s, esclusa dal debito. La versa la pubblica amministrazione.'),
+            format_currency($vat_split)
+        )) ?>
+    </p>
+    <?php endif; ?>
 
     <?php
     // Stima del pro rata definitivo, solo informativa: si mostra quando c'è

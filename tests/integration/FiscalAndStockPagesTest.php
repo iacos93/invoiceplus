@@ -220,6 +220,62 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertEqualsWithDelta($creditoFinale, $importo($piede[5]), 0.01);
     }
 
+    public function testLaLiquidazioneIvaMostraLaQuotaVersataDaEnti(): void
+    {
+        // La copia non ha fatture ad enti con IVA: quella in esigibilità «S»
+        // dell'anno fittizio 2037 si crea qui, e si annulla alla fine.
+        $this->testDb->transBegin();
+
+        try {
+            $this->testDb->table('ip_clients')->insert([
+                'client_name'          => 'Ente di prova',
+                'client_type'          => 'company',
+                'client_split_payment' => 'no',
+                'client_country'       => 'IT',
+                'client_date_created'  => date('Y-m-d H:i:s'),
+                'client_date_modified' => date('Y-m-d H:i:s'),
+                'company_id'           => 1,
+            ]);
+            $cliente = (int) $this->testDb->insertID();
+
+            $gruppo   = (int) $this->testDb->query('SELECT MIN(invoice_group_id) AS id FROM ip_invoice_groups')->getRow()->id;
+            $aliquota = (int) $this->testDb->query('SELECT tax_rate_id AS id FROM ip_tax_rates WHERE tax_rate_percent = 22 ORDER BY tax_rate_id LIMIT 1')->getRow()->id;
+
+            $fattura = (int) (new \App\Models\InvoiceModel())->create([
+                'company_id'               => 1,
+                'client_id'                => $cliente,
+                'invoice_group_id'         => $gruppo,
+                'invoice_number'           => 'ENTI-1',
+                'invoice_date_created'     => '2037-03-10',
+                'invoice_date_due'         => '2037-04-10',
+                'invoice_status_id'        => 2,
+                'invoice_vat_exigibility'  => 'S',
+            ], false);
+
+            $riga = (int) (new \App\Models\ItemModel())->insert([
+                'invoice_id'       => $fattura,
+                'item_name'        => 'Consulenza',
+                'item_quantity'    => 1,
+                'item_price'       => 100,
+                'item_tax_rate_id' => $aliquota,
+                'item_order'       => 1,
+            ], true);
+
+            (new \App\Models\ItemAmountModel())->calculate($riga);
+            (new \App\Models\InvoiceAmountModel())->calculate($fattura);
+
+            $html = (string) $this->withSession($this->sessione())->get('/vat?year=2037')->response()->getBody();
+
+            // L'IVA in scissione non entra nel debito, ma la pagina la dichiara
+            // sotto la tabella con lo stesso importo della card in Bacheca.
+            $this->assertSame(1, preg_match('~ip-vat-split-note.*?</p>~s', $html, $nota));
+            $this->assertStringContainsString('split payment', $nota[0]);
+            $this->assertStringContainsString(format_currency(22.0), $nota[0]);
+        } finally {
+            $this->testDb->transRollback();
+        }
+    }
+
     public function testUnClienteConDocumentiNonSiElimina(): void
     {
         $row = $this->testDb->query('SELECT client_id FROM ip_invoices WHERE company_id = 1 ORDER BY invoice_id DESC LIMIT 1')->getRow();
