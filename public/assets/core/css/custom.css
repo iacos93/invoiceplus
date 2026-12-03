@@ -6636,11 +6636,10 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 
 /* Blocco "chiusura del periodo": fondo soft della metrica con bordo calibrato. */
+/* Senza riquadro proprio: un box verde con bordo verde dentro una card era
+   una cornice in più. La doppia riga del mastro basta a chiudere il totale. */
 .ip-indice-summary {
-  background: var(--kpi-bg, var(--ip-success-bg));
-  border: 1px solid color-mix(in srgb, var(--kpi, var(--ip-success)) 25%, var(--ip-border));
-  border-radius: var(--ip-radius);
-  padding: 14px 16px;
+  padding: 0;
 }
 
 /* Finestre espanse: i grafici SVG scalavano col viewBox (testo ~1.9x più
@@ -6729,20 +6728,26 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-window[data-window="progetti"]        { --kpi: var(--ip-success); --kpi-bg: var(--ip-success-bg); }
 .ip-window[data-window="attivita"]        { --kpi: var(--ip-warning); --kpi-bg: var(--ip-warning-bg); }
 
-/* Filetto superiore: l'unica variazione cromatica per card. Tutto il resto
-   della finestra resta disciplinato (valore Fraunces, etichette mono, testo
-   neutro), così l'inchiostro segnala la metrica senza rumore. La finestra ha
-   overflow:hidden, quindi il filetto non deborda sugli angoli arrotondati.
-   Esteso a TUTTE le finestre della dashboard (non più solo le sei KPI): ogni
-   card porta il proprio --kpi, così la parete si inchiostra in modo uniforme. */
+/* Niente filetto colorato in testa alle finestre: un colore diverso per ogni
+   card (azzurro, verde, ambra, rosso, viola) spezzava lo sguardo e faceva
+   della parete una tavolozza, con il rosso delle scadute uguale per peso al
+   viola dei costi. Bordo neutro per tutte; il colore resta ai dati che
+   segnalano qualcosa. Il --kpi qui sopra serve ancora ai grafici e alla
+   doppia riga dell'Indice. */
 .ip-dash-windows .ip-window .ip-window-header {
-  box-shadow: inset 0 3px 0 0 var(--kpi, var(--ip-primary));
+  box-shadow: none;
 }
-/* L'icona resta sulla superficie neutra condivisa; il colore identifica la
-   metrica senza tingere ogni finestra. */
+/* Anche l'icona è neutra: tinta, ripeteva da sola il filetto tolto. */
 .ip-dash-windows .ip-window .card-header-icon {
   background: var(--ip-hover);
-  color: var(--kpi, var(--ip-primary));
+  color: var(--ip-text-muted);
+}
+/* Cifre KPI nel colore del testo: quando ogni cifra aveva il suo colore
+   (azzurro, verde, ambra, rosso insieme) nessuna risaltava. Restano colorate
+   solo quelle con una classe di stato (danger, warning, success), che la
+   vista mette quando la cifra segnala qualcosa. */
+.ip-dash-windows .card-value:not(.card-value-danger):not(.card-value-warning):not(.card-value-success) {
+  color: var(--ip-text-strong);
 }
 /* Scadute e' una finestra --alert (bordo rosso a sinistra di default): lo
    togliamo per non doppiare il segnale, che ora e' portato dal filetto superiore

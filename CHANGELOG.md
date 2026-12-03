@@ -15,6 +15,10 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riga dei totali nella Liquidazione IVA.** Sotto l'ultimo periodo della tabella c'è ora una riga «Totale anno» con IVA a debito, IVA detraibile, da versare nell'anno e credito che resta a dicembre; la striscia in testa resta, così i numeri si leggono anche appena aperta la pagina. La colonna «Riporti» resta vuota: sommare i crediti riportati periodo per periodo non significa niente.
 - **Liquidazione IVA più leggibile.** Nella tabella gli importi a zero sono in tono attenuato, la cifra da versare è in grassetto e il periodo con la prossima scadenza è evidenziato con l'etichetta «Prossima», così si vede subito dove c'è qualcosa da fare.
 
+### Modificato
+
+- **Bacheca più sobria.** Le finestre non hanno più il filetto colorato in testa né l'icona tinta: il bordo è neutro per tutte. Le cifre grandi sono nel colore del testo, e restano colorate solo quando segnalano qualcosa (fatture scadute, saldo con scadute, IVA a credito, Indice negativo). Le sparkline hanno un solo tono neutro, e quella del saldo da incassare non scende più sotto la linea nei mesi in cui si incassano fatture vecchie. L'Indice di redditività perde il riquadro verde dentro la card.
+
 ### Corretto
 
 - **L'importo della card IVA apre la liquidazione.** La cifra grande era un testo semplice e il clic non faceva nulla, mentre nelle altre finestre KPI apre il dettaglio: ora porta alla pagina Liquidazione IVA dell'anno mostrato, come il titolo della card.

@@ -219,7 +219,11 @@ $windowLabel12 = $windowYear > 0
         ? trans('dashboard_last_12_months', '', 'ultimi 12 mesi')
         : sprintf(trans('dashboard_12_months_until', '', '12 mesi fino a %s'), date('m/Y', $windowEnd)));
 
-$sparkline = static function (array $values, string $colorVar = 'var(--ip-primary)'): string {
+// Un solo inchiostro per tutte le sparkline: ognuna nel colore della sua
+// metrica faceva della parete un arcobaleno in cui nessuna cifra spiccava.
+// Dicono l'andamento, non lo stato: il colore resta alle cifre che segnalano
+// qualcosa (scadute, saldo con scadute, IVA a credito, Indice negativo).
+$sparkline = static function (array $values, string $colorVar = 'var(--ip-text-muted)'): string {
     $values = array_values(array_map('floatval', $values));
     if (count($values) === 0) {
         return '';
@@ -267,7 +271,10 @@ $profitSpark    = array_map('floatval', $profit_series);
 // "Saldo da incassare".
 $unpaidSpark = [];
 foreach ($chart_series as $row) {
-    $unpaidSpark[] = (float) $row['invoiced'] - (float) $row['paid'];
+    // Un mese in cui si incassano fatture vecchie dà un saldo negativo: la
+    // barra scendeva sotto la linea e la sparkline sembrava a blocchi
+    // fluttuanti. Per «quanto resta da incassare» quel mese vale zero.
+    $unpaidSpark[] = max(0.0, (float) $row['invoiced'] - (float) $row['paid']);
 }
 // L'Indice di redditività mostra sempre 12 mesi, a prescindere dalle finestre
 // a 6 delle altre card.
@@ -554,7 +561,7 @@ $windowsToggle .= '</div></div>';
                 </div>
                 <div class="ip-window-trend">
                     <?= $trendBadge($invoice_delta, false, $invoice_delta !== null ? 'vs ' . esc((string) ($overview_prev_year ?? '')) : null) ?>
-                    <?= $sparkline($invoicedSeries, 'var(--ip-info)') ?>
+                    <?= $sparkline($invoicedSeries) ?>
                 </div>
             </div>
         </section>
@@ -574,7 +581,7 @@ $windowsToggle .= '</div></div>';
                 </div>
                 <div class="ip-window-trend">
                     <?= $trendBadge($collection_delta) ?>
-                    <?= $sparkline($paidSeries, 'var(--ip-success)') ?>
+                    <?= $sparkline($paidSeries) ?>
                 </div>
             </div>
         </section>
@@ -590,7 +597,7 @@ $windowsToggle .= '</div></div>';
                     </a>
                 </div>
                 <div class="ip-window-trend">
-                    <?= $sparkline($unpaidSpark, 'var(--ip-warning)') ?>
+                    <?= $sparkline($unpaidSpark) ?>
                 </div>
             </div>
         </section>
@@ -649,7 +656,7 @@ $windowsToggle .= '</div></div>';
                 </div>
                 <div class="ip-window-trend">
                     <?= $trendBadge($expenses_delta, true, $expenses_delta !== null ? 'vs ' . esc((string) ($overview_prev_year ?? '')) : null) ?>
-                    <?= $sparkline($expenseSpark, 'var(--ip-danger)') ?>
+                    <?= $sparkline($expenseSpark) ?>
                 </div>
             </div>
         </section>
@@ -718,7 +725,7 @@ $windowsToggle .= '</div></div>';
                     </div>
                     <div class="ip-window-trend">
                         <?= $trendBadge($iva_delta) ?>
-                        <?= $sparkline($iva_series, 'var(--ip-info)') ?>
+                        <?= $sparkline($iva_series) ?>
                     </div>
                 </div>
         </section>
