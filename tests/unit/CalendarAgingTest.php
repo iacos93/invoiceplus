@@ -56,6 +56,47 @@ final class CalendarAgingTest extends CIUnitTestCase
         $this->assertSame(0, array_sum(array_column($fasce, 'count')));
     }
 
+    public function testIlRiepilogoContaLeFattureENonAncheQuelloDaVersare(): void
+    {
+        $servizio = new CalendarService();
+
+        $fasce = $servizio->agingBuckets([
+            $this->evento('2026-12-01', 200.0),                // fattura scaduta
+            $this->evento('2026-12-01', 80.0, 'f24'),          // F24 scaduto
+            $this->evento('2026-12-01', 30.0, 'task'),         // attività scaduta
+            $this->evento('2026-12-05', 50.0),                 // fattura entro 7
+            $this->evento('2027-02-01', 500.0),                // fattura oltre 30
+        ], '2026-12-02');
+
+        $riepilogo = $servizio->agingSummary($fasce);
+
+        $this->assertSame(5, $riepilogo['open']);
+        // «Da incassare» e «Scaduto» sono solo fatture (200 + 50 + 500, di cui
+        // scadute 200): F24 e attività sono impegni da versare o da fare, non
+        // crediti, e restano nelle fasce col loro totale.
+        $this->assertSame(750.0, $riepilogo['receivable']);
+        $this->assertSame(200.0, $riepilogo['overdue']);
+    }
+
+    public function testIlFiltroPerAnnoTieneSoloLeScadenzeDellAnno(): void
+    {
+        $eventi = [
+            $this->evento('2026-12-03'),
+            $this->evento('2027-01-02', 10.0, 'f24'),
+            $this->evento('2026-01-10', 5.0, 'task'),
+        ];
+        $servizio = new CalendarService();
+
+        $this->assertSame(
+            ['2026-12-03', '2026-01-10'],
+            array_column($servizio->filterByYear($eventi, 2026), 'date')
+        );
+        $this->assertSame(['2027-01-02'], array_column($servizio->filterByYear($eventi, 2027), 'date'));
+        // 0 = tutti gli anni, e un anno negativo non deve svuotare la pagina.
+        $this->assertCount(3, $servizio->filterByYear($eventi, 0));
+        $this->assertCount(3, $servizio->filterByYear($eventi, -1));
+    }
+
     public function testIlFiltroPerTipoLasciaTuttoSeIlTipoNonEConosciuto(): void
     {
         $eventi = [$this->evento('2026-12-03'), $this->evento('2026-12-04', 10.0, 'f24'), $this->evento('2026-12-05', 5.0, 'task')];

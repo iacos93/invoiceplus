@@ -39,29 +39,6 @@ class Calendar extends BaseController
         $weekStart = (int) get_setting('first_day_of_week', '1');
         $leadingBlanks = (($first->format('w') - $weekStart) % 7 + 7) % 7;
 
-        $calendar = new CalendarService();
-        $byDay    = $calendar->byDay();
-
-        $weeks = [];
-        $week  = array_fill(0, $leadingBlanks, null);
-
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $dateKey = sprintf('%04d-%02d-%02d', $year, $month, $d);
-            $week[]  = ['day' => $d, 'date' => $dateKey, 'events' => $byDay[$dateKey] ?? [], 'is_today' => $dateKey === $today->format('Y-m-d')];
-
-            if (count($week) === 7) {
-                $weeks[] = $week;
-                $week    = [];
-            }
-        }
-
-        if ($week) {
-            while (count($week) < 7) {
-                $week[] = null;
-            }
-            $weeks[] = $week;
-        }
-
         $prev = $first->modify('-1 month');
         $next = $first->modify('+1 month');
 
@@ -74,23 +51,48 @@ class Calendar extends BaseController
             ? $requested
             : ($monthRequested ? 'mese' : 'elenco');
 
+        $calendar   = new CalendarService();
+        $weeks      = [];
+        $upcoming   = [];
         $buckets    = [];
+        $summary    = ['open' => 0, 'receivable' => 0.0, 'overdue' => 0.0];
         $typeCounts = [];
         $type       = '';
 
-        if ($viewMode === 'elenco') {
-            $all = $calendar->events();
+        if ($viewMode === 'mese') {
+            // Griglia e riepilogo del mese nascono dallo stesso elenco, letto
+            // una volta sola.
+            $events = $calendar->events();
+            $byDay  = $calendar->byDay($events);
 
-            // Anno scelto nella barra in alto (0 = tutti), come faceva lo
-            // Scadenzario: filtra per anno di scadenza.
-            $filterYear = selected_year();
+            $week = array_fill(0, $leadingBlanks, null);
 
-            if ($filterYear > 0) {
-                $all = array_values(array_filter(
-                    $all,
-                    static fn (array $e): bool => (int) substr($e['date'], 0, 4) === $filterYear
-                ));
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $dateKey = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                $week[]  = ['day' => $d, 'date' => $dateKey, 'events' => $byDay[$dateKey] ?? [], 'is_today' => $dateKey === $today->format('Y-m-d')];
+
+                if (count($week) === 7) {
+                    $weeks[] = $week;
+                    $week    = [];
+                }
             }
+
+            if ($week) {
+                while (count($week) < 7) {
+                    $week[] = null;
+                }
+                $weeks[] = $week;
+            }
+
+            // Riepilogo del mese aperto, per chi vuole solo la lista.
+            $upcoming = array_values(array_filter(
+                $events,
+                static fn(array $e): bool => substr($e['date'], 0, 7) === sprintf('%04d-%02d', $year, $month)
+            ));
+        } else {
+            // Elenco: una sola lettura, filtrata per l'anno scelto nella barra
+            // in alto (0 = tutti), come faceva lo Scadenzario.
+            $all = $calendar->filterByYear($calendar->events(), selected_year());
 
             foreach ($all as $event) {
                 $typeCounts[$event['type']] = ($typeCounts[$event['type']] ?? 0) + 1;
@@ -100,6 +102,7 @@ class Calendar extends BaseController
             $type = in_array($type, ['invoice', 'f24', 'task'], true) ? $type : '';
 
             $buckets = $calendar->agingBuckets($calendar->filterByType($all, $type), $today->format('Y-m-d'));
+            $summary = $calendar->agingSummary($buckets);
         }
 
         $feedToken = decrypt_secret((string) get_setting('calendar_feed_token', ''));
@@ -122,6 +125,7 @@ class Calendar extends BaseController
             )),
             'view_mode'   => $viewMode,
             'buckets'     => $buckets,
+            'summary'     => $summary,
             'type_counts' => $typeCounts,
             'type_filter' => $type,
             'feed_url'    => $feedToken ? site_url('calendar/feed/' . $feedToken) : null,
@@ -145,11 +149,7 @@ class Calendar extends BaseController
                         . '&name=' . rawurlencode('Invoice+'),
                 ];
             })() : null,
-            // Riepilogo del mese aperto, per chi vuole solo la lista.
-            'upcoming'    => array_values(array_filter(
-                $calendar->events(),
-                static fn(array $e): bool => substr($e['date'], 0, 7) === sprintf('%04d-%02d', $year, $month)
-            )),
+            'upcoming'    => $upcoming,
         ]);
     }
 

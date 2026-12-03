@@ -176,6 +176,43 @@ class CalendarService
     }
 
     /**
+     * I numeri in testa all'elenco: quante scadenze aperte, quanto c'è da
+     * incassare e quanto di quel credito è già scaduto.
+     *
+     * Le ultime due riguardano solo le fatture. La pagina junta scadenze da
+     * incassare e da versare (F24, bollo), e sommarle in una cifra sola diceva
+     * poco: «Scaduto» arrivava a mettere insieme imposte da versare e crediti
+     * da incassare. F24 e bollo restano nelle fasce, col loro totale.
+     *
+     * @param array<string, array{events: list<array<string, mixed>>, total: float, count: int}> $buckets
+     *
+     * @return array{open: int, receivable: float, overdue: float}
+     */
+    public function agingSummary(array $buckets): array
+    {
+        $summary = ['open' => 0, 'receivable' => 0.0, 'overdue' => 0.0];
+
+        foreach ($buckets as $key => $bucket) {
+            $summary['open'] += $bucket['count'];
+
+            foreach ($bucket['events'] as $event) {
+                if ($event['type'] !== 'invoice') {
+                    continue;
+                }
+
+                $amount = (float) ($event['amount'] ?? 0);
+                $summary['receivable'] += $amount;
+
+                if ($key === 'overdue') {
+                    $summary['overdue'] += $amount;
+                }
+            }
+        }
+
+        return $summary;
+    }
+
+    /**
      * Solo le scadenze di un tipo ('invoice', 'f24', 'task'); un tipo vuoto o
      * sconosciuto le lascia tutte.
      *
@@ -193,15 +230,43 @@ class CalendarService
     }
 
     /**
+     * Solo le scadenze dell'anno indicato, per data di scadenza; 0 o negativo
+     * le lascia tutte.
+     *
+     * Era nel controller, dove non si poteva provare senza HTTP. L'anno arriva
+     * dalla barra in alto (selected_year()): 0 = tutti gli anni.
+     *
+     * @param list<array<string, mixed>> $events
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function filterByYear(array $events, int $year): array
+    {
+        if ($year <= 0) {
+            return $events;
+        }
+
+        return array_values(array_filter(
+            $events,
+            static fn (array $e): bool => (int) substr((string) $e['date'], 0, 4) === $year
+        ));
+    }
+
+    /**
      * Eventi raggruppati per giorno (Y-m-d), per la griglia mensile.
+     *
+     * Riceve gli eventi già letti: la pagina li carica una volta sola, per la
+     * griglia e per il riepilogo del mese.
+     *
+     * @param list<array<string, mixed>> $events
      *
      * @return array<string, list<array<string, mixed>>>
      */
-    public function byDay(): array
+    public function byDay(array $events): array
     {
         $byDay = [];
 
-        foreach ($this->events() as $event) {
+        foreach ($events as $event) {
             $byDay[$event['date']][] = $event;
         }
 

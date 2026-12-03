@@ -146,19 +146,11 @@ foreach ($upcoming as $event) {
             'task'    => [trans('tasks', '', 'Attività'), $type_counts['task'] ?? 0],
         ];
 
-        $open_count    = 0;
-        $receivable    = 0.0;
-        $overdue_total = (float) ($buckets['overdue']['total'] ?? 0);
-
-        foreach ($buckets as $bucket) {
-            $open_count += $bucket['count'];
-
-            foreach ($bucket['events'] as $event) {
-                if ($event['type'] === 'invoice') {
-                    $receivable += (float) $event['amount'];
-                }
-            }
-        }
+        // Solo fatture: «Scaduto» sommava anche F24 e bollo da versare, che
+        // non sono crediti da incassare (il calcolo è in agingSummary()).
+        $open_count    = $summary['open'];
+        $receivable    = $summary['receivable'];
+        $overdue_total = $summary['overdue'];
         ?>
         <div class="ip-schedule-filter btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('type', '', 'Tipo'), 'attr') ?>">
             <?php foreach ($typeChips as $chipKey => [$chipLabel, $chipCount]): ?>
