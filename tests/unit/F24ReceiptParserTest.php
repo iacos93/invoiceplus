@@ -146,4 +146,34 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $this->assertSame('none', F24ReceiptParser::resolve(['amount' => 500.0, 'date' => '2026-06-16'], $open)['status']);
         $this->assertSame('matched', F24ReceiptParser::resolve(['amount' => 500.0, 'date' => '2023-12-01'], $open)['status']);
     }
+
+    public function testRigheDeiTributiQuandoIlSaldoTorna(): void
+    {
+        $text = "SEZIONE ERARIO   codice tributo  rateazione  anno     importi a debito versati   importi a credito compensati\n"
+              . "ERARIO           1040                        2025           1.250,50                         0,00\n"
+              . "                 6099                        2024                                          250,50\n"
+              . " INPS                      5200  CF       01234567890123456          1 2025 12 2025     1.155,82      0,00\n"
+              . "Saldo delega   2.155 ,,8 2\n";
+
+        $parser = new F24ReceiptParser();
+        $lines  = $parser->lines($text, $parser->parse($text)['amount']);
+
+        $this->assertCount(3, $lines);
+        $this->assertSame(['f24_line_code' => '1040', 'f24_line_year' => 2025, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_order' => 1], $lines[0]);
+        // Un solo importo, sotto «a credito»: è il credito compensato.
+        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2024, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame('CF', $lines[2]['f24_line_code']);
+        $this->assertSame(2025, $lines[2]['f24_line_year']);
+    }
+
+    public function testRigheScartateSeIlSaldoNonTorna(): void
+    {
+        // La riga della sezione Regioni non si legge: il saldo non torna e
+        // non si propone un elenco incompleto.
+        $text = "ERARIO   1040    2025     1.000,00     0,00\n"
+              . "REGIONI  05  3802  0101  2025   200,00   0,00\n";
+
+        $this->assertSame([], (new F24ReceiptParser())->lines($text, 1200.0));
+        $this->assertSame([], (new F24ReceiptParser())->lines($text, null));
+    }
 }

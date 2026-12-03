@@ -5,7 +5,9 @@ namespace App\Controllers;
 use App\Models\BankAccountModel;
 use App\Libraries\F24ReceiptParser;
 use App\Libraries\UploadGuard;
+use App\Models\F24LineModel;
 use App\Models\F24Model;
+use App\Services\F24Lines;
 use CodeIgniter\HTTP\Files\UploadedFile;
 
 /**
@@ -80,7 +82,15 @@ class F24 extends BaseController
             $post['f24_due_date']  = date_to_mysql($post['f24_due_date'] ?? '');
             $post['f24_paid_date'] = !empty($post['f24_paid_date']) ? date_to_mysql($post['f24_paid_date']) : null;
 
-            if ($this->model->validate($post)) {
+            // Con le righe dei tributi l'importo è il loro saldo, non una
+            // cifra scritta a parte che potrebbe non tornare.
+            $parsed = F24Lines::fromPost($post, static fn (string $v): string => (string) standardize_amount($v));
+
+            if ($parsed['lines'] !== []) {
+                $post['f24_amount'] = number_format(F24Lines::balance($parsed['lines']), 2, '.', '');
+            }
+
+            if ($parsed['errors'] === [] && $this->model->validate($post)) {
                 $dbArray = $this->model->dbArrayFromPost($post);
 
                 if (!$id) {
@@ -138,10 +148,7 @@ class F24 extends BaseController
                     $replaced[]                  = $previous['f24_receipt_file'] ?? null;
                 }
 
-                $savedId = $this->saveFormRecord($this->model, $id, $dbArray, [
-                    'errore' => 'F24 non salvato',
-                    'creato' => 'F24 salvato correttamente',
-                ]);
+                $savedId = $this->saveWithLines($id, $dbArray, $parsed['lines']);
 
                 if ($savedId > 0) {
                     $this->removeStored($replaced);
@@ -156,8 +163,13 @@ class F24 extends BaseController
             }
 
             $this->model->formValues = $post;
+            $errors = $this->model->errors();
 
-            return view('f24/form', $this->formData($id, $this->model->errors()));
+            if ($parsed['errors'] !== []) {
+                $errors['f24_lines'] = implode(' ', $parsed['errors']);
+            }
+
+            return view('f24/form', $this->formData($id, $errors, self::postedLines($post)));
         }
 
         // findScoped() prima di prepForm(): il record va cercato dentro il
@@ -199,14 +211,83 @@ class F24 extends BaseController
         return view('f24/form', $this->formData($id, []));
     }
 
-    private function formData(?int $id, array $errors): array
+    /**
+     * @param list<array<string, mixed>>|null $lines righe da mostrare; null = quelle salvate della delega
+     */
+    private function formData(?int $id, array $errors, ?array $lines = null): array
     {
         return [
             'f24_id'        => $id,
             'errors'        => $errors,
+            'lines'         => $lines ?? ($id ? (new F24LineModel())->forF24($id) : []),
             'model'         => $this->model,
             'bank_accounts' => (new BankAccountModel())->getAllOrdered(),
         ];
+    }
+
+    /**
+     * Salva delega e righe dei tributi insieme: un totale senza le righe che
+     * lo giustificano, o righe agganciate a una delega non scritta, sono
+     * entrambi peggio di niente. Torna l'id salvato o 0, con il messaggio già
+     * impostato.
+     *
+     * @param array<string, mixed>       $dbArray
+     * @param list<array<string, mixed>> $lines
+     */
+    private function saveWithLines(?int $id, array $dbArray, array $lines): int
+    {
+        $savedId  = 0;
+        $rejected = null;
+
+        $ok = $this->saveInTransaction(function () use ($id, $dbArray, $lines, &$savedId, &$rejected): void {
+            $savedId = (int) $this->model->saveRecord($id, $dbArray);
+
+            // Il motivo del rifiuto del modello va detto com'è: il messaggio
+            // generico dell'annullamento non spiegherebbe che cosa correggere.
+            if ($savedId === 0) {
+                $rejected = 'F24 non salvato: ' . $this->model->saveErrorSummary();
+
+                throw new \RuntimeException($rejected);
+            }
+
+            if (!(new F24LineModel())->replaceFor($savedId, $lines)) {
+                throw new \RuntimeException('Righe dei tributi non salvate');
+            }
+        });
+
+        if (!$ok) {
+            session()->setFlashdata('alert_error', $rejected ?? $this->saveFailedMessage());
+
+            return 0;
+        }
+
+        session()->setFlashdata('alert_success', 'F24 salvato correttamente');
+
+        return $savedId;
+    }
+
+    /**
+     * Le righe come le ha scritte l'utente, anche quelle sbagliate: al
+     * secondo giro del modulo devono ricomparire per essere corrette.
+     *
+     * @param array<string, mixed> $post
+     *
+     * @return list<array<string, string>>
+     */
+    private static function postedLines(array $post): array
+    {
+        $rows = [];
+
+        foreach (array_values((array) ($post['line_code'] ?? [])) as $i => $code) {
+            $rows[] = [
+                'f24_line_code'   => (string) $code,
+                'f24_line_year'   => (string) (array_values((array) ($post['line_year'] ?? []))[$i] ?? ''),
+                'f24_line_debit'  => (string) (array_values((array) ($post['line_debit'] ?? []))[$i] ?? ''),
+                'f24_line_credit' => (string) (array_values((array) ($post['line_credit'] ?? []))[$i] ?? ''),
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -280,7 +361,8 @@ class F24 extends BaseController
                 continue;
             }
 
-            $data        = $parser->parse(F24ReceiptParser::textFromPdf($file->getTempName()));
+            $text        = F24ReceiptParser::textFromPdf($file->getTempName());
+            $data        = $parser->parse($text);
             $row['data'] = $data;
 
             if ($data['protocol'] && $this->model->receiptProtocolExists($data['protocol'])) {
@@ -373,7 +455,8 @@ class F24 extends BaseController
                     continue;
                 }
 
-                $results[] = array_merge($row, ['status' => 'matched', 'f24_id' => $f24Id, 'reason' => null]);
+                $results[] = array_merge($row, ['status' => 'matched', 'f24_id' => $f24Id, 'reason' => null],
+                    $this->receiptLines($f24Id, $parser->lines($text, $data['amount'])));
                 continue;
             }
 
@@ -404,7 +487,8 @@ class F24 extends BaseController
                 continue;
             }
 
-            $results[] = array_merge($row, ['status' => 'created', 'f24_id' => $f24Id, 'reason' => null]);
+            $results[] = array_merge($row, ['status' => 'created', 'f24_id' => $f24Id, 'reason' => null],
+                $this->receiptLines($f24Id, $parser->lines($text, $data['amount'])));
         }
 
         $matched = count(array_filter($results, static fn ($r) => in_array($r['status'], ['matched', 'created'], true)));
@@ -414,6 +498,35 @@ class F24 extends BaseController
         }
 
         return view('f24/import', ['results' => $results, 'matched' => $matched]);
+    }
+
+    /**
+     * Righe dei tributi lette dalla quietanza, sulla delega appena abbinata o
+     * creata. Sono un'aggiunta: la quietanza è già registrata, quindi un
+     * rifiuto qui non la disfa, ma l'esito lo dice. Una delega che ha già le
+     * sue righe le tiene: le ha scritte qualcuno, e il saldo coincide.
+     *
+     * @param list<array<string, mixed>> $lines
+     *
+     * @return array{lines_note?: string}
+     */
+    private function receiptLines(int $f24Id, array $lines): array
+    {
+        $model = new F24LineModel();
+
+        if ($lines === [] || $model->forF24($f24Id) !== []) {
+            return [];
+        }
+
+        $ok = $this->saveInTransaction(static function () use ($model, $f24Id, $lines): void {
+            if (!$model->replaceFor($f24Id, $lines)) {
+                throw new \RuntimeException('Righe dei tributi non salvate');
+            }
+        });
+
+        return ['lines_note' => $ok
+            ? sprintf('%d tributi letti dalla quietanza', count($lines))
+            : 'Tributi letti ma non salvati: vanno scritti a mano nella delega'];
     }
 
     /**
@@ -553,10 +666,23 @@ class F24 extends BaseController
         // Modello e quietanza stanno in writable/ e nessun'altra riga li
         // riferisce: cancellata la delega resterebbero file orfani, e il
         // backup notturno di writable/uploads continuerebbe a portarseli.
-        if ($this->model->delete($id)) {
-            $this->removeStored([$item['f24_file'] ?? null, $item['f24_receipt_file'] ?? null]);
-            invalidate_finance_cache((int) substr((string) ($item['f24_due_date'] ?? ''), 0, 4));
+        // Le righe dei tributi vanno via con la delega, nella stessa
+        // transazione: rimaste sole conterebbero ancora come credito IVA
+        // compensato in una liquidazione.
+        $deleted = $this->saveInTransaction(function () use ($id): void {
+            if (!(new F24LineModel())->deleteFor($id) || !$this->model->delete($id)) {
+                throw new \RuntimeException('F24 non eliminato');
+            }
+        });
+
+        if (!$deleted) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/f24');
         }
+
+        $this->removeStored([$item['f24_file'] ?? null, $item['f24_receipt_file'] ?? null]);
+        invalidate_finance_cache((int) substr((string) ($item['f24_due_date'] ?? ''), 0, 4));
         session()->setFlashdata('alert_success', 'F24 eliminato correttamente');
 
         return redirect()->to('/f24');

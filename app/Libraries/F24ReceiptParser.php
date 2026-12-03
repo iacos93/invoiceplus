@@ -2,6 +2,8 @@
 
 namespace App\Libraries;
 
+use App\Services\F24Lines;
+
 /**
  * Lettura delle quietanze F24.
  *
@@ -142,6 +144,149 @@ class F24ReceiptParser
         }
 
         return null;
+    }
+
+    /** Un importo com'è nelle righe: «1.250,50», o a caselle «1.250 ,,5 0». */
+    private const LINE_AMOUNT = '(\d{1,3}(?:\.\d{3})+|\d+)\s*,+\s*(\d)\s*(\d)(?![\d,])';
+
+    /**
+     * Righe dei tributi della quietanza, solo se la loro somma torna.
+     *
+     * Si leggono le righe delle sezioni Erario (codice, rateazione facoltativa,
+     * anno) e INPS (sede, causale, matricola, periodo: l'anno è quello di fine
+     * periodo), con l'importo a debito e quello a credito. Le altre sezioni
+     * (Regioni, IMU, altri enti) hanno tracciati che non si riconoscono con
+     * certezza: non si leggono.
+     *
+     * La garanzia è il saldo: debiti meno crediti delle righe lette devono
+     * dare al centesimo il saldo della quietanza. Se una sezione manca, se
+     * una riga è stata letta male o se due colonne si sono scambiate il conto
+     * non torna, e si torna un elenco vuoto: righe incomplete farebbero
+     * sembrare compensato un credito che non lo è, o viceversa. Meglio
+     * lasciarle da scrivere a mano.
+     *
+     * @param string $text testo di pdftotext -layout, con le righe a capo
+     *
+     * @return list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_order: int}>
+     */
+    public function lines(string $text, ?float $saldo): array
+    {
+        if ($saldo === null) {
+            return [];
+        }
+
+        $columns = self::amountColumns($text);
+        $lines   = [];
+
+        foreach (preg_split('/\R/u', $text) ?: [] as $raw) {
+            $line = self::taxLine($raw, $columns);
+
+            if ($line !== null) {
+                $lines[] = $line + ['f24_line_order' => count($lines) + 1];
+            }
+        }
+
+        return $lines !== [] && abs(F24Lines::balance($lines) - $saldo) < 0.005
+            && self::creditsWithinDebits($lines)
+            ? $lines
+            : [];
+    }
+
+    /**
+     * Una riga dei tributi, o null se la riga non lo è.
+     *
+     * @param array{debit: ?int, credit: ?int} $columns
+     *
+     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float}|null
+     */
+    private static function taxLine(string $raw, array $columns): ?array
+    {
+        $amounts = '((?:\s+' . self::LINE_AMOUNT . '){1,2})\s*$';
+
+        if (preg_match('/^\s*(?:ERARIO\s+)?(\d{4})\s+(?:\d{4}\s+)?((?:19|20)\d{2})' . $amounts . '/u', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            $code = $m[1][0];
+            $year = (int) $m[2][0];
+        } elseif (preg_match('/^\s*INPS\s+\d{4}\s+([A-Z][A-Z0-9]{1,5})\s+\S+\s+\d{1,2}\s+(?:19|20)\d{2}\s+\d{1,2}\s+((?:19|20)\d{2})' . $amounts . '/u', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            $code = $m[1][0];
+            $year = (int) $m[2][0];
+        } else {
+            return null;
+        }
+
+        preg_match_all('/' . self::LINE_AMOUNT . '/u', $m[3][0], $found, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        $values = [];
+        foreach ($found as $f) {
+            $values[] = [
+                'value' => self::toFloat($f[1][0] . ',' . $f[2][0] . $f[3][0]),
+                'end'   => $m[3][1] + $f[0][1] + strlen($f[0][0]),
+            ];
+        }
+
+        [$debit, $credit] = self::splitColumns($values, $columns);
+
+        if ($debit == 0.0 && $credit == 0.0) {
+            return null;
+        }
+
+        return ['f24_line_code' => $code, 'f24_line_year' => $year, 'f24_line_debit' => $debit, 'f24_line_credit' => $credit];
+    }
+
+    /**
+     * Debito e credito di una riga. Con due importi l'ordine è quello del
+     * modello (debito, poi credito). Con uno solo decide la colonna: quella
+     * della cui intestazione la fine dell'importo è più vicina; senza
+     * intestazioni è un debito, e se non lo era il saldo non tornerà.
+     *
+     * @param list<array{value: float, end: int}> $values
+     * @param array{debit: ?int, credit: ?int}    $columns
+     *
+     * @return array{0: float, 1: float}
+     */
+    private static function splitColumns(array $values, array $columns): array
+    {
+        if (count($values) === 2) {
+            return [$values[0]['value'], $values[1]['value']];
+        }
+
+        $v = $values[0];
+
+        if ($columns['debit'] !== null && $columns['credit'] !== null
+            && abs($v['end'] - $columns['credit']) < abs($v['end'] - $columns['debit'])) {
+            return [0.0, $v['value']];
+        }
+
+        return [$v['value'], 0.0];
+    }
+
+    /**
+     * Dove finiscono le intestazioni «a debito» e «a credito», se ci sono:
+     * pdftotext -layout tiene le colonne allineate.
+     *
+     * @return array{debit: ?int, credit: ?int}
+     */
+    private static function amountColumns(string $text): array
+    {
+        foreach (preg_split('/\R/u', $text) ?: [] as $raw) {
+            if (preg_match('/\bdebito\b/iu', $raw, $d, PREG_OFFSET_CAPTURE) && preg_match('/\bcredito\b/iu', $raw, $c, PREG_OFFSET_CAPTURE)
+                && $d[0][1] < $c[0][1]) {
+                return ['debit' => $d[0][1] + 6, 'credit' => $c[0][1] + 7];
+            }
+        }
+
+        return ['debit' => null, 'credit' => null];
+    }
+
+    /** @param list<array{f24_line_debit: float, f24_line_credit: float}> $lines */
+    private static function creditsWithinDebits(array $lines): bool
+    {
+        $debit = $credit = 0;
+        foreach ($lines as $l) {
+            $debit  += (int) round($l['f24_line_debit'] * 100);
+            $credit += (int) round($l['f24_line_credit'] * 100);
+        }
+
+        return $credit <= $debit;
     }
 
     /**

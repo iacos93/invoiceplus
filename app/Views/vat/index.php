@@ -236,23 +236,23 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                     <p class="ip-number-help" id="opening_credit_help">
                         <?php if (!$opening_auto): ?>
                             <?= esc(sprintf(trans('vat_opening_manual', '', 'Cifra scritta a mano. Svuota il campo per riportare da solo il credito con cui chiude il %d.'), $year - 1)) ?>
-                        <?php elseif ($credit_used > 0): ?>
-                            <?= esc(sprintf(trans('vat_opening_auto_used', '', 'Riportato da solo: %s, cioè %s con cui chiude il %d meno %s usati fuori dalla liquidazione.'), format_currency($opening), format_currency($carried_credit), $year - 1, format_currency($credit_used))) ?>
+                        <?php elseif ($credit_used + $credit_used_f24 > 0): ?>
+                            <?= esc(sprintf(trans('vat_opening_auto_used', '', 'Riportato da solo: %s, cioè %s con cui chiude il %d meno %s usati fuori dalla liquidazione.'), format_currency($opening), format_currency($carried_credit), $year - 1, format_currency($credit_used + $credit_used_f24))) ?>
                         <?php else: ?>
                             <?= esc(sprintf(trans('vat_opening_auto', '', 'Riportato da solo: %s, il credito con cui chiude il %d. Se una parte è stata compensata in F24 o chiesta a rimborso, scrivila nel campo qui accanto.'), format_currency($opening), $year - 1)) ?>
                         <?php endif; ?>
                     </p>
                 </div>
                 <?php /* La parte del credito usata fuori dalla liquidazione
-                         (compensazione orizzontale in F24, rimborso): l'app non
-                         la può ricavare dalle deleghe, che registrano solo il
-                         totale. Si sottrae dal riporto automatico. */ ?>
+                         (compensazione orizzontale in F24, rimborso) che le deleghe
+                         non dicono da sole: quelle con le righe dei tributi la
+                         contano già, qui va solo il resto. */ ?>
                 <div class="ip-doc-field">
                     <label class="ip-doc-label" for="credit_used"><?= trans('vat_credit_used', '', 'Credito usato fuori dalla liquidazione') ?></label>
                     <input type="text" inputmode="decimal" name="credit_used" id="credit_used" class="form-control"
                            value="<?= $credit_used > 0 ? esc(format_amount($credit_used)) : '' ?>" placeholder="0,00"
                            aria-describedby="credit_used_help">
-                    <p class="ip-number-help" id="credit_used_help"><?= esc(sprintf(trans('vat_credit_used_help', '', 'Compensato in F24 con altri tributi (codice 6099) o chiesto a rimborso nel %d. Si toglie dal credito riportato.'), $year)) ?></p>
+                    <p class="ip-number-help" id="credit_used_help"><?= esc(sprintf(trans('vat_credit_used_help', '', 'Chiesto a rimborso o compensato nel %d in deleghe F24 registrate senza righe. Si toglie dal credito riportato.'), $year)) ?><?php if ($credit_used_f24 > 0): ?> <?= esc(sprintf(trans('vat_credit_used_f24', '', 'Già contati dalle deleghe F24 con il codice 6099: %s.'), format_currency($credit_used_f24))) ?><?php endif; ?></p>
                 </div>
                             <?php if (!$forfettario): ?>
                     <div class="ip-doc-field">

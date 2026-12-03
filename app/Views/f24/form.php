@@ -100,6 +100,133 @@
                 </div>
             </div>
         </section>
+
+        <?php /* Righe dei tributi, facoltative: la delega resta un totale con
+                 il modello allegato. Compilate, l'importo diventa il loro saldo
+                 e l'app sa che cosa si è compensato (il credito IVA annuale,
+                 codice 6099, esce dal riporto della liquidazione). */ ?>
+        <?php
+        $lineAmount = static fn ($v): string => is_numeric($v) && (float) $v != 0.0 ? format_amount((float) $v) : (string) ($v === null || is_numeric($v) ? '' : $v);
+        ?>
+        <section class="ip-doc-section" id="f24-lines"
+                 data-thousands="<?= esc((string) get_setting('thousands_separator', '.'), 'attr') ?>"
+                 data-decimal="<?= esc((string) get_setting('decimal_point', ','), 'attr') ?>">
+            <div class="ip-doc-section__head">
+                <span class="ip-doc-step">2</span>
+                <h2 class="ip-doc-section__title"><?= trans('f24_lines_title', '', 'Tributi') ?></h2>
+            </div>
+            <div class="ip-doc-section__body">
+                <p class="ip-number-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo della delega è il loro saldo. Il credito IVA annuale compensato (codice 6099, nella colonna «a credito», con l\'anno del credito) si toglie da solo dal credito riportato nella Liquidazione IVA.') ?></p>
+                <?php if (!empty($errors['f24_lines'])): ?><p class="ip-field-error" role="alert"><?= esc($errors['f24_lines']) ?></p><?php endif; ?>
+                <div class="table-responsive">
+                    <table class="table ip-f24-lines">
+                        <thead>
+                        <tr>
+                            <th scope="col"><?= trans('f24_line_code', '', 'Codice tributo') ?></th>
+                            <th scope="col"><?= trans('f24_line_year', '', 'Anno di riferimento') ?></th>
+                            <th scope="col" class="text-end"><?= trans('f24_line_debit', '', 'A debito') ?></th>
+                            <th scope="col" class="text-end"><?= trans('f24_line_credit', '', 'A credito') ?></th>
+                            <th scope="col"><span class="visually-hidden"><?= trans('actions', '', 'Azioni') ?></span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($lines ?? [] as $line): ?>
+                            <?= view('f24/partial_line', ['line' => [
+                                'code'   => (string) ($line['f24_line_code'] ?? ''),
+                                'year'   => (string) ($line['f24_line_year'] ?? ''),
+                                'debit'  => $lineAmount($line['f24_line_debit'] ?? ''),
+                                'credit' => $lineAmount($line['f24_line_credit'] ?? ''),
+                            ]]) ?>
+                        <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <td colspan="2">
+                                <button type="button" class="btn btn-secondary" data-f24-add>
+                                    <i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('f24_line_add', '', 'Aggiungi tributo') ?>
+                                </button>
+                            </td>
+                            <td colspan="3" class="text-end">
+                                <span class="ip-f24-lines__total" data-f24-total aria-live="polite"></span>
+                            </td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <template id="f24-line-template"><?= view('f24/partial_line', ['line' => ['code' => '', 'year' => '', 'debit' => '', 'credit' => '']]) ?></template>
+            </div>
+        </section>
     </div>
 </form>
+<script>
+    (function () {
+        // Agganciato alla sezione, che ogni navigazione parziale ricrea: niente
+        // ascoltatori su document che si moltiplicherebbero a ogni visita.
+        const box = document.getElementById('f24-lines');
+        if (!box) { return; }
+        const body = box.querySelector('tbody');
+        const amount = document.getElementById('f24_amount');
+        const totalEl = box.querySelector('[data-f24-total]');
+        const tpl = document.getElementById('f24-line-template');
+        const th = box.dataset.thousands || '.';
+        const dec = box.dataset.decimal || ',';
+
+        const parse = (v) => {
+            v = String(v || '').trim();
+            if (v === '') { return 0; }
+            const n = Number(v.split(th).join('').replace(dec, '.'));
+            return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+        };
+        // A mano e non con toLocaleString: in italiano non raggruppa le cifre
+        // sotto i 10.000, e il campo deve somigliare agli altri importi.
+        const format = (cents) => {
+            const [int, frac] = (cents / 100).toFixed(2).split('.');
+            return int.replace(/\B(?=(\d{3})+(?!\d))/g, th) + dec + frac;
+        };
+
+        // Con almeno una riga compilata l'importo è il saldo delle righe: il
+        // campo diventa di sola lettura, e il server lo ricalcola comunque.
+        const refresh = () => {
+            let debit = 0, credit = 0, filled = 0, bad = false;
+            body.querySelectorAll('tr').forEach((tr) => {
+                const d = parse(tr.querySelector('[name="line_debit[]"]').value);
+                const c = parse(tr.querySelector('[name="line_credit[]"]').value);
+                const code = tr.querySelector('[name="line_code[]"]').value.trim();
+                if (code === '' && d === 0 && c === 0) { return; }
+                filled++;
+                if (Number.isNaN(d) || Number.isNaN(c)) { bad = true; return; }
+                debit += d; credit += c;
+            });
+            if (filled === 0) {
+                amount.readOnly = false;
+                totalEl.textContent = '';
+                return;
+            }
+            amount.readOnly = true;
+            if (bad) {
+                totalEl.textContent = <?= json_encode(trans('f24_lines_bad', '', 'Controlla gli importi delle righe.')) ?>;
+                return;
+            }
+            const saldo = debit - credit;
+            totalEl.textContent = <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + format(Math.max(0, saldo)) + ' €'
+                + (saldo < 0 ? ' — ' + <?= json_encode(trans('f24_lines_negative', '', 'i crediti superano i debiti')) ?> : '');
+            amount.value = format(Math.max(0, saldo));
+        };
+
+        box.addEventListener('click', (e) => {
+            if (e.target.closest('[data-f24-add]')) {
+                body.appendChild(tpl.content.cloneNode(true));
+                body.lastElementChild.querySelector('input').focus();
+                refresh();
+            }
+            const remove = e.target.closest('[data-f24-remove]');
+            if (remove) {
+                remove.closest('tr').remove();
+                refresh();
+            }
+        });
+        box.addEventListener('input', refresh);
+        refresh();
+    })();
+</script>
 <?= $this->endSection() ?>

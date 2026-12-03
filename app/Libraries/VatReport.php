@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Models\F24LineModel;
 use App\Models\ItemModel;
 use App\Models\SelfInvoiceModel;
 use App\Services\InvoiceMath;
@@ -131,13 +132,13 @@ class VatReport
      * cose che l'app non registra.
      *
      * 'credit_used' è la parte di quel credito usata fuori dalla liquidazione
-     * nell'anno: compensata in F24 con altri tributi o chiesta a rimborso. Le
-     * deleghe F24 dell'app registrano solo il totale, non i codici tributo,
-     * quindi non si può ricavare: la si scrive, e il riporto automatico la
-     * toglie restando automatico. Su una cifra scritta a mano non agisce: chi
-     * la scrive ha già fatto il conto.
+     * nell'anno e scritta a mano (un rimborso, o una delega registrata senza
+     * righe); 'credit_used_f24' è quella che le deleghe con le righe dei
+     * tributi dicono da sole (codice 6099 a credito, anno del credito). Il
+     * riporto automatico le toglie entrambe restando automatico. Su una cifra
+     * scritta a mano non agiscono: chi la scrive ha già fatto il conto.
      *
-     * @return array{periodicity: string, opening: float, opening_auto: bool, carried: float, credit_used: float, advance: float, pro_rata: float, cash: bool}
+     * @return array{periodicity: string, opening: float, opening_auto: bool, carried: float, credit_used: float, credit_used_f24: float, advance: float, pro_rata: float, cash: bool}
      */
     public function yearSettings(int $year): array
     {
@@ -146,15 +147,17 @@ class VatReport
         $auto    = $stored === null || trim((string) $stored) === '';
         $used    = max(0.0, (float) get_setting($key('vat_credit_used_' . $year), 0));
         $carried = $auto ? $this->carriedCredit($year - 1) : 0.0;
+        $f24     = (new F24LineModel())->vatCreditCompensated($year - 1, $year);
 
         return [
             'periodicity' => get_setting($key('vat_periodicity'), '') === VatService::QUARTERLY
                 ? VatService::QUARTERLY
                 : VatService::MONTHLY,
-            'opening'      => $auto ? max(0.0, round($carried - $used, 2)) : (float) $stored,
+            'opening'      => $auto ? max(0.0, round($carried - $used - $f24, 2)) : (float) $stored,
             'opening_auto' => $auto,
             'carried'      => $carried,
             'credit_used'  => $used,
+            'credit_used_f24' => $f24,
             'advance'  => (float) get_setting($key('vat_advance_' . $year), 0),
             'pro_rata' => (float) get_setting($key('vat_prorata_' . $year), 100),
             'cash'     => (int) get_setting($key('vat_cash'), 0) === 1,

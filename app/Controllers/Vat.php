@@ -57,6 +57,7 @@ class Vat extends BaseController
             'opening_auto' => $settings['opening_auto'],
             'carried_credit' => $settings['carried'],
             'credit_used' => $settings['credit_used'],
+            'credit_used_f24' => $settings['credit_used_f24'],
             'periods'     => $periods,
             'vat_split'   => $split,
             'forfettario' => (active_company()['company_form'] ?? '') === 'forfettario',

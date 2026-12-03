@@ -155,6 +155,37 @@ final class F24ReceiptImportTest extends CIUnitTestCase
      * La quietanza di una delega aperta: data di versamento, protocollo e file
      * finiscono sulla riga giusta, e scadenza e importo restano com'erano.
      */
+    /**
+     * Una quietanza con le righe dei tributi crea la delega con le sue righe:
+     * il 6099 compensato arriva così alla liquidazione IVA senza ricopiarlo.
+     */
+    public function testLeRigheDeiTributiArrivanoSullaDelegaCreata(): void
+    {
+        $versamento = '2041-06-16';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.250,50              0,00\n"
+                    . "ERARIO   6099    2040             0,00            250,50\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [$this->uploadDiProva($this->quietanzaPdf(1000.0, $versamento, '41061612345678901-000009', $righe))];
+
+        $html = (string) $this->postImport()->response()->getBody();
+
+        $this->assertStringContainsString('2 tributi letti dalla quietanza', $html);
+
+        $f24Id = (int) $this->testDb->query('SELECT f24_id FROM ip_f24 WHERE f24_receipt_protocol = ?', ['41061612345678901-000009'])->getRow()->f24_id;
+        $lines = (new App\Models\F24LineModel())->forF24($f24Id);
+
+        $this->assertCount(2, $lines);
+        $this->assertSame('6099', $lines[1]['f24_line_code']);
+        $this->assertSame(2040, (int) $lines[1]['f24_line_year']);
+        $this->assertSame(250.5, round((float) $lines[1]['f24_line_credit'], 2));
+    }
+
     public function testQuietanzaAbbinataSiScriveSullaDelega(): void
     {
         $scadenza   = date('Y-m-d');
@@ -473,9 +504,10 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /** Un PDF con le etichette che il parser riconosce. */
-    private function quietanzaPdf(float $importo, string $versamento, string $protocollo): string
+    private function quietanzaPdf(float $importo, string $versamento, string $protocollo, string $righe = ''): string
     {
         $html = '<h1>QUIETANZA DI VERSAMENTO</h1>'
+            . ($righe !== '' ? '<pre>' . esc($righe) . '</pre>' : '')
             . '<p>IMPORTO VERSATO ' . number_format($importo, 2, ',', '.') . '</p>'
             . '<p>DATA DEL VERSAMENTO ' . date_from_mysql($versamento) . '</p>'
             . '<p>PROTOCOLLO TELEMATICO ' . $protocollo . '</p>';

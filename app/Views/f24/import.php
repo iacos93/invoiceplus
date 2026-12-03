@@ -49,6 +49,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                                 <span class="badge ip-status <?= $labels[$r['status']][0] ?>"><?= $labels[$r['status']][1] ?></span>
                                 <?php if (in_array($r['status'], ['matched', 'created'], true)): ?>
                                     <a href="<?= site_url('f24/form/' . (int) $r['f24_id']) ?>"><?= trans('view', '', 'Apri F24') ?></a>
+                                    <?php if (!empty($r['lines_note'])): ?><div class="small text-muted"><?= esc($r['lines_note']) ?></div><?php endif; ?>
                                 <?php elseif (!empty($r['reason'])): ?>
                                     <small class="text-muted"><?= esc($r['reason']) ?></small>
                                 <?php endif; ?>

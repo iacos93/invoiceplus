@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\VatReport;
+use App\Models\F24LineModel;
 use App\Models\InvoiceAmountModel;
 use App\Models\InvoiceModel;
 use App\Models\ItemAmountModel;
@@ -138,6 +139,51 @@ final class VatCreditCarryTest extends CIUnitTestCase
         // Con una cifra scritta a mano il conto l'ha già fatto chi la scrive.
         $this->impostazioni(['vat_credit_2041_c1' => '900', 'vat_credit_used_2041_c1' => '400']);
         $this->assertSame(900.0, (new VatReport())->yearSettings(2041)['opening']);
+    }
+
+    public function testIlCreditoCompensatoNelleRigheF24SiTogliDaSolo(): void
+    {
+        $this->impostazioni(['vat_credit_2040_c1' => '1500', 'vat_credit_used_2041_c1' => '100']);
+
+        // Delega del 2041 con 300 € di credito 2040 compensati (6099) contro
+        // ritenute; un'altra azienda e un altro anno di credito non contano.
+        $lines = new F24LineModel();
+        $this->assertTrue($lines->replaceFor($this->delega(1, '2041-06-16'), [
+            ['f24_line_code' => '1040', 'f24_line_year' => 2041, 'f24_line_debit' => 500, 'f24_line_credit' => 0, 'f24_line_order' => 1],
+            ['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0, 'f24_line_credit' => 300, 'f24_line_order' => 2],
+        ]));
+        $lines->replaceFor($this->delega(2, '2041-06-16'), [
+            ['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0, 'f24_line_credit' => 999, 'f24_line_order' => 1],
+        ]);
+        $lines->replaceFor($this->delega(1, '2042-03-16'), [
+            ['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0, 'f24_line_credit' => 50, 'f24_line_order' => 1],
+        ]);
+
+        $s2041 = (new VatReport())->yearSettings(2041);
+
+        $this->assertSame(300.0, $s2041['credit_used_f24']);
+        $this->assertSame(100.0, $s2041['credit_used']);
+        $this->assertSame(1100.0, $s2041['opening']);
+    }
+
+    public function testEliminareLaDelegaTogliLeRighe(): void
+    {
+        $id    = $this->delega(1, '2041-06-16');
+        $lines = new F24LineModel();
+        $lines->replaceFor($id, [['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0, 'f24_line_credit' => 10, 'f24_line_order' => 1]]);
+
+        $this->assertCount(1, $lines->forF24($id));
+        $this->assertTrue($lines->deleteFor($id));
+        $this->assertSame([], $lines->forF24($id));
+    }
+
+    private function delega(int $azienda, string $scadenza): int
+    {
+        $this->testDb->table('ip_f24')->insert([
+            'company_id' => $azienda, 'f24_due_date' => $scadenza, 'f24_amount' => 0, 'f24_period' => 'Prova righe',
+        ]);
+
+        return (int) $this->testDb->insertID();
     }
 
     /** @param array<string, string> $extra */
