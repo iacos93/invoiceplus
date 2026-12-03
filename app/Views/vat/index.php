@@ -42,6 +42,23 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
         ['label' => trans('vat_credit_year_end', '', 'A credito a fine anno'), 'value' => format_currency($vatYearEnd), 'tone' => $vatYearEnd > 0 ? 'success' : 'default'],
     ]]) ?>
 
+    <?php
+    // Dodici righe di «0,00 €» con lo stesso peso delle cifre vere rendono
+    // la tabella illeggibile: gli zeri restano (la colonna deve sommare a
+    // vista) ma in tono attenuato, e l'occhio va da solo dove c'è qualcosa.
+    $amount = static fn (float $v): string => abs($v) < 0.005
+        ? '<span class="ip-vat-zero">' . format_currency(0) . '</span>'
+        : format_currency($v);
+    // La riga che si apre la pagina per cercare è la prossima scadenza: la
+    // prima da oggi in poi, nell'anno mostrato. Negli anni chiusi non c'è.
+    $nextDeadline = null;
+    foreach ($periods as $p) {
+        if ($p['deadline'] >= date('Y-m-d')) {
+            $nextDeadline = $p['deadline'];
+            break;
+        }
+    }
+    ?>
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
@@ -71,13 +88,14 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                         : $monthNames[$row['index']] ?? $row['label'];
                     $carried = $row['previous_debt'] - $row['previous_credit'];
                     ?>
-                    <tr>
+                    <?php $isNext = $row['deadline'] === $nextDeadline; ?>
+                    <tr<?= $isNext ? ' class="ip-vat-next"' : '' ?>>
                         <td data-label="<?= esc(trans('period', '', 'Periodo'), 'attr') ?>"><a href="<?= site_url('vat/register/sales?year=' . $year . '&period=' . $row['index']) ?>"><?= esc(ucfirst((string) $name)) ?></a></td>
-                        <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['debit']) ?></td>
-                        <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit']) ?></td>
-                        <td data-label="<?= esc(trans('vat_carried', '', 'Riporti'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($carried) ?></td>
+                        <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= $amount((float) $row['debit']) ?></td>
+                        <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= $amount((float) $row['credit']) ?></td>
+                        <td data-label="<?= esc(trans('vat_carried', '', 'Riporti'), 'attr') ?>" class="text-end text-nowrap"><?= $amount((float) $carried) ?></td>
                         <td data-label="<?= esc(trans('vat_payable', '', 'Da versare'), 'attr') ?>" class="text-end text-nowrap">
-                            <?= format_currency($row['payable']) ?>
+                            <?= $row['payable'] > 0 ? '<strong class="ip-vat-due">' . format_currency($row['payable']) . '</strong>' : $amount(0.0) ?>
                             <?php if ($row['advance'] > 0): ?>
                                 <p class="ip-number-help"><?= esc(sprintf(trans('vat_advance_deducted', '', 'acconto scalato: %s'), format_currency($row['advance']))) ?></p>
                             <?php endif; ?>
@@ -87,8 +105,11 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                                 <p class="ip-number-help"><?= trans('vat_below_minimum', '', 'sotto il minimo: si riporta') ?></p>
                             <?php endif; ?>
                         </td>
-                        <td data-label="<?= esc(trans('vat_credit_left', '', 'A credito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['credit_carried']) ?></td>
-                        <td data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>" class="text-end text-nowrap"><?= esc(date_from_mysql($row['deadline'])) ?></td>
+                        <td data-label="<?= esc(trans('vat_credit_left', '', 'A credito'), 'attr') ?>" class="text-end text-nowrap"><?= $amount((float) $row['credit_carried']) ?></td>
+                        <td data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>" class="text-end text-nowrap">
+                            <?php if ($isNext): ?><span class="ip-vat-next__tag"><?= trans('vat_next_deadline', '', 'Prossima') ?></span><?php endif; ?>
+                            <?= esc(date_from_mysql($row['deadline'])) ?>
+                        </td>
                         <td data-label="F24">
                             <?php if (isset($f24[$row['label']])): ?>
                                 <a href="<?= site_url('f24/form/' . (int) $f24[$row['label']]['f24_id']) ?>">

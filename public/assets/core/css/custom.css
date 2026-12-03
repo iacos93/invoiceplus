@@ -7918,6 +7918,27 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
   .ip-vat-split__amount { grid-column: 2; }
 }
 
+/* Tabella della liquidazione: gli zeri in tono muto, la cifra da versare
+   in grassetto e la prossima scadenza segnata. Su dodici mesi quasi tutti
+   a zero era l'unico modo di vedere subito dove c'è qualcosa da fare;
+   la riga evidenziata usa un fondo leggero e un filo a sinistra, non un
+   colore pieno, perché resta una riga come le altre, solo da guardare prima. */
+.ip-vat-zero { color: var(--ip-text-muted); }
+.ip-vat-due { font-weight: 600; color: var(--ip-text-strong); }
+.ip-vat-next > td { background: color-mix(in srgb, var(--ip-primary) 8%, transparent); }
+.ip-vat-next > td:first-child { box-shadow: inset 3px 0 0 var(--ip-primary); }
+.ip-vat-next__tag {
+  display: inline-block;
+  margin-inline-end: var(--ip-space-3);
+  padding: 1px 6px;
+  border-radius: var(--ip-radius-sm);
+  background: color-mix(in srgb, var(--ip-primary) 16%, transparent);
+  color: var(--ip-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
 
 /* -----------------------------------------------------------------------------
    29. Creazione documento (nuova fattura / nuovo preventivo)

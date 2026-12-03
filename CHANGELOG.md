@@ -13,6 +13,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **IVA versata da enti anche nella Liquidazione IVA.** La pagina mostra sotto la tabella l'IVA in scissione dei pagamenti dell'anno, esclusa dal debito perché la versa la pubblica amministrazione: prima questa cifra esisteva solo nella card IVA della bacheca. Il riquadro mette a sinistra che cosa è e perché resta fuori, a destra l'importo in evidenza; su schermi stretti l'importo scende sotto il testo.
 - **Riga dei totali nella Liquidazione IVA.** Sotto l'ultimo periodo della tabella c'è ora una riga «Totale anno» con IVA a debito, IVA detraibile, da versare nell'anno e credito che resta a dicembre; la striscia in testa resta, così i numeri si leggono anche appena aperta la pagina. La colonna «Riporti» resta vuota: sommare i crediti riportati periodo per periodo non significa niente.
+- **Liquidazione IVA più leggibile.** Nella tabella gli importi a zero sono in tono attenuato, la cifra da versare è in grassetto e il periodo con la prossima scadenza è evidenziato con l'etichetta «Prossima», così si vede subito dove c'è qualcosa da fare.
 
 ### Corretto
 

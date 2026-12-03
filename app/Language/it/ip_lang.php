@@ -1966,6 +1966,7 @@ return array (
   'regime_fiscale_help' => 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.',
   'vat_split_paid_by_entities' => 'IVA versata da enti (split payment)',
   'vat_split_paid_by_entities_help' => 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.',
+  'vat_next_deadline' => 'Prossima',
   'vat_prorata_estimate_title' => 'Pro rata: stima del conguaglio',
   'vat_prorata_definitive' => 'Pro rata definitivo stimato',
   'vat_prorata_provisional' => 'Provvisorio applicato',

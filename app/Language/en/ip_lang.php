@@ -1948,6 +1948,7 @@ return array (
   'regime_fiscale_help' => 'The code written in <RegimeFiscale>, per the Agenzia\'s technical specifications 1.10. RF21 (flat-rate regime for APS and ODV) is allowed from 11 January 2027: before that the SdI rejects the file.',
   'vat_split_paid_by_entities' => 'VAT paid by public bodies (split payment)',
   'vat_split_paid_by_entities_help' => 'Outside the settlement amount: the public body pays it.',
+  'vat_next_deadline' => 'Next',
   'vat_prorata_estimate_title' => 'Pro rata: adjustment estimate',
   'vat_prorata_definitive' => 'Estimated definitive pro rata',
   'vat_prorata_provisional' => 'Provisional applied',
