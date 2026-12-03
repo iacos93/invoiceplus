@@ -17,7 +17,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
-- **Bacheca più sobria.** Le finestre non hanno più il filetto colorato in testa né l'icona tinta: il bordo è neutro per tutte. Le cifre grandi sono nel colore del testo, e restano colorate solo quando segnalano qualcosa (fatture scadute, saldo con scadute, IVA a credito, Indice negativo). Le sparkline hanno un solo tono neutro, e quella del saldo da incassare non scende più sotto la linea nei mesi in cui si incassano fatture vecchie. L'Indice di redditività perde il riquadro verde dentro la card.
+- **Bacheca più sobria.** Le finestre non hanno più il filetto colorato in testa né l'icona tinta: il bordo è neutro per tutte. Le cifre grandi sono nel colore del testo, e restano colorate solo quando segnalano qualcosa (fatture scadute, saldo con scadute, IVA a credito, Indice negativo). Le sparkline hanno un solo tono neutro, e quella del saldo da incassare non scende più sotto la linea nei mesi in cui si incassano fatture vecchie. L'Indice di redditività perde il riquadro verde dentro la card. Nella card IVA la riga «Versata da enti» non va più a capo su tre righe (il perché è nel suggerimento) e neppure le righe del dettaglio come «IVA detraibile».
 
 ### Corretto
 

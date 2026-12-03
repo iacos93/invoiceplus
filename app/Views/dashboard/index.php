@@ -717,7 +717,11 @@ $windowsToggle .= '</div></div>';
                             <?php endif; ?>
                         </dl>
                         <?php if ($iva_split_tax > 0): ?>
-                        <p class="ip-iva-split-note">
+                        <?php /* Etichetta corta, come nella striscia della Liquidazione
+                                 IVA: con «(split payment)» in mono, nella colonna
+                                 accanto alla sparkline, andava a capo su tre righe.
+                                 Il perché resta nel suggerimento. */ ?>
+                        <p class="ip-iva-split-note" title="<?= esc(trans('vat_split_paid_by_entities_help', '', 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.'), 'attr') ?>">
                             <span><?= trans('dashboard_iva_split', '', 'Versata da enti') ?></span>
                             <strong><?= format_currency($iva_split_tax) ?></strong>
                         </p>

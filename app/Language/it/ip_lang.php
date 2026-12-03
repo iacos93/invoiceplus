@@ -915,7 +915,7 @@ return array (
   'dashboard_invoiced_label' => 'Fatturato',
   'dashboard_iva' => 'IVA',
   'dashboard_iva_payable' => 'IVA da pagare',
-  'dashboard_iva_split' => 'Versata da enti (split payment)',
+  'dashboard_iva_split' => 'Versata da enti',
   'dashboard_iva_debit' => 'IVA a debito',
   'dashboard_iva_deductible' => 'IVA detraibile',
   'dashboard_iva_opening' => 'Credito dall\'anno prima',

@@ -894,7 +894,7 @@ return array (
   'dashboard_invoiced_label' => 'Invoiced',
   'dashboard_iva' => 'VAT',
   'dashboard_iva_payable' => 'VAT to pay',
-  'dashboard_iva_split' => 'Paid by entities (split payment)',
+  'dashboard_iva_split' => 'Paid by public bodies',
   'dashboard_iva_debit' => 'Output VAT',
   'dashboard_iva_deductible' => 'Deductible VAT',
   'dashboard_iva_opening' => 'Credit from last year',

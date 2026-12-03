@@ -338,6 +338,16 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* Etichetta e importo su una riga ciascuno, nel dettaglio e nella nota:
+   a capo («IVA / detraibile», «Versata da / enti / (split payment)»)
+   l'importo finiva staccato dall'etichetta. */
+.ip-iva-row dt,
+.ip-iva-row dd,
+.ip-iva-split-note > span,
+.ip-iva-split-note strong {
+  white-space: nowrap;
+}
+.ip-iva-split-note { cursor: help; }
 
 /* -----------------------------------------------------------------------------
    22c. Dashboard come registro di cassa — tipografia e blocco di chiusura:
