@@ -673,9 +673,12 @@ $windowsToggle .= '</div></div>';
                             ? trans('dashboard_iva_credit', '', 'IVA a credito')
                             : trans('dashboard_iva_payable', '', 'IVA da pagare') ?>
                             <span class="text-muted">· <?= (int) $iva_year ?></span></div>
-                        <div class="card-value<?= $ivaCredit ? ' card-value-success' : '' ?>">
+                        <?php /* Come le altre finestre KPI: la cifra grande apre la
+                                 pagina del dettaglio (qui la liquidazione dell'anno). */ ?>
+                        <a class="card-value<?= $ivaCredit ? ' card-value-success' : '' ?>"
+                           href="<?= site_url('vat?year=' . (int) $iva_year) ?>">
                             <?= format_currency(abs($iva_total)) ?>
-                        </div>
+                        </a>
                         <?php /* L'IVA in split payment non è un addendo (la versa
                                  l'ente): sta sotto le righe, come annotazione. */ ?>
                         <dl class="ip-iva-detail">

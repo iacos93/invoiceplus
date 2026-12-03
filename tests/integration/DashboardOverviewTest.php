@@ -187,6 +187,25 @@ final class DashboardOverviewTest extends CIUnitTestCase
         }
     }
 
+    public function testLImportoDellaCardIvaApreLaLiquidazione(): void
+    {
+        $utente = (int) ($this->testDb->query('SELECT user_id FROM ip_users ORDER BY user_id LIMIT 1')->getRow()->user_id ?? 1);
+
+        $corpo = (string) $this->withSession([
+            'user_id'           => $utente,
+            'user_type'         => 1,
+            'user_name'         => 'Admin',
+            'active_company_id' => 1,
+        ])->get('dashboard')->response()->getBody();
+
+        // La cifra grande della card IVA è un link come nelle altre finestre
+        // KPI: prima era un <div>, quindi il clic non faceva nulla.
+        $this->assertMatchesRegularExpression(
+            '~<a class="card-value[^"]*"\s+href="[^"]*/vat\?year=\d+"~',
+            $corpo
+        );
+    }
+
     /**
      * Svuota la cache statica delle connessioni: senza, quella già aperta
      * verrebbe riusata al posto della copia.

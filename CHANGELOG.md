@@ -11,6 +11,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- **L'importo della card IVA apre la liquidazione.** La cifra grande era un testo semplice e il clic non faceva nulla, mentre nelle altre finestre KPI apre il dettaglio: ora porta alla pagina Liquidazione IVA dell'anno mostrato, come il titolo della card.
 - **Card IVA della bacheca: le righe tornano col saldo.** Il totale è quello della liquidazione (quanto si versa nell'anno meno il credito che resta a dicembre) e comprende il credito portato dall'anno prima, l'acconto di dicembre e gli interessi trimestrali; il dettaglio mostrava solo IVA a debito e detraibile, quindi le cifre non sommavano al totale. Ora ci sono anche le righe «Credito dall'anno prima», «Acconto versato» e «Interessi trimestrali» (solo quando valgono qualcosa), e l'IVA in split payment compare sotto, come annotazione fuori dal saldo.
 - **«Personalizza finestre» senza la finestra IVA per le forfettarie.** La card IVA non compare per un'azienda forfettaria, ma il pannello offriva ancora la voce «IVA»: una finestra da ripristinare che non mostrava niente. Ora la voce c'è solo quando la card esiste.
 - **«Scaduto» nell'elenco Scadenze conta solo le fatture.** Il riepilogo sommava nel «Scaduto» anche gli F24 e il bollo da versare, mentre «Da incassare» contava solo le fatture: due cifre vicine che misuravano cose diverse. Ora entrambe riguardano le fatture, e le imposte da versare restano nel totale della loro fascia.
