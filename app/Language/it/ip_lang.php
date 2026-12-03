@@ -1207,7 +1207,6 @@ return array (
   'rows_per_page' => 'Righe per pagina',
   'sales_by_client_desc' => 'Vendite e numero fatture per cliente nel periodo selezionato.',
   'sales_by_year_desc' => 'Vendite per anno e trimestre, con o senza imposte.',
-  'schedule' => 'Scadenzario',
   'sdi_api_endpoint' => 'Endpoint API del trasmittente (URL)',
   'sdi_api_password' => 'Password API',
   'sdi_api_username' => 'Utente API',

@@ -1197,7 +1197,6 @@ return array (
   'rows_per_page' => 'Rows per page',
   'sales_by_client_desc' => 'Sales and number of invoices per client in the selected period.',
   'sales_by_year_desc' => 'Sales by year and quarter, with or without taxes.',
-  'schedule' => 'Due dates',
   'sdi_api_endpoint' => 'Transmitter API endpoint (URL)',
   'sdi_api_password' => 'API password',
   'sdi_api_username' => 'API user',
