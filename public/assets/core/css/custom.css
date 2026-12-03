@@ -9231,6 +9231,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   margin: 0 0 var(--ip-space-4);
   text-wrap: balance;
 }
+
+/* Controllo del credito 6099 sotto la tabella: la riga dei numeri parte
+   staccata dall'ultima riga della tabella, e l'avviso dalla riga dei numeri.
+   [hidden] va ridichiarato perché .ip-field-error è display:block e
+   vincerebbe sull'attributo, lasciando l'avviso vuoto in pagina. */
+.ip-f24-credit { margin: var(--ip-space-4) 0 0; }
+.ip-f24-credit .ip-field-error { margin-top: var(--ip-space-2); }
+.ip-f24-credit .ip-field-error[hidden] { display: none; }
 .ip-f24-lines__total {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -12811,7 +12819,10 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
    La colonna di destra è stretta e fissa (340px): è testo da consultare, non
    deve competere con il campo. Sotto i 992px le card tornano una sotto
    l'altra, il gesto prima e le istruzioni dopo. */
-.ip-import-layout form {
+/* Solo il modulo di caricamento, che è figlio diretto del layout: le form
+   della lista delle quietanze in attesa stanno più in basso e non devono
+   ereditare la griglia a due colonne. */
+.ip-import-layout > form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ip-space-7);
@@ -12826,8 +12837,66 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
    separa il gesto dalle istruzioni invece di sommare spazio al gap. */
 .ip-import-layout .ip-doc-section { margin-bottom: 0; }
 @media (min-width: 992px) {
-  .ip-import-layout form { grid-template-columns: minmax(0, 1fr) 340px; }
+  .ip-import-layout > form { grid-template-columns: minmax(0, 1fr) 340px; }
 }
+
+/* Quietanze in attesa di abbinamento: una scheda per quietanza. La tabella
+   con sette colonne, a 375px, allargava la pagina oltre lo schermo e il
+   select dell'abbinamento restava largo una quarantina di pixel. */
+.ip-pending {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ip-space-7);
+}
+.ip-pending__item {
+  display: grid;
+  gap: var(--ip-space-4);
+  padding-top: var(--ip-space-7);
+  border-top: 1px solid var(--ip-border);
+}
+.ip-pending__item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (min-width: 768px) {
+  .ip-pending__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--ip-space-7);
+  }
+}
+.ip-pending__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ip-space-2) var(--ip-space-4);
+}
+.ip-pending__file { font-weight: 600; }
+.ip-pending__amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ip-pending__meta {
+  margin: var(--ip-space-1) 0 0;
+  font-size: var(--ip-text-base);
+  color: var(--ip-text-muted);
+}
+.ip-pending__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-3);
+}
+.ip-pending__actions form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-2);
+  margin: 0;
+}
+.ip-pending__actions .simple-select { min-width: 24ch; }
 
 .ip-import-notes {
   list-style: none;

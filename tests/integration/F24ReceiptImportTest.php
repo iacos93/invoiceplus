@@ -280,11 +280,17 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertNotSame('', (string) $accolta['f24_receipt_file'], 'La quietanza buona risulta abbinata senza allegato');
         $this->assertFileExists(WRITEPATH . 'uploads/f24/' . $accolta['f24_receipt_file'], 'L\'allegato della quietanza buona non c\'è');
 
+        // Due file: l'allegato della quietanza accolta e quello della
+        // rifiutata, che ora resta in attesa invece di essere cancellato.
         $this->assertCount(
-            1,
+            2,
             array_diff($this->allegatiSalvati(), $this->allegatiPrima),
-            'In writable/uploads/f24 doveva restare il solo allegato della quietanza accolta'
+            'La quietanza rifiutata non è stata conservata con il suo file'
         );
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending, 'La quietanza rifiutata non è finita fra quelle da abbinare');
+        $this->assertSame(F24ModelCheRifiuta::PROTOCOLLO, $pending[0]['receipt_protocol']);
     }
 
     /**
@@ -341,11 +347,19 @@ final class F24ReceiptImportTest extends CIUnitTestCase
             $this->assertNull($riga['f24_receipt_protocol'], 'Il protocollo è finito su una delega scelta a caso');
         }
 
+        // La quietanza ambigua non si butta più: il file resta e la riga è
+        // nell'elenco da abbinare a mano, senza ricaricare il PDF.
         $this->assertCount(
-            0,
+            1,
             array_diff($this->allegatiSalvati(), $this->allegatiPrima),
-            'La quietanza ambigua ha lasciato un file in writable/uploads/f24'
+            'La quietanza ambigua non è stata conservata'
         );
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending, 'La quietanza ambigua non è finita fra quelle da abbinare');
+        $this->assertSame($importo, round((float) $pending[0]['receipt_amount'], 2));
+        $this->assertFileExists(WRITEPATH . 'uploads/f24/' . $pending[0]['receipt_file'], 'Il file della quietanza in attesa non c\'è');
+        $this->assertStringContainsString(esc('Quietanze da abbinare'), $html, 'L\'elenco delle quietanze in attesa non compare');
     }
 
     /**
@@ -393,10 +407,12 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertSame($altraData, substr((string) $riga['f24_paid_date'], 0, 10), 'La data di versamento della prima importazione è stata sovrascritta');
 
         $this->assertCount(
-            0,
+            1,
             array_diff($this->allegatiSalvati(), $this->allegatiPrima),
-            'La quietanza lasciata fuori è rimasta orfana in writable/uploads/f24'
+            'La quietanza lasciata fuori non è stata conservata'
         );
+
+        $this->assertCount(1, $this->pending(), 'La quietanza lasciata fuori non è finita fra quelle da abbinare');
     }
 
     /**
@@ -430,10 +446,107 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertNull($this->riga($f24Id), 'La delega eliminata è ricomparsa');
 
         $this->assertCount(
-            0,
+            1,
             array_diff($this->allegatiSalvati(), $this->allegatiPrima),
-            'La quietanza rimasta senza delega ha lasciato un file orfano in writable/uploads/f24'
+            'La quietanza rimasta senza delega non è stata conservata'
         );
+
+        $this->assertCount(1, $this->pending(), 'La quietanza rimasta senza delega non è finita fra quelle da abbinare');
+    }
+
+    /**
+     * La quietanza ambigua resta in attesa; da lì si abbina alla delega giusta
+     * con un POST, senza ricaricare il PDF. Il file passa alla delega, la riga
+     * in attesa sparisce e l'altra candidata resta aperta.
+     */
+    public function testLaQuietanzaInAttesaSiAbbinaConUnClic(): void
+    {
+        $importo    = 4322.97;
+        $versamento = date('Y-m-d', strtotime('-1 day'));
+        $protocollo = '24051612345678906-000006';
+
+        $prima   = $this->delegaAperta($importo, date('Y-m-d', strtotime('-11 days')));
+        $seconda = $this->delegaAperta($importo, date('Y-m-d', strtotime('+9 days')));
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf($importo, $versamento, $protocollo)),
+        ];
+
+        $this->postImport();
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending, 'La quietanza ambigua non è in attesa');
+
+        $file    = (string) $pending[0]['receipt_file'];
+        $risposta = $this->withSession($this->sessione())->post('/f24/import/attach/' . (int) $pending[0]['receipt_id'], [
+            'csrf_test_name' => $this->token(),
+            'f24_id'         => (string) $seconda,
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'L\'abbinamento non torna all\'elenco');
+
+        $riga = $this->riga($seconda);
+        $this->assertSame($protocollo, $riga['f24_receipt_protocol'], 'Il protocollo non è finito sulla delega');
+        $this->assertSame($versamento, substr((string) $riga['f24_paid_date'], 0, 10), 'La data di versamento non è finita sulla delega');
+        $this->assertSame($file, $riga['f24_receipt_file'], 'Il file della quietanza non è finito sulla delega');
+        $this->assertFileExists(WRITEPATH . 'uploads/f24/' . $file, 'Il file della quietanza è sparito');
+
+        $this->assertCount(0, $this->pending(), 'La quietanza abbinata è rimasta in elenco');
+        $this->assertNull($this->riga($prima)['f24_receipt_file'], 'La quietanza è finita sulla delega sbagliata');
+    }
+
+    /** Scartare una quietanza in attesa toglie anche il suo file. */
+    public function testLaQuietanzaInAttesaSiScartaConIlFile(): void
+    {
+        $importo = 4323.96;
+
+        $this->delegaAperta($importo, date('Y-m-d', strtotime('-11 days')));
+        $this->delegaAperta($importo, date('Y-m-d', strtotime('+9 days')));
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf($importo, date('Y-m-d', strtotime('-1 day')), '')),
+        ];
+
+        $this->postImport();
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending);
+        $file = (string) $pending[0]['receipt_file'];
+
+        $this->withSession($this->sessione())->post('/f24/import/discard/' . (int) $pending[0]['receipt_id'], [
+            'csrf_test_name' => $this->token(),
+        ]);
+
+        $this->assertCount(0, $this->pending(), 'La quietanza scartata è ancora in elenco');
+        $this->assertFileDoesNotExist(WRITEPATH . 'uploads/f24/' . $file, 'Il file della quietanza scartata è rimasto in writable/');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pending(): array
+    {
+        return $this->testDb->table('ip_f24_receipts')->orderBy('receipt_id', 'ASC')->get()->getResultArray();
+    }
+
+    /** Token CSRF della pagina di importazione, per i POST che non hanno file. */
+    private function token(): string
+    {
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/import')->response()->getBody();
+
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+
+        $this->assertNotSame('', $trovato[1] ?? '', 'Nessun token CSRF nella pagina di importazione');
+
+        return $trovato[1];
     }
 
     /** I campi della quietanza di una delega, per le asserzioni sul rifiuto. */
@@ -481,11 +594,15 @@ final class F24ReceiptImportTest extends CIUnitTestCase
 
         $this->assertSame(0, $righe, 'La quietanza rifiutata ha comunque creato un F24');
 
-        $this->assertSame(
-            [],
+        $this->assertCount(
+            1,
             array_values(array_diff($this->allegatiSalvati(), $this->allegatiPrima)),
-            'La quietanza non registrata ha lasciato un file orfano in writable/uploads/f24'
+            'La quietanza non registrata non è stata conservata'
         );
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending, 'La quietanza non registrata non è finita fra quelle da abbinare');
+        $this->assertSame($importo, round((float) $pending[0]['receipt_amount'], 2));
     }
 
     /**
@@ -639,6 +756,13 @@ final class F24ModelConcorrente extends F24Model
     public function withoutReceipt(): array
     {
         $elenco = parent::withoutReceipt();
+
+        // L'altra importazione arriva mentre questa sta elaborando il POST:
+        // la lettura della pagina (GET) non è una seconda importazione, e
+        // agire lì sposterebbe il conflitto prima del caricamento vero.
+        if (strtoupper(service('request')->getMethod()) !== 'POST') {
+            return $elenco;
+        }
 
         if (self::$elimina) {
             $this->db->table($this->table)->where('f24_id', self::$vintaDa)->delete();

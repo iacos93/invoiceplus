@@ -173,6 +173,31 @@
                         </tfoot>
                     </table>
                 </div>
+                <?php /* Controllo del credito IVA 6099: dice quanto credito resta
+                         per l'anno della delega e quanto ne hanno già preso le
+                         altre. Non blocca il salvataggio — un 6099 che supera il
+                         credito si segnala, non si rifiuta: la cifra può venire
+                         da una dichiarazione che l'app non conosce ancora. */ ?>
+                <?php $credit = $vat_credit ?? []; ?>
+                <div class="ip-f24-credit" data-f24-credit
+                     data-available="<?= esc(number_format((float) ($credit['available'] ?? 0), 2, '.', ''), 'attr') ?>"
+                     data-other="<?= esc(number_format((float) ($credit['other'] ?? 0), 2, '.', ''), 'attr') ?>"
+                     data-credit-year="<?= (int) ($credit['credit_year'] ?? 0) ?>"
+                     data-manual="<?= !empty($credit['manual']) ? '1' : '0' ?>">
+                    <p class="ip-number-help">
+                        <?= esc(sprintf(trans('f24_credit_title', '', 'Credito IVA %d compensato nel %d'), (int) ($credit['credit_year'] ?? 0), (int) ($credit['year'] ?? 0))) ?>
+                        ·
+                        <?= esc(sprintf(trans('f24_credit_available', '', 'disponibile %s'), format_currency((float) ($credit['available'] ?? 0)))) ?><?php if (!empty($credit['manual'])): ?> <?= esc(trans('f24_credit_manual', '', '(scritto a mano in Liquidazione IVA)')) ?><?php endif; ?>
+                        ·
+                        <?= esc(sprintf(trans('f24_credit_other', '', 'già compensato in altre deleghe %s'), format_currency((float) ($credit['other'] ?? 0)))) ?>
+                        ·
+                        <?= esc(trans('f24_credit_here', '', 'in questa delega')) ?>
+                        <span data-f24-credit-here><?= esc(format_currency((float) ($credit['here'] ?? 0))) ?></span>
+                    </p>
+                    <p class="ip-field-error" data-f24-credit-warning role="alert"<?= ($credit['over'] ?? 0) > 0 ? '' : ' hidden' ?>>
+                        <?= esc(sprintf(trans('f24_credit_over', '', 'Supera il credito disponibile di %s: controlla le righe 6099, il salvataggio resta possibile.'), format_currency((float) ($credit['over'] ?? 0)))) ?>
+                    </p>
+                </div>
                 <template id="f24-line-template"><?= view('f24/partial_line', ['line' => ['code' => '', 'year' => '', 'debit' => '', 'credit' => '']]) ?></template>
             </div>
         </section>
@@ -191,6 +216,31 @@
         const th = box.dataset.thousands || '.';
         const dec = box.dataset.decimal || ',';
 
+        // Controllo del credito 6099: stessi numeri del server (anno del
+        // credito e anno della delega), così quello che si legge mentre si
+        // scrive è quello che la pagina direbbe dopo un salvataggio.
+        const creditBox = box.querySelector('[data-f24-credit]');
+        const creditHereEl = creditBox ? creditBox.querySelector('[data-f24-credit-here]') : null;
+        const creditWarnEl = creditBox ? creditBox.querySelector('[data-f24-credit-warning]') : null;
+        const creditYear = creditBox ? Number(creditBox.dataset.creditYear || 0) : 0;
+        const creditCents = (name) => Math.round(Number(creditBox.dataset[name] || 0) * 100);
+        const creditAvailable = creditBox ? creditCents('available') : 0;
+        const creditOther = creditBox ? creditCents('other') : 0;
+        const creditManual = creditBox ? creditBox.dataset.manual === '1' : false;
+        const vatCode = <?= json_encode(\App\Services\F24Lines::VAT_ANNUAL_CREDIT) ?>;
+        const creditOverText = <?= json_encode(trans('f24_credit_over', '', 'Supera il credito disponibile di %s: controlla le righe 6099, il salvataggio resta possibile.')) ?>;
+
+        // Con una cifra scritta a mano in Liquidazione IVA il confronto è solo
+        // con l'aggiunta di questa delega: chi l'ha scritta ha già tolto le
+        // compensazioni che conosceva.
+        const updateCredit = (vat) => {
+            if (!creditBox) { return; }
+            creditHereEl.textContent = format(vat) + ' €';
+            const over = Math.max(0, (creditManual ? vat : vat + creditOther) - creditAvailable);
+            creditWarnEl.hidden = over === 0;
+            creditWarnEl.textContent = creditOverText.replace('%s', format(over) + ' €');
+        };
+
         const parse = (v) => {
             v = String(v || '').trim();
             if (v === '') { return 0; }
@@ -207,16 +257,20 @@
         // Con almeno una riga compilata l'importo è il saldo delle righe: il
         // campo diventa di sola lettura, e il server lo ricalcola comunque.
         const refresh = () => {
-            let debit = 0, credit = 0, filled = 0, bad = false;
+            let debit = 0, credit = 0, filled = 0, bad = false, vat = 0;
             body.querySelectorAll('tr').forEach((tr) => {
                 const d = parse(tr.querySelector('[name="line_debit[]"]').value);
                 const c = parse(tr.querySelector('[name="line_credit[]"]').value);
                 const code = tr.querySelector('[name="line_code[]"]').value.trim();
+                if (code === vatCode && Number(tr.querySelector('[name="line_year[]"]').value) === creditYear && !Number.isNaN(c)) {
+                    vat += c;
+                }
                 if (code === '' && d === 0 && c === 0) { return; }
                 filled++;
                 if (Number.isNaN(d) || Number.isNaN(c)) { bad = true; return; }
                 debit += d; credit += c;
             });
+            updateCredit(vat);
             if (filled === 0) {
                 amount.readOnly = false;
                 totalEl.textContent = '';

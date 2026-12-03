@@ -1329,6 +1329,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   margin: 0 0 var(--ip-space-4);
   text-wrap: balance;
 }
+
+/* Controllo del credito 6099 sotto la tabella: la riga dei numeri parte
+   staccata dall'ultima riga della tabella, e l'avviso dalla riga dei numeri.
+   [hidden] va ridichiarato perché .ip-field-error è display:block e
+   vincerebbe sull'attributo, lasciando l'avviso vuoto in pagina. */
+.ip-f24-credit { margin: var(--ip-space-4) 0 0; }
+.ip-f24-credit .ip-field-error { margin-top: var(--ip-space-2); }
+.ip-f24-credit .ip-field-error[hidden] { display: none; }
 .ip-f24-lines__total {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

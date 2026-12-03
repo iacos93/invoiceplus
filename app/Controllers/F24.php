@@ -7,7 +7,10 @@ use App\Libraries\F24ReceiptParser;
 use App\Libraries\UploadGuard;
 use App\Models\F24LineModel;
 use App\Models\F24Model;
+use App\Models\F24ReceiptModel;
 use App\Services\F24Lines;
+use App\Services\F24Overdue;
+use App\Services\F24VatCredit;
 use CodeIgniter\HTTP\Files\UploadedFile;
 
 /**
@@ -51,12 +54,23 @@ class F24 extends BaseController
             }
         }
 
+        // Le scadute si contano sulle righe mostrate, con la stessa data di
+        // oggi per badge e riepilogo: altrimenti a cavallo di mezzanotte una
+        // riga direbbe «1 giorno di ritardo» e il totale non la conterebbe.
+        $today = date('Y-m-d');
+
         return view('f24/index', [
             'sort' => $ordine['sort'],
             'dir'  => $ordine['dir'],
             'items'         => $items,
             'state'         => $state,
-            'period_totals' => ['count' => count($items), 'total' => $total, 'balance' => $open],
+            'today'         => $today,
+            'period_totals' => [
+                'count'   => count($items),
+                'total'   => $total,
+                'balance' => $open,
+                'overdue' => F24Overdue::totals($items, $today),
+            ],
         ]);
     }
 
@@ -216,12 +230,19 @@ class F24 extends BaseController
      */
     private function formData(?int $id, array $errors, ?array $lines = null): array
     {
+        $lines ??= $id ? (new F24LineModel())->forF24($id) : [];
+
         return [
             'f24_id'        => $id,
             'errors'        => $errors,
-            'lines'         => $lines ?? ($id ? (new F24LineModel())->forF24($id) : []),
+            'lines'         => $lines,
             'model'         => $this->model,
             'bank_accounts' => (new BankAccountModel())->getAllOrdered(),
+            // Credito IVA 6099: disponibile, già compensato in altre deleghe
+            // dell'anno e quanto ne porta questa. Si calcola con le righe
+            // appena scritte, così un errore di importo o di anno si vede
+            // prima di salvare; non blocca il salvataggio.
+            'vat_credit'    => F24VatCredit::forDelega($id, (string) $this->model->formValue('f24_due_date'), $lines),
         ];
     }
 
@@ -338,7 +359,7 @@ class F24 extends BaseController
         $request = service('request');
 
         if ($request->getMethod() !== 'POST') {
-            return view('f24/import', ['results' => null]);
+            return $this->importView(null);
         }
 
         $parser  = new F24ReceiptParser();
@@ -370,13 +391,22 @@ class F24 extends BaseController
                 continue;
             }
 
+            // Illeggibile non vuol dire inutile: il PDF è la quietanza, e si
+            // conserva per abbinarla guardandola.
             if ($data['amount'] === null || $data['date'] === null) {
-                $results[] = $row + ['reason' => 'Importo o data del versamento non riconosciuti nel PDF'];
+                $results[] = $this->keepPending($row, $file, $data, [], 'Importo o data del versamento non riconosciuti nel PDF');
                 continue;
             }
 
             if (!$data['protocol'] && $this->model->receiptExistsFor($data['amount'], $data['date'])) {
                 $results[] = $row + ['status' => 'duplicate', 'reason' => 'Quietanza già importata: c\'è già un versamento con lo stesso importo e la stessa data'];
+                continue;
+            }
+
+            // Lo stesso PDF ricaricato mentre è ancora in attesa non è un
+            // errore: la riga è già lì, con il suo file.
+            if ((new F24ReceiptModel())->pendingExistsFor($data['protocol'], $data['amount'], $data['date'])) {
+                $results[] = $row + ['status' => 'duplicate', 'reason' => 'Quietanza già in attesa di abbinamento'];
                 continue;
             }
 
@@ -392,10 +422,16 @@ class F24 extends BaseController
             // Il file non si scrive nemmeno: la quietanza si allega a mano a
             // quella giusta, scegliendola dall'elenco che si mostra.
             if ($esito['status'] === 'ambiguous') {
-                $results[] = array_merge($row, [
-                    'reason'     => 'Più deleghe con lo stesso importo, nessuna più vicina alla data del versamento',
-                    'candidates' => $this->candidateLabels($esito['candidates']),
-                ]);
+                $results[] = array_merge(
+                    $this->keepPending(
+                        $row,
+                        $file,
+                        $data,
+                        $parser->lines($text, $data['amount']),
+                        'Più deleghe con lo stesso importo, nessuna più vicina alla data del versamento'
+                    ),
+                    ['candidates' => $this->candidateLabels($esito['candidates'])]
+                );
                 continue;
             }
 
@@ -427,31 +463,31 @@ class F24 extends BaseController
                 // rimasta senza la nostra quietanza. Il file appena scritto
                 // resterebbe orfano: si cancella.
                 if ($scritto !== 'written') {
-                    @unlink(WRITEPATH . 'uploads/f24/' . $stored);
+                    // La quietanza non è andata su nessuna delega: si conserva
+                    // con il file già scritto, così si abbina da qui senza
+                    // ricaricare il PDF.
+                    //
+                    // Zero righe toccate non dice il perché: un'altra
+                    // importazione può aver abbinato la delega, oppure la
+                    // delega è stata eliminata fra la lettura e la scrittura.
+                    // Il collegamento c'è solo se la delega esiste ancora,
+                    // altrimenti porterebbe a una pagina che non c'è.
+                    $motivo = $scritto === 'conflict'
+                        ? 'La delega scelta non è più disponibile: abbinata da un\'altra importazione o eliminata nel frattempo'
+                        : 'Abbinamento non registrato: ' . $this->model->saveErrorSummary();
+
+                    $pendente = $this->savePending($row, $stored, $file->getClientName(), $data, $parser->lines($text, $data['amount']), $motivo);
 
                     if ($scritto === 'conflict') {
-                        // Zero righe toccate non dice il perché: un'altra
-                        // importazione può aver abbinato la delega, oppure la
-                        // delega è stata eliminata fra la lettura e la
-                        // scrittura. Il messaggio resta neutro; il
-                        // collegamento c'è solo se la delega esiste ancora,
-                        // altrimenti porterebbe a una pagina che non c'è.
-                        $risultato = [
-                            'reason' => 'La delega scelta non è più disponibile: abbinata da un\'altra importazione o eliminata nel frattempo',
-                        ];
-
                         $viva = $this->model->findScoped($f24Id);
 
                         if ($viva !== null) {
-                            $risultato['f24_id'] = $f24Id;
-                            $risultato['delega'] = $this->delegaLabel($viva);
+                            $pendente['f24_id'] = $f24Id;
+                            $pendente['delega'] = $this->delegaLabel($viva);
                         }
-
-                        $results[] = array_merge($row, $risultato);
-                    } else {
-                        $results[] = $this->nonRegistrata($row, 'Abbinamento non registrato');
                     }
 
+                    $results[] = $pendente;
                     continue;
                 }
 
@@ -481,9 +517,14 @@ class F24 extends BaseController
             // collegamento a un id 0, e l'allegato appena scritto resterebbe
             // orfano in writable/.
             if ($f24Id === 0) {
-                @unlink(WRITEPATH . 'uploads/f24/' . $stored);
-
-                $results[] = $this->nonRegistrata($row, 'F24 non creato dalla quietanza');
+                $results[] = $this->savePending(
+                    $row,
+                    $stored,
+                    $file->getClientName(),
+                    $data,
+                    $parser->lines($text, $data['amount']),
+                    'F24 non creato dalla quietanza: ' . $this->model->saveErrorSummary()
+                );
                 continue;
             }
 
@@ -497,7 +538,203 @@ class F24 extends BaseController
             invalidate_finance_cache();
         }
 
-        return view('f24/import', ['results' => $results, 'matched' => $matched]);
+        return $this->importView($results, $matched);
+    }
+
+    /**
+     * La pagina dell'importazione con quel che serve a entrambi i passaggi:
+     * l'esito quando c'è, e sempre l'elenco delle quietanze in attesa con le
+     * deleghe a cui si possono abbinare.
+     *
+     * @param list<array<string, mixed>>|null $results
+     *
+     * @return string
+     */
+    private function importView(?array $results, int $matched = 0)
+    {
+        return view('f24/import', [
+            'results'  => $results,
+            'matched'  => $matched,
+            'pending'  => (new F24ReceiptModel())->pending(),
+            'open_f24' => $this->model->withoutReceipt(),
+        ]);
+    }
+
+    /**
+     * Conserva una quietanza che l'abbinamento automatico non ha saputo
+     * sistemare. Il file non viene più cancellato: senza, l'elenco delle
+     * quietanze da abbinare conterrebbe solo righe senza documento.
+     *
+     * @param array<string, mixed>       $row    riga d'esito in costruzione
+     * @param list<array<string, mixed>> $lines  tributi letti dal PDF
+     *
+     * @return array<string, mixed> la riga d'esito, con il segno che è stata conservata
+     */
+    private function keepPending(array $row, UploadedFile $file, array $data, array $lines, string $reason): array
+    {
+        return $this->savePending($row, $this->storeUpload($file), $file->getClientName(), $data, $lines, $reason);
+    }
+
+    /**
+     * Scrive la quietanza in attesa con un file già salvato (o appena salvato
+     * da keepPending). Se il database rifiuta la riga il file viene tolto:
+     * nessuno lo riferirebbe più.
+     *
+     * @param array<string, mixed>       $row
+     * @param list<array<string, mixed>> $lines
+     *
+     * @return array<string, mixed>
+     */
+    private function savePending(array $row, string $stored, ?string $original, array $data, array $lines, string $reason): array
+    {
+        $model = new F24ReceiptModel();
+        $id    = $model->store([
+            'receipt_amount'   => $data['amount'],
+            'receipt_date'     => $data['date'],
+            'receipt_protocol' => $data['protocol'],
+            'receipt_file'     => $stored,
+            'receipt_original' => $original,
+            'receipt_lines'    => $lines === [] ? null : json_encode($lines, JSON_UNESCAPED_UNICODE),
+            'receipt_reason'   => mb_substr($reason, 0, 190),
+            'receipt_created'  => date('Y-m-d H:i:s'),
+        ]);
+
+        if ($id === 0) {
+            @unlink(WRITEPATH . 'uploads/f24/' . $stored);
+
+            return $row + ['reason' => $reason . ' — non conservata: ' . $model->saveErrorSummary()];
+        }
+
+        return $row + ['pending_id' => $id, 'saved' => true, 'reason' => $reason];
+    }
+
+    /**
+     * Abbina a mano una quietanza conservata: data di versamento (quella già
+     * scritta sulla delega resta), protocollo, file e, se la delega non ha
+     * righe, i tributi letti dal PDF. La riga in attesa si cancella solo a
+     * scrittura riuscita, e il file passa alla delega senza essere ricopiato.
+     */
+    public function attachPending(int $id)
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $pending = (new F24ReceiptModel())->findScoped($id);
+
+        if (!$pending) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $f24Id  = (int) service('request')->getPost('f24_id');
+        $delega = $f24Id > 0 ? $this->model->findScoped($f24Id) : null;
+
+        if (!$delega) {
+            session()->setFlashdata('alert_error', 'Scegli la delega a cui abbinare la quietanza.');
+
+            return redirect()->to('/f24/import');
+        }
+
+        $lines = $this->pendingLines($pending);
+        $esito = '';
+        // Se il pagamento era già registrato la sua data resta: la quietanza
+        // si allega, non riscrive quando è stato versato.
+        $paid  = ($delega['f24_paid_date'] ?? '') ?: ($pending['receipt_date'] ?: date('Y-m-d'));
+
+        $ok = $this->saveInTransaction(function () use ($f24Id, $paid, $pending, $lines, &$esito): void {
+            $esito = $this->model->attachReceipt($f24Id, [
+                'f24_paid_date'        => $paid,
+                'f24_receipt_file'     => $pending['receipt_file'],
+                'f24_receipt_protocol' => $pending['receipt_protocol'],
+            ]);
+
+            if ($esito !== 'written') {
+                throw new \RuntimeException('Quietanza non abbinata');
+            }
+
+            // Stessa regola dell'importazione: una delega che ha già le sue
+            // righe le tiene, le ha scritte qualcuno.
+            if ($lines !== [] && (new F24LineModel())->forF24($f24Id) === []
+                && !(new F24LineModel())->replaceFor($f24Id, $lines)) {
+                throw new \RuntimeException('Righe dei tributi non salvate');
+            }
+
+            if (!(new F24ReceiptModel())->delete($pending['receipt_id'])) {
+                throw new \RuntimeException('Riga della quietanza non eliminata');
+            }
+        });
+
+        if (!$ok) {
+            $errore = $esito === 'conflict'
+                ? 'La delega scelta ha già una quietanza: scegline un\'altra.'
+                : ($esito === 'rejected' ? 'Quietanza non abbinata: ' . $this->model->saveErrorSummary() : $this->saveFailedMessage());
+
+            session()->setFlashdata('alert_error', $errore);
+
+            return redirect()->to('/f24/import');
+        }
+
+        invalidate_finance_cache((int) substr((string) ($delega['f24_due_date'] ?? ''), 0, 4));
+        session()->setFlashdata('alert_success', 'Quietanza abbinata alla delega del ' . date_from_mysql((string) $delega['f24_due_date']) . '.');
+
+        return redirect()->to('/f24/import');
+    }
+
+    /** Scarta una quietanza in attesa, con il suo file. */
+    public function discardPending(int $id)
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $pending = (new F24ReceiptModel())->findScoped($id);
+
+        if (!$pending) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        if (!(new F24ReceiptModel())->delete($pending['receipt_id'])) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/f24/import');
+        }
+
+        $this->removeStored([$pending['receipt_file'] ?? null]);
+        session()->setFlashdata('alert_success', 'Quietanza scartata.');
+
+        return redirect()->to('/f24/import');
+    }
+
+    /** Il PDF di una quietanza in attesa, dietro l'autenticazione come gli altri. */
+    public function pendingFile(int $id)
+    {
+        $pending = (new F24ReceiptModel())->findScoped($id);
+
+        if (!$pending || empty($pending['receipt_file'])) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $path = WRITEPATH . 'uploads/f24/' . basename((string) $pending['receipt_file']);
+
+        if (!is_file($path)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->response->download($path, null);
+    }
+
+    /**
+     * I tributi letti dalla quietanza conservata, pronti per la delega.
+     *
+     * @param array<string, mixed> $pending
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pendingLines(array $pending): array
+    {
+        $lines = json_decode((string) ($pending['receipt_lines'] ?? ''), true);
+
+        return is_array($lines) ? array_values($lines) : [];
     }
 
     /**
@@ -582,26 +819,6 @@ class F24 extends BaseController
         }
 
         return $etichetta;
-    }
-
-    /**
-     * Esito di una quietanza che non si è potuta registrare, con il motivo
-     * del rifiuto.
-     *
-     * Il motivo è il riepilogo del modello, lo stesso che i form mettono in
-     * flashdata: le regole che hanno bloccato la riga se ci sono, altrimenti
-     * il rifiuto del database. Composto qui perché le due strade che non
-     * scrivono — abbinamento e creazione — devono dirlo allo stesso modo.
-     *
-     * @param array<string, mixed> $row
-     *
-     * @return array<string, mixed>
-     */
-    private function nonRegistrata(array $row, string $premessa): array
-    {
-        return array_merge($row, [
-            'reason' => $premessa . ': ' . $this->model->saveErrorSummary(),
-        ]);
     }
 
     /**

@@ -288,6 +288,27 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
 
         // La delega si compila in tre passi: dati, documenti, tributi.
         $this->assertStringContainsString('<span class="ip-doc-step">3</span>', $html);
+
+        // Sotto la tabella arriva il controllo del credito 6099: i numeri
+        // vengono dal servizio, la vista li mostra e basta.
+        $this->assertStringContainsString('data-f24-credit', $html);
+        $this->assertSame(1, preg_match('~Credito IVA \d{4}~u', $html));
+    }
+
+    public function testLElencoF24DistingueLeScaduteDalleDaPagare(): void
+    {
+        $this->testDb->table('ip_f24')->insertBatch([
+            ['company_id' => 1, 'f24_due_date' => date('Y-m-d', strtotime('-40 days')), 'f24_amount' => 111.11, 'f24_period' => 'Collaudo scaduta'],
+            ['company_id' => 1, 'f24_due_date' => date('Y-m-d', strtotime('+30 days')), 'f24_amount' => 222.22, 'f24_period' => 'Collaudo futura'],
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24')->response()->getBody();
+
+        // La scaduta dice da quanti giorni è in ritardo; la futura resta un
+        // semplice «Da pagare». Il riepilogo accanto al saldo le conta.
+        $this->assertStringContainsString('giorni di ritardo', $html);
+        $this->assertSame(1, preg_match('/\d+ scadut[ae]/u', $html));
+        $this->assertStringContainsString('Collaudo futura', $html);
     }
 
     public function testLaNotaDelRiportoMostraIlCreditoDellAnnoPrima(): void

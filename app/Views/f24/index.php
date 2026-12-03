@@ -51,6 +51,13 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                                 <?php endif; ?>
                             <?php else: ?>
                                 <span class="badge ip-status text-bg-warning"><?= trans('unpaid', '', 'Da pagare') ?></span>
+                                <?php /* «Da pagare» non dice se è tardi: i giorni di
+                                         ritardo si calcolano dalla scadenza passata,
+                                         e il giorno stesso della scadenza non conta. */ ?>
+                                <?php $late = \App\Services\F24Overdue::daysLate((string) $f['f24_due_date'], false, (string) ($today ?? date('Y-m-d'))); ?>
+                                <?php if ($late !== null): ?>
+                                    <span class="badge ip-status text-bg-danger"><?= esc($late === 1 ? trans('f24_overdue_day', '', '1 giorno di ritardo') : sprintf(trans('f24_overdue_days', '', '%d giorni di ritardo'), $late)) ?></span>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </td>
                         <td class="ip-hide-on-mobile">
@@ -105,15 +112,37 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                     // "Pagati" l'ultima sarebbe uno zero.
                     $showOpen = $f24Open > 0.005 && abs($f24Open - $f24Total) >= 0.005;
                 ?>
+                <?php
+                /* Il conteggio delle scadute sta accanto al saldo, non solo sulle
+                   righe: una cifra da versare senza sapere quante sono in ritardo
+                   non risponde alla domanda per cui si apre la pagina. Il badge
+                   va sulla riga «Da pagare» quando c'è, sennò sul totale, per non
+                   ripeterlo due volte. */
+                $lateCount = (int) ($period_totals['overdue']['count'] ?? 0);
+                $lateBadge = static function () use ($lateCount): string {
+                    if ($lateCount < 1) {
+                        return '';
+                    }
+
+                    $testo = $lateCount === 1
+                        ? trans('f24_overdue_one', '', '1 scaduta')
+                        : sprintf(trans('f24_overdue_count', '', '%d scadute'), $lateCount);
+
+                    // ip-status: è il timbro dell'app, con la tinta di sfondo
+                    // del tema. Un .badge nudo resta trasparente e il rosso su
+                    // grigio scende sotto il contrasto minimo.
+                    return '<span class="badge ip-status text-bg-danger">' . esc($testo) . '</span>';
+                };
+                ?>
                 <tfoot class="ip-list-totals">
                     <tr class="ip-list-totals__row<?= $showOpen ? '' : ' ip-list-totals__row--grand' ?>">
-                        <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('total', '', 'Totale') ?></th>
+                        <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('total', '', 'Totale') ?><?php if (!$showOpen): ?> <?= $lateBadge() ?><?php endif; ?></th>
                         <td class="amount ip-list-totals__value"><?= format_currency($f24Total) ?></td>
                         <td></td><td></td><td></td>
                     </tr>
                     <?php if ($showOpen): ?>
                         <tr class="ip-list-totals__row ip-list-totals__row--grand">
-                            <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('unpaid', '', 'Da pagare') ?></th>
+                            <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('unpaid', '', 'Da pagare') ?> <?= $lateBadge() ?></th>
                             <td class="amount ip-list-totals__value"><?= format_currency($f24Open) ?></td>
                             <td></td><td></td><td></td>
                         </tr>

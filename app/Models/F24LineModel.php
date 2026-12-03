@@ -70,8 +70,12 @@ class F24LineModel extends IpBaseModel
      * colonna a credito) nelle deleghe dell'azienda attiva con scadenza
      * nell'anno $dueYear. È la parte del credito che non resta alla
      * liquidazione: VatReport la toglie dal credito riportato.
+     *
+     * Con $excludeF24Id la delega indicata resta fuori dal totale: nel modulo
+     * la stessa delega si sta modificando, e i suoi 6099 salvati vanno
+     * confrontati col credito, non contati come «già compensato altrove».
      */
-    public function vatCreditCompensated(int $creditYear, int $dueYear): float
+    public function vatCreditCompensated(int $creditYear, int $dueYear, ?int $excludeF24Id = null): float
     {
         $builder = $this->db->table($this->table)
             ->selectSum('ip_f24_lines.f24_line_credit', 'total')
@@ -80,6 +84,10 @@ class F24LineModel extends IpBaseModel
             ->where('ip_f24_lines.f24_line_year', $creditYear)
             ->where('ip_f24.f24_due_date >=', $dueYear . '-01-01')
             ->where('ip_f24.f24_due_date <=', $dueYear . '-12-31');
+
+        if ($excludeF24Id !== null) {
+            $builder->where('ip_f24.f24_id !=', $excludeF24Id);
+        }
 
         $row = scope_builder_to_company($builder, 'ip_f24')->get()->getRowArray();
 

@@ -52,6 +52,9 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                                     <?php if (!empty($r['lines_note'])): ?><div class="small text-muted"><?= esc($r['lines_note']) ?></div><?php endif; ?>
                                 <?php elseif (!empty($r['reason'])): ?>
                                     <small class="text-muted"><?= esc($r['reason']) ?></small>
+                                    <?php if (!empty($r['saved'])): ?>
+                                        <div class="small"><?= trans('f24_pending_saved', '', 'Conservata tra le quietanze da abbinare.') ?></div>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                                 <?php if (!empty($r['delega'])): ?>
                                     <?php /* La delega persa per un conflitto: si
@@ -77,6 +80,81 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                     <?php endif; ?>
                     </tbody>
                 </table>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php
+    /* Le quietanze che l'abbinamento non ha sistemato restano qui, con il
+       file già salvato: prima venivano scartate e per allegarle bisognava
+       ricaricare il PDF una per una. L'elenco sta sopra al caricamento perché
+       è quello che c'è da fare adesso. */
+    if (!empty($pending)):
+    ?>
+        <section class="ip-doc-section" id="f24-pending">
+            <div class="ip-doc-section__head">
+                <span class="ip-doc-step"><i class="fa fa-solid fa-clock" aria-hidden="true"></i></span>
+                <h2 class="ip-doc-section__title">
+                    <?= trans('f24_pending_title', '', 'Quietanze da abbinare') ?>
+                    <span class="badge text-bg-secondary"><?= count($pending) ?></span>
+                </h2>
+            </div>
+            <div class="ip-doc-section__body">
+                <p class="ip-number-help"><?= trans('f24_pending_help', '', 'Conservate con il file e i dati letti: scegli la delega e abbina, senza ricaricare il PDF.') ?></p>
+                <?php /* Una scheda per quietanza, non una tabella: a 375px sette
+                         colonne con un select dentro allargavano la pagina, e il
+                         select restava largo 48px. */ ?>
+                <ul class="ip-pending">
+                    <?php foreach ($pending as $p): ?>
+                        <li class="ip-pending__item">
+                            <div>
+                                <div class="ip-pending__head">
+                                    <a class="ip-pending__file" href="<?= site_url('f24/import/file/' . (int) $p['receipt_id']) ?>">
+                                        <?= esc($p['receipt_original'] ?: $p['receipt_file']) ?>
+                                    </a>
+                                    <span class="ip-pending__amount"><?= $p['receipt_amount'] !== null ? format_currency($p['receipt_amount']) : '—' ?></span>
+                                </div>
+                                <p class="ip-pending__meta">
+                                    <?= trans('paid_on', '', 'Versato il') ?> <?= !empty($p['receipt_date']) ? esc(date_from_mysql((string) $p['receipt_date'])) : '—' ?>
+                                    · <?= trans('protocol', '', 'Protocollo') ?> <?= esc($p['receipt_protocol'] ?: '—') ?>
+                                </p>
+                                <?php if (!empty($p['receipt_reason'])): ?>
+                                    <p class="ip-number-help"><?= esc((string) $p['receipt_reason']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="ip-pending__actions">
+                                <form method="POST" action="<?= site_url('f24/import/attach/' . (int) $p['receipt_id']) ?>">
+                                    <?= csrf_field() ?>
+                                    <select name="f24_id" class="form-control form-control-sm simple-select" required
+                                            aria-label="<?= esc(trans('f24_pending_attach_to', '', 'Abbina a'), 'attr') ?>">
+                                        <option value=""><?= trans('f24_pending_choose', '', 'Scegli la delega') ?></option>
+                                        <?php foreach ($open_f24 ?? [] as $f): ?>
+                                            <option value="<?= (int) $f['f24_id'] ?>">
+                                                <?php /* Scadenza e importo bastano a distinguerle:
+                                                         il periodo allungava l'opzione fino a
+                                                         non leggerne la fine. */ ?>
+                                                <?= esc(date_from_mysql((string) $f['f24_due_date']) . ' · ' . format_currency($f['f24_amount'])) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        <i class="fa fa-solid fa-link" aria-hidden="true"></i> <?= trans('f24_pending_attach', '', 'Abbina') ?>
+                                    </button>
+                                </form>
+                                <form method="POST" action="<?= site_url('f24/import/discard/' . (int) $p['receipt_id']) ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-secondary"
+                                            data-bs-toggle="confirm"
+                                            data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                                            data-confirm-body="<?= esc(trans('f24_pending_discard_confirm', '', 'Scartare la quietanza? Il file viene eliminato.'), 'attr') ?>"
+                                            data-confirm-ok="<?= esc(trans('f24_pending_discard', '', 'Scarta'), 'attr') ?>" data-confirm-danger="1">
+                                        <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('f24_pending_discard', '', 'Scarta') ?>
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
         </section>
     <?php endif; ?>
@@ -113,6 +191,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                     <li><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('f24_import_note_match', '', 'Ogni quietanza viene allegata all\'F24 con lo stesso importo ancora senza quietanza (pagato o da pagare).') ?></li>
                     <li><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('f24_import_note_create', '', 'Se non ce n\'è uno, l\'F24 viene creato dalla quietanza.') ?></li>
                     <li><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('f24_import_note_dupes', '', 'Quelle già importate (stesso protocollo) vengono saltate.') ?></li>
+                    <li><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('f24_import_note_pending', '', 'Quelle che non si possono abbinare restano in elenco con il loro file, pronte da abbinare a una delega.') ?></li>
                 </ul>
             </div>
         </section>
