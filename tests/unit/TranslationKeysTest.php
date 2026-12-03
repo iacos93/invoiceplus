@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\CalendarService;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -11,7 +12,8 @@ use PHPUnit\Framework\TestCase;
  * italiano: una chiave dimenticata non si vede in italiano e in inglese lascia
  * la scritta italiana, senza errori. Ne mancavano quasi cento. Questo test le
  * cerca nel codice; le chiavi composte a runtime (trans($etichetta)) restano
- * fuori, perché non si possono leggere dal sorgente.
+ * fuori, perché non si possono leggere dal sorgente: le fasce delle Scadenze,
+ * composte da CalendarService::BUCKETS, le controlla il test dedicato.
  *
  * @internal
  */
@@ -56,6 +58,34 @@ final class TranslationKeysTest extends TestCase
         }
 
         $this->assertSame([], $diversi, 'Segnaposto diversi fra italiano e inglese');
+    }
+
+    public function testLeFasceDelleScadenzeHannoLaTraduzione(): void
+    {
+        // La vista compone la chiave ('schedule_' . $bucketKey), quindi la
+        // scansione del codice non la vede: senza queste chiavi la pagina
+        // Scadenze in inglese mostrava il ripiego italiano di BUCKETS.
+        foreach (self::LINGUE as $lingua) {
+            $traduzioni = $this->traduzioni($lingua);
+
+            foreach (array_keys(CalendarService::BUCKETS) as $fascia) {
+                $this->assertArrayHasKey(
+                    'schedule_' . $fascia,
+                    $traduzioni,
+                    "Chiave schedule_{$fascia} assente in app/Language/{$lingua}/ip_lang.php"
+                );
+            }
+        }
+
+        $en = $this->traduzioni('en');
+
+        foreach (CalendarService::BUCKETS as $fascia => $meta) {
+            $this->assertNotSame(
+                $meta['label'],
+                $en['schedule_' . $fascia],
+                "La traduzione inglese di schedule_{$fascia} è rimasta in italiano"
+            );
+        }
     }
 
     /** @return array<string, mixed> */

@@ -13,6 +13,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **Card IVA della bacheca: le righe tornano col saldo.** Il totale è quello della liquidazione (quanto si versa nell'anno meno il credito che resta a dicembre) e comprende il credito portato dall'anno prima, l'acconto di dicembre e gli interessi trimestrali; il dettaglio mostrava solo IVA a debito e detraibile, quindi le cifre non sommavano al totale. Ora ci sono anche le righe «Credito dall'anno prima», «Acconto versato» e «Interessi trimestrali» (solo quando valgono qualcosa), e l'IVA in split payment compare sotto, come annotazione fuori dal saldo.
 - **«Scaduto» nell'elenco Scadenze conta solo le fatture.** Il riepilogo sommava nel «Scaduto» anche gli F24 e il bollo da versare, mentre «Da incassare» contava solo le fatture: due cifre vicine che misuravano cose diverse. Ora entrambe riguardano le fatture, e le imposte da versare restano nel totale della loro fascia.
+- **Fasce delle Scadenze tradotte.** «Scadute», «Entro 7 giorni», «Entro 30 giorni» e «Oltre 30 giorni» erano scritte solo nel codice: con l'interfaccia inglese restavano in italiano. Ora hanno la traduzione in entrambe le lingue.
 - **IVA «versata da enti» con la regola della liquidazione.** La riga dello split payment si calcolava sui soli clienti PA o con la scissione impostata sul cliente; ora usa la stessa classificazione della liquidazione, che comprende anche l'esigibilità «S» scelta sulla singola fattura: la cifra mostrata è quella che la liquidazione ha escluso dal debito.
 
 ## [v0.26.1] — 2026-12-02

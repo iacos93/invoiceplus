@@ -1959,6 +1959,10 @@ return array (
   'no_open_deadlines' => 'No open deadlines.',
   'open_deadlines' => 'Open deadlines',
   'schedule_of_total' => 'of %s, paid %s',
+  'schedule_overdue' => 'Overdue',
+  'schedule_week' => 'Due within 7 days',
+  'schedule_month' => 'Due within 30 days',
+  'schedule_later' => 'Beyond 30 days',
   'all_deadlines' => 'All',
   'open_deadline' => 'Open',
 );

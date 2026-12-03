@@ -1977,6 +1977,10 @@ return array (
   'no_open_deadlines' => 'Nessuna scadenza aperta.',
   'open_deadlines' => 'Scadenze aperte',
   'schedule_of_total' => 'su %s, pagato %s',
+  'schedule_overdue' => 'Scadute',
+  'schedule_week' => 'Entro 7 giorni',
+  'schedule_month' => 'Entro 30 giorni',
+  'schedule_later' => 'Oltre 30 giorni',
   'all_deadlines' => 'Tutte',
   'open_deadline' => 'Apri',
 );
