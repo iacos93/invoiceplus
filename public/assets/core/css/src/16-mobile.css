@@ -341,7 +341,8 @@
   #main-content .ip-dash-windows .ip-window-body--kpi .ip-window-trend { flex: 0 0 auto; width: auto; align-items: flex-start; }
   #main-content .ip-dash-windows .ip-window--wide .card-header-icon { display: inline-flex; }
   /* In mezza card voce e cifra non stanno affiancate. */
-  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-row {
+  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-row,
+  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-split-note {
     flex-direction: column;
     align-items: flex-start;
     gap: 0;

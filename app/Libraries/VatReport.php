@@ -16,6 +16,14 @@ use App\Services\VatService;
 class VatReport
 {
     /**
+     * Registro delle vendite già letto, per intervallo: liquidazione, posizione
+     * e stima del pro rata leggono lo stesso anno nella stessa richiesta.
+     *
+     * @var array<string, list<array<string, mixed>>>
+     */
+    private array $salesCache = [];
+
+    /**
      * Registro delle vendite: una riga per fattura e per aliquota/Natura.
      *
      * 'regime' vale 'ordinaria', 'split' (IVA versata dal cliente) oppure
@@ -25,6 +33,12 @@ class VatReport
      */
     public function sales(string $from, string $to): array
     {
+        $key = $from . '|' . $to;
+
+        if (isset($this->salesCache[$key])) {
+            return $this->salesCache[$key];
+        }
+
         $invoices = $this->invoices()
             ->where('ip_invoices.invoice_date_created >=', $from)
             ->where('ip_invoices.invoice_date_created <=', $to)
@@ -88,7 +102,7 @@ class VatReport
 
         usort($rows, static fn(array $a, array $b): int => $a['date'] <=> $b['date']);
 
-        return $rows;
+        return $this->salesCache[$key] = $rows;
     }
 
     /**
@@ -122,39 +136,74 @@ class VatReport
      * che ignorava quota detraibile, pro rata, cassa, credito dall'anno prima
      * e acconto.
      *
+     * Le componenti arrivano dai periodi di settle() (VatService::position):
+     * credito dall'anno prima, acconto di dicembre e interessi trimestrali
+     * compresi, così le righe della card tornano sempre col saldo.
+     *
+     * 'split' è l'IVA delle fatture in scissione dei pagamenti, fuori dal
+     * debito perché la versa l'ente: si conta con la stessa regola di
+     * regime(), non con una query a parte.
+     *
      * 'net' è positivo se c'è da versare, negativo se resta un credito.
      *
-     * @return array{year: int, debit: float, credit: float, payable: float, credit_end: float, net: float, series: list<float>}
+     * @return array{year: int, opening: float, advance: float, interest: float, debit: float, credit: float, payable: float, credit_end: float, net: float, split: float, series: list<float>}
      */
     public function position(int $year): array
     {
         $s       = $this->yearSettings($year);
         $periods = $this->settlement($year, $s['periodicity'], $s['opening'], $s['advance'], $s['pro_rata'], $s['cash']);
 
-        $debit    = 0.0;
-        $credit   = 0.0;
-        $payable  = 0.0;
-        $series   = [];
+        $series = [];
 
         foreach ($periods as $row) {
-            $debit   += (float) $row['debit'];
-            $credit  += (float) $row['credit'];
-            $payable += (float) $row['payable'];
             $series[] = round((float) $row['debit'] - (float) $row['credit'], 2);
         }
 
-        $last      = $periods === [] ? null : $periods[array_key_last($periods)];
-        $creditEnd = $last === null ? 0.0 : (float) $last['credit_carried'];
-
-        return [
-            'year'       => $year,
-            'debit'      => round($debit, 2),
-            'credit'     => round($credit, 2),
-            'payable'    => round($payable, 2),
-            'credit_end' => round($creditEnd, 2),
-            'net'        => round($payable - $creditEnd, 2),
-            'series'     => $series,
+        return ['year' => $year] + VatService::position($periods) + [
+            'split'  => $this->splitVat($this->sales($year . '-01-01', $year . '-12-31')),
+            'series' => $series,
         ];
+    }
+
+    /**
+     * Acconto di dicembre suggerito per l'anno: l'88% del saldo di dicembre
+     * dell'anno prima.
+     *
+     * La liquidazione dell'anno prima si calcola con le impostazioni di
+     * quell'anno — periodicità e IVA per cassa comprese — non con quelle scelte
+     * per l'anno in corso: l'acconto riguarda l'anno scorso e cambiare
+     * periodicità a gennaio non deve riscriverlo.
+     */
+    public function suggestedAdvance(int $year): float
+    {
+        $s       = $this->yearSettings($year - 1);
+        $periods = $this->settlement($year - 1, $s['periodicity'], $s['opening'], $s['advance'], $s['pro_rata'], $s['cash']);
+
+        return VatService::suggestedAdvance($periods[array_key_last($periods)]);
+    }
+
+    /**
+     * IVA delle vendite in scissione dei pagamenti.
+     *
+     * È la stessa classificazione di regime(), quindi è esattamente ciò che
+     * settlement() lascia fuori dal debito. Prima la card la contava con una
+     * query che conosceva solo i clienti PA o lo split sul cliente, non
+     * l'esigibilità «S» della singola fattura: la riga «versata da enti»
+     * poteva non corrispondere a ciò che la liquidazione aveva escluso.
+     *
+     * @param list<array<string, mixed>> $sales righe di sales()
+     */
+    public function splitVat(array $sales): float
+    {
+        $split = 0.0;
+
+        foreach ($sales as $row) {
+            if (($row['regime'] ?? '') === 'split') {
+                $split += (float) ($row['tax'] ?? 0);
+            }
+        }
+
+        return round($split, 2);
     }
 
     /**
@@ -472,17 +521,16 @@ class VatReport
         return scope_builder_to_company($builder, 'ip_invoices');
     }
 
-    /** Stessa regola dello split payment usata in Bacheca, più l'esigibilità in fattura. */
+    /**
+     * Regime IVA della fattura. La regola sta in VatService::regime(), perché è
+     * la stessa che classifica lo split nella card della Bacheca.
+     */
     private function regime(array $invoice): string
     {
-        $exigibility = (string) ($invoice['invoice_vat_exigibility'] ?? '');
-        $client      = (string) ($invoice['client_split_payment'] ?? '');
-
-        if ($exigibility === 'S' || $client === 'yes'
-            || (($client === '' || $client === 'auto') && ($invoice['client_type'] ?? '') === 'pa')) {
-            return 'split';
-        }
-
-        return $exigibility === 'D' ? 'differita' : 'ordinaria';
+        return VatService::regime(
+            (string) ($invoice['invoice_vat_exigibility'] ?? ''),
+            (string) ($invoice['client_split_payment'] ?? ''),
+            (string) ($invoice['client_type'] ?? '')
+        );
     }
 }

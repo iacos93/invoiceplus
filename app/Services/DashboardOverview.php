@@ -141,22 +141,13 @@ class DashboardOverview
         // gli anni» si mostra l'anno in corso, e la card lo dichiara.
         // L'IVA in scissione dei pagamenti non è un debito del venditore (la
         // PA la versa direttamente allo Stato): resta fuori dal debito e si
-        // mostra a parte come «versata da enti».
-        $vatReport      = new \App\Libraries\VatReport();
-        $vatYear        = $year > 0 ? $year : (int) date('Y');
-        $vat            = $vatReport->position($vatYear);
-        [$vatFrom, $vatTo] = [$vatYear . '-01-01', $vatYear . '-12-31'];
-        $ivaSalesTax    = $invoiceAmountModel->taxForPeriod($vatFrom, $vatTo);
-        $ivaSplitTax    = $invoiceAmountModel->taxForPeriod($vatFrom, $vatTo, true);
-        $ivaPayableTax  = $vat['debit'];
-        $ivaPurchaseTax = $vat['credit'];
-        $ivaTotal       = $vat['net'];
-
-        // Confronto con l'anno prima, se aveva movimenti IVA.
-        $prevVat  = $vatReport->position($vatYear - 1);
-        $ivaDelta = ($prevVat['debit'] != 0.0 || $prevVat['credit'] != 0.0)
-            ? $this->signedPercentDelta($ivaTotal, $prevVat['net'])
-            : null;
+        // mostra a parte come «versata da enti», con la stessa classificazione
+        // della liquidazione (esigibilità «S» compresa).
+        // Le righe del dettaglio sono le componenti dello stesso saldo —
+        // credito dall'anno prima, acconto versato, interessi trimestrali —
+        // così sommate danno `iva_total` senza doverlo spiegare a parte.
+        $vatYear = $year > 0 ? $year : (int) date('Y');
+        $iva     = $this->ivaOverview($vatYear);
 
         if ($prevInvoiceTotal !== null && $prevInvoiceTotal > 0) {
             [$prevFrom, $prevTo] = [$prevYear . '-01-01', $prevYear . '-12-31'];
@@ -172,10 +163,6 @@ class DashboardOverview
             $chartMax = max($chartMax, abs((float) $row['invoiced']), abs((float) $row['paid']));
         }
         $chartMax = $chartMax > 0 ? $chartMax : 1.0;
-
-        // Serie della sparkline: IVA a debito meno detraibile di ogni periodo
-        // della liquidazione (12 mesi o 4 trimestri, come la periodicità scelta).
-        $ivaSeries = $vat['series'];
 
         // Stesse serie su 12 mesi: l'Indice di redditività le mostra sempre, e i
         // grafici ricavi e costi le mostrano quando la finestra è espansa. La
@@ -310,15 +297,17 @@ class DashboardOverview
             'profit_total'          => $profitTotal,
             'profit_margin'         => $profitMargin,
             'profit_delta'          => $profitDelta,
-            'iva_total'             => $ivaTotal,
-            'iva_sales_tax'         => $ivaSalesTax,
-            'iva_payable_tax'       => $ivaPayableTax,
-            'iva_split_tax'         => $ivaSplitTax,
-            'iva_purchase_tax'      => $ivaPurchaseTax,
-            'iva_delta'             => $ivaDelta,
-            'iva_series'            => $ivaSeries,
+            'iva_total'             => $iva['total'],
+            'iva_payable_tax'       => $iva['payable'],
+            'iva_purchase_tax'      => $iva['purchase'],
+            'iva_opening'           => $iva['opening'],
+            'iva_advance'           => $iva['advance'],
+            'iva_interest'          => $iva['interest'],
+            'iva_split_tax'         => $iva['split'],
+            'iva_delta'             => $iva['delta'],
+            'iva_series'            => $iva['series'],
             'iva_year'              => $vatYear,
-            'iva_hidden'            => (active_company()['company_form'] ?? '') === 'forfettario',
+            'iva_hidden'            => $iva['hidden'],
             'chart_max'             => $chartMax,
             'chart_series_12'       => $chartSeries12,
             'expense_series_12'     => $expenseSeries12,
@@ -344,6 +333,59 @@ class DashboardOverview
         ];
 
         return $data;
+    }
+
+    /**
+     * I numeri della card IVA, dalla posizione della pagina Liquidazione IVA
+     * (VatReport::position), con il confronto sull'anno prima.
+     *
+     * Per un'azienda forfettaria la card non compare (`iva_hidden`): non si
+     * calcolano le due liquidazioni complete — l'anno e quello prima, con
+     * tutte le loro query — per numeri che la vista non stampa. Restano i
+     * valori neutri, che la vista ignora comunque.
+     *
+     * @return array{payable: float, purchase: float, split: float, total: float, opening: float, advance: float, interest: float, delta: float|null, series: list<float>, hidden: bool}
+     */
+    private function ivaOverview(int $vatYear): array
+    {
+        $iva = [
+            'payable'  => 0.0,
+            'purchase' => 0.0,
+            'split'    => 0.0,
+            'total'    => 0.0,
+            'opening'  => 0.0,
+            'advance'  => 0.0,
+            'interest' => 0.0,
+            'delta'    => null,
+            'series'   => [],
+            'hidden'   => (active_company()['company_form'] ?? '') === 'forfettario',
+        ];
+
+        if ($iva['hidden']) {
+            return $iva;
+        }
+
+        $report = new \App\Libraries\VatReport();
+        $vat    = $report->position($vatYear);
+
+        $iva['payable']  = $vat['debit'];
+        $iva['purchase'] = $vat['credit'];
+        $iva['split']    = $vat['split'];
+        $iva['total']    = $vat['net'];
+        $iva['opening']  = $vat['opening'];
+        $iva['advance']  = $vat['advance'];
+        $iva['interest'] = $vat['interest'];
+        // Serie della sparkline: IVA a debito meno detraibile di ogni periodo
+        // della liquidazione (12 mesi o 4 trimestri, come la periodicità scelta).
+        $iva['series']   = $vat['series'];
+
+        // Confronto con l'anno prima, se aveva movimenti IVA.
+        $prevVat      = $report->position($vatYear - 1);
+        $iva['delta'] = ($prevVat['debit'] != 0.0 || $prevVat['credit'] != 0.0)
+            ? $this->signedPercentDelta($iva['total'], $prevVat['net'])
+            : null;
+
+        return $iva;
     }
 
     private function aggregate(array $statusTotals, array $skipStatuses = []): array

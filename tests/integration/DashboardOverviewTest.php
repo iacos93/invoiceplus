@@ -115,6 +115,42 @@ final class DashboardOverviewTest extends CIUnitTestCase
         );
     }
 
+    public function testLaCardIvaNascostaNonCalcolaLeLiquidazioni(): void
+    {
+        // Azienda forfettaria nuova (id alto, così non è già nella cache di
+        // active_company()): la card IVA non compare, e non si pagano le due
+        // liquidazioni — l'anno e quello prima — che la vista scarterebbe.
+        $companyId = 990001;
+
+        $this->testDb->transBegin();
+        $this->testDb->table('ip_companies')->insert([
+            'company_id'   => $companyId,
+            'company_name' => 'Forfettaria di prova',
+            'company_form' => 'forfettario',
+        ]);
+
+        try {
+            $_SESSION['active_company_id'] = $companyId;
+
+            $dati = (new DashboardOverview())->overview((int) date('Y'));
+
+            $this->assertTrue($dati['iva_hidden']);
+            // Nessuna liquidazione calcolata: la serie della sparkline sarebbe
+            // di 12 (o 4) periodi anche senza movimenti.
+            $this->assertSame([], $dati['iva_series']);
+            $this->assertSame(0.0, $dati['iva_total']);
+            $this->assertSame(0.0, $dati['iva_payable_tax']);
+            $this->assertSame(0.0, $dati['iva_split_tax']);
+            $this->assertNull($dati['iva_delta']);
+            // Il resto della Panoramica resta quello di sempre.
+            $this->assertCount(6, $dati['chart_series']);
+            $this->assertIsArray($dati['donut_data']);
+        } finally {
+            $_SESSION['active_company_id'] = 1;
+            $this->testDb->transRollback();
+        }
+    }
+
     /**
      * Svuota la cache statica delle connessioni: senza, quella già aperta
      * verrebbe riusata al posto della copia.

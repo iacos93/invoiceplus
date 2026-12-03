@@ -665,6 +665,8 @@ $windowsToggle .= '</div></div>';
                         <div class="card-value<?= $ivaCredit ? ' card-value-success' : '' ?>">
                             <?= format_currency(abs($iva_total)) ?>
                         </div>
+                        <?php /* L'IVA in split payment non è un addendo (la versa
+                                 l'ente): sta sotto le righe, come annotazione. */ ?>
                         <dl class="ip-iva-detail">
                             <div class="ip-iva-row">
                                 <dt><?= trans('dashboard_iva_debit', '', 'IVA a debito') ?></dt>
@@ -674,11 +676,31 @@ $windowsToggle .= '</div></div>';
                                 <dt><?= trans('dashboard_iva_deductible', '', 'IVA detraibile') ?></dt>
                                 <dd>&minus;<?= format_currency($iva_purchase_tax) ?></dd>
                             </div>
-                            <div class="ip-iva-row ip-iva-row--split">
-                                <dt><?= trans('dashboard_iva_split', '', 'Versata da enti') ?></dt>
-                                <dd><?= format_currency($iva_split_tax) ?></dd>
+                            <?php if ($iva_opening > 0): ?>
+                            <div class="ip-iva-row">
+                                <dt><?= trans('dashboard_iva_opening', '', 'Credito dall\'anno prima') ?></dt>
+                                <dd>&minus;<?= format_currency($iva_opening) ?></dd>
                             </div>
+                            <?php endif; ?>
+                            <?php if ($iva_advance > 0): ?>
+                            <div class="ip-iva-row">
+                                <dt><?= trans('dashboard_iva_advance', '', 'Acconto versato') ?></dt>
+                                <dd>&minus;<?= format_currency($iva_advance) ?></dd>
+                            </div>
+                            <?php endif; ?>
+                            <?php if ($iva_interest > 0): ?>
+                            <div class="ip-iva-row">
+                                <dt><?= trans('dashboard_iva_interest', '', 'Interessi trimestrali') ?></dt>
+                                <dd>+<?= format_currency($iva_interest) ?></dd>
+                            </div>
+                            <?php endif; ?>
                         </dl>
+                        <?php if ($iva_split_tax > 0): ?>
+                        <p class="ip-iva-split-note">
+                            <span><?= trans('dashboard_iva_split', '', 'Versata da enti') ?></span>
+                            <strong><?= format_currency($iva_split_tax) ?></strong>
+                        </p>
+                        <?php endif; ?>
                     </div>
                     <div class="ip-window-trend">
                         <?= $trendBadge($iva_delta) ?>

@@ -6520,8 +6520,9 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 
 /* Riga "IVA" della dashboard: la cifra e' la "da pagare" (esclusa la
    scissione dei pagamenti), e il dettaglio si legge come un mini mastro —
-   vendite e acquisti in annotazione, l'IVA versata dagli enti in split
-   payment isolata in blu sotto una riga di chiusura. */
+   IVA a debito, detraibile, credito dall'anno prima, acconto e interessi
+   sono le componenti del saldo e sommate lo danno. L'IVA versata dagli enti
+   in split payment sta fuori: non entra nel saldo. */
 .ip-iva-detail {
   padding-top: 8px;
   border-top: 1px dashed var(--ip-border);
@@ -6548,17 +6549,24 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   font-variant-numeric: tabular-nums;
   color: var(--ip-text-strong);
 }
-.ip-iva-row--split {
-  margin-top: 3px;
+/* Annotazione sotto le righe che sommano: l'IVA in split payment la versa
+   l'ente, quindi non è un addendo del saldo. */
+.ip-iva-split-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ip-space-5);
+  margin: 6px 0 0;
   padding-top: 4px;
   border-top: 1px solid var(--ip-border);
-}
-.ip-iva-row--split dt,
-.ip-iva-row--split dd {
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-sm);
+  line-height: 1.35;
   color: var(--ip-info-text);
 }
-.ip-iva-row--split dd {
+.ip-iva-split-note strong {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* -----------------------------------------------------------------------------
@@ -15375,7 +15383,8 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   #main-content .ip-dash-windows .ip-window-body--kpi .ip-window-trend { flex: 0 0 auto; width: auto; align-items: flex-start; }
   #main-content .ip-dash-windows .ip-window--wide .card-header-icon { display: inline-flex; }
   /* In mezza card voce e cifra non stanno affiancate. */
-  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-row {
+  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-row,
+  #main-content .ip-dash-windows .ip-window:not(.ip-window--wide) .ip-iva-split-note {
     flex-direction: column;
     align-items: flex-start;
     gap: 0;

@@ -29,17 +29,8 @@ class Vat extends BaseController
         $cash        = $settings['cash'];
         $periods     = $report->settlement($year, $periodicity, $opening, $advance, $proRata, $cash);
 
-        // Acconto suggerito dall'anno precedente, con i suoi parametri.
-        $before   = $report->yearSettings($year - 1);
-        $previous = $report->settlement(
-            $year - 1,
-            $periodicity,
-            $before['opening'],
-            $before['advance'],
-            $before['pro_rata'],
-            $cash
-        );
-        $suggested = VatService::suggestedAdvance($previous[count($previous) - 1]);
+        // Acconto suggerito dall'anno precedente, con i parametri di quell'anno.
+        $suggested = $report->suggestedAdvance($year);
         $f24     = array_column(
             (new F24Model())->scopeToCompany()->whereIn('f24_period', array_merge(array_column($periods, 'label'), ['Acconto IVA ' . $year]))->findAll(),
             null,
@@ -75,16 +66,20 @@ class Vat extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $year        = $this->year();
-        $periodicity = $this->periodicity();
-        $report      = new VatReport();
+        $year   = $this->year();
+        $report = new VatReport();
+
+        // Le stesse impostazioni della pagina: un'unica lettura, così LIPE e
+        // liquidazione non possono partire da parametri diversi.
+        $settings    = $report->yearSettings($year);
+        $periodicity = $settings['periodicity'];
         $periods     = $report->settlement(
             $year,
             $periodicity,
-            (float) get_setting($this->key('vat_credit_' . $year), 0),
-            (float) get_setting($this->key('vat_advance_' . $year), 0),
-            (float) get_setting($this->key('vat_prorata_' . $year), 100),
-            (int) get_setting($this->key('vat_cash'), 0) === 1
+            $settings['opening'],
+            $settings['advance'],
+            $settings['pro_rata'],
+            $settings['cash']
         );
         $taxable = [];
 

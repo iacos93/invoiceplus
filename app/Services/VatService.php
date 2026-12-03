@@ -10,7 +10,9 @@ namespace App\Services;
  * dei trimestrali, scadenza e codice tributo.
  *
  * È un riepilogo per accantonare e per controllare i conti col commercialista:
- * non gestisce l'acconto di dicembre, il pro rata né il regime per cassa.
+ * il pro rata e il regime per cassa restano nel registro (VatReport), che gli
+ * passa i totali; credito dall'anno prima e acconto di dicembre già versato
+ * arrivano come parametri.
  */
 class VatService
 {
@@ -246,6 +248,25 @@ class VatService
     }
 
     /**
+     * Regime IVA di una fattura: «split» (scissione dei pagamenti), «differita»
+     * (esigibilità all'incasso) o «ordinaria».
+     *
+     * Un'unica definizione, perché la liquidazione, che toglie lo split dal
+     * debito, e la card della Bacheca, che lo mostra a parte, non possono
+     * classificare in due modi. Conta la scelta sulla singola fattura
+     * (esigibilità «S») oltre allo split impostato sul cliente o al cliente PA.
+     */
+    public static function regime(string $exigibility, string $clientSplit, string $clientType): string
+    {
+        if ($exigibility === 'S' || $clientSplit === 'yes'
+            || (($clientSplit === '' || $clientSplit === 'auto') && $clientType === 'pa')) {
+            return 'split';
+        }
+
+        return $exigibility === 'D' ? 'differita' : 'ordinaria';
+    }
+
+    /**
      * @param array<int, array{debit?: float, credit?: float}> $totals per numero di periodo
      * @param float $openingCredit credito IVA portato dall'anno precedente
      * @param float $advance       acconto di dicembre, scalato dall'ultimo periodo
@@ -303,5 +324,48 @@ class VatService
         }
 
         return $out;
+    }
+
+    /**
+     * Componenti del saldo IVA dell'anno, a partire dai periodi di settle().
+     *
+     * Le righe della card della Bacheca devono sommare al saldo: il saldo è
+     * ciò che si versa meno il credito che resta a dicembre, e comprende il
+     * credito portato dall'anno prima, l'acconto versato e gli interessi
+     * trimestrali, che la sola differenza fra IVA a debito e detraibile non
+     * spiega. «net» è la somma delle componenti restituite qui, così card e
+     * liquidazione non possono raccontare due saldi diversi.
+     *
+     * @param list<array<string, mixed>> $periods righe di settle()
+     *
+     * @return array{opening: float, advance: float, interest: float, debit: float, credit: float, payable: float, credit_end: float, net: float}
+     */
+    public static function position(array $periods): array
+    {
+        $debit = $credit = $payable = $interest = $advance = 0.0;
+
+        foreach ($periods as $row) {
+            $debit    += (float) ($row['debit'] ?? 0);
+            $credit   += (float) ($row['credit'] ?? 0);
+            $payable  += (float) ($row['payable'] ?? 0);
+            $interest += (float) ($row['interest'] ?? 0);
+            $advance  += (float) ($row['advance'] ?? 0);
+        }
+
+        $first     = $periods === [] ? null : $periods[array_key_first($periods)];
+        $last      = $periods === [] ? null : $periods[array_key_last($periods)];
+        $opening   = round($first === null ? 0.0 : (float) ($first['previous_credit'] ?? 0), 2);
+        $creditEnd = round($last === null ? 0.0 : (float) ($last['credit_carried'] ?? 0), 2);
+
+        return [
+            'opening'    => $opening,
+            'advance'    => round($advance, 2),
+            'interest'   => round($interest, 2),
+            'debit'      => round($debit, 2),
+            'credit'     => round($credit, 2),
+            'payable'    => round($payable, 2),
+            'credit_end' => $creditEnd,
+            'net'        => round($debit - $credit - $opening + $interest - $advance, 2),
+        ];
     }
 }

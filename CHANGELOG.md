@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- **Card IVA della bacheca: le righe tornano col saldo.** Il totale è quello della liquidazione (quanto si versa nell'anno meno il credito che resta a dicembre) e comprende il credito portato dall'anno prima, l'acconto di dicembre e gli interessi trimestrali; il dettaglio mostrava solo IVA a debito e detraibile, quindi le cifre non sommavano al totale. Ora ci sono anche le righe «Credito dall'anno prima», «Acconto versato» e «Interessi trimestrali» (solo quando valgono qualcosa), e l'IVA in split payment compare sotto, come annotazione fuori dal saldo.
+- **IVA «versata da enti» con la regola della liquidazione.** La riga dello split payment si calcolava sui soli clienti PA o con la scissione impostata sul cliente; ora usa la stessa classificazione della liquidazione, che comprende anche l'esigibilità «S» scelta sulla singola fattura: la cifra mostrata è quella che la liquidazione ha escluso dal debito.
+
 ## [v0.26.1] — 2026-12-02
 
 ### Corretto
