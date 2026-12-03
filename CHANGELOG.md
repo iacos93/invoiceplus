@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Riga dei totali nella Liquidazione IVA.** Sotto l'ultimo periodo della tabella c'è ora una riga «Totale anno» con IVA a debito, IVA detraibile, da versare nell'anno e credito che resta a dicembre; la striscia in testa resta, così i numeri si leggono anche appena aperta la pagina. La colonna «Riporti» resta vuota: sommare i crediti riportati periodo per periodo non significa niente.
+
 ### Corretto
 
 - **L'importo della card IVA apre la liquidazione.** La cifra grande era un testo semplice e il clic non faceva nulla, mentre nelle altre finestre KPI apre il dettaglio: ora porta alla pagina Liquidazione IVA dell'anno mostrato, come il titolo della card.

@@ -106,6 +106,23 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
+                <?php /* I totali dell'anno anche sotto l'ultimo periodo: la
+                         striscia in testa serve a leggerli appena aperta la
+                         pagina, questa riga a chiude il conto del registro.
+                         «Riporti» resta vuota: sommare i crediti riportati
+                         periodo per periodo non significa niente. */ ?>
+                <tfoot>
+                <tr class="fw-semibold">
+                    <td><?= trans('total', '', 'Totale') ?> <?= (int) $year ?></td>
+                    <td data-label="<?= esc(trans('vat_debit', '', 'IVA a debito'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatDebit) ?></td>
+                    <td data-label="<?= esc(trans('vat_deductible', '', 'IVA detraibile'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatDeduct) ?></td>
+                    <td></td>
+                    <td data-label="<?= esc(trans('vat_payable_year', '', 'Da versare nell\'anno'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatPayable) ?></td>
+                    <td data-label="<?= esc(trans('vat_credit_year_end', '', 'A credito a fine anno'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($vatYearEnd) ?></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                </tfoot>
             </table>
             </div>
         </div>

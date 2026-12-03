@@ -158,6 +158,68 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testLaLiquidazioneIvaChiudeConLaRigaDeiTotali(): void
+    {
+        $html = (string) $this->withSession($this->sessione())->get('/vat?year=2026')->response()->getBody();
+
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+
+        $tabella = null;
+        foreach ($dom->getElementsByTagName('table') as $table) {
+            if ($table->getElementsByTagName('tfoot')->length > 0) {
+                $tabella = $table;
+                break;
+            }
+        }
+
+        $this->assertNotNull($tabella, 'Manca la riga dei totali sotto la liquidazione');
+
+        $celle = static function (\DOMElement $tr): array {
+            $out = [];
+            foreach ($tr->childNodes as $nodo) {
+                if ($nodo instanceof \DOMElement) {
+                    $out[] = trim($nodo->textContent);
+                }
+            }
+
+            return $out;
+        };
+
+        $righe = $tabella->getElementsByTagName('tbody')->item(0)->getElementsByTagName('tr');
+        $piede = $celle($tabella->getElementsByTagName('tfoot')->item(0)->getElementsByTagName('tr')->item(0));
+
+        $dec = (string) get_setting('decimal_point', ',');
+        $tho = (string) get_setting('thousands_separator', '.');
+        $importo = static fn (string $t): float => (float) str_replace([$tho, $dec, ' ', "\u{00A0}"], ['', '.', '', ''], $t);
+
+        $this->assertStringContainsString('Totale 2026', $piede[0]);
+
+        $somme = [1 => 0.0, 2 => 0.0, 4 => 0.0];
+        $creditoFinale = 0.0;
+
+        foreach ($righe as $tr) {
+            $valori = $celle($tr);
+            if (count($valori) < 8) {
+                continue;
+            }
+
+            foreach (array_keys($somme) as $colonna) {
+                $somme[$colonna] += $importo($valori[$colonna]);
+            }
+            $creditoFinale = $importo($valori[5]);
+        }
+
+        // Il piede somma le stesse colonne del registro, e il credito è quello
+        // che resta a dicembre (l'ultimo periodo), non la somma dei riporti.
+        foreach ($somme as $colonna => $atteso) {
+            $this->assertEqualsWithDelta($atteso, $importo($piede[$colonna]), 0.01, "Colonna {$colonna}");
+        }
+        $this->assertEqualsWithDelta($creditoFinale, $importo($piede[5]), 0.01);
+    }
+
     public function testUnClienteConDocumentiNonSiElimina(): void
     {
         $row = $this->testDb->query('SELECT client_id FROM ip_invoices WHERE company_id = 1 ORDER BY invoice_id DESC LIMIT 1')->getRow();
