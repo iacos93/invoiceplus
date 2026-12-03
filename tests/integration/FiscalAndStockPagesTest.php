@@ -267,10 +267,11 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
             $html = (string) $this->withSession($this->sessione())->get('/vat?year=2037')->response()->getBody();
 
             // L'IVA in scissione non entra nel debito, ma la pagina la dichiara
-            // sotto la tabella con lo stesso importo della card in Bacheca.
-            $this->assertSame(1, preg_match('~class="ip-vat-split".*?ip-vat-split__help">(.*?)</p>.*?ip-vat-split__amount">(.*?)</strong>~s', $html, $nota));
+            // nella striscia dei totali con lo stesso importo della card in
+            // Bacheca, e il perché nel tooltip dell'etichetta.
+            $this->assertSame(1, preg_match('~ip-summary-label" title="([^"]*)">IVA versata da enti</span>\s*<span class="ip-summary-value">(.*?)</span>~s', $html, $nota));
             $this->assertSame(format_currency(22.0), trim($nota[2]));
-            $this->assertStringContainsString('pubblica amministrazione', $nota[1]);
+            $this->assertStringContainsString('pubblica amministrazione', html_entity_decode($nota[1], ENT_QUOTES | ENT_HTML5));
         } finally {
             $this->testDb->transRollback();
         }

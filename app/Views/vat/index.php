@@ -40,6 +40,13 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
         ['label' => trans('vat_deductible', '', 'IVA detraibile'), 'value' => format_currency($vatDeduct)],
         ['label' => trans('vat_payable_year', '', 'Da versare nell\'anno'), 'value' => format_currency($vatPayable), 'tone' => $vatPayable > 0 ? 'warning' : 'default'],
         ['label' => trans('vat_credit_year_end', '', 'A credito a fine anno'), 'value' => format_currency($vatYearEnd), 'tone' => $vatYearEnd > 0 ? 'success' : 'default'],
+        // L'IVA in scissione sta accanto ai totali perché si legge insieme a
+        // loro (è la ragione del credito che cresce), ma non è un addendo:
+        // la versa l'ente. Il perché va nel tooltip; senza fatture split la
+        // voce sparisce (value null, il partial la salta).
+        ['label' => trans('vat_split_short', '', 'IVA versata da enti'),
+         'value' => $vat_split > 0 ? format_currency($vat_split) : null,
+         'hint'  => trans('vat_split_paid_by_entities_help', '', 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.')],
     ]]) ?>
 
     <?php
@@ -148,20 +155,6 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
             </div>
         </div>
 
-    <?php if ($vat_split > 0): ?>
-    <?php /* Fuori dalle righe che sommano — la versa l'ente, non è un addendo
-             del debito — ma dentro la lettura del registro: che cosa è e il
-             perché a sinistra, in corpo normale perché una nota di servizio
-             non sembri un cavillo; l'importo a destra, la cifra che si cerca. */ ?>
-    <div class="ip-vat-split">
-        <span class="ip-vat-split__icon"><i class="fa fa-solid fa-building-columns" aria-hidden="true"></i></span>
-        <div class="ip-vat-split__body">
-            <p class="ip-vat-split__line"><?= trans('vat_split_paid_by_entities', '', 'IVA versata da enti (split payment)') ?></p>
-            <p class="ip-vat-split__help"><?= trans('vat_split_paid_by_entities_help', '', 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.') ?></p>
-        </div>
-        <strong class="ip-vat-split__amount"><?= format_currency($vat_split) ?></strong>
-    </div>
-    <?php endif; ?>
 
     <?php
     // Stima del pro rata definitivo, solo informativa: si mostra quando c'è

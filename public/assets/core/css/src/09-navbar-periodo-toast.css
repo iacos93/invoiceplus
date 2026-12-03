@@ -922,66 +922,11 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 .ip-sidebar .ip-year-filter .ip-select__value { font-variant-numeric: tabular-nums; }
 
 /* -----------------------------------------------------------------------------
-   29. IVA in scissione dei pagamenti — striscia sotto la liquidazione
+   29. Liquidazione IVA — tabella dei periodi
    --------------------------------------------------------------------------
-   L'IVA che versa l'ente non è un addendo del registro, quindi non può stare
-   in tabella né fra le righe che sommano al saldo; ma è una cifra fiscale,
-   non un errore da correggere, e non deve sembrare un avviso del sistema.
-   Da qui un riquadro informativo con lo stesso ritmo di una sezione: icona
-   in un tassello, a sinistra che cosa è e perché non entra nel debito, a
-   destra l'importo in mono e più grande, perché è la cifra che si cerca.
-   Il riquadro ha bordo e fondo propri, quindi l'importo a destra non si
-   confonde con le colonne della tabella sopra. Sotto i 576px l'importo
-   scende sotto il testo invece di comprimerlo. */
-.ip-vat-split {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--ip-space-5);
-  margin-block: var(--ip-space-5);
-  padding: var(--ip-space-5) var(--ip-card-pad-x);
-  border: 1px solid color-mix(in srgb, var(--ip-info) 30%, transparent);
-  border-radius: var(--ip-radius-lg);
-  background: var(--ip-info-bg);
-}
-.ip-vat-split__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ip-radius);
-  background: color-mix(in srgb, var(--ip-info) 16%, transparent);
-  color: var(--ip-info-text);
-  font-size: var(--ip-text-md);
-}
-.ip-vat-split__body { min-width: 0; }
-.ip-vat-split__line {
-  margin: 0;
-  font-size: var(--ip-text-md);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ip-text-strong);
-}
-.ip-vat-split__help {
-  margin: var(--ip-space-1) 0 0;
-  font-size: var(--ip-text-sm);
-  line-height: 1.45;
-  color: var(--ip-text-muted);
-}
-.ip-vat-split__amount {
-  font-family: var(--ip-mono);
-  font-size: var(--ip-text-md);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--ip-text-strong);
-}
-@media (max-width: 575.98px) {
-  .ip-vat-split { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-  .ip-vat-split__amount { grid-column: 2; }
-}
-
+   L'IVA in scissione dei pagamenti non ha più un riquadro suo: sta nella
+   striscia dei totali in testa alla pagina, con il perché nel tooltip.
+   --------------------------------------------------------------------------- */
 /* Tabella della liquidazione: gli zeri in tono muto, la cifra da versare
    in grassetto e la prossima scadenza segnata. Su dodici mesi quasi tutti
    a zero era l'unico modo di vedere subito dove c'è qualcosa da fare;
