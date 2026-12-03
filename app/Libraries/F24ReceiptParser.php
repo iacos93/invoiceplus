@@ -41,6 +41,10 @@ class F24ReceiptParser
      */
     private const MAX_DAYS_FROM_DUE = 366;
 
+    /** Valori di `missing` in read(): pdftotext assente, o PDF senza testo. */
+    public const MISSING_TOOL = 'tool';
+    public const MISSING_TEXT = 'text';
+
     private const DATE_LABELS = [
         'data\s+(?:del\s+)?versamento',
         'data\s+(?:di\s+|del\s+)?pagamento',
@@ -351,6 +355,53 @@ class F24ReceiptParser
     }
 
     /**
+     * Le deleghe aperte con lo stesso importo della quietanza, dalla più
+     * vicina alla data del versamento.
+     *
+     * Non è l'abbinamento: quello lo fa resolve(), che oltre l'anno rinuncia.
+     * Qui si suggerisce, e la conferma resta il clic di chi importa: per
+     * questo restano anche le deleghe lontane, che altrimenti sparirebbero
+     * dal select proprio quando servono a capire che il PDF è di un altro
+     * anno. A parità di distanza decide la scadenza più antica, così
+     * l'ordine è lo stesso a ogni apertura della pagina.
+     *
+     * @param array{amount: ?float, date: ?string} $receipt
+     * @param array<int, array<string, mixed>>     $open
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function sameAmount(array $receipt, array $open): array
+    {
+        if ($receipt['amount'] === null) {
+            return [];
+        }
+
+        $candidates = array_values(array_filter(
+            $open,
+            static fn ($f) => abs((float) $f['f24_amount'] - (float) $receipt['amount']) < 0.005
+        ));
+
+        $paid = !empty($receipt['date']) ? strtotime($receipt['date']) : false;
+
+        usort($candidates, static function (array $a, array $b) use ($paid): int {
+            $dueA = (string) $a['f24_due_date'];
+            $dueB = (string) $b['f24_due_date'];
+
+            if ($paid !== false) {
+                $distanza = abs(strtotime($dueA) - $paid) <=> abs(strtotime($dueB) - $paid);
+
+                if ($distanza !== 0) {
+                    return $distanza;
+                }
+            }
+
+            return strcmp($dueA, $dueB);
+        });
+
+        return $candidates;
+    }
+
+    /**
      * Nessuna delega con quell'importo: la quietanza può diventare un F24.
      *
      * @return array{status: 'none', id: null, candidates: array<int, array<string, mixed>>}
@@ -379,29 +430,76 @@ class F24ReceiptParser
             : null;
     }
 
+    /** Dove si trova pdftotext quando non è nel PATH del processo PHP. */
+    private const PDFTOTEXT_PATHS = ['/opt/homebrew/bin/pdftotext', '/usr/local/bin/pdftotext', '/usr/bin/pdftotext'];
+
+    /**
+     * Percorso di pdftotext (poppler), o null se sul server non c'è.
+     *
+     * Sta a parte dall'estrazione perché lo chiede anche «Stato del sistema»,
+     * per dirlo prima dell'importazione: senza il binario ogni quietanza
+     * arriva in elenco senza importo, e il motivo non è nel PDF.
+     */
+    public static function pdftotextBinary(): ?string
+    {
+        if (!function_exists('exec')) {
+            return null;
+        }
+
+        $bin = trim((string) @shell_exec('command -v pdftotext 2>/dev/null'));
+
+        if ($bin !== '') {
+            return $bin;
+        }
+
+        foreach (self::PDFTOTEXT_PATHS as $candidate) {
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Il testo del PDF e, se manca, il perché: `missing` distingue pdftotext
+     * assente da un PDF che non contiene testo (scansione, immagine). Sono
+     * due problemi diversi — il primo si risolve installando poppler, il
+     * secondo leggendo il file a mano — e chi importa deve sapere quale ha.
+     *
+     * @param string|null $binary percorso già risolto; null per cercarlo ora
+     *
+     * @return array{text: string, missing: ?string}
+     */
+    public static function read(string $path, ?string $binary = null): array
+    {
+        $bin = $binary ?? self::pdftotextBinary();
+
+        if ($bin === null || $bin === '') {
+            return ['text' => '', 'missing' => self::MISSING_TOOL];
+        }
+
+        $text = self::textFromPdf($path, $bin);
+
+        return ['text' => $text, 'missing' => trim($text) === '' ? self::MISSING_TEXT : null];
+    }
+
     /**
      * Testo di un PDF tramite pdftotext (poppler). Se il binario o exec()
      * mancano restituisce stringa vuota: l'import non si blocca, la
      * quietanza resta semplicemente da abbinare a mano.
+     *
+     * @param string|null $binary percorso già risolto; null per cercarlo ora
      */
-    public static function textFromPdf(string $path): string
+    public static function textFromPdf(string $path, ?string $binary = null): string
     {
         if (!function_exists('exec') || !is_file($path)) {
             return '';
         }
 
-        $bin = trim((string) @shell_exec('command -v pdftotext 2>/dev/null'));
+        $bin = $binary ?? self::pdftotextBinary();
 
-        if ($bin === '') {
-            foreach (['/opt/homebrew/bin/pdftotext', '/usr/local/bin/pdftotext', '/usr/bin/pdftotext'] as $candidate) {
-                if (is_executable($candidate)) {
-                    $bin = $candidate;
-                    break;
-                }
-            }
-        }
-
-        if ($bin === '') {
+        if ($bin === null || $bin === '') {
             return '';
         }
 

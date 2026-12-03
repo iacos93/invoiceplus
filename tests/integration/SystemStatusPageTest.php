@@ -109,12 +109,13 @@ final class SystemStatusPageTest extends CIUnitTestCase
             'Certificato SDICoop',
             'Backup dei file',
             'Dati senza azienda',
+            'Lettura delle quietanze F24',
         ] as $controllo) {
             $this->assertStringContainsString($controllo, $html, 'Manca il controllo: ' . $controllo);
         }
 
         $this->assertGreaterThanOrEqual(
-            14,
+            15,
             substr_count($html, 'badge text-bg-'),
             'Ogni controllo deve avere il suo stato, non solo l\'etichetta'
         );
@@ -122,7 +123,7 @@ final class SystemStatusPageTest extends CIUnitTestCase
         $this->assertStringContainsString('ip-status-hero', $html, 'Manca il riepilogo in testa');
         $this->assertStringContainsString('Rilevato il', $html, 'Manca l\'orario di rilevamento');
         $this->assertSame(
-            14,
+            15,
             substr_count($html, 'class="ip-status-row ip-status-row--'),
             'I controlli devono essere una riga ciascuno'
         );

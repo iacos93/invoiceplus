@@ -1999,6 +1999,8 @@ return array (
   'f24_pending_reason' => 'Perché è rimasta fuori',
   'f24_pending_attach_to' => 'Abbina a',
   'f24_pending_choose' => 'Scegli la delega',
+  'f24_pending_same_amount' => 'Stesso importo',
+  'f24_pending_other_forms' => 'Altre deleghe',
   'f24_pending_attach' => 'Abbina',
   'f24_pending_discard' => 'Scarta',
   'f24_pending_discard_confirm' => 'Scartare la quietanza? Il file viene eliminato.',

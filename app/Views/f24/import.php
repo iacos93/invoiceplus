@@ -104,6 +104,16 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                 <?php /* Una scheda per quietanza, non una tabella: a 375px sette
                          colonne con un select dentro allargavano la pagina, e il
                          select restava largo 48px. */ ?>
+                <?php
+                /* Deleghe per id: quelle della quietanza arrivano già ordinate
+                   per vicinanza al versamento, e le altre restano comunque
+                   raggiungibili sotto, così si può correggere il suggerimento. */
+                $deleghe = [];
+                foreach ($open_f24 ?? [] as $f) {
+                    $deleghe[(int) $f['f24_id']] = $f;
+                }
+                $etichettaDelega = static fn (array $f): string => date_from_mysql((string) $f['f24_due_date']) . ' · ' . format_currency($f['f24_amount']);
+                ?>
                 <ul class="ip-pending">
                     <?php foreach ($pending as $p): ?>
                         <li class="ip-pending__item">
@@ -125,17 +135,42 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                             <div class="ip-pending__actions">
                                 <form method="POST" action="<?= site_url('f24/import/attach/' . (int) $p['receipt_id']) ?>">
                                     <?= csrf_field() ?>
+                                    <?php
+                                    /* Le deleghe con lo stesso importo stanno in cima e la più
+                                       vicina al versamento è già selezionata: sono quelle che
+                                       l'abbinamento automatico non ha saputo decidere, e cercarle
+                                       fra tutte le deleghe aperte era il lavoro da fare a mano. */
+                                    $candidati = array_values(array_filter(
+                                        array_map('intval', $p['f24_candidates'] ?? []),
+                                        static fn (int $id): bool => isset($deleghe[$id])
+                                    ));
+                                    $suggerita = isset($p['f24_suggested']) ? (int) $p['f24_suggested'] : null;
+                                    $altre     = array_values(array_diff(array_keys($deleghe), $candidati));
+                                    ?>
                                     <select name="f24_id" class="form-control form-control-sm simple-select" required
                                             aria-label="<?= esc(trans('f24_pending_attach_to', '', 'Abbina a'), 'attr') ?>">
                                         <option value=""><?= trans('f24_pending_choose', '', 'Scegli la delega') ?></option>
-                                        <?php foreach ($open_f24 ?? [] as $f): ?>
-                                            <option value="<?= (int) $f['f24_id'] ?>">
-                                                <?php /* Scadenza e importo bastano a distinguerle:
-                                                         il periodo allungava l'opzione fino a
-                                                         non leggerne la fine. */ ?>
-                                                <?= esc(date_from_mysql((string) $f['f24_due_date']) . ' · ' . format_currency($f['f24_amount'])) ?>
-                                            </option>
-                                        <?php endforeach; ?>
+                                        <?php if ($candidati !== []): ?>
+                                            <optgroup label="<?= esc(trans('f24_pending_same_amount', '', 'Stesso importo'), 'attr') ?>">
+                                                <?php foreach ($candidati as $id): ?>
+                                                    <?php /* Scadenza e importo bastano a distinguerle:
+                                                             il periodo allungava l'opzione fino a
+                                                             non leggerne la fine. */ ?>
+                                                    <option value="<?= $id ?>"<?= $id === $suggerita ? ' selected' : '' ?>><?= esc($etichettaDelega($deleghe[$id])) ?></option>
+                                                <?php endforeach; ?>
+                                            </optgroup>
+                                            <?php if ($altre !== []): ?>
+                                                <optgroup label="<?= esc(trans('f24_pending_other_forms', '', 'Altre deleghe'), 'attr') ?>">
+                                                    <?php foreach ($altre as $id): ?>
+                                                        <option value="<?= $id ?>"><?= esc($etichettaDelega($deleghe[$id])) ?></option>
+                                                    <?php endforeach; ?>
+                                                </optgroup>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <?php foreach ($deleghe as $id => $f): ?>
+                                                <option value="<?= $id ?>"><?= esc($etichettaDelega($f)) ?></option>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
                                     </select>
                                     <button type="submit" class="btn btn-sm btn-primary">
                                         <i class="fa fa-solid fa-link" aria-hidden="true"></i> <?= trans('f24_pending_attach', '', 'Abbina') ?>

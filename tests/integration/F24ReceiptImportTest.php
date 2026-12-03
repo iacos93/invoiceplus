@@ -606,6 +606,52 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * Una quietanza in attesa porta in cima le deleghe con lo stesso importo
+     * e ne preseleziona una: quella più vicina al versamento. Sono le
+     * candidate che l'abbinamento automatico non ha saputo distinguere, e
+     * cercarle fra tutte le deleghe aperte era il lavoro da fare a mano.
+     */
+    public function testLaQuietanzaInAttesaPreselezionaLaDelegaPiuVicina(): void
+    {
+        $importo = 7632.19;
+        $vicina  = $this->delegaAperta($importo, date('Y-m-d', strtotime('-4 days')));
+        $lontana = $this->delegaAperta($importo, date('Y-m-d', strtotime('+40 days')));
+        $altra   = $this->delegaAperta(111.11, date('Y-m-d'));
+
+        $this->testDb->query(
+            'INSERT INTO ip_f24_receipts (company_id, receipt_amount, receipt_date, receipt_file, receipt_original, receipt_created) VALUES (1, ?, ?, ?, ?, ?)',
+            [$importo, date('Y-m-d', strtotime('-1 day')), 'quietanza-in-attesa.pdf', 'quietanza.pdf', date('Y-m-d H:i:s')]
+        );
+
+        // esc(..., 'attr') codifica anche lo spazio nel label del gruppo:
+        // si confronta il testo che il browser mostra, non l'HTML grezzo.
+        $html = html_entity_decode(
+            (string) $this->withSession($this->sessione())->get('/f24/import')->response()->getBody(),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        );
+
+        $this->assertStringContainsString('Stesso importo', $html, 'Le deleghe di pari importo non sono raggruppate');
+        $this->assertMatchesRegularExpression(
+            '/<option value="' . $vicina . '" selected>/',
+            $html,
+            'La delega più vicina al versamento non è preselezionata'
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/<option value="' . $lontana . '" selected>/',
+            $html,
+            'La delega lontana dal versamento è stata preselezionata'
+        );
+
+        // Le deleghe di importo diverso restano raggiungibili, ma dopo.
+        $this->assertLessThan(
+            strpos($html, 'value="' . $altra . '"'),
+            strpos($html, 'value="' . $vicina . '"'),
+            'La delega di pari importo deve venire prima delle altre'
+        );
+    }
+
+    /**
      * Una delega aperta, senza quietanza, con l'importo e la scadenza dati e,
      * se serve, il periodo: è quello che compare accanto alla scadenza
      * nell'esito.

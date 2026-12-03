@@ -1981,6 +1981,8 @@ return array (
   'f24_pending_reason' => 'Why it was left out',
   'f24_pending_attach_to' => 'Match to',
   'f24_pending_choose' => 'Pick the form',
+  'f24_pending_same_amount' => 'Same amount',
+  'f24_pending_other_forms' => 'Other forms',
   'f24_pending_attach' => 'Match',
   'f24_pending_discard' => 'Discard',
   'f24_pending_discard_confirm' => 'Discard the receipt? Its file will be deleted.',

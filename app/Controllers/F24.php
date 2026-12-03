@@ -350,9 +350,11 @@ class F24 extends BaseController
      * letto, abbinato all'F24 aperto con lo stesso importo e registrato come
      * pagamento (data di versamento, protocollo, file allegato).
      *
-     * Le quietanze non abbinate non vengono conservate: senza una delega a
-     * cui appartengono resterebbero file orfani in writable/. L'esito le
-     * elenca, e si allegano a mano dal form della delega giusta.
+     * Le quietanze che non si possono abbinare restano in elenco con il loro
+     * file, e si abbinano da lì con un clic; quelle che il PDF non lascia
+     * leggere si distinguono da quelle con un tracciato non riconosciuto,
+     * perché sono due cose da fare diverse (installare poppler, leggere il
+     * file a mano).
      */
     public function import()
     {
@@ -382,7 +384,12 @@ class F24 extends BaseController
                 continue;
             }
 
-            $text        = F24ReceiptParser::textFromPdf($file->getTempName());
+            // Il perché il testo manca cambia cosa deve fare chi importa:
+            // senza pdftotext si installa poppler, con una scansione si legge
+            // il PDF a mano. Il parser, da solo, restituisce vuoto in entrambi
+            // i casi e i due problemi finirebbero con lo stesso messaggio.
+            $lettura     = F24ReceiptParser::read($file->getTempName());
+            $text        = $lettura['text'];
             $data        = $parser->parse($text);
             $row['data'] = $data;
 
@@ -394,7 +401,13 @@ class F24 extends BaseController
             // Illeggibile non vuol dire inutile: il PDF è la quietanza, e si
             // conserva per abbinarla guardandola.
             if ($data['amount'] === null || $data['date'] === null) {
-                $results[] = $this->keepPending($row, $file, $data, [], 'Importo o data del versamento non riconosciuti nel PDF');
+                $motivo = match ($lettura['missing']) {
+                    F24ReceiptParser::MISSING_TOOL => 'Testo non estratto dal PDF: pdftotext (poppler) non è installato sul server',
+                    F24ReceiptParser::MISSING_TEXT => 'Il PDF non contiene testo (scansione o immagine): importo e data vanno letti dal file',
+                    default                         => 'Importo o data del versamento non riconosciuti nel testo del PDF',
+                };
+
+                $results[] = $this->keepPending($row, $file, $data, [], $motivo);
                 continue;
             }
 
@@ -552,11 +565,30 @@ class F24 extends BaseController
      */
     private function importView(?array $results, int $matched = 0)
     {
+        $pending = (new F24ReceiptModel())->pending();
+        $open    = $this->model->withoutReceipt();
+
+        // Le deleghe con lo stesso importo vanno in cima al select e la più
+        // vicina al versamento è già scelta: è il caso che l'abbinamento
+        // automatico ha lasciato aperto, e cercarla fra tutte le deleghe
+        // aperte è il lavoro che questa pagina deve risparmiare. La scelta
+        // resta modificabile: il clic su «Abbina» è la conferma.
+        foreach ($pending as &$quietanza) {
+            $candidati = F24ReceiptParser::sameAmount([
+                'amount' => $quietanza['receipt_amount'] !== null ? (float) $quietanza['receipt_amount'] : null,
+                'date'   => $quietanza['receipt_date'] !== null ? (string) $quietanza['receipt_date'] : null,
+            ], $open);
+
+            $quietanza['f24_candidates'] = array_map(static fn (array $f): int => (int) $f['f24_id'], $candidati);
+            $quietanza['f24_suggested']  = $quietanza['f24_candidates'][0] ?? null;
+        }
+        unset($quietanza);
+
         return view('f24/import', [
             'results'  => $results,
             'matched'  => $matched,
-            'pending'  => (new F24ReceiptModel())->pending(),
-            'open_f24' => $this->model->withoutReceipt(),
+            'pending'  => $pending,
+            'open_f24' => $open,
         ]);
     }
 

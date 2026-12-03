@@ -615,4 +615,24 @@ final class SystemStatusTest extends CIUnitTestCase
             rmdir($dir);
         }
     }
+
+    /**
+     * Senza pdftotext le quietanze entrano in elenco senza importo, e il
+     * motivo non si vede dal PDF: la pagina lo dice prima, con il pacchetto
+     * da installare. Il percorso si passa da fuori per non dipendere da cosa
+     * c'è sulla macchina che esegue i test.
+     */
+    public function testSenzaPdftotextLeQuietanzeNonSiLeggono(): void
+    {
+        $manca = $this->stato()->receiptTextCheck('');
+
+        $this->assertSame(SystemStatus::WARNING, $manca['state']);
+        $this->assertSame('pdftotext non trovato', $manca['detail']);
+        $this->assertStringContainsString('poppler', $manca['hint']);
+
+        $presente = $this->stato()->receiptTextCheck(PHP_BINARY);
+
+        $this->assertSame(SystemStatus::OK, $presente['state']);
+        $this->assertStringContainsString(PHP_BINARY, $presente['detail']);
+    }
 }

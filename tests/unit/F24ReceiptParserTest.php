@@ -176,4 +176,93 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $this->assertSame([], (new F24ReceiptParser())->lines($text, 1200.0));
         $this->assertSame([], (new F24ReceiptParser())->lines($text, null));
     }
+
+    /**
+     * «Nessun testo» ha due cause diverse: pdftotext che non c'è (si installa
+     * poppler) e un PDF che testo non ne ha (scansione: si legge a mano).
+     * Senza la distinzione le due finivano nello stesso messaggio.
+     */
+    public function testIlTestoMancanteDiceSeMancaIlBinarioOPortaIlPdf(): void
+    {
+        $pdf = tempnam(sys_get_temp_dir(), 'quietanza');
+        $this->assertNotFalse($pdf);
+        file_put_contents($pdf, '%PDF-1.4');
+
+        $senzaTesto = tempnam(sys_get_temp_dir(), 'pdftotext');
+        $this->assertNotFalse($senzaTesto);
+        file_put_contents($senzaTesto, "#!/bin/sh\nexit 0\n");
+        chmod($senzaTesto, 0755);
+
+        try {
+            $this->assertSame(
+                ['text' => '', 'missing' => F24ReceiptParser::MISSING_TOOL],
+                F24ReceiptParser::read($pdf, ''),
+                'Senza il binario il motivo deve essere il binario mancante'
+            );
+
+            $this->assertSame(
+                ['text' => '', 'missing' => F24ReceiptParser::MISSING_TEXT],
+                F24ReceiptParser::read($pdf, $senzaTesto),
+                'Con il binario ma senza testo il motivo deve essere il PDF'
+            );
+        } finally {
+            @unlink($pdf);
+            @unlink($senzaTesto);
+        }
+    }
+
+    public function testIlTestoEstrattoArrivaAlParser(): void
+    {
+        $pdf = tempnam(sys_get_temp_dir(), 'quietanza');
+        $this->assertNotFalse($pdf);
+        file_put_contents($pdf, '%PDF-1.4');
+
+        // Un pdftotext finto: quello vero serve al test d'integrazione, qui
+        // conta solo che il testo che esce dal binario arrivi al parser.
+        $finto = tempnam(sys_get_temp_dir(), 'pdftotext');
+        $this->assertNotFalse($finto);
+        file_put_contents($finto, "#!/bin/sh\nprintf 'IMPORTO VERSATO 1.234,56 DATA DEL VERSAMENTO 16/05/2024 PROTOCOLLO TELEMATICO 24051612345678901-000001'\n");
+        chmod($finto, 0755);
+
+        try {
+            $lettura = F24ReceiptParser::read($pdf, $finto);
+
+            $this->assertNull($lettura['missing'], 'Un PDF con testo non deve risultare illeggibile');
+
+            $r = (new F24ReceiptParser())->parse($lettura['text']);
+
+            $this->assertSame(1234.56, $r['amount']);
+            $this->assertSame('2024-05-16', $r['date']);
+            $this->assertSame('24051612345678901-000001', $r['protocol']);
+        } finally {
+            @unlink($pdf);
+            @unlink($finto);
+        }
+    }
+
+    /**
+     * Le candidate di una quietanza in attesa: stesso importo, dalla più
+     * vicina alla data del versamento. La tolleranza è quella dell'abbinamento
+     * automatico, e una delega di importo diverso non entra.
+     */
+    public function testLeDelegheDiPariImportoVannoDallaPiuVicinaAlVersamento(): void
+    {
+        $open = [
+            ['f24_id' => 1, 'f24_amount' => 500.00, 'f24_due_date' => '2025-06-30'],
+            ['f24_id' => 2, 'f24_amount' => 500.00, 'f24_due_date' => '2025-07-31'],
+            ['f24_id' => 3, 'f24_amount' => 499.99, 'f24_due_date' => '2025-07-16'],
+        ];
+
+        $ordinate = F24ReceiptParser::sameAmount(['amount' => 500.0, 'date' => '2025-07-10'], $open);
+
+        $this->assertSame([1, 2], array_column($ordinate, 'f24_id'), 'La rata più vicina al versamento deve venire per prima');
+        $this->assertSame([], F24ReceiptParser::sameAmount(['amount' => null, 'date' => '2025-07-10'], $open));
+
+        // Senza data di versamento resta l'ordine di scadenza: nessun criterio
+        // inventato per mettere una rata davanti all'altra.
+        $this->assertSame(
+            [1, 2],
+            array_column(F24ReceiptParser::sameAmount(['amount' => 500.0, 'date' => null], $open), 'f24_id')
+        );
+    }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Libraries\F24ReceiptParser;
+
 /**
  * Controlli di salute dell'installazione, per la pagina "Stato del sistema".
  *
@@ -86,6 +88,7 @@ final class SystemStatus
             $this->diskCheck(),
             $this->logCheck(),
             $this->orphanCheck(),
+            $this->receiptTextCheck(),
         ]));
     }
 
@@ -689,6 +692,42 @@ final class SystemStatus
             'hint'   => $vecchio || $size === 0
                 ? 'L\'ultima copia dei file e\' vecchia o vuota, mentre il dump del database puo\' essere recente: il backup dei file ha smesso di riuscire. Guarda il log di cron/backup.'
                 : '',
+        ];
+    }
+
+    /**
+     * pdftotext (poppler) per leggere le quietanze F24.
+     *
+     * Senza il binario l'importazione non si ferma, ma ogni quietanza arriva
+     * in elenco senza importo, data e protocollo: un guasto che si scopre
+     * solo aprendo un PDF e confrontandolo con la riga. Qui si dice prima, e
+     * si dice che cosa installare.
+     *
+     * @param string|null $binary percorso già risolto; null per cercarlo ora
+     *
+     * @return array{key: string, label: string, state: string, detail: string, hint: string}
+     */
+    public function receiptTextCheck(?string $binary = null): array
+    {
+        $label = 'Lettura delle quietanze F24';
+        $bin   = $binary ?? F24ReceiptParser::pdftotextBinary();
+
+        if ($bin === null || $bin === '') {
+            return [
+                'key'    => 'pdftotext',
+                'label'  => $label,
+                'state'  => self::WARNING,
+                'detail' => 'pdftotext non trovato',
+                'hint'   => 'Senza pdftotext (pacchetto poppler-utils) l\'importazione delle quietanze non legge importo, data e protocollo: i PDF restano in elenco come «senza testo» e vanno abbinati a mano. Installalo sul server (apt install poppler-utils), poi ricarica PHP-FPM.',
+            ];
+        }
+
+        return [
+            'key'    => 'pdftotext',
+            'label'  => $label,
+            'state'  => self::OK,
+            'detail' => 'pdftotext disponibile: ' . $bin,
+            'hint'   => '',
         ];
     }
 
