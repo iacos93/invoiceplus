@@ -268,9 +268,9 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
 
             // L'IVA in scissione non entra nel debito, ma la pagina la dichiara
             // sotto la tabella con lo stesso importo della card in Bacheca.
-            $this->assertSame(1, preg_match('~ip-vat-split-note.*?</p>~s', $html, $nota));
-            $this->assertStringContainsString('split payment', $nota[0]);
-            $this->assertStringContainsString(format_currency(22.0), $nota[0]);
+            $this->assertSame(1, preg_match('~class="ip-vat-split".*?ip-vat-split__help">(.*?)</p>.*?ip-vat-split__amount">(.*?)</strong>~s', $html, $nota));
+            $this->assertSame(format_currency(22.0), trim($nota[2]));
+            $this->assertStringContainsString('pubblica amministrazione', $nota[1]);
         } finally {
             $this->testDb->transRollback();
         }

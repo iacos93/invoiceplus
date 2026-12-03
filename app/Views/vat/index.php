@@ -128,15 +128,18 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
         </div>
 
     <?php if ($vat_split > 0): ?>
-    <?php /* Fuori dal `<dl>` e dal debito: non è un addendo della
-             liquidazione, è IVA che il cliente versa allo Stato per noi. */ ?>
-    <p class="ip-number-help ip-vat-split-note">
-        <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
-        <?= esc(sprintf(
-            trans('vat_split_paid_by_entities', '', 'IVA versata da enti (split payment): %s, esclusa dal debito. La versa la pubblica amministrazione.'),
-            format_currency($vat_split)
-        )) ?>
-    </p>
+    <?php /* Fuori dalle righe che sommano — la versa l'ente, non è un addendo
+             del debito — ma dentro la lettura del registro: che cosa è e il
+             perché a sinistra, in corpo normale perché una nota di servizio
+             non sembri un cavillo; l'importo a destra, la cifra che si cerca. */ ?>
+    <div class="ip-vat-split">
+        <span class="ip-vat-split__icon"><i class="fa fa-solid fa-building-columns" aria-hidden="true"></i></span>
+        <div class="ip-vat-split__body">
+            <p class="ip-vat-split__line"><?= trans('vat_split_paid_by_entities', '', 'IVA versata da enti (split payment)') ?></p>
+            <p class="ip-vat-split__help"><?= trans('vat_split_paid_by_entities_help', '', 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.') ?></p>
+        </div>
+        <strong class="ip-vat-split__amount"><?= format_currency($vat_split) ?></strong>
+    </div>
     <?php endif; ?>
 
     <?php
