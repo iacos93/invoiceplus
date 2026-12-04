@@ -88,6 +88,30 @@ final class HtaccessAssetRulesTest extends CIUnitTestCase
         $this->assertStringContainsString('access plus 1 year', $this->blocco('mod_expires.c'));
     }
 
+    public function testGliAssetSenzaVersioneNonHannoCacheLunga(): void
+    {
+        // Un indirizzo senza ?v= non cambia quando cambia il file: con la
+        // cache di un anno resta il build vecchio, e dietro un CDN resta molto
+        // di più. La cache lunga deve valere solo per gli indirizzi versionati.
+        $htaccess = $this->htaccess();
+
+        $this->assertStringContainsString('RewriteCond %{QUERY_STRING} !(^|&)v=', $htaccess);
+        $this->assertStringContainsString('RewriteRule ^assets/ - [E=IP_ASSET_NON_VERSIONATO:1]', $htaccess);
+
+        // Come per la cache lunga: due copie, una per mod_expires e una per
+        // mod_headers, perché basta che uno dei due moduli manchi.
+        $this->assertSame(
+            2,
+            substr_count($htaccess, 'Header set Cache-Control "no-cache" env=IP_ASSET_NON_VERSIONATO'),
+            'Gli asset senza ?v= devono restare ricontrollabili in entrambi i blocchi'
+        );
+        $this->assertSame(
+            2,
+            substr_count($htaccess, 'Header unset Expires env=IP_ASSET_NON_VERSIONATO'),
+            'Una scadenza futura sarebbe la stessa cache lunga scritta in un altro modo'
+        );
+    }
+
     public function testOgniTipoDiAssetInCacheESullaLista(): void
     {
         $htaccess = $this->htaccess();

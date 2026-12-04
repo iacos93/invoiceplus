@@ -16,14 +16,16 @@
  *
  * Cambiare VERSIONE butta via le cache precedenti alla prossima attivazione.
  */
-const VERSIONE = 'v4';
+const VERSIONE = 'v5';
 const CACHE_STATICI = 'invoiceplus-statici-' + VERSIONE;
 const BASE = new URL('./', self.location).pathname;   // l'app può stare in una sottocartella
 const OFFLINE = BASE + 'offline.html';
+// Solo file che non hanno una versione da mettere nell'indirizzo. Gli asset
+// stanno fuori: qui l'indirizzo sarebbe quello nudo, e una copia salvata
+// all'installazione resterebbe quella di settimane prima (proprio ciò che
+// ?v= serve a evitare). Le pagine li chiedono già versionati.
 const PRECACHE = [
     OFFLINE,
-    BASE + 'assets/core/img/favicon.svg',
-    BASE + 'assets/core/img/pwa-192.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -72,7 +74,13 @@ async function statico(request) {
         return inCache;
     }
 
-    const rete = fetch(request)
+    // Senza ?v= l'indirizzo non cambia quando il file cambia: si chiede al
+    // server, non alla cache HTTP del browser (che per quell'indirizzo può
+    // tenere una copia vecchia anche per anni). La copia in cache resta come
+    // rete di sicurezza per quando la rete manca. Prima si serviva subito la
+    // copia vecchia aggiornandola in sottofondo: bastava una risposta ferma
+    // in cache per non uscirne più.
+    const rete = fetch(request, { cache: versionato ? 'default' : 'reload' })
         .then((response) => {
             if (response.ok && response.type === 'basic') {
                 salva(cache, request, response.clone());
@@ -80,10 +88,8 @@ async function statico(request) {
             return response;
         });
 
-    // Senza versione: subito la copia in cache, intanto la si aggiorna.
-    if (inCache) {
-        rete.catch(() => {});
-        return inCache;
+    if (!versionato && inCache) {
+        return rete.catch(() => inCache);
     }
 
     return rete;

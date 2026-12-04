@@ -36,6 +36,14 @@ Options -Indexes
 	# Ensure Authorization header is passed along
 	RewriteCond %{HTTP:Authorization} .
 	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+	# Asset chiesti senza ?v=: la cache lunga vale solo per gli indirizzi
+	# versionati. Un indirizzo nudo non cambia quando cambia il file: con la
+	# regola di un anno (e peggio dietro un CDN) servirebbe il build vecchio
+	# finché quella copia non scade. Il blocco mod_expires/mod_headers più
+	# sotto legge questa variabile e toglie la cache lunga a questi file.
+	RewriteCond %{QUERY_STRING} !(^|&)v=
+	RewriteRule ^assets/ - [E=IP_ASSET_NON_VERSIONATO:1]
 </IfModule>
 
 <IfModule !mod_rewrite.c>
@@ -49,8 +57,11 @@ Options -Indexes
 # ----------------------------------------------------------------------
 # Gli asset dell'applicazione portano già ?v=filemtime (asset_version() in
 # ip_helpers.php): quando il file cambia cambia l'URL, quindi una cache lunga
-# e "immutable" è sicura per costruzione. Il testo HTML resta fuori dalla
-# cache: è la pagina, la decide il server a ogni richiesta.
+# e "immutable" è sicura per costruzione. Sicura però solo per quegli URL:
+# lo stesso file chiesto senza ?v= ha un indirizzo che non cambia mai, e lì la
+# cache lunga (un anno qui, e molto altro dietro un CDN) è la ricetta per
+# servire il build vecchio. Il testo HTML resta fuori dalla cache: è la
+# pagina, la decide il server a ogni richiesta.
 <IfModule mod_deflate.c>
 	AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css \
 		text/javascript application/javascript application/json \
@@ -66,6 +77,12 @@ Options -Indexes
 	<FilesMatch "\.(css|js|woff2?|ttf|otf|png|jpe?g|gif|webp|svg|ico)$">
 		ExpiresDefault "access plus 1 year"
 		Header set Cache-Control "public, max-age=31536000, immutable"
+
+		# Senza ?v= l'indirizzo resta lo stesso dopo un aggiornamento: la
+		# cache lunga servirebbe il file di prima. Resta ricontrollabile a
+		# ogni visita (e una scadenza futura sarebbe la stessa promessa).
+		Header set Cache-Control "no-cache" env=IP_ASSET_NON_VERSIONATO
+		Header unset Expires env=IP_ASSET_NON_VERSIONATO
 	</FilesMatch>
 
 	# Le pagine no: cambiano a ogni richiesta e possono contenere dati di un
@@ -83,6 +100,8 @@ Options -Indexes
 	# visita.
 	<FilesMatch "\.(css|js|woff2?|ttf|otf|png|jpe?g|gif|webp|svg|ico)$">
 		Header set Cache-Control "public, max-age=31536000, immutable"
+		Header set Cache-Control "no-cache" env=IP_ASSET_NON_VERSIONATO
+		Header unset Expires env=IP_ASSET_NON_VERSIONATO
 	</FilesMatch>
 
 	# Il service worker fa eccezione, e deve essere dopo i blocchi sopra perché

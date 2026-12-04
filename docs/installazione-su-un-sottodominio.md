@@ -43,6 +43,13 @@ La document root è la cartella **`public/`**, non la radice del progetto: `.env
 ### nginx con PHP-FPM
 
 ```nginx
+# Nel blocco http (accanto agli altri map), fuori dal server qui sotto: la
+# cache lunga tocca solo agli asset che arrivano con ?v= nell'indirizzo.
+map $arg_v $cache_asset {
+    default  "no-cache";
+    "~."     "public, max-age=31536000, immutable";
+}
+
 server {
     listen 443 ssl http2;
     server_name invoice.tuo-dominio.example;
@@ -63,10 +70,15 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml text/plain;
     gzip_min_length 1024;
 
-    # Asset statici: portano ?v= nell'indirizzo, quindi una cache lunga è
-    # sicura. sw.js è escluso più sotto.
+    # Asset statici: gli indirizzi con ?v= cambiano insieme al file, quindi lì
+    # una cache lunga e immutabile è sicura. Lo stesso file chiesto senza
+    # versione ha invece un indirizzo che non cambia mai: con la cache lunga
+    # (e peggio dietro un CDN) resterebbe il build di settimane prima. expires
+    # off annulla un eventuale expires ereditato, che aggiungerebbe la sua
+    # Cache-Control accanto alla nostra. sw.js è escluso più sotto.
     location ~* ^/assets/.+\.(css|js|woff2?|png|jpe?g|gif|webp|svg|ico)$ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
+        expires off;
+        add_header Cache-Control $cache_asset always;
         try_files $uri =404;
     }
 
@@ -178,9 +190,13 @@ certificato lato server e la mutua autenticazione, è in [sdicoop.md](sdicoop.md
 - Il sito risponde in HTTPS e il lucchetto non segnala avvisi.
 - **Stato del sistema** non mostra controlli guasti (database, migrazioni,
   cartelle, backup, cron).
-- Gli asset arrivano compressi e con cache lunga:
-  `curl -sI -H 'Accept-Encoding: gzip' https://invoice.tuo-dominio.example/assets/core/css/custom.min.css`
-  deve mostrare `content-encoding: gzip` e `cache-control: … immutable`.
+- Gli asset arrivano compressi e con cache lunga solo se versionati:
+  `curl -sI -H 'Accept-Encoding: gzip' 'https://invoice.tuo-dominio.example/assets/core/css/custom.min.css?v=1'`
+  deve mostrare `content-encoding: gzip` e `cache-control: … immutable`,
+  mentre lo stesso file **senza** `?v=` deve rispondere `cache-control:
+  no-cache`. Se davanti al sito c'è un CDN (Cloudflare), le copie già ferme
+  in cache con la vecchia regola vanno eliminate una volta sola (Caching →
+  Purge by URL), altrimenti continuano a valere fino alla loro scadenza.
 - **opcache** è attivo per PHP-FPM (`opcache.enable=1`): senza, ogni richiesta
   ricompila il codice e le pagine impiegano diverse volte tanto.
 - Il pulsante **Installa app** in barra apre la finestra di installazione di

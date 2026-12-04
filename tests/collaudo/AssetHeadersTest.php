@@ -71,7 +71,7 @@ final class AssetHeadersTest extends CIUnitTestCase
         return ['status' => $status, 'headers' => $headers, 'body' => substr($risposta, $teste)];
     }
 
-    public function testIlCssArrivaCompressoEInCache(): void
+    public function testIlCssVersionatoArrivaCompressoEInCache(): void
     {
         if (!extension_loaded('curl')) {
             $this->markTestSkipped('Estensione curl assente');
@@ -80,7 +80,7 @@ final class AssetHeadersTest extends CIUnitTestCase
         $file = ROOTPATH . 'public/assets/core/css/custom.min.css';
         $this->assertFileExists($file);
 
-        $compresso = $this->chiedi('/assets/core/css/custom.min.css', ['Accept-Encoding: gzip']);
+        $compresso = $this->chiedi('/assets/core/css/custom.min.css?v=1', ['Accept-Encoding: gzip']);
 
         $this->assertSame(200, $compresso['status']);
         $this->assertSame('gzip', $compresso['headers']['content-encoding'] ?? '', 'Il CSS deve arrivare compresso');
@@ -90,10 +90,37 @@ final class AssetHeadersTest extends CIUnitTestCase
         $this->assertLessThan(filesize($file) / 2, strlen($compresso['body']), 'La compressione deve dimezzare almeno il file');
 
         // Senza Accept-Encoding il file intero: la compressione è negoziata.
-        $intero = $this->chiedi('/assets/core/css/custom.min.css');
+        $intero = $this->chiedi('/assets/core/css/custom.min.css?v=1');
 
         $this->assertArrayNotHasKey('content-encoding', $intero['headers']);
         $this->assertSame(filesize($file), strlen($intero['body']));
+    }
+
+    public function testIlCssSenzaVersioneNonRestaInCache(): void
+    {
+        if (!extension_loaded('curl')) {
+            $this->markTestSkipped('Estensione curl assente');
+        }
+
+        // Lo stesso file, chiesto all'indirizzo nudo: qui l'indirizzo non
+        // cambia quando cambia il file, quindi la cache lunga servirebbe il
+        // build precedente (e un CDN davanti lo terrebbe ancora più a lungo).
+        $nudo = $this->chiedi('/assets/core/css/custom.min.css', ['Accept-Encoding: gzip']);
+
+        $this->assertSame(200, $nudo['status']);
+        $this->assertSame('gzip', $nudo['headers']['content-encoding'] ?? '', 'Il CSS deve arrivare compresso anche senza ?v=');
+
+        $cache = $nudo['headers']['cache-control'] ?? '';
+
+        $this->assertStringContainsString('no-cache', $cache);
+        $this->assertStringNotContainsString('immutable', $cache);
+        $this->assertStringNotContainsString('31536000', $cache);
+
+        $expires = $nudo['headers']['expires'] ?? '';
+
+        if ($expires !== '') {
+            $this->assertLessThanOrEqual(time(), (int) strtotime($expires), 'Un asset senza versione non deve avere una scadenza futura');
+        }
     }
 
     public function testIlFontGiaCompressoNonVieneRicompresso(): void
@@ -105,7 +132,7 @@ final class AssetHeadersTest extends CIUnitTestCase
         $file = ROOTPATH . 'public/assets/core/fonts/sora-latin.woff2';
         $this->assertFileExists($file);
 
-        $risposta = $this->chiedi('/assets/core/fonts/sora-latin.woff2', ['Accept-Encoding: gzip']);
+        $risposta = $this->chiedi('/assets/core/fonts/sora-latin.woff2?v=1', ['Accept-Encoding: gzip']);
 
         $this->assertSame(200, $risposta['status']);
         $this->assertArrayNotHasKey('content-encoding', $risposta['headers'], 'Un woff2 è già compresso: riderlo gonfia soltanto');
