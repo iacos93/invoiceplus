@@ -9,25 +9,21 @@
  * esportazione non coincidevano). Qui la barra nasce da un solo posto, e il
  * parametro $entity decide solo destinazioni, etichette e icona.
  *
- * Emette headerbar + sottomenu mobile: la view che lo include non deve
- * aggiungere altro chrome, solo la tabella.
+ * Emette solo l'headerbar: i filtri (schede Clienti/Fornitori e stato) sono
+ * in layout/anagrafica_filters, che la view dell'elenco mette nella testata
+ * della card — lo stesso posto dei filtri di fatture, preventivi e spese.
  *
  * Parametri:
  *   entity 'clients' | 'suppliers'
- *   status 'active' | 'inactive' | 'all'  (default 'active')
  */
 $_ab = (array) ($this->renderVars['options'] ?? []);
 
 $entity     = ($_ab['entity'] ?? 'clients') === 'suppliers' ? 'suppliers' : 'clients';
-$status     = (string) ($_ab['status'] ?? 'active');
 $isSupplier = $entity === 'suppliers';
 $base       = $isSupplier ? 'suppliers' : 'clients';
 $otherBase  = $isSupplier ? 'clients' : 'suppliers';
 
 $labelSelf  = $isSupplier ? trans('suppliers', '', 'Fornitori') : trans('clients');
-$labelOther = $isSupplier ? trans('clients') : trans('suppliers', '', 'Fornitori');
-$iconSelf   = $isSupplier ? 'fa-solid fa-shopping-basket' : 'fa-solid fa-users';
-$iconOther  = $isSupplier ? 'fa-solid fa-users' : 'fa-solid fa-shopping-basket';
 
 // Etichette di esportazione: il tracciato è lo stesso nelle due anagrafiche,
 // cambia solo il soggetto. Un fallback unico evita le due diciture diverse che
@@ -50,64 +46,7 @@ $addOtherLabel = $isSupplier
     ? trans('new_client', '', 'Nuovo cliente')
     : trans('add_supplier', '', 'Nuovo fornitore');
 
-$statusLabels = [
-    'active'   => trans('active'),
-    'inactive' => trans('inactive'),
-    'all'      => trans('all'),
-];
-// Uno stato fuori elenco (URL digitato a mano) non deve accendere nessuna
-// linguetta: il filtro "attivo" sarebbe una bugia su ciò che si sta vedendo.
-$status = array_key_exists($status, $statusLabels) ? $status : '';
-
-$statusUrl = static fn (string $key): string => site_url($base . '/status/' . $key);
-
-// I filtri escono come descrittori e li disegna layout/list_filters, lo stesso
-// componente di fatture, preventivi e spese. Prima la barra componeva il
-// markup a mano, due volte (headerbar e sottomenu mobile), e il commutatore
-// Clienti/Fornitori usava i pulsanti "grossi" di Bootstrap invece dei segmenti
-// index-options che usano tutte le altre liste: nella stessa riga convivevano
-// due stili di pulsante.
-$anagraficaButtons = [
-    [
-        'url'    => site_url('clients'),
-        'label'  => trans('clients'),
-        'icon'   => 'fa-solid fa-users',
-        'active' => !$isSupplier,
-    ],
-    [
-        'url'    => site_url('suppliers'),
-        'label'  => trans('suppliers', '', 'Fornitori'),
-        'icon'   => 'fa-solid fa-shopping-basket',
-        'active' => $isSupplier,
-    ],
-];
-
-$statusButtons = [];
-
-foreach ($statusLabels as $key => $label) {
-    $statusButtons[] = [
-        'url'    => $statusUrl($key),
-        'label'  => $label,
-        'active' => $status === $key,
-    ];
-}
-
-$filterGroups = [
-    [
-        'label'   => trans('anagrafiche', '', 'Anagrafiche'),
-        'buttons' => $anagraficaButtons,
-    ],
-    [
-        'label'   => trans('status', '', 'Stato'),
-        'buttons' => $statusButtons,
-    ],
-];
-
-$actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle d-lg-none"'
-    . ' data-bs-toggle="collapse" data-bs-target="#ip-submenu-collapse"'
-    . ' aria-controls="ip-submenu-collapse" aria-expanded="false">'
-    . '<i class="fa fa-solid fa-filter" aria-hidden="true"></i> <span class="ip-phone-sr">' . esc(trans('filter', '', 'Filtra')) . '</span></button>'
-    . '<div class="btn-group btn-group-sm me-1">'
+$actions = '<div class="btn-group btn-group-sm me-1">'
     . '<a class="btn btn-sm btn-secondary" href="' . site_url($base . '/export') . '" title="' . esc($exportLabel, 'attr') . '">'
     . '<i class="fa fa-solid fa-download" aria-hidden="true"></i> <span class="ip-phone-sr">' . esc(trans('export', '', 'Esporta')) . '</span></a>'
     . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">'
@@ -139,13 +78,3 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
     'title'   => $labelSelf,
     'actions' => $actions,
 ]) ?>
-
-<?php /* Un solo esemplare dei filtri, come in fatture/preventivi/spese: su
-         desktop la regola CSS (#submenu.ip-filter-panel) tiene il pannello
-         aperto senza pulsante, su telefono lo apre "Filtra" nell'headerbar. */
-?>
-<div id="submenu" class="ip-filter-panel">
-    <div class="collapse clearfix" id="ip-submenu-collapse">
-        <?= view('layout/list_filters', ['groups' => $filterGroups]) ?>
-    </div>
-</div>

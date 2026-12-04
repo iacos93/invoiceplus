@@ -5,7 +5,7 @@
 <?php /* Barra (schede anagrafica, stato, esporta/importa, nuovo) e sottomenu
          mobile arrivano dal partial condiviso con i fornitori: le due liste
          devono restare identiche in tutto ciò che non è la colonna dati. */ ?>
-<?= $this->include('layout/anagrafica_bar', ['entity' => 'clients', 'status' => $status]) ?>
+<?= $this->include('layout/anagrafica_bar', ['entity' => 'clients']) ?>
 
 <div id="content" class="table-content">
     <div class="card ip-table-card">
@@ -15,15 +15,14 @@
                 <h2 class="ip-table-card-label"><?= esc(trans('clients')) ?></h2>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_clients') : count($clients) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search"
-                 data-target="#clients-table-wrap"
-                 data-action="<?= site_url('filter/filter_clients') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca cliente, email, telefono…')) ?>"
-                       autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php
+            /* Schede Clienti/Fornitori e stato come menu nella testata della
+               card, come nell'elenco fatture. La casella «Cerca» della card
+               non c'è più: era la seconda ricerca della pagina, dopo quella
+               globale in topbar, che le anagrafiche le trova già. Sul
+               telefono i menu stanno chiusi dietro «Filtra». */
+            ?>
+            <?= $this->include('layout/anagrafica_filters', ['entity' => 'clients', 'status' => $status]) ?>
         </div>
 
         <div id="clients-table-wrap">

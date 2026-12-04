@@ -83,43 +83,16 @@ $filterGroups = [
     ],
 ];
 
-// Quanti filtri sono accesi oltre ai valori predefiniti (la prima voce di ogni
-// gruppo è il "Tutti" che equivale a nessun filtro). Il numero finisce nel
-// pulsante "Filtra" del telefono, così si vede che c'è un filtro attivo anche
-// a pannello chiuso.
-$activeFilters = 0;
-foreach ($filterGroups as $filterGroup) {
-    foreach ($filterGroup['buttons'] as $index => $filterButton) {
-        if ($index > 0 && !empty($filterButton['active'])) {
-            $activeFilters++;
-        }
-    }
-}
-
-$actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle d-lg-none"'
-         . ' data-bs-toggle="collapse" data-bs-target="#ip-status-submenu-collapse"'
-         . ' aria-controls="ip-status-submenu-collapse" aria-expanded="false">'
-         . '<i class="fa fa-solid fa-filter" aria-hidden="true"></i> ' . trans('filter', '', 'Filtra')
-         . ($activeFilters > 0 ? ' <span class="ip-btn-count">' . $activeFilters . '</span>' : '')
-         . '</button>'
-         . '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_create') . '">'
+// Il conteggio dei filtri accesi e il pulsante «Filtra» del telefono stanno
+// nel componente dei filtri compatti, dentro la testata della card: qui resta
+// solo il comando della pagina.
+$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_create') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('create_quote') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', [
     'title'   => trans('quotes'),
     'actions' => $actions,
 ]) ?>
-
-<?php
-/* Un solo esemplare dei filtri. Su desktop la regola CSS lo tiene sempre
-   aperto (il pulsante "Filtra" lì non esiste), su telefono lo apre il
-   pulsante. Tenendo una copia sola, le due versioni non possono divergere. */
-?>
-<div id="submenu" class="ip-filter-panel">
-    <div class="collapse clearfix" id="ip-status-submenu-collapse">
-        <?= view('layout/list_filters', ['groups' => $filterGroups]) ?>
-    </div>
-</div>
 
 <?= $this->include('layout/period_nav', [
     'base_url'          => 'quotes/status/' . $status,
@@ -181,15 +154,16 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                 <h2 class="ip-table-card-label"><?= esc(trans('quotes')) ?></h2>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_quotes') : count($quotes) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search"
-                 data-target="#quotes-table-wrap"
-                 data-action="<?= site_url('filter/filter_quotes') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca preventivo, cliente…')) ?>"
-                       autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php
+            /* Filtri nella testata della card, come nell'elenco fatture: Stato
+               e Preferiti diventano due menu con il valore scelto sul
+               pulsante, invece di una fascia a due righe sopra la barra dei
+               mesi. La casella «Cerca» della card non c'è più: era la seconda
+               ricerca della pagina, dopo quella globale in topbar, che i
+               preventivi li trova già. Sul telefono i menu stanno chiusi
+               dietro un «Filtra» col numero dei filtri accesi. */
+            ?>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
         <div id="quotes-table-wrap">
         <?= \App\Libraries\ListSort::select(['number' => trans('quote'), 'date' => trans('created'), 'expires' => trans('expires'), 'client' => trans('client_name'), 'status' => trans('status'), 'total' => trans('total')], $sort, $dir, current_url()) ?>

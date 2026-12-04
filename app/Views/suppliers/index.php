@@ -4,7 +4,7 @@
 
 <?php /* Stessa barra dei clienti (partial condiviso): schede, stato e comandi
          restano allineati, cambia solo l'elenco sotto. */ ?>
-<?= $this->include('layout/anagrafica_bar', ['entity' => 'suppliers', 'status' => $status]) ?>
+<?= $this->include('layout/anagrafica_bar', ['entity' => 'suppliers']) ?>
 
 <div id="content" class="table-content">
     <div class="card ip-table-card">
@@ -14,12 +14,9 @@
                 <h2 class="ip-table-card-label"><?= esc(trans('suppliers', '', 'Fornitori')) ?></h2>
                 <span class="badge text-bg-secondary"><?= (int) $pager->getTotal('ip_suppliers') ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#suppliers-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca fornitore…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php /* Stessi menu nella testata della card, dal partial condiviso
+                     con i clienti: le due liste restano identiche anche qui. */ ?>
+            <?= $this->include('layout/anagrafica_filters', ['entity' => 'suppliers', 'status' => $status]) ?>
         </div>
 
         <?= \App\Libraries\ListSort::select(['name' => trans('supplier', '', 'Fornitore'), 'email' => trans('email', '', 'Email'), 'expenses' => trans('expenses', '', 'Spese'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Da pagare')], $sort, $dir, current_url()) ?>

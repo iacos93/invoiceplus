@@ -554,8 +554,6 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('imports_exports', 'ImportsExports::index');
 
     // --- Modulo: filter (porting da CI3) ---
-    $routes->get('filter/filter_quotes', 'FilterAjax::filterQuotes');
-    $routes->get('filter/filter_clients', 'FilterAjax::filterClients');
     $routes->get('filter/filter_payments', 'FilterAjax::filterPayments');
 });
 

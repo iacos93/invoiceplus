@@ -61,47 +61,20 @@ $filterGroups = [
     ],
 ];
 
-// Quanti filtri sono accesi oltre ai valori predefiniti (la prima voce di ogni
-// gruppo è il "Tutte" che equivale a nessun filtro). Il numero finisce nel
-// pulsante "Filtra" del telefono, così si vede che c'è un filtro attivo anche
-// a pannello chiuso.
-$activeFilters = 0;
-foreach ($filterGroups as $filterGroup) {
-    foreach ($filterGroup['buttons'] as $index => $filterButton) {
-        if ($index > 0 && !empty($filterButton['active'])) {
-            $activeFilters++;
-        }
-    }
-}
-
+// Il conteggio dei filtri accesi e il pulsante «Filtra» del telefono stanno
+// nel componente dei filtri compatti, dentro la testata della card: qui resta
+// solo il comando della pagina.
 // Niente "Importa XML" nella barra della lista, come in Fatture: l'import
 // delle fatture ricevute ha già la sua voce sotto Spese nella sidebar. Resta
 // invece la chiamata all'import nello stato vuoto, dove è l'uscita utile
 // quando non c'è ancora nulla da guardare.
-$actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle d-lg-none"'
-         . ' data-bs-toggle="collapse" data-bs-target="#ip-status-submenu-collapse"'
-         . ' aria-controls="ip-status-submenu-collapse" aria-expanded="false">'
-         . '<i class="fa fa-solid fa-filter" aria-hidden="true"></i> ' . trans('filter', '', 'Filtra')
-         . ($activeFilters > 0 ? ' <span class="ip-btn-count">' . $activeFilters . '</span>' : '')
-         . '</button>'
-         . '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form') . '">'
+$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('add_expense', '', 'Nuova spesa') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', [
     'title'   => trans('expenses', '', 'Spese'),
     'actions' => $actions,
 ]) ?>
-
-<?php
-/* Un solo esemplare dei filtri. Su desktop la regola CSS lo tiene sempre
-   aperto (il pulsante "Filtra" lì non esiste), su telefono lo apre il
-   pulsante. Tenendo una copia sola, le due versioni non possono divergere. */
-?>
-<div id="submenu" class="ip-filter-panel">
-    <div class="collapse clearfix" id="ip-status-submenu-collapse">
-        <?= view('layout/list_filters', ['groups' => $filterGroups]) ?>
-    </div>
-</div>
 
 <?= $this->include('layout/period_nav', [
     'base_url'          => 'expenses',
@@ -178,14 +151,16 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                          con trecento spese. */ ?>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_expenses') : count($expenses) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search"
-                 data-target="#expenses-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca fornitore, numero…')) ?>"
-                       autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php
+            /* Filtri nella testata della card, come nell'elenco fatture: Stato
+               e Tipo diventano due menu con il valore scelto sul pulsante,
+               invece di una fascia a due righe sopra la barra dei mesi. La
+               casella «Cerca» della card non c'è più: era la seconda ricerca
+               della pagina, dopo quella globale in topbar, che le spese le
+               trova già. Sul telefono i menu stanno chiusi dietro un «Filtra»
+               col numero dei filtri accesi. */
+            ?>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div id="expenses-table-wrap">

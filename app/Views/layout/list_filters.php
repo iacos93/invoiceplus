@@ -10,6 +10,11 @@
  * Parametri attesi:
  *   $groups array  elenco di [
  *       'label'   => string|null,   // etichetta del gruppo ("Stato", "Tipo")
+ *       'filter'  => bool,          // false per i gruppi che sono un
+ *                                   // commutatore (schede Clienti/Fornitori):
+ *                                   // non contano come filtro acceso e non
+ *                                   // portano il segno, perché una delle due
+ *                                   // schede è sempre scelta
  *       'buttons' => list<[
  *           'url'    => string,
  *           'label'  => string,
@@ -37,6 +42,10 @@ $compact = (bool) ($_lf['compact'] ?? ($compact ?? false));
 $activeFilters = 0;
 
 foreach ($groups as $group) {
+    if (($group['filter'] ?? true) === false) {
+        continue;
+    }
+
     foreach (array_slice((array) ($group['buttons'] ?? []), 1) as $button) {
         if (!empty($button['active'])) {
             $activeFilters++;
@@ -82,8 +91,9 @@ foreach ($groups as $group) {
         // punto è il filtro invece di lasciare un menu senza valore.
         $activeBtn ??= $group['buttons'][0];
         // Un filtro acceso si vede anche a menu chiuso: prima il conteggio
-        // stava nel pulsante "Filtra" del telefono, che qui non c'è più.
-        $isFiltered = $activeIndex > 0;
+        // stava nel pulsante "Filtra" del telefono, che qui non c'è più. Un
+        // commutatore non è un filtro acceso: la scheda scelta è sempre una.
+        $isFiltered = ($group['filter'] ?? true) !== false && $activeIndex > 0;
         $menuId     = 'ip-filter-menu-' . $filterIndex;
         $toggleName = trim($groupLabel . ': ' . (string) ($activeBtn['label'] ?? ''), ': ');
         $filterIndex++;

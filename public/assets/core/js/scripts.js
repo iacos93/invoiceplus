@@ -384,10 +384,11 @@ document.addEventListener('ip:page-ready', initPageWidgets);
 
 
 // Ricerca live sulle liste. Un solo componente .ip-live-search con due modalita':
-//  - con [data-action]: interroga il backend filter/filter_* (FilterAjax, gia'
-//    esistente lato server ma prima privo di qualsiasi input in UI) e sostituisce
-//    l'HTML del [data-target]. Usato per clienti/preventivi/pagamenti (le fatture
-//    non hanno più una ricerca in lista: resta solo quella globale in topbar).
+//  - con [data-action]: interroga il backend filter/filter_* (FilterAjax) e
+//    sostituisce l'HTML del [data-target]. Oggi lo usa solo la lista pagamenti:
+//    fatture, preventivi, spese e anagrafiche hanno la ricerca globale in topbar
+//    e i filtri nella testata della card, quindi la casella in lista era una
+//    seconda ricerca che cercava un'altra cosa con la stessa parola.
 //  - senza [data-action]: filtro client-side sulle righe della tabella indicata
 //    da [data-target] (niente round-trip: adatto alle liste di configurazione,
 //    tipicamente corte — prodotti, utenti, aliquote, unita', ecc.).

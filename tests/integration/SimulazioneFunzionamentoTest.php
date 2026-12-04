@@ -98,7 +98,7 @@ final class SimulazioneFunzionamentoTest extends CIUnitTestCase
             'bank_accounts', 'bank_accounts/form', 'fiscal_years', 'fiscal_years/form',
             'import', 'import/form', 'exports', 'exports/invoices', 'exports/expenses',
             'imports_exports',
-            'filter/filter_quotes', 'filter/filter_clients', 'filter/filter_payments',
+            'filter/filter_payments',
         ];
 
         foreach ($pagine as $url) {

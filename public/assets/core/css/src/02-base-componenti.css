@@ -433,8 +433,10 @@ hr {
 /* Tabella dentro card senza padding doppio */
 .card .table-responsive,
 .table-responsive { margin-bottom: 0; }
-/* Ricerca live sulle liste (clienti/preventivi/pagamenti) — usa il backend
-   filter/filter_* gia' esistente (FilterAjax), prima non collegato a nessuna UI. */
+/* Ricerca live sulle liste. Con data-action usa il backend filter/* (FilterAjax:
+   oggi solo i pagamenti), senza data-action filtra le righe nel browser, come
+   nelle liste di configurazione. Fatture, preventivi, spese e anagrafiche non
+   ne hanno più una: la loro ricerca è quella globale in topbar. */
 .ip-live-search {
   position: relative;
   max-width: 360px;
