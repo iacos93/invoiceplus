@@ -49,12 +49,17 @@ class Payments extends BaseController
 
         // Il periodo era l'unico taglio che questa lista non aveva: la testata
         // diceva quanto era entrato in tutto l'archivio anche a chi cercava il
-        // solo novembre. L'anno scelto in topbar vale finche' l'indirizzo non
-        // ne impone un altro (payments?year=2025), come in spese e fatture; i
-        // mesi arrivano dalla stessa query della barra periodo, cosi' un
-        // indirizzo condiviso vale anche qui.
+        // solo novembre.
+        //
+        // L'anno pero' non parte da quello scelto in topbar: quello e' il
+        // contesto di fatture e preventivi, e applicato qui apriva gli incassi
+        // su un anno che puo' non averne nessuno — la lista sembrava vuota a
+        // chi non aveva ancora scelto niente. Si apre su «tutti gli anni», e
+        // l'anno si sceglie dal menu della lista o da un indirizzo con
+        // ?year=2025, che resta linkabile come nelle altre liste. I mesi
+        // arrivano dalla stessa query della barra periodo.
         $yearGet = $request->getGet('year');
-        $year    = $yearGet !== null ? (int) $yearGet : selected_year();
+        $year    = $yearGet !== null ? (int) $yearGet : 0;
         $months  = request_months();
 
         $data = [

@@ -154,6 +154,40 @@ final class YearFilterTest extends CIUnitTestCase
         );
     }
 
+    /**
+     * La lista pagamenti non segue l'anno della sidebar: si apre su «tutti gli
+     * anni», così non sembra vuota quando l'anno scelto è uno in cui non è
+     * entrato nulla. L'anno si sceglie dal menu della lista.
+     *
+     * L'anno di partenza è uno che la sidebar accetta (altrimenti verrebbe
+     * azzerato da sola e il test non distinguerebbe le due letture).
+     */
+    public function testLaListaPagamentiNonParteDallAnnoDellaSidebar(): void
+    {
+        $anno = available_years()[0];
+
+        $html = $this->apri('/payments', $this->sessione(['selected_years' => [1 => $anno]]));
+
+        $this->assertSame(
+            1,
+            preg_match('/<div class="ip-table-card-title ip-payments-summary">(.*?)<\/div>/s', $html, $trovato),
+            'Riepilogo della lista pagamenti non trovato'
+        );
+
+        $riepilogo = trim((string) preg_replace('/\s+/', ' ', strip_tags($trovato[1])));
+
+        $this->assertStringContainsString(
+            trans('all_years', '', 'tutti gli anni'),
+            $riepilogo,
+            'La lista pagamenti è partita dall\'anno della sidebar invece che da tutti gli anni: ' . $riepilogo
+        );
+        $this->assertStringNotContainsString(
+            $anno . ' ·',
+            $riepilogo,
+            'Il periodo del riepilogo è ancora quello della sidebar: ' . $riepilogo
+        );
+    }
+
     // -----------------------------------------------------------------
     // Aiuti
     // -----------------------------------------------------------------
