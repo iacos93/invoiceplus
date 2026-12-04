@@ -24,12 +24,6 @@ class Manifest extends Controller
     {
         return $this->response
             ->setHeader('Content-Type', 'application/manifest+json')
-            // Esplicito e non ereditato dal predefinito dell'app: il manifest
-            // è la porta d'ingresso dell'app installata, e una copia ferma in
-            // una cache di CDN terrebbe le icone di due rilasci prima. Il
-            // browser lo richiede mentre carica la pagina, quindi costa una
-            // GET condizionale, non un download.
-            ->setHeader('Cache-Control', 'no-store, max-age=0, no-cache')
             ->setBody(json_encode(
                 PwaManifest::build(),
                 JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE

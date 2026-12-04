@@ -132,14 +132,4 @@ final class PwaTest extends CIUnitTestCase
             'La versione del service worker non viene dal contenuto del file'
         );
     }
-
-    public function testIlManifestNonSiPuoTenereInCache(): void
-    {
-        // La rotta manda no-store esplicito: una copia ferma in una cache di
-        // CDN terrebbe le icone di un rilascio precedente su un'app installata.
-        $this->assertStringContainsString(
-            "'no-store, max-age=0, no-cache'",
-            (string) file_get_contents(APPPATH . 'Controllers/Manifest.php')
-        );
-    }
 }
