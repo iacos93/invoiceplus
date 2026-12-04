@@ -47,6 +47,12 @@ $routes->post('guest/view/reject_quote/(:any)', 'GuestView::rejectQuote/$1');
 // --- Pubblica: pagina di benvenuto ---
 $routes->get('welcome', 'Welcome::index');
 
+// --- Pubblica: manifest della PWA ---
+// Non è un file in public/: le icone devono portare la versione del file
+// (asset_version), e un file statico verrebbe servito dal webserver senza
+// passare di qui — restando con il ?v= scritto a mano di una volta.
+$routes->get('manifest.json', 'Manifest::index');
+
 // --- Pubblica: pixel di tracciamento delle aperture email ---
 // Lo carica il programma di posta del destinatario, senza sessione. Il token
 // è casuale e non contiene l'id del documento.

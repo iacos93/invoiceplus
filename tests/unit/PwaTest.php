@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\PwaManifest;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -12,11 +13,21 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class PwaTest extends CIUnitTestCase
 {
+    /**
+     * Il manifest non è più un file: lo costruisce PwaManifest e lo serve
+     * Manifest. Qui si leggono i pezzi che può sbagliare un umano.
+     *
+     * @return array<string, mixed>
+     */
+    private function manifest(): array
+    {
+        return PwaManifest::build();
+    }
+
     public function testManifestIsValidAndIconsExist(): void
     {
-        $manifest = json_decode((string) file_get_contents(ROOTPATH . 'public/manifest.json'), true);
+        $manifest = $this->manifest();
 
-        $this->assertIsArray($manifest);
         $this->assertSame('standalone', $manifest['display']);
         // Percorsi relativi: l'app può essere installata in una sottocartella.
         $this->assertSame('./', $manifest['scope']);
@@ -24,9 +35,14 @@ final class PwaTest extends CIUnitTestCase
 
         $sizes = [];
         foreach ($manifest['icons'] as $icon) {
-            // Il ?v= serve a far rileggere l'icona a chi ha già installato
-            // l'app: il file su disco è lo stesso senza la query.
-            $this->assertFileExists(ROOTPATH . 'public/' . strtok($icon['src'], '?'));
+            [$path, $query] = explode('?', $icon['src'], 2) + [1 => ''];
+            $file = ROOTPATH . 'public/' . $path;
+
+            $this->assertFileExists($file);
+            // Il ?v= è la data di modifica del file, non un numero scritto a
+            // mano: rigenerata l'icona, l'indirizzo cambia da solo e chi ha
+            // l'app installata la rilegge.
+            $this->assertSame('v=' . filemtime($file), $query, 'Versione non allineata al file: ' . $path);
             $sizes[] = $icon['sizes'];
         }
 
@@ -35,9 +51,22 @@ final class PwaTest extends CIUnitTestCase
         $this->assertContains('512x512', $sizes);
     }
 
+    public function testIlManifestNonEUnFileStatico(): void
+    {
+        // nginx e Apache servono un file che esiste in public/ prima delle
+        // rotte: lasciato lì, il manifest tornerebbe quello con il ?v=
+        // scritto a mano, e il versionamento automatico non arriverebbe mai
+        // al browser.
+        $this->assertFileDoesNotExist(ROOTPATH . 'public/manifest.json');
+        $this->assertStringContainsString(
+            "\$routes->get('manifest.json', 'Manifest::index');",
+            (string) file_get_contents(APPPATH . 'Config/Routes.php')
+        );
+    }
+
     public function testShortcutsPointToDeclaredRoutes(): void
     {
-        $manifest = json_decode((string) file_get_contents(ROOTPATH . 'public/manifest.json'), true);
+        $manifest = $this->manifest();
         $routes   = (string) file_get_contents(APPPATH . 'Config/Routes.php');
 
         foreach ($manifest['shortcuts'] as $shortcut) {
