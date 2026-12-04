@@ -27,18 +27,7 @@ final class ListSort
      */
     public static function leggi(array $ammesse): array
     {
-        $request = service('request');
-
-        $sort = (string) ($request->getGet('sort') ?? '');
-        $dir  = strtolower((string) ($request->getGet('dir') ?? ''));
-
-        // Il selettore da telefono manda colonna e verso in un solo valore
-        // («total:desc»): una select non può impostare due parametri.
-        $ordine = (string) ($request->getGet('ordine') ?? '');
-        if ($ordine !== '') {
-            [$sort, $dir] = array_pad(explode(':', $ordine, 2), 2, '');
-            $dir          = strtolower($dir);
-        }
+        [$sort, $dir] = self::ordineCorrente(null);
 
         $chiave = in_array($sort, $ammesse, true) ? $sort : '';
 
@@ -47,6 +36,63 @@ final class ListSort
             // Senza colonna il verso non si applica: il default è quello della pagina.
             'dir'  => $chiave !== '' && $dir === 'asc' ? 'asc' : 'desc',
         ];
+    }
+
+    /**
+     * L'indirizzo di un filtro, con l'ordinamento scelto ancora addosso.
+     *
+     * Ordinamento e filtro sono due scelte indipendenti sulla stessa lista, ma
+     * i link dei gruppi portavano solo il filtro: dopo aver ordinato per
+     * importo, scegliere «Bonifico» riportava l'elenco all'ordine per data, e
+     * sembrava che l'ordinamento non avesse mai funzionato. Qui colonna e verso
+     * si riaccodano all'indirizzo con ? o &, secondo quello che porta già.
+     * Nessun ordinamento (colonna vuota: l'elenco segue il predefinito della
+     * pagina) non aggiunge niente, altrimenti ogni link dei filtri avrebbe un
+     * ?sort= vuoto da leggere.
+     *
+     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto dalla pagina
+     */
+    public static function conOrdine(string $url, ?array $ordine = null): string
+    {
+        [$sort, $dir] = self::ordineCorrente($ordine);
+
+        // La chiave torna nel browser dentro un indirizzo: passano i soli nomi
+        // di colonna che le pagine dichiarano, mai un pezzo di query altrui.
+        if (! preg_match('/^[a-z][a-z_]{0,31}$/', $sort)) {
+            return $url;
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . 'sort=' . $sort . '&dir=' . $dir;
+    }
+
+    /**
+     * Colonna e verso correnti, dai parametri o dal selettore da telefono, che
+     * manda colonna e verso in un solo valore («total:desc»): una select non
+     * può impostare due parametri. Un verso che non è asc è quello predefinito,
+     * che è discendente.
+     *
+     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto; null = si legge dalla richiesta
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function ordineCorrente(?array $ordine): array
+    {
+        if ($ordine !== null) {
+            $sort = (string) ($ordine['sort'] ?? '');
+            $dir  = strtolower((string) ($ordine['dir'] ?? ''));
+        } else {
+            $request = service('request');
+            $sort    = (string) ($request->getGet('sort') ?? '');
+            $dir     = strtolower((string) ($request->getGet('dir') ?? ''));
+            $compatto = (string) ($request->getGet('ordine') ?? '');
+
+            if ($compatto !== '') {
+                [$sort, $dir] = array_pad(explode(':', $compatto, 2), 2, '');
+                $dir          = strtolower((string) $dir);
+            }
+        }
+
+        return [$sort, $dir === 'asc' ? 'asc' : 'desc'];
     }
 
     /** Il verso in forma SQL, per le clausole ORDER BY. */

@@ -15,6 +15,11 @@
  * e questo script non le tocca: niente respondWith, il browser fa da solo.
  *
  * Cambiare VERSIONE butta via le cache precedenti alla prossima attivazione.
+ *
+ * Il browser registra questo file a un indirizzo con ?v=<impronta> e con
+ * updateViaCache: 'none' (layout/pwa_head.php): così una copia rimasta in una
+ * cache intermedia dell'indirizzo nudo non blocca un aggiornamento, e lo
+ * script viene ricontrollato a ogni caricamento invece di essere riusato.
  */
 const VERSIONE = 'v5';
 const CACHE_STATICI = 'invoiceplus-statici-' + VERSIONE;

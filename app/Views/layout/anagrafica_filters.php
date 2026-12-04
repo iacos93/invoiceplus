@@ -23,6 +23,16 @@ $entity = ($_af['entity'] ?? $entity ?? 'clients') === 'suppliers' ? 'suppliers'
 $status = (string) ($_af['status'] ?? $status ?? 'active');
 $isSupplier = $entity === 'suppliers';
 $base       = $isSupplier ? 'suppliers' : 'clients';
+// L'ordinamento della lista resta quando si cambia scheda o stato: colonna e
+// verso arrivano dalla vista che include questo partial, e senza di essi il
+// link del filtro riportava l'elenco all'ordine predefinito (ListSort::conOrdine).
+// Si leggono solo da qui e non dalle variabili locali: con view() il renderer
+// tiene i dati da una chiamata all'altra, e un $sort lasciato da una pagina
+// precedente finirebbe nei link di questa.
+$ordine = [
+    'sort' => (string) ($_af['sort'] ?? ''),
+    'dir'  => (string) ($_af['dir'] ?? ''),
+];
 
 $statusLabels = [
     'active'   => trans('active'),
@@ -42,13 +52,13 @@ $filterGroups = [
         'filter'  => false,
         'buttons' => [
             [
-                'url'    => site_url('clients'),
+                'url'    => \App\Libraries\ListSort::conOrdine(site_url('clients'), $ordine),
                 'label'  => trans('clients'),
                 'icon'   => 'fa-solid fa-users',
                 'active' => !$isSupplier,
             ],
             [
-                'url'    => site_url('suppliers'),
+                'url'    => \App\Libraries\ListSort::conOrdine(site_url('suppliers'), $ordine),
                 'label'  => trans('suppliers', '', 'Fornitori'),
                 'icon'   => 'fa-solid fa-shopping-basket',
                 'active' => $isSupplier,
@@ -58,7 +68,7 @@ $filterGroups = [
     [
         'label'   => trans('status', '', 'Stato'),
         'buttons' => array_map(static fn (string $key, string $label): array => [
-            'url'    => site_url($base . '/status/' . $key),
+            'url'    => \App\Libraries\ListSort::conOrdine(site_url($base . '/status/' . $key), $ordine),
             'label'  => $label,
             'active' => $status === $key,
         ], array_keys($statusLabels), $statusLabels),

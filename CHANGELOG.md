@@ -23,6 +23,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- **Ordinamento e filtro restano insieme.** Scegliere un filtro non riporta più l'elenco all'ordine predefinito: i menu di stato, tipo, preferiti, metodo di pagamento e anagrafica portano nel loro indirizzo anche la colonna e il verso scelti, quindi una lista ordinata per importo resta ordinata per importo dopo il filtro. Prima il difetto stava in tutte le liste, e chi aveva appena ordinato credeva che l'ordinamento non funzionasse. Vale per fatture, preventivi, spese, pagamenti, clienti e fornitori.
+
+- **Service worker e manifest sempre ricontrollati.** L'app registra il service worker a un indirizzo che porta l'impronta del file e con `updateViaCache: 'none'`: un aggiornamento arriva al primo caricamento invece di restare fermo in una copia in cache — anche quando la copia è quella di una cache intermedia, che per l'indirizzo nudo poteva avere anni di scadenza. Il manifest dichiara esplicitamente di non essere messo in cache, così le icone non restano quelle di un rilascio precedente su un'app installata.
+
 - **Lista pagamenti: in testa quanto è entrato.** La testata della card mostra ora «Incassato» con la somma dei pagamenti (secondo il filtro del metodo scelto) e il numero dei pagamenti come contesto, al posto di un secondo titolo «Pagamenti» con icona e conteggio. La colonna «Stato», che ripeteva «Saldata» su ogni riga, non c'è più: l'eccezione (parziale, rimborsata) compare accanto al numero della fattura. L'importo è l'ultima colonna, accanto alle opzioni, e non resta più isolato a metà riga.
 - **Testate delle liste più asciutte.** In tutti gli elenchi la testata della card perde l'icona nel riquadro e il conteggio non è più una pillola colorata ma un numero in tono attenuato accanto al titolo. Le etichette dei filtri a tendina sono in tondo («Metodo di pagamento Tutto») invece che in maiuscolo spaziato. Con il mouse, il pulsante «⋯» delle righe si disegna solo sulla riga sotto il puntatore, quando ha il fuoco o con il menu aperto; sul tocco resta sempre visibile.
 

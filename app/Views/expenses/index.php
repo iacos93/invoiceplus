@@ -15,14 +15,17 @@ $monthQuery = ip_month_query($months);
 $filterBase = '?year=' . (int) ($year ?? 0)
             . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '');
 $periodBase = $filterBase . ($sign !== '' ? '&sign=' . $sign : '');
+// Colonna e verso correnti vanno anche nei link dei filtri: senza, scegliere
+// uno stato riportava l'elenco all'ordine per data (vedi ListSort::conOrdine).
+$ordine = ['sort' => (string) ($sort ?? ''), 'dir' => (string) ($dir ?? '')];
 
 // Ogni filtro produce un descrittore, non markup: la barra lo disegna una
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
-$btn = function ($key, $label) use ($periodBase, $paid) {
+$btn = function ($key, $label) use ($periodBase, $paid, $ordine) {
     $q = $periodBase . ($key !== '' ? '&paid=' . $key : '');
 
     return [
-        'url'    => site_url('expenses') . $q,
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $q, $ordine),
         'label'  => $label,
         'active' => $paid === $key,
     ];
@@ -31,12 +34,12 @@ $btn = function ($key, $label) use ($periodBase, $paid) {
 // Tipo documento: le note di credito ricevute sono spese con totale negativo,
 // non uno stato. Gruppo separato perché i due filtri si combinano (una nota
 // di credito può essere ancora da pagare o già chiusa).
-$signBtn = function ($value, $label) use ($filterBase, $sign, $paid) {
+$signBtn = function ($value, $label) use ($filterBase, $sign, $paid, $ordine) {
     $query = $filterBase . ($value !== '' ? '&sign=' . $value : '')
            . ($paid !== '' ? '&paid=' . $paid : '');
 
     return [
-        'url'    => site_url('expenses') . $query,
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $query, $ordine),
         'label'  => $label,
         'active' => $sign === $value,
     ];

@@ -11,6 +11,13 @@
  * pagine. Cosa fa e soprattutto cosa non fa (mai pagine o dati in cache) è
  * spiegato in testa a quel file.
  */
+// Il service worker si registra a un indirizzo versionato con l'impronta del
+// file: /sw.js nudo è un indirizzo che non cambia mai, e una copia rimasta in
+// un CDN per anni (successo davvero: un oggetto con dieci anni di scadenza
+// ancora in edge) terrebbe l'app vecchia anche dopo un rilascio. Con ?v= la
+// versione nuova è un altro indirizzo, che nessuna cache conosce.
+$ip_sw_file     = FCPATH . 'sw.js';
+$ip_sw_versione = is_file($ip_sw_file) ? substr((string) md5_file($ip_sw_file), 0, 8) : '';
 ?>
 <link rel="manifest" href="<?= base_url('manifest.json') ?>">
 <?php /* Colore della barra del titolo della finestra installata (e della barra
@@ -143,9 +150,17 @@
     // Registrazione a caricamento finito: non deve contendere la rete alla
     // pagina. Un errore qui (http senza TLS, browser senza supporto) non deve
     // disturbare nessuno: l'app funziona identica senza service worker.
+    //
+    // updateViaCache: 'none' — senza, il browser può prendere lo script del
+    // service worker dalla propria cache HTTP e un aggiornamento arrivare solo
+    // dopo la scadenza (le regole del server lo dicono no-cache proprio per
+    // questo, ma qui la garanzia sta dalla parte del browser).
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('<?= base_url('sw.js') ?>').catch(function () {});
+            navigator.serviceWorker.register(
+                '<?= base_url('sw.js') ?>?v=<?= $ip_sw_versione ?>',
+                { updateViaCache: 'none' }
+            ).catch(function () {});
         });
     }
 </script>

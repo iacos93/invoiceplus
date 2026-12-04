@@ -21,7 +21,9 @@
                globale in topbar, che le anagrafiche le trova già. Sul
                telefono i menu stanno chiusi dietro «Filtra». */
             ?>
-            <?= $this->include('layout/anagrafica_filters', ['entity' => 'clients', 'status' => $status]) ?>
+            <?php /* sort/dir: i menu dei filtri li rimettono nei propri link, così
+                     cambiare stato non riporta l'elenco all'ordine predefinito. */ ?>
+            <?= $this->include('layout/anagrafica_filters', ['entity' => 'clients', 'status' => $status, 'sort' => $sort, 'dir' => $dir]) ?>
         </div>
 
         <div id="clients-table-wrap">

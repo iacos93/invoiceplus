@@ -102,4 +102,44 @@ final class PwaTest extends CIUnitTestCase
             (string) file_get_contents(APPPATH . 'Views/layout/guest.php')
         );
     }
+
+    /**
+     * Aggiornare l'app non deve dipendere da quanto dura una copia in cache.
+     *
+     * Il service worker si registrava all'indirizzo nudo: in produzione quell'
+     * URL era servito da un oggetto di CDN con dieci anni di scadenza, quindi
+     * un rilascio poteva non arrivare mai. Ora l'indirizzo porta l'impronta del
+     * file (un rilascio nuovo è un altro indirizzo) e il browser è tenuto a non
+     * riusare la propria copia (updateViaCache: 'none').
+     */
+    public function testIlServiceWorkerSiRegistraVersionatoESenzaCache(): void
+    {
+        $sorgente = (string) file_get_contents(APPPATH . 'Views/layout/pwa_head.php');
+
+        $this->assertStringContainsString(
+            'updateViaCache: \'none\'',
+            $sorgente,
+            'La registrazione accetta una copia del service worker dalla cache HTTP'
+        );
+        $this->assertStringContainsString(
+            '?v=<?= $ip_sw_versione ?>',
+            $sorgente,
+            'Il service worker si registra all\'indirizzo nudo, che dopo un rilascio non cambia'
+        );
+        $this->assertStringContainsString(
+            'md5_file($ip_sw_file)',
+            $sorgente,
+            'La versione del service worker non viene dal contenuto del file'
+        );
+    }
+
+    public function testIlManifestNonSiPuoTenereInCache(): void
+    {
+        // La rotta manda no-store esplicito: una copia ferma in una cache di
+        // CDN terrebbe le icone di un rilascio precedente su un'app installata.
+        $this->assertStringContainsString(
+            "'no-store, max-age=0, no-cache'",
+            (string) file_get_contents(APPPATH . 'Controllers/Manifest.php')
+        );
+    }
 }
