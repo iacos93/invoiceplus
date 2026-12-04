@@ -254,7 +254,7 @@ final class ListPaginationTest extends CIUnitTestCase
      * Il filtro per metodo della lista pagamenti deve stringere righe e totale
      * del pager insieme: applicato dopo il paginate il menu mostrerebbe sempre
      * l'archivio intero, applicato a metà lascerebbe passare altri metodi.
-     * Il test crea i due incassi e li cancella col rollback.
+     * Il test crea metodi, fattura e incassi e li cancella col rollback.
      */
     public function testLaListaPagamentiSiFiltraPerMetodo(): void
     {
@@ -262,15 +262,22 @@ final class ListPaginationTest extends CIUnitTestCase
         $db->transBegin();
 
         try {
-            $metodi  = $db->query('SELECT payment_method_id FROM ip_payment_methods ORDER BY payment_method_id LIMIT 2')->getResultArray();
-            $fattura = $db->query('SELECT invoice_id FROM ip_invoices WHERE company_id = 1 OR company_id IS NULL ORDER BY invoice_id LIMIT 1')->getRow();
+            // Metodi, cliente e fattura nascono qui: la copia della CI parte
+            // dalle sole migrazioni e non ha né fatture né due metodi, e il
+            // test saltato faceva fallire il job.
+            $db->table('ip_payment_methods')->insert(['payment_method_name' => 'Metodo di prova A']);
+            $primo = (int) $db->insertID();
+            $db->table('ip_payment_methods')->insert(['payment_method_name' => 'Metodo di prova B']);
+            $secondo = (int) $db->insertID();
 
-            if (count($metodi) < 2 || $fattura === null) {
-                $this->markTestSkipped('Servono due metodi di pagamento e una fattura nella copia');
-            }
+            $db->table('ip_clients')->insert(['client_name' => 'Cliente Prova Filtro', 'company_id' => 1]);
+            $cliente = (int) $db->insertID();
+            $db->table('ip_invoices')->insert([
+                'user_id' => 1, 'client_id' => $cliente, 'invoice_group_id' => 1, 'company_id' => 1,
+                'invoice_number' => 'PROVA-FILTRO', 'invoice_date_created' => '2026-01-10',
+            ]);
+            $fattura = (object) ['invoice_id' => (int) $db->insertID()];
 
-            $primo   = (int) $metodi[0]['payment_method_id'];
-            $secondo = (int) $metodi[1]['payment_method_id'];
             $riga    = ['invoice_id' => (int) $fattura->invoice_id, 'payment_date' => '2026-01-15', 'payment_amount' => 1];
 
             $db->table('ip_payments')->insert($riga + ['payment_method_id' => $primo]);
