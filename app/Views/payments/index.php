@@ -228,10 +228,29 @@ $filterGroups = [
                 </tr>
             <?php endforeach; ?>
             <?php if (empty($payments)): ?>
+                <?php
+                /* Con un periodo scelto la lista vuota dice quale periodo è
+                   vuoto e offre la via d'uscita: un mese sbagliato lasciava
+                   solo «Nessun record trovato», e per capire che il colpevole
+                   era il filtro bisognava tornare al menu. Il collegamento
+                   riporta la lista a tutti gli anni e tutti i mesi, tenendo
+                   metodo e ordinamento scelti. */
+                $periodoScelto = $year > 0 || $months !== [];
+                ?>
                 <tr class="empty-row">
                     <td colspan="7">
                         <i class="fa fa-solid fa-money-bill-1 empty-icon" aria-hidden="true"></i>
-                        <?= trans('no_records') ?>
+                        <?php if ($periodoScelto): ?>
+                            <?= esc(sprintf(trans('payments_none_in_period', '', 'Nessun incasso in %s.'), \App\Libraries\PeriodFilter::etichetta($year, $months))) ?>
+                            <div class="empty-actions">
+                                <a href="<?= esc($urlFor($methodId, 0, []), 'attr') ?>" class="empty-cta">
+                                    <i class="fa fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                    <?= esc(trans('payments_clear_period', '', 'Togli il periodo')) ?>
+                                </a>
+                            </div>
+                        <?php else: ?>
+                            <?= trans('no_records') ?>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endif; ?>

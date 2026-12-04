@@ -47,20 +47,12 @@ class Payments extends BaseController
         $ordine   = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
         $methodId = max(0, (int) $methodId);
 
-        // Il periodo era l'unico taglio che questa lista non aveva: la testata
-        // diceva quanto era entrato in tutto l'archivio anche a chi cercava il
-        // solo novembre.
-        //
-        // L'anno pero' non parte da quello scelto in topbar: quello e' il
-        // contesto di fatture e preventivi, e applicato qui apriva gli incassi
-        // su un anno che puo' non averne nessuno — la lista sembrava vuota a
-        // chi non aveva ancora scelto niente. Si apre su «tutti gli anni», e
-        // l'anno si sceglie dal menu della lista o da un indirizzo con
-        // ?year=2025, che resta linkabile come nelle altre liste. I mesi
-        // arrivano dalla stessa query della barra periodo.
-        $yearGet = $request->getGet('year');
-        $year    = $yearGet !== null ? (int) $yearGet : 0;
-        $months  = request_months();
+        // L'anno non parte da quello scelto in topbar (a differenza delle
+        // fatture): quello è il contesto dei documenti, e applicato qui apriva
+        // gli incassi su un anno che può non averne, con la lista che sembrava
+        // vuota. Si parte da «tutti gli anni»; ?year=2025 vale se c'è.
+        $year   = (int) ($request->getGet('year') ?? 0);
+        $months = request_months();
 
         $data = [
             'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir'], $methodId, $year, $months),

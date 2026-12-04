@@ -824,6 +824,8 @@ return array (
   'all_year' => 'Anno intero',
   'all_months' => 'Tutti i mesi',
   'all_years' => 'Tutti gli anni',
+  'payments_none_in_period' => 'Nessun incasso in %s.',
+  'payments_clear_period' => 'Togli il periodo',
   'amounts' => 'Importi',
   'applied_regime' => 'Regime applicato',
   'auth_foot' => 'Fatturazione per chi lavora bene.',

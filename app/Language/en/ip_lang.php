@@ -801,6 +801,8 @@ return array (
   'all_year' => 'Full year',
   'all_months' => 'All months',
   'all_years' => 'All years',
+  'payments_none_in_period' => 'No payments in %s.',
+  'payments_clear_period' => 'Clear the period',
   'amounts' => 'Amounts',
   'applied_regime' => 'Applied regime',
   'auth_foot' => 'Invoicing, done right.',
