@@ -114,6 +114,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
         <div class="ip-bulk-bar" id="ip-bulk-bar" hidden>
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionate'), 'attr') ?>"></span>
+            <?= $this->include('layout/bulk_total') ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="mark_paid" class="btn btn-sm btn-secondary"
                         data-bs-toggle="confirm"
@@ -211,6 +212,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                             <label class="ip-bulk-hit">
                                 <input type="checkbox" class="form-check-input ip-bulk-check" form="ip-bulk-form"
                                        name="ids[]" value="<?= (int) $expense['expense_id'] ?>"
+                                       data-amount="<?= esc(number_format((float) $expense['expense_total'], 2, '.', ''), 'attr') ?>"
                                        aria-label="<?= esc(trans('bulk_select_row_expenses', '', 'Seleziona la spesa') . ' ' . ($expense['expense_number'] ?: '#' . $expense['expense_id']), 'attr') ?>">
                             </label>
                         </td>

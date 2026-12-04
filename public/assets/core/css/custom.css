@@ -8921,6 +8921,15 @@ body.ip-bulk-active #main-area {
   color: var(--ip-text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* Somma delle righe spuntate: sta accanto al conteggio ma in cifre normali,
+   perché è una cifra da leggere e non un'etichetta in maiuscoletto. */
+.ip-bulk-bar__total {
+  font-size: var(--ip-text-xs);
+  font-weight: 600;
+  color: var(--ip-text);
+  font-variant-numeric: tabular-nums;
+}
+.ip-bulk-bar__total[hidden] { display: none; }
 .ip-bulk-bar__actions {
   display: flex;
   flex-wrap: wrap;

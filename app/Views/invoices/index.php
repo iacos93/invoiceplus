@@ -172,6 +172,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
         <div class="ip-bulk-bar" id="ip-bulk-bar" hidden>
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionate'), 'attr') ?>"></span>
+            <?= $this->include('layout/bulk_total') ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="favourite_on" class="btn btn-sm btn-secondary">
                     <i class="fa fa-solid fa-star" aria-hidden="true"></i> <?= trans('bulk_favourite_on', '', 'Aggiungi ai preferiti') ?>
@@ -298,6 +299,8 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                             <label class="ip-bulk-hit">
                                 <input type="checkbox" class="form-check-input ip-bulk-check" form="ip-bulk-form"
                                        name="ids[]" value="<?= (int) $invoice['invoice_id'] ?>"
+                                       data-amount="<?= esc(number_format((float) $invoice['invoice_total'], 2, '.', ''), 'attr') ?>"
+                                       data-balance="<?= esc(number_format((float) $invoice['invoice_balance'], 2, '.', ''), 'attr') ?>"
                                        aria-label="<?= esc(trans('bulk_select_row', '', 'Seleziona la fattura') . ' ' . invoice_number_label($invoice), 'attr') ?>">
                             </label>
                         </td>

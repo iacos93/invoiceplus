@@ -105,6 +105,7 @@ $filterGroups = [
         <div class="ip-bulk-bar" id="ip-bulk-bar" hidden>
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionati'), 'attr') ?>"></span>
+            <?= $this->include('layout/bulk_total') ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="delete" class="btn btn-sm btn-secondary ip-bulk-bar__danger"
                         data-bs-toggle="confirm"
@@ -178,6 +179,7 @@ $filterGroups = [
                         <label class="ip-bulk-hit">
                             <input type="checkbox" class="form-check-input ip-bulk-check" form="ip-bulk-form"
                                    name="ids[]" value="<?= (int) $payment['payment_id'] ?>"
+                                   data-amount="<?= esc(number_format((float) $payment['payment_amount'], 2, '.', ''), 'attr') ?>"
                                    aria-label="<?= esc(trans('bulk_select_row_payments', '', 'Seleziona il pagamento') . ' #' . (int) $payment['payment_id'], 'attr') ?>">
                         </label>
                     </td>

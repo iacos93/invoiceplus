@@ -122,6 +122,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
         <div class="ip-bulk-bar" id="ip-bulk-bar" hidden>
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionati'), 'attr') ?>"></span>
+            <?= $this->include('layout/bulk_total') ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="favourite_on" class="btn btn-sm btn-secondary">
                     <i class="fa fa-solid fa-star" aria-hidden="true"></i> <?= trans('bulk_favourite_on', '', 'Aggiungi ai preferiti') ?>
@@ -208,6 +209,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                         <label class="ip-bulk-hit">
                             <input type="checkbox" class="form-check-input ip-bulk-check" form="ip-bulk-form"
                                    name="ids[]" value="<?= (int) $quote['quote_id'] ?>"
+                                   data-amount="<?= esc(number_format((float) $quote['quote_total'], 2, '.', ''), 'attr') ?>"
                                    aria-label="<?= esc(trans('bulk_select_row', '', 'Seleziona il preventivo') . ' ' . ($quote['quote_number'] ?: '#' . $quote['quote_id']), 'attr') ?>">
                         </label>
                     </td>

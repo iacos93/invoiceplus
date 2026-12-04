@@ -16,8 +16,41 @@
 
     var FORM = "ip-bulk-form";
 
+    var NBSP = "\u00A0";
+
     function boxes() {
         return Array.prototype.slice.call(document.querySelectorAll(".ip-bulk-check"));
+    }
+
+    /*
+     * Un importo come lo scrive format_currency() lato server.
+     *
+     * I separatori, i decimali e la posizione del simbolo sono impostazioni
+     * dell'utente, non convenzioni da indovinare: la configurazione arriva in
+     * data-currency, quindi qui c'è solo la stessa formattazione applicata a
+     * una somma invece che a un valore già noto al server.
+     */
+    function money(value, cfg) {
+        var decimals = parseInt(cfg.decimals, 10) || 0;
+        var fixed    = Math.abs(value).toFixed(decimals);
+        var parts    = fixed.split(".");
+        var whole    = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, cfg.thousands || "");
+        var out      = decimals > 0 && parts[1] !== undefined
+            ? whole + (cfg.decimal || "") + parts[1]
+            : whole;
+
+        if (value < 0) {
+            out = "-" + out;
+        }
+
+        var symbol = cfg.symbol || "";
+
+        switch (cfg.placement) {
+            case "before":      return symbol + out;
+            case "beforespace": return symbol + NBSP + out;
+            case "after":       return out + symbol;
+            default:            return out + NBSP + symbol;
+        }
     }
 
     function sync() {
@@ -53,6 +86,55 @@
             if (count.textContent !== next) {
                 count.textContent = next;
             }
+        }
+
+        var total = document.getElementById("ip-bulk-total");
+
+        if (total) {
+            var cfg = {};
+
+            try {
+                cfg = JSON.parse(total.getAttribute("data-currency") || "{}") || {};
+            } catch (e) {
+                cfg = {};
+            }
+
+            var sum   = 0;
+            var due   = 0;
+            var hasAmount = false;
+            var residuale = false;
+
+            checked.forEach(function (c) {
+                if (c.dataset.amount !== undefined) {
+                    sum += parseFloat(c.dataset.amount) || 0;
+                    hasAmount = true;
+                }
+
+                // Solo le fatture portano il residuo: le altre liste non hanno
+                // un «da incassare» e non devono mostrare una riga in più.
+                if (c.dataset.balance !== undefined) {
+                    due += parseFloat(c.dataset.balance) || 0;
+                    residuale = true;
+                }
+            });
+
+            var text = "";
+
+            if (hasAmount) {
+                text = (total.getAttribute("data-template-total") || "%s").replace("%s", money(sum, cfg));
+
+                if (residuale) {
+                    text += " \u00B7 " + (total.getAttribute("data-template-balance") || "%s").replace("%s", money(due, cfg));
+                }
+            }
+
+            // Come per il conteggio: scrivere textContent sostituisce il nodo di
+            // testo, quindi solo quando il testo cambia davvero.
+            if (total.textContent !== text) {
+                total.textContent = text;
+            }
+
+            total.hidden = text === "";
         }
 
         if (master) {
