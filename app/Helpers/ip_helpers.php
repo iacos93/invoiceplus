@@ -1660,8 +1660,11 @@ if (!function_exists('logo_url')) {
      *
      * Le pagine usano questo; il data URI resta per il PDF, dove dompdf non fa
      * richieste HTTP. Stringa vuota se non c'è: chi chiama decide il fallback.
-     * Il `?v=` è la data del file, così la cache lunga non serve un logo vecchio
-     * dopo una sostituzione.
+     * Il `?v=` è l'impronta del contenuto, come per gli altri asset: la cache
+     * lunga non serve un logo vecchio dopo una sostituzione, e un deploy che
+     * non tocca il file non ne cambia l'indirizzo. Con la data di modifica
+     * succedeva il contrario: ogni rilascio riscrive le date, quindi i browser
+     * riscaricavano un logo rimasto identico.
      */
     function logo_url(string $variant = 'login'): string
     {
@@ -1674,7 +1677,7 @@ if (!function_exists('logo_url')) {
 
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
-        return site_url('logo/' . $variant . '.' . $extension) . '?v=' . filemtime($path);
+        return site_url('logo/' . $variant . '.' . $extension) . '?v=' . substr((string) md5_file($path), 0, 8);
     }
 }
 

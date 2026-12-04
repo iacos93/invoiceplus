@@ -111,7 +111,30 @@ final class MediaLogoTest extends CIUnitTestCase
         $url = logo_url('login');
 
         $this->assertStringContainsString('logo/login.svg', $url);
-        $this->assertStringContainsString('?v=' . filemtime(WRITEPATH . 'uploads/' . $this->file), $url);
+        $this->assertStringContainsString(
+            '?v=' . substr((string) md5_file(WRITEPATH . 'uploads/' . $this->file), 0, 8),
+            $url
+        );
+    }
+
+    /**
+     * Il motivo del passaggio all'impronta: un deploy riscrive la data di ogni
+     * file scaricato, quindi con filemtime l'indirizzo del logo cambiava a
+     * ogni rilascio anche restando lo stesso disegno, e i browser lo
+     * riscaricavano per niente. La versione deve seguire i byte.
+     */
+    public function testUnaNuovaDataNonCambiaLaVersioneDelLogo(): void
+    {
+        $prima = logo_url('login');
+
+        touch(WRITEPATH . 'uploads/' . $this->file, time() + 3600);
+        clearstatcache(true, WRITEPATH . 'uploads/' . $this->file);
+
+        $this->assertSame(
+            $prima,
+            logo_url('login'),
+            'La versione del logo segue la data di modifica: un logo intatto cambierebbe indirizzo a ogni rilascio'
+        );
     }
 
     public function testServeIlLogoCaricato(): void
