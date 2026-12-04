@@ -405,6 +405,15 @@ span.ip-status-bar-seg { cursor: default; }
   line-height: 1.2;
   letter-spacing: -.01em;
 }
+/* Una voce che informa ma non è la cifra da guardare (l'IVA del periodo: una
+   partita di giro, non liquidità). Un gradino sotto il resto — colore
+   attenuato e una taglia in meno — non un grigio illeggibile: resta testo
+   che si legge, solo con meno peso delle altre voci. */
+.ip-summary-value.is-muted {
+  font-size: var(--ip-text-2xl);
+  font-weight: 500;
+  color: var(--ip-text-muted);
+}
 .ip-summary-value.is-danger,
 .ip-summary-value.is-overdue { color: var(--ip-danger-text); }
 .ip-summary-value.is-warning { color: var(--ip-warning-text); }

@@ -212,6 +212,15 @@ $navBase = site_url($base_url);
        controlla su un elenco documenti. */
     ?>
     <?php if (!empty($totals)): ?>
+        <?php
+        /* Il saldo si incassa, l'IVA si versa: non sono lo stesso genere di
+           cifra e non vanno lette con lo stesso peso. L'IVA è una partita di
+           giro (in tono attenuato e un gradino più piccola), il saldo è
+           liquidità e va in ambra finché c'è — non in rosso, perché "da
+           incassare" è il corso normale; il rosso resta per il saldo
+           negativo, che vuol dire aver incassato più del dovuto. */
+        $periodBalance = (float) ($totals['balance'] ?? 0);
+        ?>
         <?= view('layout/summary_strip', ['items' => [
             [
                 'label' => trans('documents', '', 'Documenti'),
@@ -224,6 +233,7 @@ $navBase = site_url($base_url);
             [
                 'label' => trans('vat', '', 'IVA'),
                 'value' => format_currency($totals['tax'] ?? 0),
+                'tone'  => 'muted',
             ],
             [
                 'label' => trans('gross_total', '', 'Totale lordo (IVA incl.)'),
@@ -232,7 +242,7 @@ $navBase = site_url($base_url);
             [
                 'label' => trans('balance', '', 'Saldo'),
                 'value' => array_key_exists('balance', $totals) ? format_currency($totals['balance']) : null,
-                'tone'  => (float) ($totals['balance'] ?? 0) > 0 ? 'danger' : 'default',
+                'tone'  => $periodBalance > 0 ? 'warning' : ($periodBalance < 0 ? 'danger' : 'default'),
             ],
         ]]) ?>
     <?php endif; ?>

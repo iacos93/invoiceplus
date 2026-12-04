@@ -46,6 +46,28 @@
   margin-right: 2px;
 }
 
+/* Scissione dei pagamenti accanto al saldo: su una fattura PA l'IVA la versa
+   l'ente, quindi il saldo è l'imponibile e non il totale lordo. Senza un
+   segno la colonna sembra sbagliata di un'IVA proprio dove la differenza è
+   voluta. Sta in linea con la cifra, piccolo e in tono muto: spiega, non
+   allarma, e il perché è nel suggerimento. */
+.ip-split-tag {
+  display: inline-block;
+  margin-left: var(--ip-space-3);
+  padding: 0 4px;
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius-sm);
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-2xs);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: var(--ip-text-muted);
+  vertical-align: 1px;
+  white-space: nowrap;
+  cursor: help;
+}
+
 /* Tracciamento email nella lista: sotto il numero, come la nota SdI, così
    l'icona non allarga la colonna. Il verde segnala l'apertura, che è
    l'informazione cercata; "non aperta" resta discreto perché può voler dire

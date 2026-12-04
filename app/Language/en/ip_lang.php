@@ -79,7 +79,7 @@ return array (
   'create_invoice' => 'Create Invoice',
   'create_product' => 'Create product',
   'create_quote' => 'Create Quote',
-  'created' => 'Created',
+  'created' => 'Date',
   'credit_invoice' => 'Credit Invoice',
   'credit_invoice_for_invoice' => 'Credit invoice for invoice',
   'cron_key' => 'CRON Key',

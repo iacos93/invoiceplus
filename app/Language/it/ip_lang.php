@@ -79,7 +79,7 @@ return array (
   'create_invoice' => 'Crea fattura',
   'create_product' => 'Crea prodotto',
   'create_quote' => 'Crea preventivo',
-  'created' => 'Creato',
+  'created' => 'Data',
   'credit_invoice' => 'Nota di credito',
   'credit_invoice_for_invoice' => 'Nota di credito per fattura',
   'credit_notes' => 'Note di credito',

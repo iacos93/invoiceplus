@@ -14,7 +14,7 @@
  *
  * Parametri attesi:
  *   $items array  elenco di ['label' => string, 'value' => string,
- *                            'tone' => 'default'|'danger'|'warning'|'success',
+ *                            'tone' => 'default'|'muted'|'danger'|'warning'|'success',
  *                            'hint' => string]
  *                 Le voci con value === null vengono saltate, così il
  *                 chiamante può comporre l'elenco senza if annidati.

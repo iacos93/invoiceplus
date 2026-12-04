@@ -301,6 +301,18 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                     $favAction = $isFavourite
                         ? trans('remove_favourite', '', 'Togli dai preferiti')
                         : trans('add_favourite', '', 'Aggiungi ai preferiti');
+                    // Scissione dei pagamenti: l'IVA la versa l'ente all'Erario
+                    // e non passa mai dal conto, quindi il saldo è l'imponibile
+                    // e non il totale lordo. Accanto agli altri saldi la
+                    // differenza di un'IVA sembra un errore di calcolo: il
+                    // segno la spiega senza aprire il documento. Solo sulle
+                    // fatture ancora da incassare — su una saldata il saldo è
+                    // zero comunque, e il segno sarebbe una riga di rumore
+                    // ripetuta per tutte le fatture PA dell'elenco.
+                    $splitVat  = strtoupper((string) ($invoice['invoice_vat_exigibility'] ?? '')) === 'S'
+                              && (float) ($invoice['invoice_balance'] ?? 0) > 0.004;
+                    $splitHint = trans('split_payment', '', 'Scissione dei pagamenti') . ' — '
+                               . trans('split_payment_vat', '', 'IVA in scissione (versata dalla PA)');
                     ?>
                     <tr>
                         <td class="ip-bulk-col ip-hide-on-mobile">
@@ -401,7 +413,9 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                         </td>
 
                         <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>">
-                            <?= format_currency($invoice['invoice_balance']) ?>
+                            <?= format_currency($invoice['invoice_balance']) ?><?php if ($splitVat): ?><span class="ip-split-tag" role="img"
+                                  title="<?= esc($splitHint, 'attr') ?>"
+                                  aria-label="<?= esc($splitHint, 'attr') ?>">SP</span><?php endif; ?>
                         </td>
 
                         <td class="ip-hide-on-mobile" data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
@@ -500,7 +514,7 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                 <?= $this->include('layout/list_totals', [
                     'totals'        => $period_totals ?? [],
                     'label_colspan' => 7,
-                    // "Creata" (dentro le 7) e "Imponibile" sono colonne
+                    // "Data" (dentro le 7) e "Imponibile" sono colonne
                     // secondarie: il piede deve sparire con loro.
                     'secondary_before' => 1,
                     'net_secondary'    => true,

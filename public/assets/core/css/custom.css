@@ -7356,6 +7356,15 @@ span.ip-status-bar-seg { cursor: default; }
   line-height: 1.2;
   letter-spacing: -.01em;
 }
+/* Una voce che informa ma non è la cifra da guardare (l'IVA del periodo: una
+   partita di giro, non liquidità). Un gradino sotto il resto — colore
+   attenuato e una taglia in meno — non un grigio illeggibile: resta testo
+   che si legge, solo con meno peso delle altre voci. */
+.ip-summary-value.is-muted {
+  font-size: var(--ip-text-2xl);
+  font-weight: 500;
+  color: var(--ip-text-muted);
+}
 .ip-summary-value.is-danger,
 .ip-summary-value.is-overdue { color: var(--ip-danger-text); }
 .ip-summary-value.is-warning { color: var(--ip-warning-text); }
@@ -12707,6 +12716,28 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
 .ip-sdi-note .fa {
   font-size: var(--ip-text-xs);
   margin-right: 2px;
+}
+
+/* Scissione dei pagamenti accanto al saldo: su una fattura PA l'IVA la versa
+   l'ente, quindi il saldo è l'imponibile e non il totale lordo. Senza un
+   segno la colonna sembra sbagliata di un'IVA proprio dove la differenza è
+   voluta. Sta in linea con la cifra, piccolo e in tono muto: spiega, non
+   allarma, e il perché è nel suggerimento. */
+.ip-split-tag {
+  display: inline-block;
+  margin-left: var(--ip-space-3);
+  padding: 0 4px;
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius-sm);
+  font-family: var(--ip-mono);
+  font-size: var(--ip-text-2xs);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: var(--ip-text-muted);
+  vertical-align: 1px;
+  white-space: nowrap;
+  cursor: help;
 }
 
 /* Tracciamento email nella lista: sotto il numero, come la nota SdI, così
