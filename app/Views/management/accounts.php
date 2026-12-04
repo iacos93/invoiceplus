@@ -128,7 +128,6 @@ $renderRows = static function (array $nodes, int $level = 0) use (&$renderRows, 
         <div class="card ip-table-card">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-solid fa-sitemap" aria-hidden="true"></i></span>
                     <span class="ip-table-card-label"><?= trans('management_plan', '', 'Piano dei conti') ?></span>
                     <span class="badge text-bg-secondary"><?= count($accounts) ?></span>
                 </div>

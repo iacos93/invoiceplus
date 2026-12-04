@@ -56,7 +56,6 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-regular fa-check-square" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('tasks')) ?></span>
                 <span class="badge text-bg-secondary"><?= (int) $badge ?></span>
             </div>

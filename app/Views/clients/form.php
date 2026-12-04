@@ -25,7 +25,6 @@ $this->setVar('pageTitle', $formTitle);
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-user" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('personal_information') ?></span>
                         </div>
 
@@ -135,7 +134,6 @@ $this->setVar('pageTitle', $formTitle);
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-solid fa-location-dot" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('address') ?></span>
                         </div>
                     </div>
@@ -198,7 +196,6 @@ $this->setVar('pageTitle', $formTitle);
 
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-address-book" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('contact_information') ?></span>
                         </div>
                     </div>
@@ -248,7 +245,6 @@ $this->setVar('pageTitle', $formTitle);
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-id-card" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('tax_information') ?></span>
                         </div>
                     </div>
@@ -351,7 +347,6 @@ $this->setVar('pageTitle', $formTitle);
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-handshake" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('commercial_relations', '', 'Rapporti commerciali') ?></span>
                         </div>
                     </div>
@@ -463,7 +458,6 @@ $this->setVar('pageTitle', $formTitle);
 
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-regular fa-list-alt" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('custom_fields') ?></span>
                             </div>
                         </div>

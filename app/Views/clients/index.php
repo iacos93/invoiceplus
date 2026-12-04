@@ -11,7 +11,6 @@
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-users" aria-hidden="true"></i></span>
                 <h2 class="ip-table-card-label"><?= esc(trans('clients')) ?></h2>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_clients') : count($clients) ?></span>
             </div>

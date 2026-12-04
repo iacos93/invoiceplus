@@ -68,10 +68,17 @@ $filterGroups = [
 
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
-            <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i></span>
-                <span class="ip-table-card-label"><?= esc(trans('payments')) ?></span>
-                <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_payments') : count($payments) ?></span>
+            <?php
+            /* Niente secondo titolo «Pagamenti» con icona e pillola: la pagina
+               si chiama già così. Al suo posto quello che si viene a cercare,
+               cioè quanto è entrato, con il numero dei pagamenti come contesto.
+               Il totale segue il filtro del metodo, non la pagina corrente. */
+            $paymentsCount = isset($pager) ? (int) $pager->getTotal('ip_payments') : count($payments);
+            ?>
+            <div class="ip-table-card-title ip-payments-summary">
+                <span class="ip-table-card-label"><?= esc(trans('payments_total_received', '', 'Incassato')) ?>
+                    <strong class="amount"><?= format_currency($payments_total ?? 0) ?></strong></span>
+                <span class="ip-table-card-count"><?= esc(sprintf(trans('payments_count', '', '%d pagamenti'), $paymentsCount)) ?></span>
             </div>
             <?php
             /* Metodo di pagamento come menu nella testata, come i filtri delle
@@ -98,12 +105,11 @@ $filterGroups = [
                                aria-label="<?= esc(trans('bulk_select_all_payments', '', 'Seleziona tutti i pagamenti in pagina'), 'attr') ?>">
                     </label>
                 </th>
-                <th scope="col"><?= trans('status', '', 'Stato') ?></th>
                 <?= \App\Libraries\ListSort::th('date', trans('date'), $sort, $dir, current_url()) ?>
                 <?= \App\Libraries\ListSort::th('invoice', trans('invoice'), $sort, $dir, current_url()) ?>
                 <?= \App\Libraries\ListSort::th('client', trans('client'), $sort, $dir, current_url()) ?>
-                <?= \App\Libraries\ListSort::th('amount', trans('amount'), $sort, $dir, current_url(), 'amount') ?>
                 <?= \App\Libraries\ListSort::th('method', trans('payment_method'), $sort, $dir, current_url()) ?>
+                <?= \App\Libraries\ListSort::th('amount', trans('amount'), $sort, $dir, current_url(), 'amount') ?>
                 <th scope="col"><?= trans('options') ?></th>
             </tr>
             </thead>
@@ -118,22 +124,27 @@ $filterGroups = [
                                    aria-label="<?= esc(trans('bulk_select_row_payments', '', 'Seleziona il pagamento') . ' #' . (int) $payment['payment_id'], 'attr') ?>">
                         </label>
                     </td>
-                    <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
-                        <span class="badge ip-status <?= esc($paymentStatus['class'], 'attr') ?>"><?= esc($paymentStatus['label']) ?></span>
-                    </td>
                     <td data-cell="due" data-label="<?= esc(trans('date')) ?>"><?= esc(date_from_mysql($payment['payment_date'])) ?></td>
                     <td data-cell="number" data-label="<?= esc(trans('invoice')) ?>">
                         <a href="<?= site_url('invoices/view/' . $payment['invoice_id']) ?>">
                             <span class="ip-num"><?= esc($payment['invoice_number']) ?></span>
                         </a>
+                        <?php
+                        /* Lo stato compare solo quando dice qualcosa: «Saldata»
+                           su ogni riga era una colonna che non distingueva nulla.
+                           Resta l'eccezione (parziale, rimborso) accanto alla
+                           fattura a cui si riferisce. */
+                        if ($paymentStatus['label'] !== trans('settled', '', 'Saldata')): ?>
+                            <span class="badge ip-status <?= esc($paymentStatus['class'], 'attr') ?>"><?= esc($paymentStatus['label']) ?></span>
+                        <?php endif; ?>
                     </td>
                     <td data-cell="client" data-label="<?= esc(trans('client')) ?>">
                         <a href="<?= site_url('clients/view/' . $payment['client_id']) ?>">
                             <?= esc(format_client($payment)) ?>
                         </a>
                     </td>
-                    <td class="amount" data-cell="amount" data-label="<?= esc(trans('amount')) ?>"><?= format_currency($payment['payment_amount']) ?></td>
                     <td class="ip-cell-nolabel" data-cell="balance" data-label="<?= esc(trans('payment_method')) ?>"><?= esc($payment['payment_method_name']) ?></td>
+                    <td class="amount" data-cell="amount" data-label="<?= esc(trans('amount')) ?>"><?= format_currency($payment['payment_amount']) ?></td>
                     <td data-cell="menu" data-label="<?= esc(trans('options')) ?>">
                         <div class="options btn-group">
                             <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
@@ -161,7 +172,7 @@ $filterGroups = [
             <?php endforeach; ?>
             <?php if (empty($payments)): ?>
                 <tr class="empty-row">
-                    <td colspan="8">
+                    <td colspan="7">
                         <i class="fa fa-solid fa-money-bill-1 empty-icon" aria-hidden="true"></i>
                         <?= trans('no_records') ?>
                     </td>

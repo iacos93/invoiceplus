@@ -177,6 +177,31 @@ class PaymentModel extends IpBaseModel
     }
 
     /**
+     * Somma degli incassi della lista, con lo stesso filtro di getPage().
+     *
+     * Il numero dei pagamenti dice poco: quello che si cerca in questa pagina
+     * è quanto è entrato. Il join con la fattura serve al perimetro: ip_payments non
+     * ha company_id e un SUM sulla sola tabella sommerebbe tutte le aziende.
+     */
+    public function sumAmount(int $methodId = 0): float
+    {
+        $builder = $this->db->table('ip_payments')
+            ->select('SUM(ip_payments.payment_amount) AS totale', false)
+            ->join('ip_invoices', 'ip_invoices.invoice_id = ip_payments.invoice_id')
+            // Lo stesso join interno della lista: il totale somma le righe che si vedono.
+            ->join('ip_clients', 'ip_clients.client_id = ip_invoices.client_id');
+        scope_builder_to_company($builder, 'ip_invoices');
+
+        if ($methodId > 0) {
+            $builder->where('ip_payments.payment_method_id', $methodId);
+        }
+
+        $row = $builder->get()->getRowArray() ?? [];
+
+        return round((float) ($row['totale'] ?? 0), 2);
+    }
+
+    /**
      * Pagamenti di una specifica fattura.
      */
     public function getByInvoice(int $invoiceId): array

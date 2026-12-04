@@ -131,7 +131,6 @@ $rilevato = '<i class="fa-regular fa-clock" aria-hidden="true"></i> Rilevato il 
         <div class="card ip-table-card ip-status-card ip-status-card--<?= esc($gruppo, 'attr') ?>">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-solid <?= esc($iconaGruppo, 'attr') ?>" aria-hidden="true"></i></span>
                     <h2 class="ip-table-card-label" id="stato-gruppo-<?= esc($gruppo, 'attr') ?>"><?= esc($etichetta) ?></h2>
                     <span class="badge text-bg-secondary"><?= count($righe) ?></span>
                 </div>

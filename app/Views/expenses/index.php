@@ -144,7 +144,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-shopping-cart" aria-hidden="true"></i></span>
                 <h2 class="ip-table-card-label"><?= esc(trans('expenses', '', 'Spese')) ?></h2>
                 <?php /* Il totale del periodo filtrato, non le righe in pagina:
                          con la paginazione attiva il badge diceva "15" anche

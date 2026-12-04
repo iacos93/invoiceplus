@@ -69,7 +69,6 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-percent" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= trans('vat_settlement', '', 'Liquidazione IVA') ?></span>
             </div>
         </div>

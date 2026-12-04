@@ -18,7 +18,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('delivery_notes
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-truck" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('delivery_notes', '', 'Documenti di trasporto')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($notes) ?></span>
             </div>

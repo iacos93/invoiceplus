@@ -248,7 +248,6 @@ $actions = '<div class="ip-doc-actions">'
             <div class="card ip-client-summary mb-3">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-line-chart" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= trans('overview', '', 'Riepilogo economico') ?></span>
                     </div>
                 </div>
@@ -298,7 +297,6 @@ $actions = '<div class="ip-doc-actions">'
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-solid fa-chart-column" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('client_trend', '', 'Fatturato e incassato') ?></span>
                             </div>
                         </div>
@@ -424,7 +422,6 @@ $actions = '<div class="ip-doc-actions">'
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-solid fa-pie-chart" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('client_balance_breakdown', '', 'Composizione del fatturato') ?></span>
                             </div>
                         </div>
@@ -496,7 +493,6 @@ $actions = '<div class="ip-doc-actions">'
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-regular fa-address-book" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('contact_information') ?></span>
                             </div>
                         </div>
@@ -547,7 +543,6 @@ $actions = '<div class="ip-doc-actions">'
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-regular fa-sticky-note" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('notes') ?></span>
                             </div>
                         </div>
@@ -602,7 +597,6 @@ $actions = '<div class="ip-doc-actions">'
                             <div class="card no-margin h-100">
                                 <div class="card-header ip-table-card-header">
                                     <div class="ip-table-card-title">
-                                        <span class="card-header-icon"><i class="fa fa-regular fa-user" aria-hidden="true"></i></span>
                                         <span class="ip-table-card-label"><?= trans('personal_information') ?></span>
                                     </div>
                                 </div>
@@ -636,7 +630,6 @@ $actions = '<div class="ip-doc-actions">'
                             <div class="card no-margin h-100">
                                 <div class="card-header ip-table-card-header">
                                     <div class="ip-table-card-title">
-                                        <span class="card-header-icon"><i class="fa fa-regular fa-list-alt" aria-hidden="true"></i></span>
                                         <span class="ip-table-card-label"><?= trans('custom_fields') ?></span>
                                     </div>
                                 </div>
@@ -662,7 +655,6 @@ $actions = '<div class="ip-doc-actions">'
             <div class="card ip-table-card">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-regular fa-file" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= esc(trans('quotes')) ?></span>
                         <span class="badge text-bg-secondary"><?= (int) $quotes_count ?></span>
                     </div>
@@ -714,7 +706,6 @@ $actions = '<div class="ip-doc-actions">'
             <div class="card ip-table-card">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= esc(trans('invoices')) ?></span>
                         <span class="badge text-bg-secondary"><?= (int) $invoices_count ?></span>
                     </div>
@@ -772,7 +763,6 @@ $actions = '<div class="ip-doc-actions">'
             <div class="card ip-table-card">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= esc(trans('payments')) ?></span>
                         <span class="badge text-bg-secondary"><?= (int) $payments_count ?></span>
                     </div>

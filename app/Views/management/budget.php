@@ -53,7 +53,6 @@ $typeLabels = \App\Models\CostingAccountModel::TYPES;
             <div class="card ip-table-card">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-bullseye" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= trans('management_budget', '', 'Budget') ?></span>
                     </div>
                 </div>

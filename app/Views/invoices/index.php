@@ -207,7 +207,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i></span>
                 <h2 class="ip-table-card-label"><?= esc(trans('invoices')) ?></h2>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_invoices') : count($invoices) ?></span>
             </div>

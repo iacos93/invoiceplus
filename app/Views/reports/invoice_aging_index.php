@@ -80,7 +80,6 @@
         <div class="card ip-table-card ip-report-results">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
                     <span class="ip-table-card-label"><?= esc(trans('invoice_aging')) ?></span>
                     <span class="badge text-bg-secondary"><?= count($results) ?></span>
                     <span class="ip-report-period"><?= esc(trans('as_of', '', 'al')) ?> <?= esc(date_from_mysql(date('Y-m-d'))) ?></span>

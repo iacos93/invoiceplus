@@ -12,7 +12,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('tax_rates/form
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-percent" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('tax_rates')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_tax_rates') : count($tax_rates) ?></span>
             </div>

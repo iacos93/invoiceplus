@@ -1587,6 +1587,20 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   gap: 0;
   font-size: 0;
 }
+/* Con il mouse il quadrato si disegna solo sulla riga che si sta guardando
+   (o quando ha il fuoco, o il menu è aperto): quattordici riquadri bordati
+   in colonna richiamavano l'occhio più degli importi. Sul tocco non c'è
+   hover, quindi lì resta sempre visibile. */
+@media (hover: hover) and (pointer: fine) {
+  #main-content .ip-table-card tr .options.btn-group > .btn.dropdown-toggle:not(.show):not(:focus-visible) {
+    background: transparent;
+    border-color: transparent;
+  }
+  #main-content .ip-table-card tr:hover .options.btn-group > .btn.dropdown-toggle {
+    background: var(--bs-btn-bg);
+    border-color: var(--bs-btn-border-color);
+  }
+}
 /* Gli altri menu a soli puntini (aziende, testata del preventivo): stesso
    quadrato delle righe. */
 #main-content .btn.ip-icon-menu { width: var(--ip-control-h-sm); padding: 0; gap: 0; }

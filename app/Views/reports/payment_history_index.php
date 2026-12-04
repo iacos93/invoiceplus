@@ -102,7 +102,6 @@
         <div class="card ip-table-card ip-report-results">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-regular fa-credit-card" aria-hidden="true"></i></span>
                     <span class="ip-table-card-label"><?= esc(trans('payment_history')) ?></span>
                     <span class="badge text-bg-secondary"><?= count($results) ?></span>
                     <span class="ip-report-period"><?= esc($from_date) ?> &ndash; <?= esc($to_date) ?></span>

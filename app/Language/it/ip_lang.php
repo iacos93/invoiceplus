@@ -1689,6 +1689,8 @@ return array (
   'partial' => 'Parziale',
   'refunded' => 'Rimborsata',
   'settled' => 'Saldata',
+  'payments_total_received' => 'Incassato',
+  'payments_count' => '%d pagamenti',
   'to_refund' => 'Da rimborsare',
   // Azioni di gruppo della lista spese (Expenses::bulk).
   'bulk_select_all_expenses' => 'Seleziona tutte le spese in pagina',

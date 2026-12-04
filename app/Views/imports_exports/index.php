@@ -18,7 +18,6 @@
             <section class="card h-100" aria-labelledby="ie-import-title">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-upload" aria-hidden="true"></i></span>
                         <h2 class="ip-table-card-label" id="ie-import-title"><?= esc(trans('import_data', '', 'Importa dati')) ?></h2>
                     </div>
                 </div>
@@ -48,7 +47,6 @@
             <section class="card h-100" aria-labelledby="ie-export-title">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-download" aria-hidden="true"></i></span>
                         <h2 class="ip-table-card-label" id="ie-export-title"><?= esc(trans('exports', '', 'Esportazione')) ?></h2>
                     </div>
                 </div>
@@ -76,7 +74,6 @@
     <section class="card" aria-labelledby="ie-registry-title">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-address-book" aria-hidden="true"></i></span>
                 <h2 class="ip-table-card-label" id="ie-registry-title"><?= esc(trans('ie_shortcuts_title', '', 'Solo un’anagrafica?')) ?></h2>
             </div>
         </div>

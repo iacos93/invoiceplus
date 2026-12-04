@@ -354,7 +354,6 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                          gerarchia del resto. */ ?>
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-calculator" aria-hidden="true"></i></span>
                         <h2 class="ip-table-card-label"><?= trans('tax_estimate', '', 'Stima imposte') ?></h2>
                     </div>
                 </div>

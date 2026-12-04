@@ -10,7 +10,6 @@
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-shopping-basket" aria-hidden="true"></i></span>
                 <h2 class="ip-table-card-label"><?= esc(trans('suppliers', '', 'Fornitori')) ?></h2>
                 <span class="badge text-bg-secondary"><?= (int) $pager->getTotal('ip_suppliers') ?></span>
             </div>

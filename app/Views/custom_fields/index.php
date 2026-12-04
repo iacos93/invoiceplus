@@ -12,7 +12,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('custom_fields/
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-puzzle-piece" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('custom_fields')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_custom_fields') : count($custom_fields) ?></span>
             </div>

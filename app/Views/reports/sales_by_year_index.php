@@ -173,7 +173,6 @@
         <div class="card ip-table-card ip-report-results">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-solid fa-chart-column" aria-hidden="true"></i></span>
                     <span class="ip-table-card-label"><?= esc(trans('sales_by_date')) ?></span>
                     <span class="badge text-bg-secondary"><?= count($results) ?></span>
                     <span class="ip-report-period">

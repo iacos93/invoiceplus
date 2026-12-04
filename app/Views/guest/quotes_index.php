@@ -43,7 +43,6 @@ $status_label_class = [
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-regular fa-file" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('quotes', '', 'Preventivi')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($quotes) ?></span>
             </div>

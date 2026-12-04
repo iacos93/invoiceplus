@@ -204,6 +204,35 @@ final class PaymentWritesTest extends CIUnitTestCase
     }
 
     /**
+     * Il totale «Incassato» della lista segue i pagamenti, il filtro del
+     * metodo e il perimetro dell'azienda: ip_payments non ha company_id, e un
+     * SUM scritto senza passare dalla fattura sommerebbe gli incassi di tutti.
+     */
+    public function testTotaleIncassatoSegueMetodoEAzienda(): void
+    {
+        $model  = new \App\Models\PaymentModel();
+        $metodo = (int) $this->id('SELECT payment_method_id FROM ip_payment_methods ORDER BY payment_method_id LIMIT 1');
+
+        $_SESSION['active_company_id'] = 999999;
+        $altraPrima = $model->sumAmount();
+        $_SESSION['active_company_id'] = 1;
+
+        $prima       = $model->sumAmount();
+        $primaMetodo = $model->sumAmount($metodo);
+
+        $this->paga($this->fatturaDaIncassare(200.0), '73,45');
+
+        $this->assertEqualsWithDelta($prima + 73.45, $model->sumAmount(), 0.001, 'Il totale deve crescere dell\'incasso');
+        $this->assertEqualsWithDelta($primaMetodo + 73.45, $model->sumAmount($metodo), 0.001, 'Il filtro del metodo deve includerlo');
+
+        $_SESSION['active_company_id'] = 999999;
+        $altraDopo = $model->sumAmount();
+        $_SESSION['active_company_id'] = 1;
+
+        $this->assertEqualsWithDelta($altraPrima, $altraDopo, 0.001, 'Un\'altra azienda non deve vedere l\'incasso');
+    }
+
+    /**
      * «Nessun conto» scelto nel modulo resta nessun conto: il salvataggio non
      * deve rimettere il conto proposto sopra la scelta dell'utente.
      */

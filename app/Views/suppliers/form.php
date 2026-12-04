@@ -55,7 +55,6 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-solid fa-shopping-basket" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('supplier_details', '', 'Dati fornitore') ?></span>
                         </div>
 
@@ -98,7 +97,6 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-solid fa-location-dot" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('address', '', 'Indirizzo') ?></span>
                         </div>
                     </div>
@@ -144,7 +142,6 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-address-book" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('contact_information', '', 'Contatti') ?></span>
                         </div>
                     </div>
@@ -161,7 +158,6 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-id-card" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('tax_information', '', 'Dati fiscali') ?></span>
                         </div>
                     </div>
@@ -188,7 +184,6 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                 <div class="card mb-3">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-regular fa-sticky-note" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= trans('notes', '', 'Note') ?></span>
                         </div>
                     </div>

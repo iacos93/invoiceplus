@@ -1673,6 +1673,8 @@ return array (
   'partial' => 'Partial',
   'refunded' => 'Refunded',
   'settled' => 'Settled',
+  'payments_total_received' => 'Received',
+  'payments_count' => '%d payments',
   'to_refund' => 'To refund',
   'bulk_select_all_expenses' => 'Select all expenses on this page',
   'bulk_select_row_expenses' => 'Select the expense',

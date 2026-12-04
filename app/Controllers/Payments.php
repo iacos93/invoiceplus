@@ -55,6 +55,7 @@ class Payments extends BaseController
             // potrebbe dire quale metodo è scelto.
             'payment_method_id' => $methodId,
             'payment_methods'   => (new PaymentMethodModel())->getAllOrdered(),
+            'payments_total'    => $this->paymentModel->sumAmount($methodId),
         ];
 
         return view('payments/index', $data);

@@ -100,7 +100,6 @@ $expense_balance = (float) $supplier['expense_balance'];
             <div class="card ip-client-summary mb-3">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
-                        <span class="card-header-icon"><i class="fa fa-solid fa-line-chart" aria-hidden="true"></i></span>
                         <span class="ip-table-card-label"><?= trans('summary', '', 'Riepilogo') ?></span>
                     </div>
                 </div>
@@ -131,7 +130,6 @@ $expense_balance = (float) $supplier['expense_balance'];
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-regular fa-address-book" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('contact_information') ?></span>
                             </div>
                         </div>
@@ -176,7 +174,6 @@ $expense_balance = (float) $supplier['expense_balance'];
                     <div class="card no-margin h-100">
                         <div class="card-header ip-table-card-header">
                             <div class="ip-table-card-title">
-                                <span class="card-header-icon"><i class="fa fa-regular fa-sticky-note" aria-hidden="true"></i></span>
                                 <span class="ip-table-card-label"><?= trans('notes') ?></span>
                             </div>
                         </div>

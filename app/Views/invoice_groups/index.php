@@ -12,7 +12,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . ip_resource_url('invoice
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-list-ol" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('invoice_groups')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_invoice_groups') : count($invoice_groups) ?></span>
             </div>

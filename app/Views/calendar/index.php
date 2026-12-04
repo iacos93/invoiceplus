@@ -180,7 +180,6 @@ foreach ($upcoming as $event) {
                 <div class="card ip-table-card mb-3 ip-schedule-bucket ip-schedule-bucket--<?= esc($bucket['class']) ?>">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
-                            <span class="card-header-icon"><i class="fa fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
                             <span class="ip-table-card-label"><?= esc(trans('schedule_' . $bucketKey, '', $bucket['label'])) ?></span>
                             <span class="badge text-bg-secondary"><?= (int) $bucket['count'] ?></span>
                         </div>

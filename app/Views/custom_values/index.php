@@ -8,7 +8,6 @@
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="card-header-icon"><i class="fa fa-solid fa-list" aria-hidden="true"></i></span>
                 <span class="ip-table-card-label"><?= esc(trans('custom_values')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($custom_values) ?></span>
             </div>

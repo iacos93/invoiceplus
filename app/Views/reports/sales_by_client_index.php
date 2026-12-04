@@ -110,7 +110,6 @@
         <div class="card ip-table-card ip-report-results">
             <div class="card-header ip-table-card-header">
                 <div class="ip-table-card-title">
-                    <span class="card-header-icon"><i class="fa fa-solid fa-users" aria-hidden="true"></i></span>
                     <span class="ip-table-card-label"><?= esc(trans('sales_by_client')) ?></span>
                     <span class="badge text-bg-secondary"><?= $clientCount ?></span>
                     <span class="ip-report-period"><?= esc($from_date) ?> &ndash; <?= esc($to_date) ?></span>

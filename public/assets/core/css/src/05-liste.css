@@ -62,23 +62,25 @@
   text-overflow: ellipsis;
   margin: 0;
 }
-/* Badge conteggio righe: pill con primary-soft + primary text, più
-   scansionabile del text-bg-secondary grigio di Bootstrap.
-   Eredita lo stile di .ip-kpi-count del dashboard (#19b) per coerenza. */
+/* Conteggio in testo semplice accanto a un dato più importante (l'incassato
+   dei pagamenti): la pillola qui gli darebbe lo stesso peso del totale. */
+.ip-table-card-title .ip-table-card-count {
+  font-size: var(--ip-text-base);
+  color: var(--ip-text-muted);
+  white-space: nowrap;
+}
+/* Conteggio righe accanto al titolo: un numero di contesto, in testo
+   semplice. Era una pillola colorata con icona in riquadro accanto, il
+   corredo standard delle liste generate, che dava al conteggio più peso
+   del titolo stesso. !important: la utility BS5 .text-bg-secondary mette
+   !important su fondo e colore. */
 .ip-table-card-title .badge.text-bg-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  padding: 2px 8px;
-  font-size: var(--ip-text-sm);
-  font-weight: 600;
+  padding: 0;
+  font-size: var(--ip-text-base);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  /* !important: la utility BS5 .text-bg-secondary usa !important su fondo e
-     colore; senza, il pill primary-soft perdeva su entrambi (testo bianco). */
-  color: var(--ip-primary) !important;
-  background: var(--ip-primary-soft) !important;
-  border-radius: 999px;
+  color: var(--ip-text-muted) !important;
+  background: transparent !important;
 }
 /* Ricerca live dentro il card-header: niente margin-bottom, flex la
    dimensiona secondo spazio disponibile (max 320px su desktop). */
@@ -125,11 +127,10 @@
    d-sm-flex del sottoinsieme Bootstrap, che batte .collapse:not(.show)
    perché porta l'important. */
 .ip-filter-toggle { flex: 0 0 auto; }
+/* Etichetta in tondo, come il valore accanto: in maiuscolo spaziato il
+   pulsante leggeva «METODO DI PAGAMENTO Tutto», due voci di peso diverso. */
 .ip-filter-select__label {
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .07em;
+  font-weight: 400;
   color: var(--ip-text-muted);
 }
 .ip-filter-select__value {
