@@ -249,4 +249,49 @@ final class ListPaginationTest extends CIUnitTestCase
 
         $this->resetConnections();
     }
+
+    /**
+     * Il filtro per metodo della lista pagamenti deve stringere righe e totale
+     * del pager insieme: applicato dopo il paginate il menu mostrerebbe sempre
+     * l'archivio intero, applicato a metà lascerebbe passare altri metodi.
+     * Il test crea i due incassi e li cancella col rollback.
+     */
+    public function testLaListaPagamentiSiFiltraPerMetodo(): void
+    {
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $metodi  = $db->query('SELECT payment_method_id FROM ip_payment_methods ORDER BY payment_method_id LIMIT 2')->getResultArray();
+            $fattura = $db->query('SELECT invoice_id FROM ip_invoices WHERE company_id = 1 OR company_id IS NULL ORDER BY invoice_id LIMIT 1')->getRow();
+
+            if (count($metodi) < 2 || $fattura === null) {
+                $this->markTestSkipped('Servono due metodi di pagamento e una fattura nella copia');
+            }
+
+            $primo   = (int) $metodi[0]['payment_method_id'];
+            $secondo = (int) $metodi[1]['payment_method_id'];
+            $riga    = ['invoice_id' => (int) $fattura->invoice_id, 'payment_date' => '2026-01-15', 'payment_amount' => 1];
+
+            $db->table('ip_payments')->insert($riga + ['payment_method_id' => $primo]);
+            $idPrimo = (int) $db->insertID();
+
+            $db->table('ip_payments')->insert($riga + ['payment_method_id' => $secondo, 'payment_date' => '2026-01-16']);
+            $idSecondo = (int) $db->insertID();
+
+            $tutti = array_map('intval', array_column((new PaymentModel())->getPage(500), 'payment_id'));
+            $this->assertContains($idPrimo, $tutti, 'Senza filtro il primo incasso creato non si vede');
+            $this->assertContains($idSecondo, $tutti, 'Senza filtro il secondo incasso creato non si vede');
+
+            $model    = new PaymentModel();
+            $filtrati = array_map('intval', array_column($model->getPage(500, 1, 'date', 'desc', $primo), 'payment_id'));
+
+            $this->assertContains($idPrimo, $filtrati, 'Il filtro esclude gli incassi del metodo scelto');
+            $this->assertNotContains($idSecondo, $filtrati, 'Il filtro lascia passare un altro metodo');
+            $this->assertSame(count($filtrati), $model->pager->getTotal('ip_payments'), 'Il totale del pager non è quello del filtro');
+        } finally {
+            $db->transRollback();
+        }
+    }
+
 }

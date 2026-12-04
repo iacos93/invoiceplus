@@ -5,6 +5,35 @@
 <?php
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('enter_payment') . '</a>';
+
+// Un solo gruppo: il metodo di pagamento. È l'unico taglio che una lista di
+// incassi ha davvero (un pagamento non ha uno stato da cambiare: o c'è o non
+// c'è), e sta nella testata come lo stato delle altre liste. La prima voce è il
+// «Tutti» che equivale a nessun filtro, così si torna all'elenco completo senza
+// dover ricordare che un filtro si spegne ricliccandolo.
+$methodId      = (int) ($payment_method_id ?? 0);
+$methodButtons = [[
+    'url'    => site_url('payments'),
+    'label'  => trans('all', '', 'Tutti'),
+    'active' => $methodId === 0,
+]];
+
+foreach ($payment_methods ?? [] as $method) {
+    $id = (int) ($method['payment_method_id'] ?? 0);
+
+    $methodButtons[] = [
+        'url'    => site_url('payments/method/' . $id),
+        'label'  => (string) ($method['payment_method_name'] ?? ''),
+        'active' => $methodId === $id,
+    ];
+}
+
+$filterGroups = [
+    [
+        'label'   => trans('payment_method', '', 'Metodo'),
+        'buttons' => $methodButtons,
+    ],
+];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('payments'), 'actions' => $actions]) ?>
 
@@ -44,15 +73,14 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form'
                 <span class="ip-table-card-label"><?= esc(trans('payments')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_payments') : count($payments) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search"
-                 data-target="#payments-table-wrap"
-                 data-action="<?= site_url('filter/filter_payments') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca pagamento, fattura, cliente…')) ?>"
-                       autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php
+            /* Metodo di pagamento come menu nella testata, come i filtri delle
+               altre liste: il valore scelto si legge sul pulsante e la casella
+               «Cerca» della card non c'è più — era la seconda ricerca della
+               pagina, dopo quella globale in topbar, che i pagamenti li trova
+               già. Sul telefono il menu sta chiuso dietro «Filtra». */
+            ?>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
     <div id="payments-table-wrap">
     <?= \App\Libraries\ListSort::select(['date' => trans('date'), 'invoice' => trans('invoice'), 'client' => trans('client'), 'amount' => trans('amount'), 'method' => trans('payment_method')], $sort, $dir, current_url()) ?>

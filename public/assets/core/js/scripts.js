@@ -383,35 +383,13 @@ if (document.readyState === 'loading') {
 document.addEventListener('ip:page-ready', initPageWidgets);
 
 
-// Ricerca live sulle liste. Un solo componente .ip-live-search con due modalita':
-//  - con [data-action]: interroga il backend filter/filter_* (FilterAjax) e
-//    sostituisce l'HTML del [data-target]. Oggi lo usa solo la lista pagamenti:
-//    fatture, preventivi, spese e anagrafiche hanno la ricerca globale in topbar
-//    e i filtri nella testata della card, quindi la casella in lista era una
-//    seconda ricerca che cercava un'altra cosa con la stessa parola.
-//  - senza [data-action]: filtro client-side sulle righe della tabella indicata
-//    da [data-target] (niente round-trip: adatto alle liste di configurazione,
-//    tipicamente corte — prodotti, utenti, aliquote, unita', ecc.).
-// La modalita' AJAX interroga in GET: la ricerca non modifica stato, e un POST
-// richiederebbe il token CSRF che il JS non puo' leggere (cookie httponly).
+// Ricerca live sulle liste: filtro client-side sulle righe della tabella
+// indicata da [data-target], senza round-trip (le liste di configurazione sono
+// corte: prodotti, utenti, aliquote, unita', ecc.). Le liste documenti hanno la
+// ricerca globale in topbar e i filtri nella testata della card, quindi la
+// casella in lista era una seconda ricerca che cercava un'altra cosa con la
+// stessa parola: l'endpoint filter/* che la serviva non esiste più.
 (function () {
-    function bindAjaxSearch(box, input, target, url) {
-        var original = target.innerHTML;
-        var timer = null;
-        input.addEventListener('input', function () {
-            clearTimeout(timer);
-            var q = input.value.trim();
-            timer = setTimeout(function () {
-                if (q === '') { target.innerHTML = original; return; }
-                var sep = url.indexOf('?') === -1 ? '?' : '&';
-                fetch(url + sep + 'filter_query=' + encodeURIComponent(q), { credentials: 'same-origin' })
-                    .then(function (r) { return r.text(); })
-                    .then(function (html) { target.innerHTML = html; })
-                    .catch(function () { /* silenzioso: la lista resta quella corrente */ });
-            }, 300);
-        });
-    }
-
     function bindClientFilter(box, input, table) {
         var tbody = table.tagName === 'TABLE' ? table.querySelector('tbody') : table;
         if (!tbody) { return; }
@@ -458,15 +436,10 @@ document.addEventListener('ip:page-ready', initPageWidgets);
 
             var input = box.querySelector('input[name="filter_query"]');
             var targetSel = box.getAttribute('data-target');
-            var url = box.getAttribute('data-action');
             var target = targetSel ? document.querySelector(targetSel) : null;
             if (!input || !target) { return; }
 
-            if (url) {
-                bindAjaxSearch(box, input, target, url);
-            } else {
-                bindClientFilter(box, input, target);
-            }
+            bindClientFilter(box, input, target);
         });
     }
 

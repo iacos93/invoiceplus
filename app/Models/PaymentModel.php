@@ -148,9 +148,20 @@ class PaymentModel extends IpBaseModel
      * nelle liste". Le esportazioni continuano a leggere tutto il periodo da
      * getInPeriod(); qui serve solo ciò che si vede.
      */
-    public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc'): array
+    /**
+     * Una pagina della lista, eventualmente ristretta a un metodo di pagamento.
+     *
+     * Il filtro sta qui e non nel controller perché il pager conta la query che
+     * ha davanti: applicandolo dopo, il totale accanto al titolo sarebbe quello
+     * dell'archivio intero mentre le righe sono poche.
+     */
+    public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc', int $methodId = 0): array
     {
         $query = $this->withJoins();
+
+        if ($methodId > 0) {
+            $query->where('ip_payments.payment_method_id', $methodId);
+        }
 
         \App\Libraries\ListSort::applica($query, [
             'date'    => ['ip_payments.payment_date'],

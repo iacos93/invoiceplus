@@ -32,15 +32,29 @@ class Payments extends BaseController
         $this->paymentModel = new PaymentModel();
     }
 
-    public function index()
+    /**
+     * Lista dei pagamenti, eventualmente ristretta a un metodo.
+     *
+     * Il metodo arriva come segmento (payments/method/3) e non come parametro
+     * nella query: così la paginazione, l'ordinamento e il ritorno dalle azioni
+     * di gruppo lo conservano senza ripeterlo in ogni indirizzo generato. Il
+     * filtro lo applica il modello, insieme alla pagina, altrimenti il totale
+     * del pager sarebbe quello dell'archivio intero.
+     */
+    public function index(?int $methodId = null)
     {
-        $ordine = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
+        $ordine   = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
+        $methodId = max(0, (int) $methodId);
 
         $data = [
-            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir']),
+            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir'], $methodId),
             'pager'    => $this->paymentModel->pager,
             'sort'     => $ordine['sort'],
             'dir'      => $ordine['dir'],
+            // Servono al menu dei filtri: senza l'elenco, il pulsante non
+            // potrebbe dire quale metodo è scelto.
+            'payment_method_id' => $methodId,
+            'payment_methods'   => (new PaymentMethodModel())->getAllOrdered(),
         ];
 
         return view('payments/index', $data);

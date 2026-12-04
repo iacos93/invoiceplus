@@ -469,6 +469,10 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
 
     // --- Modulo: payments (porting da CI3) ---
     $routes->get('payments', 'Payments::index');
+    // Il filtro per metodo viaggia come segmento, come gli stati delle altre
+    // liste: la paginazione e l'ordinamento lo tengono senza doverlo ripetere
+    // in ogni indirizzo generato.
+    $routes->get('payments/method/(:num)', 'Payments::index/$1');
     $routes->get('payments/form/(:num)', 'Payments::form/$1');
     $routes->get('payments/form', 'Payments::form');
     $routes->post('payments/form/(:num)', 'Payments::form/$1');
@@ -552,9 +556,6 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
 
     // --- Hub importazioni/esportazioni (voce genitore della sidebar) ---
     $routes->get('imports_exports', 'ImportsExports::index');
-
-    // --- Modulo: filter (porting da CI3) ---
-    $routes->get('filter/filter_payments', 'FilterAjax::filterPayments');
 });
 
 // --- Area guest (richiede login, user_type 2) ---

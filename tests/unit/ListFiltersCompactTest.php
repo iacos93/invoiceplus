@@ -160,6 +160,7 @@ final class ListFiltersCompactTest extends CIUnitTestCase
             'expenses/index.php'  => true,
             'clients/index.php'   => false,
             'suppliers/index.php' => false,
+            'payments/index.php'  => true,
         ];
 
         foreach ($viste as $vista => $diretto) {
