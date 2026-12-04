@@ -63,8 +63,8 @@ foreach ($groups as $group) {
     <?php endif; ?>
 </button>
 <?php
-// L'id è fisso perché di liste con i filtri compatti ce n'è una sola (elenco
-// fatture). Da 576px in su il pulsante non esiste e il contenitore è tenuto
+// L'id è fisso perché ce n'è al massimo uno per pagina (elenco fatture,
+// pagamenti). Da 576px in su il pulsante non esiste e il contenitore è tenuto
 // aperto dalla regola in 05-liste.css.
 ?>
 <div class="ip-table-filters collapse d-sm-flex" id="ip-table-filters">

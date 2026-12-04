@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\PeriodFilter;
 use App\Services\InvoiceMath;
 
 /**
@@ -155,13 +156,18 @@ class PaymentModel extends IpBaseModel
      * ha davanti: applicandolo dopo, il totale accanto al titolo sarebbe quello
      * dell'archivio intero mentre le righe sono poche.
      */
-    public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc', int $methodId = 0): array
+    public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc', int $methodId = 0, int $year = 0, array $months = []): array
     {
         $query = $this->withJoins();
 
         if ($methodId > 0) {
             $query->where('ip_payments.payment_method_id', $methodId);
         }
+
+        // Periodo sulla data dell'incasso, non su quella della fattura: la
+        // domanda della lista è «quanto è entrato a novembre», e un incasso di
+        // gennaio su una fattura di dicembre appartiene a gennaio.
+        PeriodFilter::applica($query, 'ip_payments.payment_date', $year, $months);
 
         \App\Libraries\ListSort::applica($query, [
             'date'    => ['ip_payments.payment_date'],
@@ -183,7 +189,7 @@ class PaymentModel extends IpBaseModel
      * è quanto è entrato. Il join con la fattura serve al perimetro: ip_payments non
      * ha company_id e un SUM sulla sola tabella sommerebbe tutte le aziende.
      */
-    public function sumAmount(int $methodId = 0): float
+    public function sumAmount(int $methodId = 0, int $year = 0, array $months = []): float
     {
         $builder = $this->db->table('ip_payments')
             ->select('SUM(ip_payments.payment_amount) AS totale', false)
@@ -196,9 +202,43 @@ class PaymentModel extends IpBaseModel
             $builder->where('ip_payments.payment_method_id', $methodId);
         }
 
+        // Stesso periodo della lista: il totale dell'intestazione è la somma
+        // di quello che si legge sotto, non dell'archivio intero.
+        PeriodFilter::applica($builder, 'ip_payments.payment_date', $year, $months);
+
         $row = $builder->get()->getRowArray() ?? [];
 
         return round((float) ($row['totale'] ?? 0), 2);
+    }
+
+    /**
+     * Gli anni in cui è entrato qualcosa, dal più recente.
+     *
+     * Per il menu «Anno» della lista: gli anni dell'archivio fatture non
+     * bastano, perché un incasso può cadere in un anno senza fatture emesse
+     * (gennaio su una fattura di dicembre). Se non c'è ancora nulla, l'anno in
+     * corso resta nel menu, così non appare vuoto.
+     *
+     * @return list<int>
+     */
+    public function getAvailableYears(): array
+    {
+        $builder = $this->db->table('ip_payments')
+            ->select(year_sql('ip_payments.payment_date') . ' AS anno', false)
+            ->distinct()
+            ->join('ip_invoices', 'ip_invoices.invoice_id = ip_payments.invoice_id');
+        scope_builder_to_company($builder, 'ip_invoices');
+
+        $years = array_map(
+            static fn (array $row): int => (int) ($row['anno'] ?? 0),
+            $builder->get()->getResultArray()
+        );
+
+        $years[] = (int) date('Y');
+        $years   = array_values(array_unique(array_filter($years)));
+        rsort($years);
+
+        return $years;
     }
 
     /**

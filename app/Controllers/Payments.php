@@ -43,11 +43,22 @@ class Payments extends BaseController
      */
     public function index(?int $methodId = null)
     {
+        $request  = service('request');
         $ordine   = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
         $methodId = max(0, (int) $methodId);
 
+        // Il periodo era l'unico taglio che questa lista non aveva: la testata
+        // diceva quanto era entrato in tutto l'archivio anche a chi cercava il
+        // solo novembre. L'anno scelto in topbar vale finche' l'indirizzo non
+        // ne impone un altro (payments?year=2025), come in spese e fatture; i
+        // mesi arrivano dalla stessa query della barra periodo, cosi' un
+        // indirizzo condiviso vale anche qui.
+        $yearGet = $request->getGet('year');
+        $year    = $yearGet !== null ? (int) $yearGet : selected_year();
+        $months  = request_months();
+
         $data = [
-            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir'], $methodId),
+            'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir'], $methodId, $year, $months),
             'pager'    => $this->paymentModel->pager,
             'sort'     => $ordine['sort'],
             'dir'      => $ordine['dir'],
@@ -55,7 +66,15 @@ class Payments extends BaseController
             // potrebbe dire quale metodo è scelto.
             'payment_method_id' => $methodId,
             'payment_methods'   => (new PaymentMethodModel())->getAllOrdered(),
-            'payments_total'    => $this->paymentModel->sumAmount($methodId),
+            // Gli anni del menu sono quelli dell'archivio intero, non del
+            // metodo scelto: cambiando metodo il periodo non deve sparire
+            // dall'elenco delle scelte.
+            'payment_years'     => $this->paymentModel->getAvailableYears(),
+            'year'              => $year,
+            'months'            => $months,
+            // Totale del periodo filtrato, non della pagina mostrata né
+            // dell'archivio: è la cifra che si viene a leggere nella testata.
+            'payments_total'    => $this->paymentModel->sumAmount($methodId, $year, $months),
         ];
 
         return view('payments/index', $data);

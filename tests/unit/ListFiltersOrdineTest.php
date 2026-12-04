@@ -89,7 +89,10 @@ final class ListFiltersOrdineTest extends CIUnitTestCase
             'invoices/index.php'            => 3,
             'quotes/index.php'              => 2,
             'expenses/index.php'            => 2,
-            'payments/index.php'            => 2,
+            // I pagamenti compongono ogni indirizzo in un solo posto ($urlFor:
+            // metodo nel percorso, periodo nella query): un'unica chiamata
+            // basta a coprire tutti e tre i menu.
+            'payments/index.php'            => 1,
             'layout/anagrafica_filters.php' => 3,
         ];
 

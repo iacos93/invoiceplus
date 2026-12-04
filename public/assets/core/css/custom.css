@@ -3647,6 +3647,13 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   color: var(--ip-text-muted);
   white-space: nowrap;
 }
+/* Pagamenti: totale, periodo e conteggio sullo stesso rigo. A 375px il rigo
+   non ci sta e l'ellipsis cadeva sulla cifra — «Incassato 2.820,0…» — cioè
+   proprio quello che si viene a leggere. Meglio due righe che una cifra
+   troncata; da 576px in su restano una riga sola. */
+.ip-payments-summary {
+  flex-wrap: wrap;
+}
 /* Conteggio righe accanto al titolo: un numero di contesto, in testo
    semplice. Era una pillola colorata con icona in riquadro accanto, il
    corredo standard delle liste generate, che dava al conteggio più peso

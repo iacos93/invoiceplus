@@ -6,17 +6,30 @@
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('enter_payment') . '</a>';
 
-// Un solo gruppo: il metodo di pagamento. È l'unico taglio che una lista di
-// incassi ha davvero (un pagamento non ha uno stato da cambiare: o c'è o non
-// c'è), e sta nella testata come lo stato delle altre liste. La prima voce è il
-// «Tutti» che equivale a nessun filtro, così si torna all'elenco completo senza
-// dover ricordare che un filtro si spegne ricliccandolo.
+// Tre gruppi: metodo, anno, mese. Il metodo è l'unico taglio che la lista
+// aveva; anno e mese rispondono alla domanda vera di una pagina di incassi,
+// «quanto è entrato a novembre». Ogni gruppo ha come prima voce il «Tutti» che
+// equivale a nessun filtro, così si torna all'elenco completo senza dover
+// ricordare che un filtro si spegne ricliccandolo.
 $methodId = (int) ($payment_method_id ?? 0);
-// Colonna e verso correnti vanno anche nei link del metodo, altrimenti aver
-// ordinato per importo e poi scelto «Bonifico» riportava l'elenco all'ordine
-// per data (ListSort::conOrdine).
+$year     = (int) ($year ?? 0);
+$months   = array_values(array_filter(
+    array_map('intval', (array) ($months ?? [])),
+    static fn (int $mese): bool => $mese >= 1 && $mese <= 12
+));
+
+// Un solo compositore per gli indirizzi dei menu: metodo nel percorso, periodo
+// nella query, ordinamento in coda. Ogni voce cambia una scelta e lascia
+// stare le altre — scegliere «novembre» dopo aver scelto «Bonifico» non deve
+// riportare la lista a tutti i metodi, né perdere l'ordine per importo.
+$urlFor = static function (int $id, int $anno, array $mesi): string {
+    $base = $id > 0 ? site_url('payments/method/' . $id) : site_url('payments');
+
+    return \App\Libraries\ListSort::conOrdine(\App\Libraries\PeriodFilter::url($base, $anno, $mesi));
+};
+
 $methodButtons = [[
-    'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments')),
+    'url'    => $urlFor(0, $year, $months),
     'label'  => trans('all', '', 'Tutti'),
     'active' => $methodId === 0,
 ]];
@@ -25,9 +38,39 @@ foreach ($payment_methods ?? [] as $method) {
     $id = (int) ($method['payment_method_id'] ?? 0);
 
     $methodButtons[] = [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments/method/' . $id)),
+        'url'    => $urlFor($id, $year, $months),
         'label'  => (string) ($method['payment_method_name'] ?? ''),
         'active' => $methodId === $id,
+    ];
+}
+
+$yearButtons = [[
+    'url'    => $urlFor($methodId, 0, $months),
+    'label'  => trans('all_years', '', 'tutti gli anni'),
+    'active' => $year === 0,
+]];
+
+foreach ($payment_years ?? [] as $anno) {
+    $anno = (int) $anno;
+
+    $yearButtons[] = [
+        'url'    => $urlFor($methodId, $anno, $months),
+        'label'  => (string) $anno,
+        'active' => $year === $anno,
+    ];
+}
+
+$monthButtons = [[
+    'url'    => $urlFor($methodId, $year, []),
+    'label'  => trans('all_months', '', 'tutti i mesi'),
+    'active' => $months === [],
+]];
+
+foreach (range(1, 12) as $mese) {
+    $monthButtons[] = [
+        'url'    => $urlFor($methodId, $year, [$mese]),
+        'label'  => month_label((int) mktime(0, 0, 0, $mese, 1, 2000)),
+        'active' => in_array($mese, $months, true),
     ];
 }
 
@@ -35,6 +78,14 @@ $filterGroups = [
     [
         'label'   => trans('payment_method', '', 'Metodo'),
         'buttons' => $methodButtons,
+    ],
+    [
+        'label'   => trans('year', '', 'Anno'),
+        'buttons' => $yearButtons,
+    ],
+    [
+        'label'   => trans('month', '', 'Mese'),
+        'buttons' => $monthButtons,
     ],
 ];
 ?>
@@ -74,21 +125,24 @@ $filterGroups = [
             <?php
             /* Niente secondo titolo «Pagamenti» con icona e pillola: la pagina
                si chiama già così. Al suo posto quello che si viene a cercare,
-               cioè quanto è entrato, con il numero dei pagamenti come contesto.
-               Il totale segue il filtro del metodo, non la pagina corrente. */
+               cioè quanto è entrato, con il periodo e il numero dei pagamenti
+               come contesto. Il totale segue metodo e periodo, non la pagina
+               corrente: senza il periodo scritto accanto, «Incassato» su una
+               lista filtrata si leggerebbe come il totale dell'archivio. */
             $paymentsCount = isset($pager) ? (int) $pager->getTotal('ip_payments') : count($payments);
+            $periodLabel   = \App\Libraries\PeriodFilter::etichetta($year, $months);
             ?>
             <div class="ip-table-card-title ip-payments-summary">
                 <span class="ip-table-card-label"><?= esc(trans('payments_total_received', '', 'Incassato')) ?>
                     <strong class="amount"><?= format_currency($payments_total ?? 0) ?></strong></span>
-                <span class="ip-table-card-count"><?= esc(sprintf(trans('payments_count', '', '%d pagamenti'), $paymentsCount)) ?></span>
+                <span class="ip-table-card-count"><?= esc($periodLabel . ' · ' . sprintf(trans('payments_count', '', '%d pagamenti'), $paymentsCount)) ?></span>
             </div>
             <?php
-            /* Metodo di pagamento come menu nella testata, come i filtri delle
+            /* Metodo, anno e mese come menu nella testata, come i filtri delle
                altre liste: il valore scelto si legge sul pulsante e la casella
                «Cerca» della card non c'è più — era la seconda ricerca della
                pagina, dopo quella globale in topbar, che i pagamenti li trova
-               già. Sul telefono il menu sta chiuso dietro «Filtra». */
+               già. Sul telefono i tre menu stanno chiusi dietro «Filtra». */
             ?>
             <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
