@@ -52,9 +52,9 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Gli asset hanno ?v=<data di modifica> nell'indirizzo: a ogni rilascio
-// l'indirizzo cambia. La vecchia versione dello stesso file va tolta, o la
-// cache crescerebbe di una copia a ogni aggiornamento.
+// Gli asset hanno ?v=<impronta del contenuto> nell'indirizzo: quando il file
+// cambia l'indirizzo cambia. La vecchia versione dello stesso file va tolta, o
+// la cache crescerebbe di una copia a ogni aggiornamento.
 async function salva(cache, request, response) {
     const url = new URL(request.url);
     const chiavi = await cache.keys();

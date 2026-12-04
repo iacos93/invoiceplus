@@ -39,10 +39,11 @@ final class PwaTest extends CIUnitTestCase
             $file = ROOTPATH . 'public/' . $path;
 
             $this->assertFileExists($file);
-            // Il ?v= è la data di modifica del file, non un numero scritto a
-            // mano: rigenerata l'icona, l'indirizzo cambia da solo e chi ha
-            // l'app installata la rilegge.
-            $this->assertSame('v=' . filemtime($file), $query, 'Versione non allineata al file: ' . $path);
+            // Il ?v= è l'impronta del contenuto, non un numero scritto a mano
+            // né la data di modifica (che ogni deploy riscrive): rigenerata
+            // l'icona l'indirizzo cambia da solo, un rilascio che non la tocca
+            // no.
+            $this->assertSame('v=' . substr((string) md5_file($file), 0, 8), $query, 'Versione non allineata al file: ' . $path);
             $sizes[] = $icon['sizes'];
         }
 

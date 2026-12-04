@@ -13,8 +13,9 @@ namespace App\Services;
  * ricordarsi di alzare il numero — cioè proprio il numero di versione che
  * `asset_version()` esiste per non dover tenere a mente.
  *
- * Qui la versione è la data di modifica del file, la stessa che finisce negli
- * URL di CSS e immagini: rigenerata l'icona, l'indirizzo cambia da solo.
+ * Qui la versione è l'impronta del contenuto del file, la stessa che finisce
+ * negli URL di CSS e immagini: rigenerata l'icona, l'indirizzo cambia da solo,
+ * e un rilascio che non la tocca non la fa riscaricare.
  *
  * Il resto della struttura non dipende da impostazioni né dall'azienda attiva:
  * serve al browser per proporre l'installazione, e resta quello di prima.
@@ -43,7 +44,7 @@ final class PwaManifest
 
         foreach (self::ICONS as $icon) {
             $icons[] = [
-                // asset_version() restituisce "?v=<data di modifica>" oppure ''
+                // asset_version() restituisce "?v=<impronta del contenuto>" oppure ''
                 // se il file non c'è: un'icona mancante resta un errore da
                 // vedere su disco (PwaTest la cerca), non un URL ritoccato qui.
                 'src'     => $icon['src'] . asset_version($icon['src']),

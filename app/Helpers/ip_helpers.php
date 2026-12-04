@@ -441,8 +441,7 @@ if (!function_exists('flash_html')) {
 
 if (!function_exists('asset_version')) {
     /**
-     * Marcatore di versione di un asset, ricavato dalla data di modifica del
-     * file.
+     * Marcatore di versione di un asset, ricavato dal contenuto del file.
      *
      * Gli URL degli asset uscivano nudi (assets/core/css/custom.css), quindi
      * per il browser restavano lo stesso identico URL anche dopo aver
@@ -453,15 +452,26 @@ if (!function_exists('asset_version')) {
      * DevTools aperti, mentre in produzione gli utenti vedono ancora il
      * foglio vecchio.
      *
-     * filemtime cambia da solo a ogni salvataggio, quindi non c'e' un numero
-     * di versione da ricordarsi di alzare a mano — che sarebbe lo stesso
-     * errore, spostato di un passo.
+     * La versione era la data di modifica: comoda in sviluppo, sbagliata in
+     * produzione. Un deploy riscrive le date di tutti i file (git li ricrea),
+     * quindi a ogni rilascio cambiava il ?v= anche degli asset intatti: i
+     * browser riscaricavano trecento chilobyte di CSS rimasti identici e il
+     * service worker buttava e risalvava ogni voce in cache. Con l'impronta
+     * del contenuto l'indirizzo cambia solo quando cambiano i byte.
+     *
+     * Otto caratteri di md5 bastano a distinguere due versioni dello stesso
+     * file, e sono gli stessi che CssBundle e FontAwesomeSubset scrivono gia'
+     * negli indirizzi dei font.
      */
     function asset_version(string $relative): string
     {
         $path = FCPATH . $relative;
 
-        return is_file($path) ? '?v=' . filemtime($path) : '';
+        if (! is_file($path)) {
+            return '';
+        }
+
+        return '?v=' . substr((string) md5_file($path), 0, 8);
     }
 }
 
