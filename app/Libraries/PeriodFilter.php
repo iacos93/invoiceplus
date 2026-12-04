@@ -18,11 +18,22 @@ final class PeriodFilter
     /**
      * Anno (0 = tutti) e mesi (lista vuota = tutto l'anno) su una colonna data.
      *
-     * @param list<int> $months
+     * Con l'anno noto il filtro mesi diventa un intervallo di date: `EXTRACT(
+     * MONTH FROM ...)` obbliga il motore a leggere tutte le voci d'indice
+     * dell'anno — misurato su 640.000 righe: 70.272 letture per un mese contro
+     * 5.952 dell'intervallo equivalente, 11,8 volte tanto — e nessun motore lo
+     * riscrive in un range come fa per `YEAR()`. Senza anno (vista «tutti gli
+     * anni») resta il confronto sul mese: lì un intervallo non si può
+     * costruire.
+     *
+     * Un mese solo può arrivare come numero: le firme storiche dei modelli lo
+     * passano così (int|array), mentre le viste passano liste.
+     *
+     * @param int|list<int> $months
      */
-    public static function applica(object $builder, string $column, int $year, array $months): object
+    public static function applica(object $builder, string $column, int $year, int|array $months): object
     {
-        $months = self::mesiValidi($months);
+        $months = self::mesiValidi(is_array($months) ? $months : [$months]);
 
         if ($months === []) {
             return self::anno($builder, $column, $year);

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\PeriodFilter;
+
 class ExpenseModel extends IpBaseModel
 {
     protected $table            = 'ip_expenses';
@@ -142,11 +144,7 @@ class ExpenseModel extends IpBaseModel
         $builder = $this->db->table('ip_expenses')
             ->select('COUNT(*) AS documents, COALESCE(SUM(ip_expenses.expense_amount), 0) AS net, COALESCE(SUM(ip_expenses.expense_tax), 0) AS tax, COALESCE(SUM(ip_expenses.expense_total), 0) AS total, COALESCE(SUM(ip_expenses.expense_total - ip_expenses.expense_paid), 0) AS balance', false);
 
-        if ($year > 0) {
-            $builder->where(year_sql('ip_expenses.expense_date'), $year);
-        }
-
-        $this->applyMonthFilter($builder, 'ip_expenses.expense_date', $month);
+        PeriodFilter::applica($builder, 'ip_expenses.expense_date', $year, $month);
         $this->applyPaidFilter($builder, $paid);
         $this->applySignFilter($builder, $sign);
 
@@ -169,11 +167,9 @@ class ExpenseModel extends IpBaseModel
      */
     private function applyListFilters(int $year, int|array $month, string $paid, string $sign): void
     {
-        if ($year > 0) {
-            $this->where(year_sql('ip_expenses.expense_date'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_expenses.expense_date', $month, $year);
+        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
+        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
+        PeriodFilter::applica($this, 'ip_expenses.expense_date', $year, $month);
         $this->applyPaidFilter($this, $paid);
         $this->applySignFilter($this, $sign);
         $this->scopeToCompany();
@@ -241,11 +237,7 @@ class ExpenseModel extends IpBaseModel
             $this->where('ip_expenses.expense_date <=', $to);
         }
 
-        if ($year !== null && $year > 0) {
-            $this->where(year_sql('ip_expenses.expense_date'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_expenses.expense_date', $months);
+        PeriodFilter::applica($this, 'ip_expenses.expense_date', (int) $year, $months);
         $this->applySignFilter($this, $sign);
 
         $this->scopeToCompany();
@@ -304,52 +296,6 @@ class ExpenseModel extends IpBaseModel
         }
 
         return $builder;
-    }
-
-    /**
-     * Filtro mesi condiviso da lista e totali (mese singolo o selezione
-     * multipla dalla barra periodo).
-     *
-     * @param mixed         $builder
-     * @param int|list<int> $month
-     *
-     * @return mixed
-     */
-    private function applyMonthFilter($builder, string $column, int|array $month, int $year = 0)
-    {
-        $months = is_array($month) ? $month : [$month];
-        $months = array_values(array_filter(
-            array_map('intval', $months),
-            static fn (int $m): bool => $m >= 1 && $m <= 12
-        ));
-
-        if ($months === []) {
-            return $builder;
-        }
-
-        // Con l'anno noto è un intervallo di date: EXTRACT(MONTH FROM ...)
-        // impedisce l'uso dell'indice. Vedi InvoiceModel::applyMonthFilter().
-        if ($year > 0) {
-            $builder->groupStart();
-
-            foreach ($months as $m) {
-                $start = sprintf('%04d-%02d-01', $year, $m);
-                $end   = date('Y-m-d', (int) strtotime($start . ' +1 month'));
-
-                $builder->orGroupStart()
-                        ->where($column . ' >=', $start)
-                        ->where($column . ' <', $end)
-                        ->groupEnd();
-            }
-
-            return $builder->groupEnd();
-        }
-
-        if (count($months) === 1) {
-            return $builder->where('EXTRACT(MONTH FROM ' . $column . ')', $months[0]);
-        }
-
-        return $builder->where('EXTRACT(MONTH FROM ' . $column . ') IN (' . implode(', ', $months) . ')', null, false);
     }
 
     /**

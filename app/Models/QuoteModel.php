@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\GuestPassword;
+use App\Libraries\PeriodFilter;
 
 class QuoteModel extends IpBaseModel
 {
@@ -251,11 +252,9 @@ class QuoteModel extends IpBaseModel
 
         $this->applyStatusFilter($this, $status);
 
-        if ($year > 0) {
-            $this->where(year_sql('ip_quotes.quote_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_quotes.quote_date_created', $month, $year);
+        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
+        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
+        PeriodFilter::applica($this, 'ip_quotes.quote_date_created', $year, $month);
         $this->applyFavouriteFilter($this, $favourite);
 
         $this->scopeToCompany();
@@ -298,11 +297,7 @@ class QuoteModel extends IpBaseModel
             $this->where('ip_quotes.quote_date_created <=', $to);
         }
 
-        if ($year !== null && $year > 0) {
-            $this->where(year_sql('ip_quotes.quote_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_quotes.quote_date_created', $months, (int) $year);
+        PeriodFilter::applica($this, 'ip_quotes.quote_date_created', (int) $year, $months);
 
         $this->scopeToCompany();
 
@@ -869,11 +864,7 @@ class QuoteModel extends IpBaseModel
 
         $this->applyStatusFilter($builder, $status);
 
-        if ($year > 0) {
-            $builder->where(year_sql('ip_quotes.quote_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($builder, 'ip_quotes.quote_date_created', $month, $year);
+        PeriodFilter::applica($builder, 'ip_quotes.quote_date_created', $year, $month);
         $this->applyFavouriteFilter($builder, $favourite);
 
         $builder = scope_builder_to_company($builder, 'ip_quotes');
@@ -984,52 +975,6 @@ class QuoteModel extends IpBaseModel
         }
 
         return $builder;
-    }
-
-    /**
-     * Filtro mesi condiviso dalla lista preventivi (mese singolo o selezione
-     * multipla dalla barra periodo).
-     *
-     * @param mixed         $builder
-     * @param int|list<int> $month
-     *
-     * @return mixed
-     */
-    private function applyMonthFilter($builder, string $column, int|array $month, int $year = 0)
-    {
-        $months = is_array($month) ? $month : [$month];
-        $months = array_values(array_filter(
-            array_map('intval', $months),
-            static fn (int $m): bool => $m >= 1 && $m <= 12
-        ));
-
-        if ($months === []) {
-            return $builder;
-        }
-
-        // Con l'anno noto è un intervallo di date: EXTRACT(MONTH FROM ...)
-        // impedisce l'uso dell'indice. Vedi InvoiceModel::applyMonthFilter().
-        if ($year > 0) {
-            $builder->groupStart();
-
-            foreach ($months as $m) {
-                $start = sprintf('%04d-%02d-01', $year, $m);
-                $end   = date('Y-m-d', (int) strtotime($start . ' +1 month'));
-
-                $builder->orGroupStart()
-                        ->where($column . ' >=', $start)
-                        ->where($column . ' <', $end)
-                        ->groupEnd();
-            }
-
-            return $builder->groupEnd();
-        }
-
-        if (count($months) === 1) {
-            return $builder->where('EXTRACT(MONTH FROM ' . $column . ')', $months[0]);
-        }
-
-        return $builder->where('EXTRACT(MONTH FROM ' . $column . ') IN (' . implode(', ', $months) . ')', null, false);
     }
 
     /**

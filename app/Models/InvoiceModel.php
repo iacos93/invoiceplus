@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\GuestPassword;
+use App\Libraries\PeriodFilter;
 
 class InvoiceModel extends IpBaseModel
 {
@@ -56,6 +57,7 @@ class InvoiceModel extends IpBaseModel
         'invoice_discount_amount',
         'invoice_discount_percent',
         'invoice_terms',
+        'invoice_notes',
         'invoice_url_key',
         'payment_method',
         'creditinvoice_parent_id',
@@ -297,11 +299,9 @@ class InvoiceModel extends IpBaseModel
 
         $this->applyStatusFilter($this, $status);
 
-        if ($year > 0) {
-            $this->where(year_sql('ip_invoices.invoice_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_invoices.invoice_date_created', $month, $year);
+        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
+        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
+        PeriodFilter::applica($this, 'ip_invoices.invoice_date_created', $year, $month);
 
         $this->applyFavouriteFilter($this, $favourite);
         $this->applySignFilter($this, $sign);
@@ -353,11 +353,7 @@ class InvoiceModel extends IpBaseModel
             $this->where('ip_invoices.invoice_date_created <=', $to);
         }
 
-        if ($year !== null && $year > 0) {
-            $this->where(year_sql('ip_invoices.invoice_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($this, 'ip_invoices.invoice_date_created', $months, (int) $year);
+        PeriodFilter::applica($this, 'ip_invoices.invoice_date_created', (int) $year, $months);
         $this->applySignFilter($this, $sign);
 
         $this->scopeToCompany();
@@ -380,11 +376,7 @@ class InvoiceModel extends IpBaseModel
 
         $this->applyStatusFilter($builder, $status);
 
-        if ($year > 0) {
-            $builder->where(year_sql('ip_invoices.invoice_date_created'), $year);
-        }
-
-        $this->applyMonthFilter($builder, 'ip_invoices.invoice_date_created', $month, $year);
+        PeriodFilter::applica($builder, 'ip_invoices.invoice_date_created', $year, $month);
         $this->applyFavouriteFilter($builder, $favourite);
         $this->applySignFilter($builder, $sign, 'a.invoice_sign');
 
@@ -497,63 +489,6 @@ class InvoiceModel extends IpBaseModel
             default:
                 return $builder;
         }
-    }
-
-    /**
-     * Filtro mesi condiviso da lista e totali. Accetta un mese o una lista
-     * (selezione multipla con shift+clic nella barra periodo).
-     *
-     * Con l'anno noto il filtro diventa un intervallo di date. `EXTRACT(MONTH
-     * FROM ...)` obbliga il motore a leggere tutte le voci di indice dell'anno
-     * — misurato su 640.000 righe: 70.272 letture per un mese contro 5.952
-     * dell'intervallo equivalente, 11,8 volte tanto — e nessun motore lo
-     * riscrive in un range come fa per `YEAR()`. Il filtro per anno resta
-     * dov'è: quello l'ottimizzatore lo sa già usare.
-     *
-     * Senza anno (vista "tutti gli anni") resta il confronto sul mese: lì un
-     * intervallo non si può costruire.
-     *
-     * @param mixed    $builder
-     * @param int|list<int> $month
-     *
-     * @return mixed
-     */
-    private function applyMonthFilter($builder, string $column, int|array $month, int $year = 0)
-    {
-        $months = is_array($month) ? $month : [$month];
-        $months = array_values(array_filter(
-            array_map('intval', $months),
-            static fn (int $m): bool => $m >= 1 && $m <= 12
-        ));
-
-        if ($months === []) {
-            return $builder;
-        }
-
-        if ($year > 0) {
-            // Un intervallo per mese, in OR: la selezione multipla non è
-            // contigua (1, 3 e 7 non sono un periodo) e un BETWEEN da 1 a 7
-            // porterebbe dentro i mesi che l'utente ha lasciato fuori.
-            $builder->groupStart();
-
-            foreach ($months as $m) {
-                $start = sprintf('%04d-%02d-01', $year, $m);
-                $end   = date('Y-m-d', (int) strtotime($start . ' +1 month'));
-
-                $builder->orGroupStart()
-                        ->where($column . ' >=', $start)
-                        ->where($column . ' <', $end)
-                        ->groupEnd();
-            }
-
-            return $builder->groupEnd();
-        }
-
-        if (count($months) === 1) {
-            return $builder->where('EXTRACT(MONTH FROM ' . $column . ')', $months[0]);
-        }
-
-        return $builder->where('EXTRACT(MONTH FROM ' . $column . ') IN (' . implode(', ', $months) . ')', null, false);
     }
 
     /**
