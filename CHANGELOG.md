@@ -44,6 +44,10 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Fasce delle Scadenze tradotte.** «Scadute», «Entro 7 giorni», «Entro 30 giorni» e «Oltre 30 giorni» erano scritte solo nel codice: con l'interfaccia inglese restavano in italiano. Ora hanno la traduzione in entrambe le lingue.
 - **IVA «versata da enti» con la regola della liquidazione.** La riga dello split payment si calcolava sui soli clienti PA o con la scissione impostata sul cliente; ora usa la stessa classificazione della liquidazione, che comprende anche l'esigibilità «S» scelta sulla singola fattura: la cifra mostrata è quella che la liquidazione ha escluso dal debito.
 
+### Rimosso
+
+- **La rotta `filter/filter_invoices` e la sua vista parziale.** La ricerca dentro la card dell'elenco fatture non c'è più (resta quella globale in topbar), quindi rotta, `FilterAjax::filterInvoices()` e `filter/partial_invoices` non avevano più un chiamante: raggiungibili solo a mano. Le ricerche di preventivi, clienti e pagamenti restano; la ricerca per parole chiave delle fatture continua a passare da `InvoiceModel::filterByKeywords()`, che usano gli strumenti MCP.
+
 ## [v0.26.1] — 2026-12-02
 
 ### Corretto

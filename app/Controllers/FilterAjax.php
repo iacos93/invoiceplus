@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\ClientModel;
-use App\Models\InvoiceModel;
 use App\Models\PaymentModel;
 use App\Models\QuoteModel;
 
@@ -11,9 +10,14 @@ use App\Models\QuoteModel;
  * FilterAjax controller
  *
  * Porting CI4 del controller Ajax (CI3, modulo filter): ricerca per
- * parole chiave (split su spazio, LIKE su CONCAT di campi) su fatture,
- * preventivi, clienti e pagamenti. Risponde con le viste parziali
- * in app/Views/filter/.
+ * parole chiave (split su spazio, LIKE su CONCAT di campi) su preventivi,
+ * clienti e pagamenti. Risponde con le viste parziali in app/Views/filter/.
+ *
+ * Le fatture non hanno più un endpoint qui: la ricerca dentro la card
+ * dell'elenco è sparita (era la seconda casella «Cerca» della pagina, dopo
+ * quella globale in topbar), e nessuna vista la chiamava più. Le fatture per
+ * parole chiave si cercano ancora, ma dai modelli: `InvoiceModel::filterByKeywords()`
+ * resta perché lo usano gli strumenti MCP.
  */
 class FilterAjax extends BaseController
 {
@@ -28,25 +32,6 @@ class FilterAjax extends BaseController
         $query = (string) service('request')->getGet('filter_query');
 
         return array_values(array_filter(explode(' ', $query), static fn ($word) => $word !== ''));
-    }
-
-    public function filterInvoices()
-    {
-        $keywords = $this->keywords();
-
-        if (empty($keywords)) {
-            return view('filter/partial_invoices', [
-                'invoices'         => [],
-                'invoice_statuses' => (new InvoiceModel())->statuses(),
-            ]);
-        }
-
-        $data = [
-            'invoices'         => (new InvoiceModel())->filterByKeywords($keywords),
-            'invoice_statuses' => (new InvoiceModel())->statuses(),
-        ];
-
-        return view('filter/partial_invoices', $data);
     }
 
     public function filterQuotes()
