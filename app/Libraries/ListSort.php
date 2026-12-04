@@ -54,15 +54,33 @@ final class ListSort
      */
     public static function conOrdine(string $url, ?array $ordine = null): string
     {
+        $query = self::ordineQuery($ordine);
+
+        if ($query === '') {
+            return $url;
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . $query;
+    }
+
+    /**
+     * La stessa cosa in forma di query string, per chi la deve comporre da sé:
+     * lo script della barra dei mesi ricostruisce l'indirizzo nel browser e non
+     * può chiamare conOrdine().
+     *
+     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto dalla pagina
+     */
+    public static function ordineQuery(?array $ordine = null): string
+    {
         [$sort, $dir] = self::ordineCorrente($ordine);
 
         // La chiave torna nel browser dentro un indirizzo: passano i soli nomi
         // di colonna che le pagine dichiarano, mai un pezzo di query altrui.
         if (! preg_match('/^[a-z][a-z_]{0,31}$/', $sort)) {
-            return $url;
+            return '';
         }
 
-        return $url . (str_contains($url, '?') ? '&' : '?') . 'sort=' . $sort . '&dir=' . $dir;
+        return 'sort=' . $sort . '&dir=' . $dir;
     }
 
     /**

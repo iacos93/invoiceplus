@@ -72,11 +72,20 @@ for ($m = 1; $m <= 12; $m++) {
 // globale (topbar) come default SOLO quando year non compare affatto
 // nell'URL. Un mese porta l'anno dei suoi importi ($month_year), la voce
 // "tutti i mesi" l'anno del filtro ($year, anche 0).
+// L'ordinamento scelto nella lista resta anche cambiando mese, come nei menu
+// dei filtri: senza, bastava scegliere un mese per tornare all'ordine
+// predefinito. ListSort::conOrdine() legge sort/dir dalla richiesta, quindi la
+// barra non ha bisogno di riceverli fra i parametri.
 $urlFor = static function (array $selected, ?int $forYear = null) use ($base_url, $year, $month_year, $extra): string {
     $query = array_merge(['year' => $forYear ?? $month_year], $extra, ip_month_query($selected));
 
-    return site_url($base_url) . '?' . http_build_query($query);
+    return \App\Libraries\ListSort::conOrdine(site_url($base_url) . '?' . http_build_query($query));
 };
+
+// Lo script che ricostruisce l'indirizzo della selezione multipla (shift/clic,
+// ctrl/clic) compone la query nel browser e non passa di qui: l'ordinamento
+// glielo si dà in forma di parametri, da riaccodare come i mesi.
+$ordineQuery = \App\Libraries\ListSort::ordineQuery();
 
 // "Tutti i mesi" è un solo stato: il pulsante seleziona l'intero arco 1-12,
 // così i dodici mesi si accendono e la selezione resta modificabile. Lo stato
@@ -114,6 +123,7 @@ $navBase = site_url($base_url);
          data-base="<?= esc($navBase, 'attr') ?>"
          data-year="<?= (int) $month_year ?>"
          data-extra="<?= esc(json_encode((object) $extra), 'attr') ?>"
+         data-order="<?= esc($ordineQuery, 'attr') ?>"
          data-selected="<?= esc(implode(',', $months), 'attr') ?>"
          aria-describedby="ip-period-hint">
         <a class="ip-period-month ip-period-month--all <?= $isAllSelected ? 'is-active' : '' ?>"
@@ -311,9 +321,17 @@ $navBase = site_url($base_url);
             .filter(function (m) { return m >= 1 && m <= 12; });
     }
 
+    // Ordinamento corrente, in forma di parametri (vuoto se predefinito):
+    // anche la selezione multipla deve portarselo dietro.
+    var order = new URLSearchParams(nav.dataset.order || '');
+
     function urlFor(months) {
         var params = new URLSearchParams();
         params.set('year', year);
+
+        order.forEach(function (value, key) {
+            params.set(key, value);
+        });
 
         Object.keys(extra).forEach(function (key) {
             if (extra[key] !== '' && extra[key] !== null) {
