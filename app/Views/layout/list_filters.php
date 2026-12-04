@@ -58,7 +58,7 @@ foreach ($groups as $group) {
 // fatture). Da 576px in su il pulsante non esiste e il contenitore è tenuto
 // aperto dalla regola in 05-liste.css.
 ?>
-<div class="ip-table-filters collapse" id="ip-table-filters">
+<div class="ip-table-filters collapse d-sm-flex" id="ip-table-filters">
     <?php $filterIndex = 0; ?>
     <?php foreach ($groups as $group): ?>
         <?php if (empty($group['buttons'])) {

@@ -3698,12 +3698,10 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 /* Sotto i 576px i tre menu stanno chiusi dietro «Filtra» (un pulsante solo,
    col numero dei filtri accesi): aperti facevano crescere la testata da ~65 a
    ~159px, cioè più di quello che i menu erano venuti a togliere. Da 576px in
-   su il pulsante non c'è, quindi il contenitore va tenuto aperto a forza:
-   .collapse:not(.show) è più specifico di .ip-table-filters. */
+   su il pulsante non c'è più e il contenitore resta aperto con la utility
+   d-sm-flex del sottoinsieme Bootstrap, che batte .collapse:not(.show)
+   perché porta l'important. */
 .ip-filter-toggle { flex: 0 0 auto; }
-@media (min-width: 576px) {
-  .ip-table-filters.collapse:not(.show) { display: flex; }
-}
 .ip-filter-select__label {
   font-size: var(--ip-text-xs);
   font-weight: 700;

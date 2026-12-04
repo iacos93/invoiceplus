@@ -77,7 +77,10 @@ final class ListFiltersCompactTest extends CIUnitTestCase
         // aperti), che apre il contenitore dei tre menu.
         $this->assertStringContainsString('class="btn btn-sm btn-secondary ip-filter-toggle d-sm-none"', $html);
         $this->assertStringContainsString('data-bs-target="#ip-table-filters"', $html);
-        $this->assertStringContainsString('class="ip-table-filters collapse" id="ip-table-filters"', $html);
+        // d-sm-flex è ciò che tiene aperti i menu da 576px in su, battendo la
+        // regola del collapse: senza, il contenitore resterebbe chiuso e il
+        // pulsante che lo apre non c'è più a quelle larghezze.
+        $this->assertStringContainsString('class="ip-table-filters collapse d-sm-flex" id="ip-table-filters"', $html);
 
         // Nel fixture solo «Stato» ha un filtro acceso oltre il «Tutto»: il
         // numero conta i gruppi filtrati, non le voci di ogni gruppo.
