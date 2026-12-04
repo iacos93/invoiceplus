@@ -344,11 +344,20 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                                     // Fattura importata da un altro gestionale: è uno stato
                                     // informativo, uguale su decine di righe. Come badge in
                                     // maiuscolo allargava la colonna Fattura a 230 px e la
-                                    // tabella usciva dal contenitore; qui resta una nota
-                                    // discreta, con il testo completo nel title.
+                                    // tabella usciva dal contenitore; come riga di testo sotto
+                                    // il numero raddoppiava l'altezza di ogni riga importata,
+                                    // spostando più in basso il numero — la sola informazione
+                                    // che distingue una riga dall'altra. Resta l'icona in linea
+                                    // col numero, con il testo nel suggerimento; role="img" e
+                                    // aria-label perché un title non arriva a chi usa uno
+                                    // screen reader.
+                                    $importNote = \App\Libraries\Sdi\SdiSender::esitoLabel($sdi['esito'])
+                                                . (!empty($sdi['messaggio']) ? ' — ' . $sdi['messaggio'] : '');
                                     ?>
-                                    <span class="ip-sdi-note" title="<?= esc(\App\Libraries\Sdi\SdiSender::esitoLabel($sdi['esito']) . (!empty($sdi['messaggio']) ? ' — ' . $sdi['messaggio'] : ''), 'attr') ?>">
-                                        <i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('sdi_imported', '', 'Importata') ?>
+                                    <span class="ip-sdi-note" role="img"
+                                          title="<?= esc($importNote, 'attr') ?>"
+                                          aria-label="<?= esc($importNote, 'attr') ?>">
+                                        <i class="fa fa-solid fa-download" aria-hidden="true"></i>
                                     </span>
                                 <?php else: ?>
                                 <span class="badge ip-sdi-badge text-bg-<?= esc(\App\Libraries\Sdi\SdiSender::esitoClass($sdi['esito'])) ?>"

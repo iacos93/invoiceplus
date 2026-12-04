@@ -34,16 +34,22 @@
   max-width: 14em;
   text-align: left;
 }
+/* Fattura importata da un altro gestionale: un'icona sola, in linea col
+   numero, con il testo nel suggerimento. Era una riga sotto il numero con la
+   parola «Importata»: raddoppiava l'altezza di ogni riga importata — e ce ne
+   sono decine di fila — per ripetere una cosa uguale su tutte, mentre il
+   numero, che è ciò che distingue una riga dall'altra, scendeva di una riga. */
 .ip-sdi-note {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--ip-text-sm);
-  color: var(--ip-text-muted);
-  white-space: nowrap;
-}
-.ip-sdi-note .fa {
+  display: inline-block;
+  margin-left: var(--ip-space-2);
   font-size: var(--ip-text-xs);
-  margin-right: 2px;
+  line-height: 1;
+  color: var(--ip-text-muted);
+  /* Il numero sta dentro un link con 4px di padding verticale, che abbassa la
+     base della riga: senza recuperarli l'icona resta appesa sotto il centro
+     delle cifre. */
+  vertical-align: 4px;
+  cursor: help;
 }
 
 /* Scissione dei pagamenti accanto al saldo: su una fattura PA l'IVA la versa
@@ -68,8 +74,8 @@
   cursor: help;
 }
 
-/* Tracciamento email nella lista: sotto il numero, come la nota SdI, così
-   l'icona non allarga la colonna. Il verde segnala l'apertura, che è
+/* Tracciamento email nella lista: sotto il numero, così l'icona non allarga
+   la colonna. Il verde segnala l'apertura, che è
    l'informazione cercata; "non aperta" resta discreto perché può voler dire
    solo che il programma di posta ha bloccato le immagini. */
 .ip-email-note {
