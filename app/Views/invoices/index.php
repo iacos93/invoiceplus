@@ -113,48 +113,18 @@ $filterGroups = [
     ],
 ];
 
-// Quanti filtri sono accesi oltre ai valori predefiniti (la prima voce di ogni
-// gruppo è il "Tutte" che equivale a nessun filtro). Il numero finisce nel
-// pulsante "Filtra" del telefono, così si vede che c'è un filtro attivo anche
-// a pannello chiuso.
-$activeFilters = 0;
-foreach ($filterGroups as $filterGroup) {
-    foreach ($filterGroup['buttons'] as $index => $filterButton) {
-        if ($index > 0 && !empty($filterButton['active'])) {
-            $activeFilters++;
-        }
-    }
-}
-
 // Niente "Importa XML" nella barra della lista: l'importazione delle fatture
 // emesse ha già la sua voce sotto Fatture nella sidebar, e l'ingresso dei dati
 // sta nell'hub Importa / Esporta. Un terzo pulsante in testa alla lista
 // spingeva "Nuova fattura" — l'azione che si cerca davvero qui — più a destra,
 // senza aprire una strada che non fosse già a un clic di distanza.
-$actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle d-lg-none"'
-         . ' data-bs-toggle="collapse" data-bs-target="#ip-status-submenu-collapse"'
-         . ' aria-controls="ip-status-submenu-collapse" aria-expanded="false">'
-         . '<i class="fa fa-solid fa-filter" aria-hidden="true"></i> ' . trans('filter', '', 'Filtra')
-         . ($activeFilters > 0 ? ' <span class="ip-btn-count">' . $activeFilters . '</span>' : '')
-         . '</button>'
-         . '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_create') . '">'
+$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_create') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new_invoice', '', 'Nuova fattura') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', [
     'title'   => trans('invoices'),
     'actions' => $actions,
 ]) ?>
-
-<?php
-/* Un solo esemplare dei filtri. Su desktop la regola CSS lo tiene sempre
-   aperto (il pulsante "Filtra" lì non esiste), su telefono lo apre il
-   pulsante. Tenendo una copia sola, le due versioni non possono divergere. */
-?>
-<div id="submenu" class="ip-filter-panel">
-    <div class="collapse clearfix" id="ip-status-submenu-collapse">
-        <?= view('layout/list_filters', ['groups' => $filterGroups]) ?>
-    </div>
-</div>
 
 <?= $this->include('layout/period_nav', [
     'base_url'          => 'invoices/status/' . $status,
@@ -241,15 +211,22 @@ $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle
                 <h2 class="ip-table-card-label"><?= esc(trans('invoices')) ?></h2>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_invoices') : count($invoices) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search"
-                 data-target="#filter_results"
-                 data-action="<?= site_url('filter/filter_invoices') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca fattura, cliente…')) ?>"
-                       autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?php
+            /* Filtri nella testata della card, dove il loro effetto si vede
+               subito: prima erano una fascia a due righe sopra la barra dei
+               mesi e spostavano la prima fattura di ~100px, senza dire cosa
+               filtrassero i pulsanti fino a leggerne l'etichetta. Ogni gruppo
+               è un menu con il valore scelto sul pulsante (Stato: Tutte).
+               Sul telefono i tre menu stanno chiusi dietro un «Filtra» con il
+               numero dei filtri accesi: aperti facevano ricrescere la testata
+               di tre righe.
+
+               La ricerca della card non c'è più: era la seconda casella della
+               pagina, dopo quella globale in topbar — stessa parola «Cerca»,
+               due risultati diversi. Resta la ricerca globale, che le fatture
+               le trova già, e questa testata dice solo «come è filtrato». */
+            ?>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
         <div id="filter_results">
         <?= \App\Libraries\ListSort::select(['number' => trans('invoice', '', 'Fattura'), 'date' => trans('created', '', 'Creata'), 'due' => trans('due_date', '', 'Scadenza'), 'client' => trans('client_name', '', 'Cliente'), 'status' => trans('status', '', 'Stato'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Saldo')], $sort, $dir, current_url()) ?>

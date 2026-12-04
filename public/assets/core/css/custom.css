@@ -3679,6 +3679,72 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   outline: var(--ip-focus-ring);
   outline-offset: var(--ip-focus-offset);
 }
+
+/* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti
+   come menu a tendina al posto della fascia a due righe che stava sopra la
+   barra dei mesi (circa 100px di comandi prima del primo documento). Il
+   pulsante porta l'etichetta del gruppo e il valore scelto — si legge a che
+   punto è il filtro senza aprire niente — e le voci restano link, quindi la
+   combinazione di filtri continua a essere un indirizzo da copiare o
+   conservare. I menu sono più larghi del pulsante: si apre sopra la tabella,
+   dove lo z-index della card lista li tiene visibili. */
+.ip-table-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-4);
+  min-width: 0;
+}
+/* Sotto i 576px i tre menu stanno chiusi dietro «Filtra» (un pulsante solo,
+   col numero dei filtri accesi): aperti facevano crescere la testata da ~65 a
+   ~159px, cioè più di quello che i menu erano venuti a togliere. Da 576px in
+   su il pulsante non c'è, quindi il contenitore va tenuto aperto a forza:
+   .collapse:not(.show) è più specifico di .ip-table-filters. */
+.ip-filter-toggle { flex: 0 0 auto; }
+@media (min-width: 576px) {
+  .ip-table-filters.collapse:not(.show) { display: flex; }
+}
+.ip-filter-select__label {
+  font-size: var(--ip-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--ip-text-muted);
+}
+.ip-filter-select__value {
+  font-weight: 600;
+}
+/* Il caret di Bootstrap è un ::after del pulsante: il gap del .btn (6px fra
+   icona e testo) non lo tocca, quindi lo stacco si dà qui. */
+.ip-filter-select .dropdown-toggle::after {
+  margin-left: 2px;
+  opacity: .65;
+}
+.ip-filter-select .dropdown-toggle {
+  gap: var(--ip-space-3);
+  white-space: nowrap;
+}
+.ip-filter-select .dropdown-menu {
+  min-width: 210px;
+}
+/* Filtro acceso: bordo e valore nel colore d'accento, senza riempire il
+   pulsante. Un pieno primario accanto a «Nuova fattura» farebbe sembrare i
+   filtri due azioni della pagina; il bordo dice che quel menu non è neutro. */
+.ip-filter-select .btn.has-filter {
+  border-color: var(--ip-primary);
+}
+.ip-filter-select .btn.has-filter .ip-filter-select__value {
+  color: var(--ip-primary);
+}
+/* Spunta di larghezza fissa a sinistra: le voci restano allineate anche
+   quando una sola porta il segno di quella scelta. */
+.ip-filter-select__check {
+  flex: 0 0 14px;
+  text-align: center;
+  font-size: var(--ip-text-xs);
+  color: var(--ip-primary);
+}
+.dropdown-item.active .ip-filter-select__check { color: inherit; }
 @media (max-width: 575.98px) {
   /* Header stack verticale su mobile: titolo riga, ricerca a tutta larghezza. */
   .ip-table-card-header {
@@ -3692,6 +3758,23 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   .ip-table-card-search.ip-live-search {
     max-width: 100%;
     flex: 0 0 auto;
+  }
+  /* Con i filtri chiusi dietro «Filtra» la testata torna a una riga sola:
+     titolo a sinistra, pulsante a destra; l'elenco dei menu, quando si apre,
+     va a capo sotto, a tutta larghezza. Vale solo per la lista che ha il
+     pulsante: gli altri elenchi tengono la colonna (la ricerca resta a tutta
+     larghezza). */
+  .ip-table-card-header:has(.ip-filter-toggle) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ip-table-card-header:has(.ip-filter-toggle) .ip-table-card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .ip-table-card-header .ip-table-filters {
+    flex: 1 0 100%;
   }
 }
 /* Tabella dock: bordi puliti e — soprattutto — overflow: visible per non
