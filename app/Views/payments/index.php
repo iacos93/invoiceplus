@@ -12,13 +12,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('payments/form'
 // «Tutti» che equivale a nessun filtro, così si torna all'elenco completo senza
 // dover ricordare che un filtro si spegne ricliccandolo.
 $methodId = (int) ($payment_method_id ?? 0);
-// Colonna e verso correnti vanno anche nei link del metodo: senza, aver
+// Colonna e verso correnti vanno anche nei link del metodo, altrimenti aver
 // ordinato per importo e poi scelto «Bonifico» riportava l'elenco all'ordine
-// per data (vedi ListSort::conOrdine).
-$ordine = ['sort' => (string) ($sort ?? ''), 'dir' => (string) ($dir ?? '')];
-
+// per data (ListSort::conOrdine).
 $methodButtons = [[
-    'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments'), $ordine),
+    'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments')),
     'label'  => trans('all', '', 'Tutti'),
     'active' => $methodId === 0,
 ]];
@@ -27,7 +25,7 @@ foreach ($payment_methods ?? [] as $method) {
     $id = (int) ($method['payment_method_id'] ?? 0);
 
     $methodButtons[] = [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments/method/' . $id), $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('payments/method/' . $id)),
         'label'  => (string) ($method['payment_method_name'] ?? ''),
         'active' => $methodId === $id,
     ];

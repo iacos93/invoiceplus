@@ -27,7 +27,7 @@ final class ListSort
      */
     public static function leggi(array $ammesse): array
     {
-        [$sort, $dir] = self::ordineCorrente(null);
+        [$sort, $dir] = self::ordineCorrente();
 
         $chiave = in_array($sort, $ammesse, true) ? $sort : '';
 
@@ -50,37 +50,39 @@ final class ListSort
      * pagina) non aggiunge niente, altrimenti ogni link dei filtri avrebbe un
      * ?sort= vuoto da leggere.
      *
-     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto dalla pagina
+     * L'ordinamento si legge dalla richiesta e non dai parametri della pagina:
+     * è la stessa cosa — la pagina l'ha appena letto con leggi() da lì — e un
+     * solo posto da cui viene evita che i due si scostino.
      */
-    public static function conOrdine(string $url, ?array $ordine = null): string
+    public static function conOrdine(string $url): string
     {
-        $query = self::ordineQuery($ordine);
+        $ordine = self::ordineParametri();
 
-        if ($query === '') {
+        if ($ordine === []) {
             return $url;
         }
 
-        return $url . (str_contains($url, '?') ? '&' : '?') . $query;
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($ordine);
     }
 
     /**
-     * La stessa cosa in forma di query string, per chi la deve comporre da sé:
-     * lo script della barra dei mesi ricostruisce l'indirizzo nel browser e non
-     * può chiamare conOrdine().
+     * Lo stesso ordinamento in forma di parametri, per chi compone la query da
+     * sé: la barra dei mesi la costruisce anche nello script, dentro il
+     * browser, dove conOrdine() non arriva.
      *
-     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto dalla pagina
+     * @return array{sort?: string, dir?: string}
      */
-    public static function ordineQuery(?array $ordine = null): string
+    public static function ordineParametri(): array
     {
-        [$sort, $dir] = self::ordineCorrente($ordine);
+        [$sort, $dir] = self::ordineCorrente();
 
-        // La chiave torna nel browser dentro un indirizzo: passano i soli nomi
-        // di colonna che le pagine dichiarano, mai un pezzo di query altrui.
+        // La chiave finisce in un indirizzo: passano i soli nomi di colonna che
+        // le pagine dichiarano, mai un pezzo di query altrui.
         if (! preg_match('/^[a-z][a-z_]{0,31}$/', $sort)) {
-            return '';
+            return [];
         }
 
-        return 'sort=' . $sort . '&dir=' . $dir;
+        return ['sort' => $sort, 'dir' => $dir];
     }
 
     /**
@@ -89,25 +91,18 @@ final class ListSort
      * può impostare due parametri. Un verso che non è asc è quello predefinito,
      * che è discendente.
      *
-     * @param array{sort?: string, dir?: string}|null $ordine ordinamento già letto; null = si legge dalla richiesta
-     *
      * @return array{0: string, 1: string}
      */
-    private static function ordineCorrente(?array $ordine): array
+    private static function ordineCorrente(): array
     {
-        if ($ordine !== null) {
-            $sort = (string) ($ordine['sort'] ?? '');
-            $dir  = strtolower((string) ($ordine['dir'] ?? ''));
-        } else {
-            $request = service('request');
-            $sort    = (string) ($request->getGet('sort') ?? '');
-            $dir     = strtolower((string) ($request->getGet('dir') ?? ''));
-            $compatto = (string) ($request->getGet('ordine') ?? '');
+        $request  = service('request');
+        $sort     = (string) ($request->getGet('sort') ?? '');
+        $dir      = strtolower((string) ($request->getGet('dir') ?? ''));
+        $compatto = (string) ($request->getGet('ordine') ?? '');
 
-            if ($compatto !== '') {
-                [$sort, $dir] = array_pad(explode(':', $compatto, 2), 2, '');
-                $dir          = strtolower((string) $dir);
-            }
+        if ($compatto !== '') {
+            [$sort, $dir] = array_pad(explode(':', $compatto, 2), 2, '');
+            $dir          = strtolower((string) $dir);
         }
 
         return [$sort, $dir === 'asc' ? 'asc' : 'desc'];

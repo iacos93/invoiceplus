@@ -34,19 +34,18 @@ $filterBase  = '?year=' . (int) ($year ?? 0)
 // selezione.
 $periodBase  = $filterBase . ($sign !== '' ? '&sign=' . $sign : '');
 $periodQuery = $periodBase . ($favourite !== '' ? '&fav=' . $favourite : '');
-// L'ordinamento viaggia con i link dei filtri: cambiando stato, tipo o
-// preferiti la lista resta ordinata come la si era lasciata (vedi
-// ListSort::conOrdine).
-$ordine = ['sort' => (string) ($sort ?? ''), 'dir' => (string) ($dir ?? '')];
 
 // Ogni filtro produce un descrittore, non markup: la barra lo disegna una
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
 // Prima le stesse voci erano scritte due volte, una nell'headerbar e una nel
 // sottomenu mobile, e le due copie divergevano — "Preferiti" non esisteva su
 // telefono.
-$btn = function ($key, $label) use ($status, $periodQuery, $ordine) {
+// L'ordinamento scelto viaggia con i link dei filtri (vedi ListSort::conOrdine):
+// cambiando stato, tipo o preferiti la lista resta ordinata come la si è
+// lasciata.
+$btn = function ($key, $label) use ($status, $periodQuery) {
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $key) . $periodQuery, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $key) . $periodQuery),
         'label'  => $label,
         'active' => $status === $key,
     ];
@@ -61,12 +60,12 @@ $btn = function ($key, $label) use ($status, $periodQuery, $ordine) {
 // La voce "Tutte" è esplicita e in testa, come nel gruppo stati: il ritorno
 // all'elenco completo non deve dipendere dal ricordarsi che un filtro si
 // spegne ricliccandolo.
-$favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite, $ordine) {
+$favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite) {
     // Ogni voce punta a se stessa; '' ("Tutte") omette del tutto &fav.
     $query = $periodBase . ($value !== '' ? '&fav=' . $value : '');
 
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
         'label'  => $label,
         'icon'   => $icon,
         'active' => $favourite === $value,
@@ -76,12 +75,12 @@ $favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite
 // Tipo documento: le note di credito sono fatture con invoice_sign = -1, non
 // uno stato. Il gruppo resta separato da quello degli stati perché i due
 // filtri si combinano (una nota di credito può essere bozza o inviata).
-$signBtn = function ($value, $label) use ($status, $filterBase, $sign, $favourite, $ordine) {
+$signBtn = function ($value, $label) use ($status, $filterBase, $sign, $favourite) {
     $query = $filterBase . ($value !== '' ? '&sign=' . $value : '')
            . ($favourite !== '' ? '&fav=' . $favourite : '');
 
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
         'label'  => $label,
         'active' => $sign === $value,
     ];

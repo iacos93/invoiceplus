@@ -25,19 +25,18 @@ $monthQuery  = ip_month_query($months);
 $periodBase  = '?year=' . (int) ($year ?? 0)
              . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '');
 $periodQuery = $periodBase . ($favourite !== '' ? '&fav=' . $favourite : '');
-// Ordinamento e filtro sono due scelte indipendenti: il link del gruppo porta
-// anche colonna e verso correnti, altrimenti cambiando stato l'elenco tornava
-// all'ordine per data (vedi ListSort::conOrdine).
-$ordine = ['sort' => (string) ($sort ?? ''), 'dir' => (string) ($dir ?? '')];
 
 // Ogni filtro produce un descrittore, non markup: la barra lo disegna una
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
 // Prima le stesse voci erano scritte due volte, una nell'headerbar e una nel
 // sottomenu mobile, e le due copie divergevano — "Preferiti" non esisteva su
 // telefono.
-$btn = function ($key, $label) use ($status, $periodQuery, $ordine) {
+// Ordinamento e filtro sono due scelte indipendenti: il link del gruppo porta
+// anche colonna e verso correnti (ListSort::conOrdine), altrimenti cambiando
+// stato l'elenco tornava all'ordine per data.
+$btn = function ($key, $label) use ($status, $periodQuery) {
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('quotes/status/' . $key) . $periodQuery, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('quotes/status/' . $key) . $periodQuery),
         'label'  => $label,
         'active' => $status === $key,
     ];
@@ -52,12 +51,12 @@ $btn = function ($key, $label) use ($status, $periodQuery, $ordine) {
 // La voce "Tutti" è esplicita e in testa, come nel gruppo stati: il ritorno
 // all'elenco completo non deve dipendere dal ricordarsi che un filtro si
 // spegne ricliccandolo.
-$favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite, $ordine) {
+$favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite) {
     // Ogni voce punta a se stessa; '' ("Tutti") omette del tutto &fav.
     $query = $periodBase . ($value !== '' ? '&fav=' . $value : '');
 
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('quotes/status/' . $status) . $query, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('quotes/status/' . $status) . $query),
         'label'  => $label,
         'icon'   => $icon,
         'active' => $favourite === $value,

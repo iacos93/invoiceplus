@@ -15,17 +15,16 @@ $monthQuery = ip_month_query($months);
 $filterBase = '?year=' . (int) ($year ?? 0)
             . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '');
 $periodBase = $filterBase . ($sign !== '' ? '&sign=' . $sign : '');
-// Colonna e verso correnti vanno anche nei link dei filtri: senza, scegliere
-// uno stato riportava l'elenco all'ordine per data (vedi ListSort::conOrdine).
-$ordine = ['sort' => (string) ($sort ?? ''), 'dir' => (string) ($dir ?? '')];
 
 // Ogni filtro produce un descrittore, non markup: la barra lo disegna una
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
-$btn = function ($key, $label) use ($periodBase, $paid, $ordine) {
+// Colonna e verso correnti vanno anche nei link dei filtri: senza, scegliere
+// uno stato riportava l'elenco all'ordine per data (ListSort::conOrdine).
+$btn = function ($key, $label) use ($periodBase, $paid) {
     $q = $periodBase . ($key !== '' ? '&paid=' . $key : '');
 
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $q, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $q),
         'label'  => $label,
         'active' => $paid === $key,
     ];
@@ -34,12 +33,12 @@ $btn = function ($key, $label) use ($periodBase, $paid, $ordine) {
 // Tipo documento: le note di credito ricevute sono spese con totale negativo,
 // non uno stato. Gruppo separato perché i due filtri si combinano (una nota
 // di credito può essere ancora da pagare o già chiusa).
-$signBtn = function ($value, $label) use ($filterBase, $sign, $paid, $ordine) {
+$signBtn = function ($value, $label) use ($filterBase, $sign, $paid) {
     $query = $filterBase . ($value !== '' ? '&sign=' . $value : '')
            . ($paid !== '' ? '&paid=' . $paid : '');
 
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $query, $ordine),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $query),
         'label'  => $label,
         'active' => $sign === $value,
     ];

@@ -17,60 +17,64 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class ListFiltersOrdineTest extends CIUnitTestCase
 {
+    /**
+     * @param array<string, string> $get
+     */
+    private function richiesta(array $get): void
+    {
+        service('request')->setGlobal('get', $get);
+    }
+
     public function testIlLinkDelFiltroPortaColonnaEVerso(): void
     {
+        $this->richiesta(['sort' => 'amount', 'dir' => 'asc']);
+
         $this->assertSame(
             '/payments/method/3?sort=amount&dir=asc',
-            ListSort::conOrdine('/payments/method/3', ['sort' => 'amount', 'dir' => 'asc'])
+            ListSort::conOrdine('/payments/method/3')
         );
     }
 
     public function testUnaQueryGiaPresenteNonPerdeIlPrimoParametro(): void
     {
+        $this->richiesta(['sort' => 'total', 'dir' => 'desc']);
+
         $this->assertSame(
             '/invoices/status/paid?year=2026&sort=total&dir=desc',
-            ListSort::conOrdine('/invoices/status/paid?year=2026', ['sort' => 'total', 'dir' => 'desc'])
+            ListSort::conOrdine('/invoices/status/paid?year=2026')
         );
     }
 
     public function testSenzaOrdinamentoLIndirizzoRestaQuelloDelFiltro(): void
     {
-        // Colonna vuota significa «ordine predefinito della pagina»: un
+        // Colonna assente significa «ordine predefinito della pagina»: un
         // ?sort= vuoto su ogni voce dei menu non direbbe niente.
-        $this->assertSame('/clients', ListSort::conOrdine('/clients', ['sort' => '', 'dir' => 'desc']));
-        $this->assertSame('/clients?status=active', ListSort::conOrdine('/clients?status=active', ['sort' => '', 'dir' => '']));
+        $this->richiesta([]);
+
+        $this->assertSame('/clients', ListSort::conOrdine('/clients'));
+        $this->assertSame('/clients?status=active', ListSort::conOrdine('/clients?status=active'));
     }
 
-    public function testUnVersoDiversoDaAscEDiscendente(): void
+    public function testIlSelettoreDaTelefonoValeComeColonnaEVerso(): void
     {
-        // Il verso arriva dal browser: nell'indirizzo torna solo asc o desc.
-        $this->assertSame(
-            '/clients?sort=name&dir=desc',
-            ListSort::conOrdine('/clients', ['sort' => 'name', 'dir' => 'ASC; DROP TABLE ip_clients'])
-        );
+        // «amount:asc» in un solo parametro: una select non ne imposta due.
+        $this->richiesta(['ordine' => 'amount:asc']);
+
+        $this->assertSame(['sort' => 'amount', 'dir' => 'asc'], ListSort::ordineParametri());
     }
 
-    public function testUnaChiaveCheNonENomeDiColonnaNonFinisceNellIndirizzo(): void
+    public function testVersoEChiaveNonAmmessiNonFinisconoNellIndirizzo(): void
     {
-        $this->assertSame('/clients', ListSort::conOrdine('/clients', ['sort' => 'name&admin=1', 'dir' => 'asc']));
-        $this->assertSame('/clients', ListSort::conOrdine('/clients', ['sort' => 'Name', 'dir' => 'asc']));
-    }
+        // Il verso, se non è asc, è quello predefinito.
+        $this->richiesta(['sort' => 'name', 'dir' => 'ASC; DROP TABLE ip_clients']);
+        $this->assertSame(['sort' => 'name', 'dir' => 'desc'], ListSort::ordineParametri());
 
-    public function testSenzaOrdinamentoLettoSiLeggeLaRichiesta(): void
-    {
-        // Le viste che non hanno l'ordinamento in mano possono lasciarlo
-        // leggere da qui: è la stessa lettura di ListSort::leggi().
-        $request = service('request');
+        // La chiave arriva dal browser: passa solo se è un nome di colonna.
+        $this->richiesta(['sort' => 'name&admin=1', 'dir' => 'asc']);
+        $this->assertSame([], ListSort::ordineParametri());
 
-        // Il selettore da telefono manda colonna e verso in un solo parametro.
-        $request->setGlobal('get', ['ordine' => 'amount:asc']);
-        $this->assertSame('/payments?sort=amount&dir=asc', ListSort::conOrdine('/payments'));
-
-        $request->setGlobal('get', ['sort' => 'client', 'dir' => 'asc']);
-        $this->assertSame('/payments?sort=client&dir=asc', ListSort::conOrdine('/payments'));
-
-        $request->setGlobal('get', []);
-        $this->assertSame('/payments', ListSort::conOrdine('/payments'));
+        $this->richiesta(['sort' => 'Name', 'dir' => 'asc']);
+        $this->assertSame([], ListSort::ordineParametri());
     }
 
     /**
@@ -102,18 +106,15 @@ final class ListFiltersOrdineTest extends CIUnitTestCase
 
     /**
      * Il partial delle anagrafiche si prova anche da solo, senza la pagina che
-     * lo include: colonna e verso arrivano nei parametri e devono finire nei
-     * due gruppi (schede e stato).
+     * lo include: colonna e verso li legge dalla richiesta, come le liste.
      */
     public function testLeAnagraficheConservanoLOrdinamento(): void
     {
-        // include() e non view(): è la strada con cui la pagina passa i
-        // parametri (renderVars['options']), ed è quella che il partial legge.
-        $html  = (string) service('renderer')->include('layout/anagrafica_filters', [
+        $this->richiesta(['sort' => 'balance', 'dir' => 'asc']);
+
+        $html = (string) service('renderer')->include('layout/anagrafica_filters', [
             'entity' => 'suppliers',
             'status' => 'inactive',
-            'sort'   => 'balance',
-            'dir'    => 'asc',
         ]);
         $plain = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 

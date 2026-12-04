@@ -9,8 +9,8 @@ use CodeIgniter\Test\CIUnitTestCase;
  * I suoi link erano composti a mano (anno, filtri, mesi) e l'ordinamento non
  * c'era: chi ordinava per importo e poi sceglieva un mese si ritrovava
  * l'ordine per data. Lo stesso valeva per la selezione multipla, che
- * ricostruisce l'indirizzo nello script e quindi ha bisogno dei parametri a
- * parte (data-order).
+ * ricostruisce l'indirizzo nello script: lì l'ordinamento arriva fra i
+ * parametri conservati (data-extra), insieme agli altri filtri.
  *
  * @internal
  */
@@ -39,7 +39,7 @@ final class PeriodNavOrdineTest extends CIUnitTestCase
         return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
-    public function testOgniMesePortaConSeLOrdinamento(): void
+    public function testAnnoEMesiPortanoConSeLOrdinamento(): void
     {
         $html  = $this->render('year=2026&sort=total&dir=asc');
         $plain = $this->plain($html);
@@ -53,23 +53,11 @@ final class PeriodNavOrdineTest extends CIUnitTestCase
         );
 
         $this->assertMatchesRegularExpression(
-            '/href="[^"]*invoices\/status\/all\?year=2026&amp;[^"]*sort=total&amp;dir=asc"/',
-            $html,
-            'L\'indirizzo del mese non tiene anno e ordinamento insieme'
-        );
-    }
-
-    public function testLaVoceAnnoInteroConservaOrdinamentoEFiltri(): void
-    {
-        $html  = $this->render('year=2026&sort=client&dir=desc', ['fav' => '1']);
-        $plain = $this->plain($html);
-
-        $this->assertMatchesRegularExpression(
-            '/class="ip-period-month ip-period-month--all[^"]*"\s+data-month="0"\s+href="[^"]*sort=client&amp;dir=desc"/',
+            '/class="ip-period-month ip-period-month--all[^"]*"\s+data-month="0"\s+href="[^"]*year=2026&amp;[^"]*sort=total&amp;dir=asc&amp;month=1-12"/',
             $html,
             'La voce «Anno intero» perde l\'ordinamento'
         );
-        $this->assertStringContainsString('fav=1', $plain, 'La voce «Anno intero» perde i filtri');
+        $this->assertStringContainsString('fav=1', $this->plain($this->render('year=2026&sort=total&dir=asc', ['fav' => '1'])), 'La voce «Anno intero» perde i filtri');
     }
 
     public function testAncheIlSelettoreDaTelefonoArrivaAIlink(): void
@@ -80,20 +68,16 @@ final class PeriodNavOrdineTest extends CIUnitTestCase
         $this->assertGreaterThanOrEqual(13, substr_count($this->plain($html), 'sort=total&dir=asc'));
     }
 
-    public function testLaSelezioneMultiplaRiceveLOrdinamentoAParte(): void
+    public function testLaSelezioneMultiplaRiceveLOrdinamentoTraIParametri(): void
     {
-        // Lo script compone lui l'indirizzo: se l'ordinamento non gli arriva in
-        // data-order, shift/clic e ctrl/clic lo perdono anche se i link no.
-        $html = $this->render('year=2026&sort=amount&dir=asc', ['fav' => '1']);
+        // Lo script compone lui l'indirizzo dai parametri in data-extra: se
+        // l'ordinamento non è lì, shift/clic e ctrl/clic lo perdono anche
+        // quando i link lo portano.
+        $plain = $this->plain($this->render('year=2026&sort=amount&dir=asc', ['fav' => '1']));
 
-        // esc(..., 'attr') scrive anche l'uguale come entità: si confronta il
-        // testo decodificato, che è quello che lo script legge dal DOM.
-        $this->assertStringContainsString(
-            'data-order="sort=amount&dir=asc"',
-            $this->plain($html),
-            'Lo script della selezione multipla non conosce l\'ordinamento'
-        );
-        $this->assertStringContainsString('nav.dataset.order', $html, 'Lo script non riaccoda l\'ordinamento');
+        $this->assertStringContainsString('"sort":"amount"', $plain, 'Lo script della selezione multipla non riceve la colonna');
+        $this->assertStringContainsString('"dir":"asc"', $plain, 'Lo script della selezione multipla non riceve il verso');
+        $this->assertStringContainsString('"fav":"1"', $plain, 'La selezione multipla perde gli altri filtri');
     }
 
     public function testSenzaOrdinamentoNonSiAggiungonoParametriVUoti(): void
@@ -101,6 +85,5 @@ final class PeriodNavOrdineTest extends CIUnitTestCase
         $html = $this->render('year=2026');
 
         $this->assertStringNotContainsString('sort=', $this->plain($html), 'Compare un sort= vuoto nei link dei mesi');
-        $this->assertStringContainsString('data-order=""', $html);
     }
 }

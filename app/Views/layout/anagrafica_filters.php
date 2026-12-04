@@ -23,16 +23,9 @@ $entity = ($_af['entity'] ?? $entity ?? 'clients') === 'suppliers' ? 'suppliers'
 $status = (string) ($_af['status'] ?? $status ?? 'active');
 $isSupplier = $entity === 'suppliers';
 $base       = $isSupplier ? 'suppliers' : 'clients';
-// L'ordinamento della lista resta quando si cambia scheda o stato: colonna e
-// verso arrivano dalla vista che include questo partial, e senza di essi il
-// link del filtro riportava l'elenco all'ordine predefinito (ListSort::conOrdine).
-// Si leggono solo da qui e non dalle variabili locali: con view() il renderer
-// tiene i dati da una chiamata all'altra, e un $sort lasciato da una pagina
-// precedente finirebbe nei link di questa.
-$ordine = [
-    'sort' => (string) ($_af['sort'] ?? ''),
-    'dir'  => (string) ($_af['dir'] ?? ''),
-];
+// L'ordinamento della lista resta quando si cambia scheda o stato: lo rimette
+// ListSort::conOrdine(), che lo legge dalla richiesta (vedi il commento lì).
+
 
 $statusLabels = [
     'active'   => trans('active'),
@@ -52,13 +45,13 @@ $filterGroups = [
         'filter'  => false,
         'buttons' => [
             [
-                'url'    => \App\Libraries\ListSort::conOrdine(site_url('clients'), $ordine),
+                'url'    => \App\Libraries\ListSort::conOrdine(site_url('clients')),
                 'label'  => trans('clients'),
                 'icon'   => 'fa-solid fa-users',
                 'active' => !$isSupplier,
             ],
             [
-                'url'    => \App\Libraries\ListSort::conOrdine(site_url('suppliers'), $ordine),
+                'url'    => \App\Libraries\ListSort::conOrdine(site_url('suppliers')),
                 'label'  => trans('suppliers', '', 'Fornitori'),
                 'icon'   => 'fa-solid fa-shopping-basket',
                 'active' => $isSupplier,
@@ -68,7 +61,7 @@ $filterGroups = [
     [
         'label'   => trans('status', '', 'Stato'),
         'buttons' => array_map(static fn (string $key, string $label): array => [
-            'url'    => \App\Libraries\ListSort::conOrdine(site_url($base . '/status/' . $key), $ordine),
+            'url'    => \App\Libraries\ListSort::conOrdine(site_url($base . '/status/' . $key)),
             'label'  => $label,
             'active' => $status === $key,
         ], array_keys($statusLabels), $statusLabels),

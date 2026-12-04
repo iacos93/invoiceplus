@@ -15,9 +15,7 @@
             </div>
             <?php /* Stessi menu nella testata della card, dal partial condiviso
                      con i clienti: le due liste restano identiche anche qui. */ ?>
-            <?php /* sort/dir come nei clienti: il filtro conserva l'ordinamento
-                     scelto nella lista. */ ?>
-            <?= $this->include('layout/anagrafica_filters', ['entity' => 'suppliers', 'status' => $status, 'sort' => $sort, 'dir' => $dir]) ?>
+            <?= $this->include('layout/anagrafica_filters', ['entity' => 'suppliers', 'status' => $status]) ?>
         </div>
 
         <?= \App\Libraries\ListSort::select(['name' => trans('supplier', '', 'Fornitore'), 'email' => trans('email', '', 'Email'), 'expenses' => trans('expenses', '', 'Spese'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Da pagare')], $sort, $dir, current_url()) ?>
