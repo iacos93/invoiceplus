@@ -312,6 +312,16 @@ $has_item_code = array_filter(array_map($itemCode, $items)) !== [];
     </tr>
 </table>
 
+<?php
+/* Le note vengono prima delle condizioni: sono il testo scritto per questo
+   documento, le condizioni sono quasi sempre il predefinito dell'azienda. */
+if (! empty($invoice->invoice_notes)): ?>
+    <div class="block">
+        <div class="block-title"><?= trans('notes', '', 'Note') ?></div>
+        <div class="block-body"><?= nl2br(htmlsc($invoice->invoice_notes)) ?></div>
+    </div>
+<?php endif; ?>
+
 <?php if ($invoice->invoice_terms): ?>
     <div class="block">
         <div class="block-title"><?= trans('terms') ?></div>

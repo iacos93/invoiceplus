@@ -551,7 +551,7 @@ class QuotesAjax extends BaseController
         $invoiceDue  = (new \App\Models\InvoiceModel())->getDateDue($invoiceDate, $clientPrefs['client_payment_days']);
 
         // I nomi delle colonne seguono ip_invoices: invoice_date_due (non
-        // invoice_due_date) e invoice_terms (non notes); invoice_time_created
+        // invoice_due_date) e invoice_notes (non notes); invoice_time_created
         // non esiste proprio. Con i nomi sbagliati l'INSERT falliva e la
         // conversione preventivo → fattura andava in errore 500.
         $dbArray = [
@@ -567,7 +567,12 @@ class QuotesAjax extends BaseController
             // che il portale migra al primo sblocco): l'insert è grezzo e non
             // passa dal model, quindi non c'è niente da ri-hashare.
             'invoice_password'       => $quote['quote_password'],
-            'invoice_terms'          => $quote['notes'] ?? '',
+            // Le note del preventivo sono note del documento, non condizioni
+            // di pagamento: vanno nel loro campo, e le condizioni prendono il
+            // predefinito dell'azienda come in ogni fattura creata a mano
+            // (l'insert è grezzo, il default di InvoiceModel qui non scatta).
+            'invoice_notes'          => ($quote['notes'] ?? '') !== '' ? $quote['notes'] : null,
+            'invoice_terms'          => company_setting('default_invoice_terms', ''),
             'invoice_url_key'        => generate_key(32),
             'invoice_discount_amount' => $quote['quote_discount_amount'],
             'invoice_discount_percent' => $quote['quote_discount_percent'],

@@ -268,6 +268,30 @@ final class DocumentPdfIntegrationTest extends CIUnitTestCase
         }
     }
 
+    /**
+     * Le note della fattura arrivano nel documento stampato, prima delle
+     * condizioni; senza note il blocco non compare (nessun titolo vuoto).
+     */
+    public function testLeNoteDellaFatturaSiStampanoPrimaDelleCondizioni(): void
+    {
+        $invoice = (new InvoiceModel())->getById($this->ultimaFatturaConRighe());
+        $this->assertIsArray($invoice);
+
+        $invoice['invoice_notes'] = 'Consegna presso il magazzino di via Roma';
+        $invoice['invoice_terms'] = 'Bonifico a 30 giorni data fattura';
+
+        $html = (new DocumentPdfBuilder())->invoice($invoice);
+        $note = strpos($html, 'Consegna presso il magazzino di via Roma');
+        $cond = strpos($html, 'Bonifico a 30 giorni data fattura');
+
+        $this->assertNotFalse($note, 'Le note non sono nel PDF');
+        $this->assertNotFalse($cond, 'Le condizioni non sono nel PDF');
+        $this->assertLessThan($cond, $note, 'Le note devono precedere le condizioni');
+
+        $invoice['invoice_notes'] = '';
+        $this->assertStringNotContainsString('Consegna presso il magazzino', (new DocumentPdfBuilder())->invoice($invoice));
+    }
+
     private function ultimaFatturaConRighe(): int
     {
         $row = $this->testDb->query(

@@ -198,6 +198,15 @@ $status_class_label = $status_label_class[$statusInfo['class']] ?? 'text-bg-seco
 
         </div>
 
+        <?php if (!empty($invoice['invoice_notes'])): ?>
+            <div class="card">
+                <div class="card-header"><?= trans('notes', '', 'Note') ?></div>
+                <div class="card-body">
+                    <?= nl2br(esc($invoice['invoice_notes'])) ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <?php if (!empty($invoice['invoice_terms'])): ?>
             <div class="card">
                 <div class="card-header"><?= trans('invoice_terms', '', 'Note fattura') ?></div>

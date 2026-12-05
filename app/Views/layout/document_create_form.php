@@ -311,6 +311,11 @@ if (!$ip_old_items && !empty($doc_prefill_items ?? [])) {
                              creando. Lasciando vuoto il campo vince comunque
                              il default (stessa regola del model). */ ?>
                     <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="invoice_notes"><?= trans('notes', '', 'Note') ?></label>
+                        <textarea name="invoice_notes" id="invoice_notes" class="form-control" rows="3"
+                                  placeholder="<?= esc(trans('invoice_notes_placeholder', '', 'Stampate nella fattura, sopra le condizioni'), 'attr') ?>"><?= esc(old('invoice_notes', '')) ?></textarea>
+                    </div>
+                    <div class="ip-doc-field">
                         <label class="ip-doc-label" for="invoice_terms"><?= trans('invoice_terms', '', 'Condizioni fattura') ?></label>
                         <textarea name="invoice_terms" id="invoice_terms" class="form-control" rows="3"
                                   placeholder="<?= esc(trans('default_terms_placeholder', '', 'Se vuoto vale le condizioni predefinite dalle impostazioni'), 'attr') ?>"><?= esc(old('invoice_terms', get_setting('default_invoice_terms'))) ?></textarea>

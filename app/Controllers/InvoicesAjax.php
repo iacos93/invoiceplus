@@ -746,6 +746,7 @@ class InvoicesAjax extends BaseController
             'invoice_status_id'    => 1,
             'invoice_number'       => null,
             'invoice_terms'        => $sourceInvoice['invoice_terms'],
+            'invoice_notes'        => $sourceInvoice['invoice_notes'] ?? null,
             'payment_method'       => $sourceInvoice['payment_method'],
             'invoice_discount_amount'  => $sourceInvoice['invoice_discount_amount'],
             'invoice_discount_percent' => $sourceInvoice['invoice_discount_percent'],
@@ -936,7 +937,7 @@ class InvoicesAjax extends BaseController
         // campi facoltativi della fattura elettronica: date e decimali lasciati
         // vuoti non devono diventare 0000-00-00 o 0,00, che significherebbero
         // "indicato e pari a zero" invece di "non indicato".
-        foreach (['invoice_status_id', 'invoice_number', 'payment_method', 'invoice_terms',
+        foreach (['invoice_status_id', 'invoice_number', 'payment_method', 'invoice_terms', 'invoice_notes',
                   'invoice_password', 'invoice_discount_amount', 'invoice_discount_percent'] as $field) {
             if (array_key_exists($field, $post)) {
                 $update[$field] = $post[$field] === '' ? null : $post[$field];

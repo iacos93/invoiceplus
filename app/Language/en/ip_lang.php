@@ -11,6 +11,7 @@ return array (
   'bulk_scope_page' => 'This page only',
   'due_filter_within_30' => 'Within 30 days',
   'due_filter_within_7' => 'Within 7 days',
+  'invoice_notes_placeholder' => 'Printed on the invoice, above the terms',
   'new_client' => 'New client',
   'add_family' => 'Add Family',
   'add_new_row' => 'Add new row',

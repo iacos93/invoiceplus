@@ -275,6 +275,7 @@ class Cron extends BaseController
             // a mano per quel cliente.
             'invoice_date_created' => date('Y-m-d'),
             'invoice_terms'        => $sourceInvoice['invoice_terms'],
+            'invoice_notes'        => $sourceInvoice['invoice_notes'] ?? null,
             'invoice_discount_amount'  => $sourceInvoice['invoice_discount_amount'],
             'invoice_discount_percent' => $sourceInvoice['invoice_discount_percent'],
             'payment_method'      => $sourceInvoice['payment_method'],

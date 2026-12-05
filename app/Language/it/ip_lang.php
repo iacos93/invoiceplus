@@ -11,6 +11,7 @@ return array (
   'bulk_scope_page' => 'Solo la pagina',
   'due_filter_within_30' => 'Entro 30 giorni',
   'due_filter_within_7' => 'Entro 7 giorni',
+  'invoice_notes_placeholder' => 'Stampate nella fattura, sopra le condizioni',
   'new_client' => 'Nuovo cliente',
   'add_family' => 'Aggiungi famiglia',
   'add_new_row' => 'Aggiungi nuova riga',

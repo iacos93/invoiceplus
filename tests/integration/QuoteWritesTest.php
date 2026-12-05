@@ -184,6 +184,8 @@ final class QuoteWritesTest extends CIUnitTestCase
 
         $this->assertSame(145.0, $totalePrev, 'Preventivo: totale atteso 100 + 45');
 
+        $this->testDb->query('UPDATE ip_quotes SET notes = ? WHERE quote_id = ?', ['Validità 30 giorni dalla data', $preventivo]);
+
         $conversione = $this->inviaConToken('/quotes/ajax/quote_to_invoice', [
             'quote_id' => $preventivo,
         ], '/quotes/view/' . $preventivo);
@@ -231,6 +233,12 @@ final class QuoteWritesTest extends CIUnitTestCase
         )->getRow()->invoice_id;
 
         $this->assertSame($fattura, $collegato, 'Preventivo: non è stato collegato alla fattura');
+
+        // Le note del preventivo sono note del documento: finiscono nelle note
+        // della fattura, non più nelle condizioni di pagamento.
+        $testo = $this->testDb->query('SELECT invoice_notes, invoice_terms FROM ip_invoices WHERE invoice_id = ?', [$fattura])->getRowArray();
+        $this->assertSame('Validità 30 giorni dalla data', $testo['invoice_notes'], 'Fattura: note del preventivo perse');
+        $this->assertNotSame('Validità 30 giorni dalla data', (string) $testo['invoice_terms'], 'Fattura: le note non devono finire nelle condizioni');
     }
 
     /**

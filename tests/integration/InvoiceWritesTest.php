@@ -229,6 +229,25 @@ final class InvoiceWritesTest extends CIUnitTestCase
     }
 
     /**
+     * Le note si salvano accanto alle condizioni senza toccarle, e la copia
+     * della fattura le porta con sé: sono testo del documento, come le righe.
+     */
+    public function testLeNoteSiSalvanoEPassanoAllaCopia(): void
+    {
+        $id = $this->creaFattura($this->cliente());
+        $this->salvaTestata($id, ['invoice_notes' => "Consegna presso la sede di Milano.\nRif. ordine 42", 'invoice_terms' => 'Bonifico a 30 giorni']);
+
+        $this->assertSame("Consegna presso la sede di Milano.\nRif. ordine 42", $this->campo('invoice_notes', $id), 'Note non salvate');
+        $this->assertSame('Bonifico a 30 giorni', $this->campo('invoice_terms', $id), 'Le condizioni devono restare quelle scritte');
+
+        $risposta = $this->inviaConToken('/invoices/ajax/copy_invoice', ['invoice_id' => $id], '/invoices/view/' . $id);
+        $nuova    = (int) basename(parse_url((string) $risposta->response()->getHeaderLine('Location'), PHP_URL_PATH));
+
+        $this->assertNotSame($id, $nuova, 'Duplicazione non riuscita');
+        $this->assertSame("Consegna presso la sede di Milano.\nRif. ordine 42", $this->campo('invoice_notes', $nuova), 'Copia: note perse');
+    }
+
+    /**
      * Una bozza si può eliminare, e con lei devono sparire righe e importi:
      * lasciarli attaccati a un id riciclato falserebbe i totali del
      * documento successivo.

@@ -198,6 +198,7 @@ class McpTools
                         'invoice_status_id'    => ['type' => 'integer', 'enum' => [1, 2, 3, 4], 'description' => '1 bozza (default), 2 inviata, 3 vista, 4 pagata'],
                         'payment_method'       => ['type' => 'integer', 'description' => 'ID metodo di pagamento (da list_payment_methods)'],
                         'invoice_terms'        => ['type' => 'string', 'description' => 'Termini/condizioni (default: dall\'impostazione)'],
+                        'invoice_notes'        => ['type' => 'string', 'description' => 'Note libere stampate nel PDF'],
                         'invoice_discount_amount'  => ['type' => 'number', 'description' => 'Sconto in valore'],
                         'invoice_discount_percent' => ['type' => 'number', 'description' => 'Sconto in percentuale'],
                         'user_id'              => ['type' => 'integer', 'description' => 'ID utente intestatario (default: primo amministratore)'],
@@ -220,6 +221,7 @@ class McpTools
                         'invoice_date_due'           => ['type' => 'string', 'description' => 'Scadenza YYYY-MM-DD'],
                         'payment_method'             => ['type' => 'integer'],
                         'invoice_terms'              => ['type' => 'string'],
+                        'invoice_notes'              => ['type' => 'string'],
                         'invoice_discount_amount'    => ['type' => 'number'],
                         'invoice_discount_percent'   => ['type' => 'number'],
                         'bank_account_id'            => ['type' => 'integer'],
@@ -898,7 +900,7 @@ class McpTools
         // regola di validazione, quindi condizioni di pagamento e sconti
         // passati a create_invoice venivano scartati in silenzio e sostituiti
         // dai default aziendali.
-        foreach (['invoice_terms', 'invoice_discount_amount', 'invoice_discount_percent'] as $extra) {
+        foreach (['invoice_terms', 'invoice_notes', 'invoice_discount_amount', 'invoice_discount_percent'] as $extra) {
             if (array_key_exists($extra, $post) && $post[$extra] !== '' && $post[$extra] !== null) {
                 $dbArray[$extra] = $post[$extra];
             }
@@ -977,7 +979,7 @@ class McpTools
         $update = [];
 
         foreach ([
-            'invoice_status_id', 'invoice_number', 'payment_method', 'invoice_terms',
+            'invoice_status_id', 'invoice_number', 'payment_method', 'invoice_terms', 'invoice_notes',
             'invoice_password', 'invoice_discount_amount', 'invoice_discount_percent',
             'bank_account_id',
             'invoice_cig', 'invoice_cup', 'invoice_admin_reference',

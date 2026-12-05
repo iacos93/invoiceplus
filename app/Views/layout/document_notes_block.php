@@ -17,6 +17,11 @@
  *  $note_label   string etichetta del campo note documento
  *  $note_value   string valore corrente
  *  $client_id    int    id cliente (per la nota cliente)
+ *  $extra_name   string facoltativo: un secondo campo del documento sopra il
+ *                       primo (le note della fattura, sopra le condizioni).
+ *                       Funziona solo con $doc_form_id.
+ *  $extra_label  string etichetta del secondo campo
+ *  $extra_value  string valore corrente del secondo campo
  *  $doc_form_id  string id del form testata (invoice_details_form /
  *                       quote_details_form). Se indicato, il campo note fa
  *                       parte di quel form invece di averne uno suo.
@@ -34,6 +39,9 @@ $note_value  = $_dn['note_value']  ?? ($note_value ?? '');
 $client_id   = $_dn['client_id']   ?? ($client_id ?? null);
 $step_number = $_dn['step_number'] ?? ($step_number ?? 6);
 $doc_form_id = $_dn['doc_form_id'] ?? ($doc_form_id ?? null);
+$extra_name  = $_dn['extra_name']  ?? null;
+$extra_label = $_dn['extra_label'] ?? '';
+$extra_value = $_dn['extra_value'] ?? '';
 ?>
 <section class="ip-doc-section">
     <div class="ip-doc-section__head">
@@ -52,6 +60,11 @@ $doc_form_id = $_dn['doc_form_id'] ?? ($doc_form_id ?? null);
                     // modificava entrambi ne perdeva una metà. Stesso difetto
                     // già tolto al blocco della fattura elettronica.
                     ?>
+                    <?php if ($extra_name): ?>
+                        <label class="ip-doc-label" for="doc_note_extra"><?= esc($extra_label) ?></label>
+                        <textarea name="<?= esc($extra_name, 'attr') ?>" id="doc_note_extra" rows="3" form="<?= esc($doc_form_id, 'attr') ?>"
+                                  class="form-control mb-3"><?= esc($extra_value) ?></textarea>
+                    <?php endif; ?>
                     <label class="ip-doc-label" for="doc_note"><?= esc($note_label) ?></label>
                     <textarea name="<?= esc($note_name) ?>" id="doc_note" rows="3" form="<?= esc($doc_form_id, 'attr') ?>"
                               class="form-control"><?= esc($note_value) ?></textarea>
