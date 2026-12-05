@@ -144,6 +144,66 @@ final class CompanyPagesTest extends CIUnitTestCase
         $this->assertNotNull($questo, 'Ogni scheda chiude con le sue azioni');
     }
 
+    /**
+     * Lo schema INPS non ha un default che sembri una scelta, e l'aiuto parla
+     * dello schema selezionato: quello unico descriveva il contributo fisso
+     * degli artigiani anche con la gestione separata scelta, dove non esiste.
+     */
+    public function testSchemaInpsSenzaSceltaConAiutoContestuale(): void
+    {
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_inps_scheme' => null]);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_inps_scheme"]/option[@value=""]/@selected')->length,
+            'Senza una scelta salvata vince l\'opzione vuota, non la gestione separata'
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('//*[@id="company_inps_scheme"]/option[@selected][@value!=""]')->length,
+            'Nessuno schema deve risultare scelto quando non lo è'
+        );
+
+        // I due aiuti esistono, uno per schema, e senza scelta nessuno dei due
+        // si vede: a dire cosa succede intanto è l'opzione vuota.
+        foreach (['separata', 'artigiani'] as $schema) {
+            $this->assertSame(
+                1,
+                $xpath->query('//p[contains(@class, "ip-inps-help")][@data-scheme="' . $schema . '"]')->length,
+                "Manca l'aiuto dello schema {$schema}"
+            );
+            $this->assertSame(
+                1,
+                $xpath->query('//p[contains(@class, "ip-inps-help")][@data-scheme="' . $schema . '"][@hidden]')->length,
+                "L'aiuto di {$schema} non deve comparire senza una scelta"
+            );
+        }
+
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_inps_scheme' => 'artigiani']);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_inps_scheme"]/option[@value="artigiani"]/@selected')->length,
+            'La scelta salvata resta selezionata'
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('//p[@data-scheme="artigiani"][@hidden]')->length,
+            'Con artigiani si vede l\'aiuto degli artigiani'
+        );
+        $this->assertSame(
+            1,
+            $xpath->query('//p[@data-scheme="separata"][@hidden]')->length,
+            'Con artigiani la gestione separata non si descrive più'
+        );
+    }
+
     private function pagina(string $url): string
     {
         $response = $this->withSession($this->sessione())->get($url);

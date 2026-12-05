@@ -74,6 +74,23 @@ final class FinanceServiceTest extends CIUnitTestCase
         $this->fail('Nessuna riga con etichetta contenente "' . $needle . '"');
     }
 
+    /**
+     * La riga intera delle addizionali, per le prove che guardano le
+     * sotto-voci (quale delle due si versa e perché).
+     *
+     * @return array{label: string, amount: float, children?: list<array{label: string, amount: float}>}
+     */
+    private function voceAddizionali(array $result): array
+    {
+        foreach ($result['lines'] as $line) {
+            if (stripos($line['label'], 'Addizionali') !== false) {
+                return $line;
+            }
+        }
+
+        $this->fail('Nessuna riga delle addizionali nel prospetto');
+    }
+
     // -- società di capitali -------------------------------------------------
 
     public function testCorporateAppliesIresAndIrapToProfit(): void
@@ -288,6 +305,33 @@ final class FinanceServiceTest extends CIUnitTestCase
         ]);
 
         $this->assertEqualsWithDelta(40000 * 0.0223, $this->lineAmount($r, 'Addizionali'), 0.01);
+    }
+
+    /**
+     * L'addizionale comunale non si versa fino a 200 € di imponibile (art. 1,
+     * comma 4, D.Lgs. 360/1998): è un'esenzione, non una franchigia da
+     * scontare, quindi al centesimo sopra la soglia torna dovuta per intero.
+     * Prima si applicava sempre, e la stima dei redditi più bassi usciva più
+     * alta del dovuto.
+     */
+    public function testComunaleEsenteFinoAllaSogliaEPienaSubitoDopo(): void
+    {
+        $azienda = ['inps_scheme' => 'separata', 'contributions' => 0.0];
+
+        // Imponibile esattamente 200 €: la regione si versa, il comune no.
+        $dentro = $this->svc->estimateTaxes('progressive', 500, 200, $this->params(), $azienda);
+
+        $this->assertEqualsWithDelta(200 * 0.0173, $this->lineAmount($dentro, 'Addizionali'), 0.001);
+
+        $voce = $this->voceAddizionali($dentro);
+        $this->assertSame(0.0, (float) $voce['children'][1]['amount']);
+        $this->assertStringContainsString('esente', $voce['children'][1]['label']);
+        $this->assertStringContainsString('1,73', $voce['label'], 'In etichetta resta la sola addizionale che si versa');
+
+        // Un centesimo sopra: comunale piena sulla base intera, 200,01 × 2,23%.
+        $sopra = $this->svc->estimateTaxes('progressive', 500, 200.01, $this->params(), $azienda);
+
+        $this->assertEqualsWithDelta(200.01 * 0.0223, $this->lineAmount($sopra, 'Addizionali'), 0.001);
     }
 
     // -- forfettario ---------------------------------------------------------

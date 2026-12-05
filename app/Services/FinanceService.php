@@ -26,6 +26,14 @@ namespace App\Services;
 class FinanceService
 {
     /**
+     * Soglia di esenzione dell'addizionale comunale: fino a 200 € di reddito
+     * imponibile non si versa (art. 1, comma 4, D.Lgs. 360/1998, il minimo
+     * che i comuni non possono abbassare). Non è una franchigia da scontare
+     * sull'imposta: sopra la soglia la si versa per intero.
+     */
+    private const COMUNALE_ESENZIONE = 200.0;
+
+    /**
      * Forme aziendali con il modo in cui si stima il carico fiscale.
      * 'flat'        = imposta sostitutiva su una quota forfettaria dei ricavi
      * 'progressive' = scaglioni IRPEF sull'utile
@@ -156,6 +164,12 @@ class FinanceService
                 ? (float) $company['add_comunale']
                 : (float) $fiscal['irpef']['addizionale_comunale'];
 
+            // Sotto la soglia l'addizionale comunale non è dovuta, e la
+            // regione resta: la si azzera qui, con la stessa base su cui si
+            // calcolerebbe, invece di lasciarla nella cifra e toglierla
+            // dopo.
+            $comunaleDovuta = $irpefBase > self::COMUNALE_ESENZIONE ? $comunale : 0.0;
+
             $lines[] = $contributions['line'];
             array_push($lines, ...$extraLines);
             $lines[] = [
@@ -165,13 +179,19 @@ class FinanceService
             // Prima erano omesse del tutto: su un imponibile medio valgono
             // qualche punto percentuale, cioe' abbastanza da falsare
             // l'accantonamento.
+            // Il tasso in etichetta è quello che si applica davvero: a
+            // imponibile sotto soglia la comunale non compare, e la
+            // sotto-voce dice perché invece di lasciare una cifra a zero
+            // senza spiegazione.
             $lines[] = [
                 'label'  => 'Addizionali regionale e comunale ('
-                    . $this->pct($regionale + $comunale) . '%)',
-                'amount' => $irpefBase * (($regionale + $comunale) / 100),
+                    . $this->pct($regionale + $comunaleDovuta) . '%)',
+                'amount' => $irpefBase * (($regionale + $comunaleDovuta) / 100),
                 'children' => [
                     ['label' => 'Regionale (' . $this->pct($regionale) . '%)', 'amount' => $irpefBase * ($regionale / 100)],
-                    ['label' => 'Comunale (' . $this->pct($comunale) . '%)', 'amount' => $irpefBase * ($comunale / 100)],
+                    $comunaleDovuta > 0.0
+                        ? ['label' => 'Comunale (' . $this->pct($comunaleDovuta) . '%)', 'amount' => $irpefBase * ($comunaleDovuta / 100)]
+                        : ['label' => 'Comunale — esente fino a 200 € di imponibile', 'amount' => 0.0],
                 ],
             ];
         }

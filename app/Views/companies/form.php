@@ -209,8 +209,20 @@
                     </div>
                     <div class="ip-doc-field ip-regime-field" data-forms="forfettario,semplificato">
                         <label class="ip-doc-label" for="company_inps_scheme"><?= trans('inps_scheme', '', 'Schema contributivo INPS') ?></label>
-                        <?php $scheme = $model->formValue('company_inps_scheme') ?: 'separata'; ?>
+                        <?php
+                        // Vuoto = non ancora scelto. Il calcolo ripiega sulla
+                        // gestione separata (FinanceService), ma la scheda non
+                        // deve presentare come scelta una riga che nessuno ha
+                        // toccato: una ditta individuale che esercita impresa
+                        // versa agli artigiani, un professionista senza cassa
+                        // alla gestione separata, e dalla forma aziendale —
+                        // che unisce i due casi — non si distingue.
+                        $scheme = (string) $model->formValue('company_inps_scheme');
+                        ?>
                         <select name="company_inps_scheme" id="company_inps_scheme" class="form-control simple-select">
+                            <option value="" <?= $scheme === '' ? 'selected' : '' ?>>
+                                <?= trans('inps_scheme_none', '', 'Da scegliere — intanto la stima usa la gestione separata') ?>
+                            </option>
                             <option value="separata" <?= $scheme === 'separata' ? 'selected' : '' ?>>
                                 <?= trans('inps_separata', '', 'Gestione separata — percentuale sul reddito') ?>
                             </option>
@@ -218,7 +230,17 @@
                                 <?= trans('inps_artigiani', '', 'Artigiani e commercianti — fisso + eccedenza') ?>
                             </option>
                         </select>
-                        <p class="ip-number-help"><?= trans('inps_scheme_help', '', 'Artigiani e commercianti pagano un contributo fisso fino al minimale e una quota sull\'eccedenza fino al massimale.') ?></p>
+                        <?php /* Un aiuto per schema: quello unico parlava di
+                                 contributo fisso anche con la gestione
+                                 separata, che non ce l'ha. Lo script in coda
+                                 alla pagina mostra quello della scelta; senza
+                                 JavaScript ne resta uno solo, già scelto qui. */ ?>
+                        <p class="ip-number-help ip-inps-help" data-scheme="separata" <?= $scheme === 'separata' ? '' : 'hidden' ?>>
+                            <?= trans('inps_help_separata', '', 'Aliquota piena sul reddito, senza contributo fisso: è la cassa dei professionisti senza cassa propria, dei collaboratori e degli amministratori.') ?>
+                        </p>
+                        <p class="ip-number-help ip-inps-help" data-scheme="artigiani" <?= $scheme === 'artigiani' ? '' : 'hidden' ?>>
+                            <?= trans('inps_help_artigiani', '', 'Contributo fisso fino al minimale e quota sull\'eccedenza fino al massimale. L\'aliquota del campo qui sopra vale sull\'eccedenza; il contributo fisso resta.') ?>
+                        </p>
                     </div>
 
                     <?php /* Le addizionali dei parametri per anno sono medie
@@ -524,6 +546,26 @@
 
         group.addEventListener('change', applyRegime);
         applyRegime();
+    })();
+
+    (function () {
+        // L'aiuto dello schema INPS dice cose diverse per i due schemi: si
+        // mostra quello della scelta, con la scelta vuota nessuno (lo dice
+        // l'opzione stessa).
+        var select = document.getElementById('company_inps_scheme');
+
+        if (!select) { return; }
+
+        var helps = document.querySelectorAll('.ip-inps-help');
+
+        function applyScheme() {
+            helps.forEach(function (help) {
+                help.hidden = help.dataset.scheme !== select.value;
+            });
+        }
+
+        select.addEventListener('change', applyScheme);
+        applyScheme();
     })();
 
     (function () {
