@@ -2,9 +2,38 @@
 <?= $this->section('content') ?>
 <?php $this->setVar('pageTitle', trans('company', '', 'Azienda')); ?>
 
-<form method="post" action="<?= site_url('companies/form/' . ($company_id ?? '')) ?>" class="ip-doc-form" enctype="multipart/form-data">
+<?php
+// Tutte le schede azienda si chiamano «Azienda»: con più soggetti giuridici
+// l'unico modo per sapere quale si sta modificando era leggere il primo
+// campo. Nella testata vanno il nome corrente e i due stati che contano
+// (predefinita, sospesa), cioè la risposta dove si guarda per prima.
+$companyName = trim((string) $model->formValue('company_name'));
+$companyMeta = '';
+
+if ($companyName !== '') {
+    $companyMeta = '<span class="headerbar-meta__name">' . esc($companyName) . '</span>';
+}
+
+if ($company_id !== null) {
+    if (db_bool($model->formValue('company_is_default'))) {
+        $companyMeta .= '<span class="badge ip-status text-bg-info">'
+            . esc(trans('company_default', '', 'Predefinita')) . '</span>';
+    }
+    if (!db_bool($model->formValue('company_is_active'))) {
+        $companyMeta .= '<span class="badge ip-status text-bg-warning">'
+            . esc(trans('suspended', '', 'Sospesa')) . '</span>';
+    }
+}
+?>
+
+<form method="post" action="<?= site_url('companies/form/' . ($company_id ?? '')) ?>" class="ip-doc-form" enctype="multipart/form-data"
+      data-dirty-guard
+      data-leave-title="<?= esc(trans('unsaved_changes_title', '', 'Uscire senza salvare?'), 'attr') ?>"
+      data-leave-body="<?= esc(trans('unsaved_changes_body_company', '', 'Le modifiche alla scheda azienda andranno perse.'), 'attr') ?>"
+      data-leave-ok="<?= esc(trans('leave_without_saving', '', 'Esci senza salvare'), 'attr') ?>"
+      data-leave-cancel="<?= esc(trans('keep_editing', '', 'Continua a modificare'), 'attr') ?>">
     <?= csrf_field() ?>
-    <?= $this->include('layout/headerbar', ['title' => trans('company', '', 'Azienda'), 'actions' => header_actions()]) ?>
+    <?= $this->include('layout/headerbar', ['title' => trans('company', '', 'Azienda'), 'meta' => $companyMeta, 'actions' => header_actions()]) ?>
 
     <div id="content">
         <section class="ip-doc-section">
@@ -13,10 +42,10 @@
                 <h2 class="ip-doc-section__title"><?= trans('fiscal_identity', '', 'Identità fiscale') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <div class="ip-doc-grid">
+                <div class="ip-doc-grid ip-doc-grid--three">
                     <?php
                     $fields = [
-                        'company_name'      => trans('company', '', 'Ragione sociale'),
+                        'company_name'      => trans('company_name', '', 'Ragione sociale'),
                         'company_vat_id'    => trans('vat_id', '', 'P. IVA'),
                         'company_tax_code'  => trans('tax_code', '', 'Codice fiscale'),
                         // Il codice destinatario con cui l'azienda riceve le
@@ -24,17 +53,21 @@
                         // per i clienti, e il proprio si finiva per cercarlo
                         // ogni volta nel cassetto fiscale.
                         'company_sdi_code'  => trans('sdi_code', '', 'Codice destinatario SdI'),
+                        // La via prende due colonne (sotto, .ip-doc-field--wide)
+                        // e CAP, città e provincia tornano nell'ordine in cui si
+                        // legge un indirizzo: prima il CAP stava dopo la
+                        // provincia e la via spezzava la riga a metà.
                         'company_address_1' => trans('address', '', 'Indirizzo'),
+                        'company_zip'       => trans('zip', '', 'CAP'),
                         'company_city'      => trans('city', '', 'Città'),
                         'company_state'     => trans('state', '', 'Provincia'),
-                        'company_zip'       => trans('zip', '', 'CAP'),
                         'company_country'   => trans('country', '', 'Paese'),
                         'company_phone'     => trans('phone', '', 'Telefono'),
                         'company_email'     => trans('email', '', 'Email'),
                     ];
                     ?>
                     <?php foreach ($fields as $name => $label): ?>
-                        <div class="ip-doc-field">
+                        <div class="ip-doc-field<?= $name === 'company_address_1' ? ' ip-doc-field--wide' : '' ?>">
                             <label class="ip-doc-label" for="<?= $name ?>"><?= esc($label) ?></label>
                             <?php if ($name === 'company_country'): ?>
                                 <?php $selected_country = $model->formValue('company_country') ?: get_setting('default_country'); ?>
@@ -56,6 +89,38 @@
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
+                </div>
+
+                <?php /* Le caselle che riguardano l'azienda intera (predefinita,
+                         attiva, configurazione iniziale) stavano in fondo alla
+                         sezione «Regime e imposte», sotto la tabella delle voci
+                         contributive: senza un titolo e senza un distacco
+                         sembravano le ultime due righe di quell'elenco, e
+                         parlavano di imposte mentre parlano dello stato del
+                         soggetto. Qui chiudono l'identità, che è la sezione di
+                         cui sono pertinenti. */ ?>
+                <div class="ip-company-flags">
+                    <div class="form-check">
+                        <input type="hidden" name="company_is_default" value="0">
+                        <input type="checkbox" class="form-check-input" name="company_is_default" id="company_is_default" value="1"
+                               <?= db_bool($model->formValue('company_is_default')) ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="company_is_default"><?= trans('is_default_company', '', 'Azienda predefinita all\'accesso') ?></label>
+                    </div>
+                    <div class="form-check">
+                        <input type="hidden" name="company_is_active" value="0">
+                        <input type="checkbox" class="form-check-input" name="company_is_active" id="company_is_active" value="1"
+                               <?= ($company_id === null || db_bool($model->formValue('company_is_active'))) ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="company_is_active"><?= trans('is_active_company', '', 'Attiva (selezionabile)') ?></label>
+                    </div>
+
+                    <?php if ($company_id === null): ?>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="copy_setup" id="copy_setup" value="1" checked>
+                            <label class="form-check-label" for="copy_setup">
+                                <?= trans('copy_setup', '', 'Crea la configurazione iniziale (serie fatture, serie bozze, categorie di spesa)') ?>
+                            </label>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>
@@ -125,43 +190,51 @@
                         <?= trans('electronic_invoice', '', 'Fattura elettronica') ?>
                     </div>
 
-                    <div class="ip-doc-field ip-doc-field--full">
-                        <label class="ip-doc-label" for="company_regime_fiscale">
-                            <?= trans('regime_fiscale', '', 'Regime fiscale in fattura elettronica') ?>
-                        </label>
-                        <?php $regimeScelto = (string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale')); ?>
-                        <select name="company_regime_fiscale" id="company_regime_fiscale" class="form-control simple-select"
-                                data-minimum-results-for-search="Infinity">
-                            <option value=""<?= $regimeScelto === '' ? ' selected' : '' ?>>
-                                <?= esc(trans('regime_fiscale_auto', '', 'Automatico (RF19 per il forfettario, altrimenti RF01)')) ?>
-                            </option>
-                            <?php foreach (\App\Libraries\RegimeFiscale::all() as $codice => $descrizione): ?>
-                                <option value="<?= esc($codice, 'attr') ?>"<?= $regimeScelto === $codice ? ' selected' : '' ?>>
-                                    <?= esc($codice . ' — ' . $descrizione) ?>
+                    <?php /* I due codici stanno sulla stessa riga (sotto,
+                             .ip-doc-codes): il regime ha largo bisogno di
+                             spazio per non troncare le voci lunghe, il codice
+                             esercente è corto. Prima ognuno prendeva una riga
+                             intera e il codice lasciava vuoti i due terzi del
+                             riquadro. */ ?>
+                    <div class="ip-doc-field--full ip-doc-codes">
+                        <div class="ip-doc-field">
+                            <label class="ip-doc-label" for="company_regime_fiscale">
+                                <?= trans('regime_fiscale', '', 'Regime fiscale in fattura elettronica') ?>
+                            </label>
+                            <?php $regimeScelto = (string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale')); ?>
+                            <select name="company_regime_fiscale" id="company_regime_fiscale" class="form-control simple-select"
+                                    data-minimum-results-for-search="Infinity">
+                                <option value=""<?= $regimeScelto === '' ? ' selected' : '' ?>>
+                                    <?= esc(trans('regime_fiscale_auto', '', 'Automatico (RF19 per il forfettario, altrimenti RF01)')) ?>
                                 </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <p class="ip-number-help">
-                            <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
-                        </p>
-                        <?php if (!empty($errors['company_regime_fiscale'])): ?>
-                            <span class="ip-field-error"><?= esc($errors['company_regime_fiscale']) ?></span>
-                        <?php endif; ?>
-                    </div>
+                                <?php foreach (\App\Libraries\RegimeFiscale::all() as $codice => $descrizione): ?>
+                                    <option value="<?= esc($codice, 'attr') ?>"<?= $regimeScelto === $codice ? ' selected' : '' ?>>
+                                        <?= esc($codice . ' — ' . $descrizione) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="ip-number-help">
+                                <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
+                            </p>
+                            <?php if (!empty($errors['company_regime_fiscale'])): ?>
+                                <span class="ip-field-error"><?= esc($errors['company_regime_fiscale']) ?></span>
+                            <?php endif; ?>
+                        </div>
 
-                    <div class="ip-doc-field ip-doc-field--full">
-                        <label class="ip-doc-label" for="company_carta_docente_code">
-                            <?= trans('carta_docente_code', '', 'Codice esercente Carta del Docente') ?>
-                        </label>
-                        <input type="text" name="company_carta_docente_code" id="company_carta_docente_code"
-                               class="form-control"
-                               value="<?= esc(old('company_carta_docente_code', $model->formValue('company_carta_docente_code'))) ?>">
-                        <p class="ip-number-help">
-                            <?= trans('carta_docente_code_help', '', 'Codice (case-sensitive) assegnato dalla piattaforma Carta del Docente all\'iscrizione: l\'app lo inserisce nelle fatture elettroniche dei buoni come riferimento amministrazione.') ?>
-                        </p>
-                        <?php if (!empty($errors['company_carta_docente_code'])): ?>
-                            <span class="ip-field-error"><?= esc($errors['company_carta_docente_code']) ?></span>
-                        <?php endif; ?>
+                        <div class="ip-doc-field">
+                            <label class="ip-doc-label" for="company_carta_docente_code">
+                                <?= trans('carta_docente_code', '', 'Codice esercente Carta del Docente') ?>
+                            </label>
+                            <input type="text" name="company_carta_docente_code" id="company_carta_docente_code"
+                                   class="form-control ip-input-short"
+                                   value="<?= esc(old('company_carta_docente_code', $model->formValue('company_carta_docente_code'))) ?>">
+                            <p class="ip-number-help">
+                                <?= trans('carta_docente_code_help', '', 'Codice (case-sensitive) assegnato dalla piattaforma Carta del Docente all\'iscrizione: l\'app lo inserisce nelle fatture elettroniche dei buoni come riferimento amministrazione.') ?>
+                            </p>
+                            <?php if (!empty($errors['company_carta_docente_code'])): ?>
+                                <span class="ip-field-error"><?= esc($errors['company_carta_docente_code']) ?></span>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <div class="ip-doc-subgroup" data-regime-heading="forfettario">
@@ -197,17 +270,14 @@
                         <?= trans('regime_group_contributi', '', 'Contributi previdenziali') ?>
                         <span class="ip-doc-subgroup__hint"><?= trans('regime_group_contributi_hint', '', 'Non si applicano alle società di capitali') ?></span>
                     </div>
-                    <div class="ip-doc-field ip-regime-field" data-forms="forfettario,semplificato">
-                        <label class="ip-doc-label" for="company_contributions"><?= trans('contributions', '', 'Aliquota contributi') ?></label>
-                        <div class="ip-input-suffix">
-                            <input type="number" step="0.01" min="0" name="company_contributions" id="company_contributions"
-                                   class="form-control" placeholder="<?= esc(trans('rate_of_year', '', 'aliquota dell\'anno'), 'attr') ?>"
-                                   value="<?= esc($model->formValue('company_contributions')) ?>">
-                            <span class="ip-input-suffix__mark">%</span>
-                        </div>
-                        <p class="ip-number-help"><?= trans('contributions_help', '', 'Lascia vuoto per usare l\'aliquota dello schema scelto dai parametri fiscali dell\'anno.') ?></p>
-                    </div>
-                    <div class="ip-doc-field ip-regime-field" data-forms="forfettario,semplificato">
+                    <?php /* Prima lo schema, poi le due cifre. Nell'ordine
+                             inverso l'aliquota restava sola accanto allo
+                             schema e i versamenti finivano sotto, soli, con
+                             mezza riga vuota; così invece la scelta sta su una
+                             riga intera (la tendina ha voci lunghe e merita la
+                             larghezza) e le due cifre — percentuale e importo
+                             versato — si affiancano. */ ?>
+                    <div class="ip-doc-field ip-regime-field ip-doc-field--full" data-forms="forfettario,semplificato">
                         <label class="ip-doc-label" for="company_inps_scheme"><?= trans('inps_scheme', '', 'Schema contributivo INPS') ?></label>
                         <?php
                         // Vuoto = non ancora scelto. Il calcolo ripiega sulla
@@ -239,8 +309,18 @@
                             <?= trans('inps_help_separata', '', 'Aliquota piena sul reddito, senza contributo fisso: è la cassa dei professionisti senza cassa propria, dei collaboratori e degli amministratori.') ?>
                         </p>
                         <p class="ip-number-help ip-inps-help" data-scheme="artigiani" <?= $scheme === 'artigiani' ? '' : 'hidden' ?>>
-                            <?= trans('inps_help_artigiani', '', 'Contributo fisso fino al minimale e quota sull\'eccedenza fino al massimale. L\'aliquota del campo qui sopra vale sull\'eccedenza; il contributo fisso resta.') ?>
+                            <?= trans('inps_help_artigiani', '', 'Contributo fisso fino al minimale e quota sull\'eccedenza fino al massimale. L\'aliquota del campo «Aliquota contributi» vale sull\'eccedenza; il contributo fisso resta.') ?>
                         </p>
+                    </div>
+                    <div class="ip-doc-field ip-regime-field" data-forms="forfettario,semplificato">
+                        <label class="ip-doc-label" for="company_contributions"><?= trans('contributions', '', 'Aliquota contributi') ?></label>
+                        <div class="ip-input-suffix">
+                            <input type="number" step="0.01" min="0" name="company_contributions" id="company_contributions"
+                                   class="form-control" placeholder="<?= esc(trans('rate_of_year', '', 'aliquota dell\'anno'), 'attr') ?>"
+                                   value="<?= esc($model->formValue('company_contributions')) ?>">
+                            <span class="ip-input-suffix__mark">%</span>
+                        </div>
+                        <p class="ip-number-help"><?= trans('contributions_help', '', 'Lascia vuoto per usare l\'aliquota dello schema scelto dai parametri fiscali dell\'anno.') ?></p>
                     </div>
 
                     <?php /* Un versamento dell'anno, non una percentuale: sta fuori
@@ -284,7 +364,6 @@
                                    value="<?= esc($model->formValue('company_add_regionale')) ?>">
                             <span class="ip-input-suffix__mark">%</span>
                         </div>
-                        <p class="ip-number-help"><?= trans('company_surcharge_help', '', 'Lascia vuoto per usare la media dei parametri fiscali dell\'anno.') ?></p>
                     </div>
                     <div class="ip-doc-field ip-regime-field" data-forms="semplificato">
                         <label class="ip-doc-label" for="company_add_comunale"><?= trans('add_comunale', '', 'Addizionale comunale') ?></label>
@@ -295,6 +374,13 @@
                             <span class="ip-input-suffix__mark">%</span>
                         </div>
                     </div>
+                    <?php /* L'aiuto vale per tutte e due e sta sotto la coppia,
+                             a tutta riga: appeso alla sola regionale lasciava
+                             la comunale senza spiegazione e le due colonne
+                             finivano a quote diverse. */ ?>
+                    <p class="ip-number-help ip-regime-field ip-doc-field--full" data-forms="semplificato">
+                        <?= trans('company_surcharge_help', '', 'Lascia vuoto per usare la media dei parametri fiscali dell\'anno.') ?>
+                    </p>
 
                     <div class="ip-doc-subgroup">
                         <?= trans('regime_group_comune', '', 'Comune a tutti i regimi') ?>
@@ -396,34 +482,6 @@
                         </div>
                     </template>
                 </div>
-
-                <?php /* Le tre caselle chiudono la sezione come un blocco solo:
-                         prima la prima aveva un margine inline e le altre no,
-                         quindi si leggevano come tre righe sciolte invece che
-                         come le scelte che valgono per l'azienda intera. */ ?>
-                <div class="ip-company-flags">
-                    <div class="form-check">
-                        <input type="hidden" name="company_is_default" value="0">
-                        <input type="checkbox" class="form-check-input" name="company_is_default" id="company_is_default" value="1"
-                               <?= db_bool($model->formValue('company_is_default')) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="company_is_default"><?= trans('is_default_company', '', 'Azienda predefinita all\'accesso') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input type="hidden" name="company_is_active" value="0">
-                        <input type="checkbox" class="form-check-input" name="company_is_active" id="company_is_active" value="1"
-                               <?= ($company_id === null || db_bool($model->formValue('company_is_active'))) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="company_is_active"><?= trans('is_active_company', '', 'Attiva (selezionabile)') ?></label>
-                    </div>
-
-                    <?php if ($company_id === null): ?>
-                        <div class="form-check">
-                            <input type="checkbox" class="form-check-input" name="copy_setup" id="copy_setup" value="1" checked>
-                            <label class="form-check-label" for="copy_setup">
-                                <?= trans('copy_setup', '', 'Crea la configurazione iniziale (serie fatture, serie bozze, categorie di spesa)') ?>
-                            </label>
-                        </div>
-                    <?php endif; ?>
-                </div>
             </div>
         </section>
 
@@ -507,6 +565,13 @@
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <?php /* La nota sul ripiego sta sotto i loghi a cui si
+                         riferisce, non in fondo alla sezione: la seconda nota
+                         («Contatti e diciture…») parla del piè di pagina, e
+                         letta di fila sembrava la continuazione della prima. */ ?>
+                <p class="ip-number-help ip-doc-note">
+                    <?= trans('company_logos_fallback', '', 'Senza un logo proprio questa azienda usa quello caricato in Impostazioni → Fatture, comune a tutte le aziende.') ?>
+                </p>
                 <?php /* Il testo del piè di pagina sta accanto ai loghi perché
                          è l'altra metà del fondo pagina: contatti e diciture
                          di legge di questa azienda (per una S.r.l. sede,
@@ -525,11 +590,8 @@
                         </div>
                     <?php endforeach; ?>
                 </div>
-                <p class="ip-number-help">
+                <p class="ip-number-help ip-doc-note">
                     <?= trans('company_footer_help', '', 'Contatti e diciture di legge dell\'azienda, stampati in fondo a ogni pagina (è ammesso l\'HTML). Lasciato vuoto, vale il testo di Impostazioni.') ?>
-                </p>
-                <p class="ip-number-help">
-                    <?= trans('company_logos_fallback', '', 'Senza un logo proprio questa azienda usa quello caricato in Impostazioni → Fatture, comune a tutte le aziende.') ?>
                 </p>
             </div>
         </section>

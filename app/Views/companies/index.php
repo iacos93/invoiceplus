@@ -44,7 +44,7 @@ $deleteModals = [];
                                 <span class="badge ip-status text-bg-success"><?= trans('active_company', '', 'In uso') ?></span>
                             <?php endif; ?>
                             <?php if ($isDefault): ?>
-                                <span class="badge ip-status text-bg-info"><?= trans('default', '', 'Predefinita') ?></span>
+                                <span class="badge ip-status text-bg-info"><?= trans('company_default', '', 'Predefinita') ?></span>
                             <?php endif; ?>
                             <?php if (!$isEnabled): ?>
                                 <span class="badge ip-status text-bg-warning"><?= trans('suspended', '', 'Sospesa') ?></span>

@@ -1223,8 +1223,22 @@
   color: var(--ip-text-muted);
 }
 .ip-type-choice__option.is-active i { color: var(--ip-primary); }
-.ip-type-choice__label { grid-area: label; font-size: var(--ip-text-base); font-weight: 600; }
-.ip-type-choice__hint  { grid-area: hint;  font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
+.ip-type-choice__label {
+  grid-area: label;
+  font-size: var(--ip-text-base);
+  font-weight: 600;
+  /* Titolo di una scelta che va su due righe: balance le divide a metà invece
+     di lasciare «ordinario» da solo sotto «Ditta individuale o professionista
+     —». */
+  text-wrap: balance;
+}
+.ip-type-choice__hint {
+  grid-area: hint;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  /* Come i testi di aiuto dei campi: niente ultima riga di una parola. */
+  text-wrap: pretty;
+}
 
 /* Focus da tastiera: senza questo il riquadro selezionato con le frecce non
    darebbe alcun segnale, essendo il radio invisibile. */

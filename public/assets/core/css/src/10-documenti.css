@@ -525,6 +525,16 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-sm);
   line-height: 1.5;
   color: var(--ip-text-muted);
+  /* Su una sezione a tutta pagina lo stesso aiuto arrivava a ~150 caratteri
+     per riga, e si rileggeva con fatica. La misura resta dentro il campo
+     stretto (dove non cambia nulla) e si ferma a una lunghezza da libro su
+     quello largo. */
+  max-width: 76ch;
+  /* A capo più equilibrati dove il browser lo supporta: in una colonna
+     stretta l'ultima riga restava di una parola («amministrazione.», «file.»)
+     sotto righe piene. pretty sposta una parola dalla riga prima, senza
+     toccare il testo. */
+  text-wrap: pretty;
 }
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
    propri di aiuto ed errore si sommerebbero (6+6 e 4+6), e la stessa scheda
@@ -533,6 +543,16 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-doc-field > .ip-field-help,
 .ip-doc-field > .ip-number-help,
 .ip-doc-field > .ip-field-error { margin-top: 0; }
+/* Una nota che parla di tutta la sezione (i due loghi, i due piè di pagina)
+   non è l'aiuto di un campo solo: con la misura da libro restava chiusa nella
+   prima colonna, spezzata a metà e con mezza sezione vuota a destra, come una
+   cella di tabella rotta. Prende la larghezza del corpo della sezione e un po'
+   più d'aria sopra, o a 6px dal testo di aiuto qui sopra sembra la sua terza
+   riga. */
+.ip-doc-section__body > .ip-doc-note {
+  max-width: none;
+  margin-top: var(--ip-space-6);
+}
 
 /* Etichetta "obsoleto" accanto al nome di un campo mantenuto per sola
    compatibilita' (es. l'IBAN nel profilo utente, superato dai Conti di saldo):

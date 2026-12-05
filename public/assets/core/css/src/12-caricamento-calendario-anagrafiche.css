@@ -619,20 +619,23 @@ button.ip-calendar-event-more:focus-visible {
 /* -----------------------------------------------------------------------------
    Voci contributive aggiuntive (scheda azienda)
    -----------------------------------------------------------------------------
-   Righe ripetibili: nome, aliquota, base di calcolo, deducibilità. Su viewport
-   strette le righe si impilano invece di schiacciare i campi.
+   È un elenco di righe ripetibili — nome, aliquota, base di calcolo, deducibilità
+   — e si legge come un elenco, non come un form: testata di colonna su fondo
+   neutro, righe separate da un filetto e l'aggiunta in coda come riga d'azione.
+   Prima era un riquadro con dentro campi a giro libero e un pulsante in fondo:
+   non si capiva dove finiva una voce e cominciava la successiva.
 
-   La colonna nome ha un max esplicito (non 1fr libero): su schermi larghi un
-   1fr senza limite si mangia tutto lo spazio disponibile e spinge aliquota/
-   base/deducibile in un blocco compresso lontano dal campo nome, con un vuoto
-   enorme in mezzo. La colonna finale 1fr assorbe lo spazio residuo alla fine
-   della riga invece che al centro. */
+   Le colonne sono frazioni con un minimo, non misure fisse più una 1fr in coda:
+   con quelle, su un monitor largo il riquadro arrivava a tutta la sezione mentre
+   il contenuto si fermava a due terzi, lasciando un vuoto dentro il bordo.
+   Su viewport strette le righe si impilano invece di schiacciare i campi. */
 .ip-tax-extra-row {
   display: grid;
-  grid-template-columns: minmax(200px, 320px) 130px 190px 150px var(--ip-control-h) 1fr;
+  grid-template-columns: minmax(180px, 2fr) minmax(96px, .7fr) minmax(160px, 1fr) minmax(120px, .8fr) var(--ip-control-h);
   gap: var(--ip-space-6);
   align-items: center;
-  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ip-border-soft);
 }
 .ip-tax-extra-row .form-control { height: 36px; }
 .ip-tax-extra-row .ip-input-suffix__mark { min-width: 20px; }
@@ -693,35 +696,99 @@ button.ip-calendar-event-more:focus-visible {
 
 /* Riquadro che raccoglie le righe: prima le righe stavano a giro libero nella
    sezione, senza un bordo che le distinguesse dagli altri campi del regime
-   sopra. Un contenitore proprio rende chiaro dove inizia e finisce l'elenco. */
+   sopra. Ora è una scheda-elenco: testata e righe senza rientro proprio, così
+   il filetto le attraversa da parte a parte come in una tabella. */
 .ip-tax-extras-help { margin-top: 2px; }
 .ip-tax-extras-card {
   margin-top: 8px;
-  padding: 12px;
+  max-width: 1120px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
-  background: var(--ip-bg);
+  background: var(--ip-bg-card);
+  overflow: hidden;
 }
-.ip-tax-extras-card .ip-tax-extra-row:last-child { margin-bottom: 0; }
+/* La prima riga tocca la testata, che porta già il proprio filetto. */
+#tax-extras-rows .ip-tax-extra-row:first-child { border-top: 0; }
 
 /* Intestazione di colonna: senza, "Base" e "Deducibile" si capiscono solo
    guardando dentro ogni riga. Nascosta sotto i 900px insieme allo stack a due
    colonne delle righe, dove non corrisponderebbe più ai campi sottostanti. */
 .ip-tax-extra-row--head {
-  padding-bottom: 4px;
-  margin-bottom: 4px;
+  padding-block: 8px;
+  border-top: 0;
   border-bottom: 1px solid var(--ip-border);
+  background: var(--ip-bg);
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
   font-weight: 600;
-  letter-spacing: .02em;
-  text-transform: uppercase;
 }
 @media (max-width: 900px) {
   .ip-tax-extra-row--head { display: none; }
 }
+/* Sopra i 900px la testata dice già «Deducibile»: ripeterlo a ogni riga è
+   rumore che allarga la colonna per niente. Il testo resta nel documento —
+   nascosto visivamente, non con display:none — perché è l'etichetta che dà un
+   nome alla casella. Sotto i 900px la testata sparisce e torna a farsi vedere. */
+@media (min-width: 901px) {
+  #main-content .ip-tax-extra-row .ip-tax-extra-check .form-check-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
-.ip-tax-extra-add { margin-top: 8px; }
+/* Aggiunta in coda all'elenco: una riga a tutta larghezza, non un pulsante
+   appeso sotto i campi — è il gesto che fa crescere la lista, e deve stare
+   dove la lista finisce. La misura da tocco resta quella degli altri comandi. */
+#main-content .ip-tax-extras-card .ip-tax-extra-add {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ip-space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px dashed var(--ip-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ip-primary);
+  font-size: var(--ip-text-base);
+  font-weight: 600;
+  text-align: left;
+}
+#main-content .ip-tax-extras-card .ip-tax-extra-add:hover,
+#main-content .ip-tax-extras-card .ip-tax-extra-add:focus-visible {
+  background: var(--ip-primary-soft);
+  color: var(--ip-primary);
+}
+@media (pointer: coarse) {
+  #main-content .ip-tax-extras-card .ip-tax-extra-add { min-height: 44px; }
+}
+
+/* Il comando che cancella una voce non è un'azione principale: sta zitto in
+   tono neutro e si accende di rosso solo quando ci si passa sopra o lo si
+   raggiunge da tastiera. Prima era un riquadro rosso acceso su ogni riga. */
+#main-content .ip-tax-extra-row .tax-extra-remove {
+  width: var(--ip-control-h);
+  height: var(--ip-control-h);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ip-text-muted);
+}
+#main-content .ip-tax-extra-row .tax-extra-remove:hover,
+#main-content .ip-tax-extra-row .tax-extra-remove:focus-visible {
+  border-color: transparent;
+  background: var(--ip-danger-bg);
+  color: var(--ip-danger-text);
+}
 
 /* -----------------------------------------------------------------------------
    Regime e imposte (scheda azienda)
@@ -735,6 +802,14 @@ button.ip-calendar-event-more:focus-visible {
    a capo (l'IBAN, 27 caratteri monospazio) ma che a tutta riga lascerebbero un
    input lungo il triplo del contenuto. */
 .ip-doc-field--wide { grid-column: span 2; }
+/* Su un monitor largo due colonne da ~800px stendono un CAP o una provincia su
+   un campo tre volte più lungo del dato. Le schede anagrafiche usano tre
+   colonne per questo: qui il modificatore fa lo stesso solo per i campi brevi
+   (identità dell'azienda), mentre le sezioni con testi di aiuto e campi a
+   tutta riga restano a due. */
+@media (min-width: 1200px) {
+  .ip-doc-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 /* Sotto i 768px la griglia e' a una colonna: span 2 vi creerebbe una seconda
    colonna implicita, e il campo uscirebbe dal riquadro. */
 @media (max-width: 767.98px) {
@@ -762,7 +837,28 @@ button.ip-calendar-event-more:focus-visible {
    alternative da confrontare, non un elenco da scorrere. */
 #ip-company-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
-/* Le tre caselle che chiudono la scheda (predefinita, attiva, configurazione
+/* I due codici della fattura elettronica sulla stessa riga: la tendina del
+   regime ha bisogno di ~410px per non troncare nemmeno la voce più lunga
+   («RF21 — Forfetario di APS e ODV…»), il codice esercente è un valore corto
+   che non ne merita altrettanti. Prima ciascuno prendeva una riga intera e il
+   codice lasciava liberi i due terzi del riquadro. Sotto i 900px tornano uno
+   sopra l'altro: lì la tendina a due colonne non ci starebbe. */
+.ip-doc-codes {
+  display: grid;
+  /* Il minimo tiene intera la voce più lunga: alla larghezza in cui le due
+     colonne stanno ancora affiancate (~990px, con la barra laterale) la
+     tendina scenderebbe sotto i 360px. Il codice esercente, che è corto,
+     prende quel che resta. */
+  grid-template-columns: minmax(410px, 3fr) minmax(0, 2fr);
+  gap: var(--ip-space-7);
+}
+/* Il margine del campo serve fuori da un contenitore che spazia da sé. */
+.ip-doc-codes > .ip-doc-field { margin-bottom: 0; }
+@media (max-width: 900px) {
+  .ip-doc-codes { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Le caselle che chiudono l'identità (predefinita, attiva, configurazione
    iniziale) valgono per l'azienda intera: stanno in un blocco solo, staccato
    dai campi dal filetto, e con lo stesso passo fra l'una e l'altra. Prima la
    prima aveva un margine scritto a mano e le altre nulla, quindi si

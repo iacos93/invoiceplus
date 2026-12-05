@@ -32,6 +32,7 @@ $bundle = [
     'ip-desc-counter.js',
     'ip-items-reorder.js',
     'ip-doc-items.js',
+    'ip-dirty-form.js',
     'scripts.min.js',
 ];
 

@@ -1077,6 +1077,9 @@ body:has(.ip-topbar) {
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
+/* Nome e stato dell'azienda: il nome è testo, i timbri dicono se è quella
+   predefinita o sospesa. Stanno sulla stessa riga, col distacco dei badge. */
+#headerbar .headerbar-meta .badge { margin-left: 8px; vertical-align: 1px; }
 /* Quando c'e' meta, il titolo tiene un minimo di respiro sopra */
 #headerbar:has(.headerbar-meta) { padding-top: 10px; padding-bottom: 14px; }
 #headerbar:has(.headerbar-meta) .headerbar-title { margin-bottom: 2px; }
@@ -2669,6 +2672,9 @@ input[type="radio"]:disabled {
   margin-top: 4px;
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
+  /* Sotto i campi file il testo è lungo e la colonna stretta: senza, l'ultima
+     riga restava di una parola sola («300x100px.»). */
+  text-wrap: pretty;
 }
 
 /* -----------------------------------------------------------------------------
@@ -8547,6 +8553,16 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-sm);
   line-height: 1.5;
   color: var(--ip-text-muted);
+  /* Su una sezione a tutta pagina lo stesso aiuto arrivava a ~150 caratteri
+     per riga, e si rileggeva con fatica. La misura resta dentro il campo
+     stretto (dove non cambia nulla) e si ferma a una lunghezza da libro su
+     quello largo. */
+  max-width: 76ch;
+  /* A capo più equilibrati dove il browser lo supporta: in una colonna
+     stretta l'ultima riga restava di una parola («amministrazione.», «file.»)
+     sotto righe piene. pretty sposta una parola dalla riga prima, senza
+     toccare il testo. */
+  text-wrap: pretty;
 }
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
    propri di aiuto ed errore si sommerebbero (6+6 e 4+6), e la stessa scheda
@@ -8555,6 +8571,16 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-doc-field > .ip-field-help,
 .ip-doc-field > .ip-number-help,
 .ip-doc-field > .ip-field-error { margin-top: 0; }
+/* Una nota che parla di tutta la sezione (i due loghi, i due piè di pagina)
+   non è l'aiuto di un campo solo: con la misura da libro restava chiusa nella
+   prima colonna, spezzata a metà e con mezza sezione vuota a destra, come una
+   cella di tabella rotta. Prende la larghezza del corpo della sezione e un po'
+   più d'aria sopra, o a 6px dal testo di aiuto qui sopra sembra la sua terza
+   riga. */
+.ip-doc-section__body > .ip-doc-note {
+  max-width: none;
+  margin-top: var(--ip-space-6);
+}
 
 /* Etichetta "obsoleto" accanto al nome di un campo mantenuto per sola
    compatibilita' (es. l'IBAN nel profilo utente, superato dai Conti di saldo):
@@ -10681,8 +10707,22 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   color: var(--ip-text-muted);
 }
 .ip-type-choice__option.is-active i { color: var(--ip-primary); }
-.ip-type-choice__label { grid-area: label; font-size: var(--ip-text-base); font-weight: 600; }
-.ip-type-choice__hint  { grid-area: hint;  font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
+.ip-type-choice__label {
+  grid-area: label;
+  font-size: var(--ip-text-base);
+  font-weight: 600;
+  /* Titolo di una scelta che va su due righe: balance le divide a metà invece
+     di lasciare «ordinario» da solo sotto «Ditta individuale o professionista
+     —». */
+  text-wrap: balance;
+}
+.ip-type-choice__hint {
+  grid-area: hint;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  /* Come i testi di aiuto dei campi: niente ultima riga di una parola. */
+  text-wrap: pretty;
+}
 
 /* Focus da tastiera: senza questo il riquadro selezionato con le frecce non
    darebbe alcun segnale, essendo il radio invisibile. */
@@ -11383,20 +11423,23 @@ button.ip-calendar-event-more:focus-visible {
 /* -----------------------------------------------------------------------------
    Voci contributive aggiuntive (scheda azienda)
    -----------------------------------------------------------------------------
-   Righe ripetibili: nome, aliquota, base di calcolo, deducibilità. Su viewport
-   strette le righe si impilano invece di schiacciare i campi.
+   È un elenco di righe ripetibili — nome, aliquota, base di calcolo, deducibilità
+   — e si legge come un elenco, non come un form: testata di colonna su fondo
+   neutro, righe separate da un filetto e l'aggiunta in coda come riga d'azione.
+   Prima era un riquadro con dentro campi a giro libero e un pulsante in fondo:
+   non si capiva dove finiva una voce e cominciava la successiva.
 
-   La colonna nome ha un max esplicito (non 1fr libero): su schermi larghi un
-   1fr senza limite si mangia tutto lo spazio disponibile e spinge aliquota/
-   base/deducibile in un blocco compresso lontano dal campo nome, con un vuoto
-   enorme in mezzo. La colonna finale 1fr assorbe lo spazio residuo alla fine
-   della riga invece che al centro. */
+   Le colonne sono frazioni con un minimo, non misure fisse più una 1fr in coda:
+   con quelle, su un monitor largo il riquadro arrivava a tutta la sezione mentre
+   il contenuto si fermava a due terzi, lasciando un vuoto dentro il bordo.
+   Su viewport strette le righe si impilano invece di schiacciare i campi. */
 .ip-tax-extra-row {
   display: grid;
-  grid-template-columns: minmax(200px, 320px) 130px 190px 150px var(--ip-control-h) 1fr;
+  grid-template-columns: minmax(180px, 2fr) minmax(96px, .7fr) minmax(160px, 1fr) minmax(120px, .8fr) var(--ip-control-h);
   gap: var(--ip-space-6);
   align-items: center;
-  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ip-border-soft);
 }
 .ip-tax-extra-row .form-control { height: 36px; }
 .ip-tax-extra-row .ip-input-suffix__mark { min-width: 20px; }
@@ -11457,35 +11500,99 @@ button.ip-calendar-event-more:focus-visible {
 
 /* Riquadro che raccoglie le righe: prima le righe stavano a giro libero nella
    sezione, senza un bordo che le distinguesse dagli altri campi del regime
-   sopra. Un contenitore proprio rende chiaro dove inizia e finisce l'elenco. */
+   sopra. Ora è una scheda-elenco: testata e righe senza rientro proprio, così
+   il filetto le attraversa da parte a parte come in una tabella. */
 .ip-tax-extras-help { margin-top: 2px; }
 .ip-tax-extras-card {
   margin-top: 8px;
-  padding: 12px;
+  max-width: 1120px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
-  background: var(--ip-bg);
+  background: var(--ip-bg-card);
+  overflow: hidden;
 }
-.ip-tax-extras-card .ip-tax-extra-row:last-child { margin-bottom: 0; }
+/* La prima riga tocca la testata, che porta già il proprio filetto. */
+#tax-extras-rows .ip-tax-extra-row:first-child { border-top: 0; }
 
 /* Intestazione di colonna: senza, "Base" e "Deducibile" si capiscono solo
    guardando dentro ogni riga. Nascosta sotto i 900px insieme allo stack a due
    colonne delle righe, dove non corrisponderebbe più ai campi sottostanti. */
 .ip-tax-extra-row--head {
-  padding-bottom: 4px;
-  margin-bottom: 4px;
+  padding-block: 8px;
+  border-top: 0;
   border-bottom: 1px solid var(--ip-border);
+  background: var(--ip-bg);
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
   font-weight: 600;
-  letter-spacing: .02em;
-  text-transform: uppercase;
 }
 @media (max-width: 900px) {
   .ip-tax-extra-row--head { display: none; }
 }
+/* Sopra i 900px la testata dice già «Deducibile»: ripeterlo a ogni riga è
+   rumore che allarga la colonna per niente. Il testo resta nel documento —
+   nascosto visivamente, non con display:none — perché è l'etichetta che dà un
+   nome alla casella. Sotto i 900px la testata sparisce e torna a farsi vedere. */
+@media (min-width: 901px) {
+  #main-content .ip-tax-extra-row .ip-tax-extra-check .form-check-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
-.ip-tax-extra-add { margin-top: 8px; }
+/* Aggiunta in coda all'elenco: una riga a tutta larghezza, non un pulsante
+   appeso sotto i campi — è il gesto che fa crescere la lista, e deve stare
+   dove la lista finisce. La misura da tocco resta quella degli altri comandi. */
+#main-content .ip-tax-extras-card .ip-tax-extra-add {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ip-space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px dashed var(--ip-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ip-primary);
+  font-size: var(--ip-text-base);
+  font-weight: 600;
+  text-align: left;
+}
+#main-content .ip-tax-extras-card .ip-tax-extra-add:hover,
+#main-content .ip-tax-extras-card .ip-tax-extra-add:focus-visible {
+  background: var(--ip-primary-soft);
+  color: var(--ip-primary);
+}
+@media (pointer: coarse) {
+  #main-content .ip-tax-extras-card .ip-tax-extra-add { min-height: 44px; }
+}
+
+/* Il comando che cancella una voce non è un'azione principale: sta zitto in
+   tono neutro e si accende di rosso solo quando ci si passa sopra o lo si
+   raggiunge da tastiera. Prima era un riquadro rosso acceso su ogni riga. */
+#main-content .ip-tax-extra-row .tax-extra-remove {
+  width: var(--ip-control-h);
+  height: var(--ip-control-h);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ip-text-muted);
+}
+#main-content .ip-tax-extra-row .tax-extra-remove:hover,
+#main-content .ip-tax-extra-row .tax-extra-remove:focus-visible {
+  border-color: transparent;
+  background: var(--ip-danger-bg);
+  color: var(--ip-danger-text);
+}
 
 /* -----------------------------------------------------------------------------
    Regime e imposte (scheda azienda)
@@ -11499,6 +11606,14 @@ button.ip-calendar-event-more:focus-visible {
    a capo (l'IBAN, 27 caratteri monospazio) ma che a tutta riga lascerebbero un
    input lungo il triplo del contenuto. */
 .ip-doc-field--wide { grid-column: span 2; }
+/* Su un monitor largo due colonne da ~800px stendono un CAP o una provincia su
+   un campo tre volte più lungo del dato. Le schede anagrafiche usano tre
+   colonne per questo: qui il modificatore fa lo stesso solo per i campi brevi
+   (identità dell'azienda), mentre le sezioni con testi di aiuto e campi a
+   tutta riga restano a due. */
+@media (min-width: 1200px) {
+  .ip-doc-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 /* Sotto i 768px la griglia e' a una colonna: span 2 vi creerebbe una seconda
    colonna implicita, e il campo uscirebbe dal riquadro. */
 @media (max-width: 767.98px) {
@@ -11526,7 +11641,28 @@ button.ip-calendar-event-more:focus-visible {
    alternative da confrontare, non un elenco da scorrere. */
 #ip-company-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 
-/* Le tre caselle che chiudono la scheda (predefinita, attiva, configurazione
+/* I due codici della fattura elettronica sulla stessa riga: la tendina del
+   regime ha bisogno di ~410px per non troncare nemmeno la voce più lunga
+   («RF21 — Forfetario di APS e ODV…»), il codice esercente è un valore corto
+   che non ne merita altrettanti. Prima ciascuno prendeva una riga intera e il
+   codice lasciava liberi i due terzi del riquadro. Sotto i 900px tornano uno
+   sopra l'altro: lì la tendina a due colonne non ci starebbe. */
+.ip-doc-codes {
+  display: grid;
+  /* Il minimo tiene intera la voce più lunga: alla larghezza in cui le due
+     colonne stanno ancora affiancate (~990px, con la barra laterale) la
+     tendina scenderebbe sotto i 360px. Il codice esercente, che è corto,
+     prende quel che resta. */
+  grid-template-columns: minmax(410px, 3fr) minmax(0, 2fr);
+  gap: var(--ip-space-7);
+}
+/* Il margine del campo serve fuori da un contenitore che spazia da sé. */
+.ip-doc-codes > .ip-doc-field { margin-bottom: 0; }
+@media (max-width: 900px) {
+  .ip-doc-codes { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Le caselle che chiudono l'identità (predefinita, attiva, configurazione
    iniziale) valgono per l'azienda intera: stanno in un blocco solo, staccato
    dai campi dal filetto, e con lo stesso passo fra l'una e l'altra. Prima la
    prima aveva un margine scritto a mano e le altre nulla, quindi si
@@ -14849,8 +14985,10 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 
 /* Scheda azienda: anteprima del logo già caricato, sopra il campo per
-   sostituirlo. Fondo a scacchi tenui perché il "solo segno" è spesso bianco o
-   trasparente e su una card bianca non si vedrebbe che c'è. */
+   sostituirlo. Il fondo a scacchi dice che il PNG è trasparente e non che
+   l'immagine manca: per questo le due tinte stanno a un passo appena
+   percepibile (superficie e bordo interno) invece di contrastare come prima,
+   dove la scacchiera finiva per essere più visibile del logo. */
 .ip-company-logo {
   display: flex;
   align-items: center;
@@ -14863,7 +15001,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding: 6px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
-  background: repeating-conic-gradient(var(--ip-hover) 0 25%, var(--ip-border) 0 50%) 0 0 / 12px 12px;
+  background: repeating-conic-gradient(var(--ip-bg) 0 25%, var(--ip-border-soft) 0 50%) 0 0 / 10px 10px;
 }
 
 /* -----------------------------------------------------------------------------
@@ -15357,9 +15495,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    risultato dipendeva da quali classi aveva la vista (.btn o .btn-sm, <a> o
    <button>) e convivevano 12 e 13px, 30 e 32px, angoli vivi e arrotondati.
    Restano fuori l'accesso (pulsante grande a tutta larghezza), .btn-lg, i
-   filtri a segmenti (.index-options, che sono schede e non comandi) e i
-   pulsanti attaccati a un campo, che ne seguono l'altezza. */
-:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn) {
+   filtri a segmenti (.index-options, che sono schede e non comandi), i
+   pulsanti attaccati a un campo, che ne seguono l'altezza, e la riga che
+   aggiunge una voce agli elenchi (vedi .ip-tax-extra-add), che è una riga di
+   tabella e non un comando in mezzo ai campi. */
+:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn, .ip-tax-extra-add) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -15432,7 +15572,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Sul tocco l'area resta quella da dito (vedi 07-scheda-cliente): il selettore
    qui sopra e' piu' specifico e la riporterebbe a 30px. */
 @media (pointer: coarse) {
-  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn),
+  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn, .ip-tax-extra-add),
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
   #main-content .btn.ip-icon-menu { width: 44px; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }

@@ -1024,8 +1024,10 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 
 /* Scheda azienda: anteprima del logo già caricato, sopra il campo per
-   sostituirlo. Fondo a scacchi tenui perché il "solo segno" è spesso bianco o
-   trasparente e su una card bianca non si vedrebbe che c'è. */
+   sostituirlo. Il fondo a scacchi dice che il PNG è trasparente e non che
+   l'immagine manca: per questo le due tinte stanno a un passo appena
+   percepibile (superficie e bordo interno) invece di contrastare come prima,
+   dove la scacchiera finiva per essere più visibile del logo. */
 .ip-company-logo {
   display: flex;
   align-items: center;
@@ -1038,7 +1040,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding: 6px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
-  background: repeating-conic-gradient(var(--ip-hover) 0 25%, var(--ip-border) 0 50%) 0 0 / 12px 12px;
+  background: repeating-conic-gradient(var(--ip-bg) 0 25%, var(--ip-border-soft) 0 50%) 0 0 / 10px 10px;
 }
 
 /* -----------------------------------------------------------------------------
@@ -1532,9 +1534,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    risultato dipendeva da quali classi aveva la vista (.btn o .btn-sm, <a> o
    <button>) e convivevano 12 e 13px, 30 e 32px, angoli vivi e arrotondati.
    Restano fuori l'accesso (pulsante grande a tutta larghezza), .btn-lg, i
-   filtri a segmenti (.index-options, che sono schede e non comandi) e i
-   pulsanti attaccati a un campo, che ne seguono l'altezza. */
-:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn) {
+   filtri a segmenti (.index-options, che sono schede e non comandi), i
+   pulsanti attaccati a un campo, che ne seguono l'altezza, e la riga che
+   aggiunge una voce agli elenchi (vedi .ip-tax-extra-add), che è una riga di
+   tabella e non un comando in mezzo ai campi. */
+:is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn, .ip-tax-extra-add) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1607,7 +1611,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Sul tocco l'area resta quella da dito (vedi 07-scheda-cliente): il selettore
    qui sopra e' piu' specifico e la riporterebbe a 30px. */
 @media (pointer: coarse) {
-  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn),
+  :is(#main-content, .modal) .btn:not(.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn, .ip-tax-extra-add),
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { min-height: 44px; }
   #main-content .btn.ip-icon-menu { width: 44px; }
   #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle { width: 44px; min-width: 44px; }

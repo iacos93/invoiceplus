@@ -415,5 +415,8 @@
   margin-top: 4px;
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
+  /* Sotto i campi file il testo è lungo e la colonna stretta: senza, l'ultima
+     riga restava di una parola sola («300x100px.»). */
+  text-wrap: pretty;
 }
 
