@@ -35,7 +35,7 @@
                 <div class="card-header"><?= trans('quotes_requiring_approval', '', 'Preventivi da approvare') ?></div>
                 <div class="card-body">
                     <div class="count"><?= (int) $open_quotes ?></div>
-                    <a class="btn btn-secondary btn-sm" href="<?= site_url('guest/quotes/status/open') ?>">
+                    <a class="btn btn-secondary btn-sm" href="<?= ip_list_url('guest/quotes/status/open') ?>">
                         <?= trans('view_quotes', '', 'Vedi preventivi') ?>
                     </a>
                 </div>
@@ -47,7 +47,7 @@
                 <div class="card-header"><?= trans('payments', '', 'Pagamenti') ?></div>
                 <div class="card-body">
                     <div class="count"><?= (int) $payments ?></div>
-                    <a class="btn btn-secondary btn-sm" href="<?= site_url('guest/payments') ?>">
+                    <a class="btn btn-secondary btn-sm" href="<?= ip_list_url('guest/payments') ?>">
                         <?= trans('view_payments', '', 'Vedi pagamenti') ?>
                     </a>
                 </div>

@@ -296,11 +296,11 @@ final class GuestListPaginationTest extends CIUnitTestCase
     }
 
     /**
-     * I pulsanti «Vedi fatture» della bacheca portano le righe per pagina.
+     * I pulsanti della bacheca portano le righe per pagina.
      *
-     * Puntano agli elenchi di stato come i filtri: senza il parametro, dopo
-     * aver scelto 25 righe nel footer bastava passare dalla bacheca per
-     * tornare al valore delle Impostazioni.
+     * Puntano agli elenchi di stato e agli incassi come i filtri: senza il
+     * parametro, dopo aver scelto 25 righe nel footer bastava passare dalla
+     * bacheca per tornare al valore delle Impostazioni.
      */
     public function testIPulsantiDellaBachecaPortanoLeRighePerPagina(): void
     {
@@ -313,11 +313,18 @@ final class GuestListPaginationTest extends CIUnitTestCase
 
             $html = (string) $controller->index();
 
-            foreach (['open', 'overdue'] as $stato) {
+            $attesi = [
+                'guest/invoices/status/open?per_page=25'    => 'Vedi fatture (aperte)',
+                'guest/invoices/status/overdue?per_page=25' => 'Vedi fatture (scadute)',
+                'guest/quotes/status/open?per_page=25'      => 'Vedi preventivi',
+                'guest/payments?per_page=25'                => 'Vedi pagamenti',
+            ];
+
+            foreach ($attesi as $url => $pulsante) {
                 $this->assertStringContainsString(
-                    'guest/invoices/status/' . $stato . '?per_page=25',
+                    $url,
                     $html,
-                    'Il pulsante «Vedi fatture» verso «' . $stato . '» non porta le righe per pagina scelte'
+                    'Il pulsante «' . $pulsante . '» non porta le righe per pagina scelte'
                 );
             }
         } finally {
