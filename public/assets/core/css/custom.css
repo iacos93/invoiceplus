@@ -4940,6 +4940,17 @@ tr.empty-row .empty-icon { color: var(--ip-primary); opacity: 0.5; margin-right:
    fattura") e su telefono finiva a capo a metà. Da blocco, con larghezza
    propria e margini automatici, occupa una riga sua ed è centrato come
    l'icona e il messaggio sopra. */
+/* I filtri accesi, sotto il messaggio e più piccoli: sono il perché del
+   vuoto, non un secondo messaggio. Su una riga sola con i punti mediani a
+   separare le voci; su telefono vanno a capo da soli. */
+tr.empty-row .empty-filters {
+  max-width: 46ch;
+  margin: 8px auto 0;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+  line-height: 1.5;
+}
+tr.empty-row .empty-filters__list { font-weight: 600; }
 tr.empty-row .empty-cta {
   display: flex;
   width: fit-content;

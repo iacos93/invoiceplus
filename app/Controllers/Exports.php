@@ -107,6 +107,68 @@ class Exports extends BaseController
         return $this->xlsResponse('spese', 'Spese', $headers, $rows);
     }
 
+    /**
+     * Preventivi in XLS, con gli stessi filtri della lista.
+     *
+     * Il periodo da solo non bastava: la lista si può restringere per stato e
+     * preferiti, e un file che li ignorasse direbbe una cosa diversa dallo
+     * schermo da cui è partito. Le righe arrivano quindi da
+     * QuoteModel::getAllWithStatus() — la stessa query della pagina, senza
+     * pagina — e non da una gemella dell'esportazione.
+     */
+    public function quickQuotes()
+    {
+        $request = service('request');
+        $year    = $this->quickYear();
+
+        $favourite = (string) ($request->getGet('fav') ?? '');
+        $favourite = in_array($favourite, ['0', '1'], true) ? $favourite : '';
+
+        $ordine = \App\Libraries\ListSort::leggi(['number', 'date', 'expires', 'client', 'status', 'total']);
+
+        $quotes = (new QuoteModel())->getAllWithStatus(
+            (string) ($request->getGet('status') ?? 'all'),
+            $year,
+            request_months(),
+            $favourite,
+            0,
+            1,
+            $ordine['sort'],
+            $ordine['dir']
+        );
+
+        [$headers, $rows] = $this->quoteRows($quotes);
+
+        return $this->xlsResponse('preventivi', 'Preventivi', $headers, $rows);
+    }
+
+    /**
+     * Pagamenti in XLS, con metodo e periodo della lista.
+     *
+     * Gemello di quickQuotes(): le righe arrivano da PaymentModel::getAllForList(),
+     * la query della lista senza pagina. Il metodo di pagamento viaggia come
+     * segmento nella lista (payments/method/3) e come parametro qui, perché
+     * l'esportazione ha un solo indirizzo.
+     */
+    public function quickPayments()
+    {
+        $request = service('request');
+
+        $ordine = \App\Libraries\ListSort::leggi(['date', 'invoice', 'client', 'amount', 'method']);
+
+        $payments = (new PaymentModel())->getAllForList(
+            max(0, (int) ($request->getGet('method') ?? 0)),
+            $this->quickYear(),
+            request_months(),
+            $ordine['sort'],
+            $ordine['dir']
+        );
+
+        [$headers, $rows] = $this->paymentRows($payments);
+
+        return $this->xlsResponse('pagamenti', 'Pagamenti', $headers, $rows);
+    }
+
     /** Archivio ZIP degli XML FatturaPA del periodo mostrato. */
     public function quickXml()
     {
@@ -125,8 +187,7 @@ class Exports extends BaseController
     private function quickPeriod(): array
     {
         $request = service('request');
-        $yearGet = $request->getGet('year');
-        $year    = $yearGet !== null ? (int) $yearGet : selected_year();
+        $year    = $this->quickYear();
 
         // Tipo documento: il file deve contenere le stesse righe della lista
         // da cui è partito il bottone. 'credit' esporta solo le note di
@@ -135,6 +196,18 @@ class Exports extends BaseController
         $sign = in_array($sign, ['invoice', 'credit'], true) ? $sign : '';
 
         return [$year > 0 ? $year : null, request_months(), $sign];
+    }
+
+    /**
+     * L'anno delle esportazioni rapide, con lo stesso criterio della lista:
+     * quello scritto nell'URL, altrimenti quello della topbar. Zero vuol dire
+     * «tutti gli anni».
+     */
+    private function quickYear(): int
+    {
+        $yearGet = service('request')->getGet('year');
+
+        return $yearGet !== null ? (int) $yearGet : (int) selected_year();
     }
 
     /* ---------------------------------------------------------------- XLS */
@@ -316,46 +389,10 @@ class Exports extends BaseController
                 ], $rows];
 
             case 'quotes':
-                $rows          = [];
-                $quoteStatuses = (new QuoteModel())->statuses();
-                foreach ($this->quotesInPeriod($from, $to, $year, $months) as $quote) {
-                    $rows[] = [
-                        $quote['quote_number'] ?: ('#' . $quote['quote_id']),
-                        date_from_mysql($quote['quote_date_created']),
-                        date_from_mysql($quote['quote_date_expires']),
-                        format_client($quote),
-                        $this->statusLabel($quoteStatuses, $quote['quote_status_id']),
-                        $this->number($quote['quote_item_subtotal'] ?? 0),
-                        $this->number(($quote['quote_item_tax_total'] ?? 0) + ($quote['quote_tax_total'] ?? 0)),
-                        $this->number($quote['quote_total'] ?? 0),
-                        $quote['invoice_number'] ?? '',
-                    ];
-                }
-
-                return [[
-                    trans('quote', '', 'Numero'), trans('date', '', 'Data'), trans('expires', '', 'Scadenza'),
-                    trans('client', '', 'Cliente'), trans('status', '', 'Stato'),
-                    trans('subtotal', '', 'Imponibile'), trans('vat', '', 'IVA'), trans('total', '', 'Totale'),
-                    trans('invoice', '', 'Fattura'),
-                ], $rows];
+                return $this->quoteRows($this->quotesInPeriod($from, $to, $year, $months));
 
             case 'payments':
-                $rows = [];
-                foreach ((new PaymentModel())->getInPeriod($from, $to) as $payment) {
-                    $rows[] = [
-                        date_from_mysql($payment['payment_date']),
-                        $payment['invoice_number'] ?? '',
-                        format_client($payment),
-                        $payment['payment_method_name'] ?? '',
-                        $payment['payment_note'] ?? '',
-                        $this->number($payment['payment_amount'] ?? 0),
-                    ];
-                }
-
-                return [[
-                    trans('date', '', 'Data'), trans('invoice', '', 'Fattura'), trans('client', '', 'Cliente'),
-                    trans('payment_method', '', 'Metodo'), trans('note', '', 'Nota'), trans('amount', '', 'Importo'),
-                ], $rows];
+                return $this->paymentRows((new PaymentModel())->getInPeriod($from, $to));
 
             case 'expenses':
                 // Ciclo passivo: imponibile, IVA e totale restano colonne
@@ -397,6 +434,73 @@ class Exports extends BaseController
                 // l'anagrafica fornitori al posto suo, in silenzio.
                 return (new ContactExport())->suppliers();
         }
+    }
+
+    /**
+     * Colonne e righe dei preventivi.
+     *
+     * Estratta da dataFor() perché l'esportazione rapida dalla lista e il
+     * form "Esporta" devono produrre lo stesso foglio: con due copie, una
+     * colonna aggiunta in una sola delle due rendeva i due file diversi pur
+     * chiamandosi uguali.
+     *
+     * @param list<array<string, mixed>> $quotes
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function quoteRows(array $quotes): array
+    {
+        $statuses = (new QuoteModel())->statuses();
+        $rows     = [];
+
+        foreach ($quotes as $quote) {
+            $rows[] = [
+                $quote['quote_number'] ?: ('#' . $quote['quote_id']),
+                date_from_mysql($quote['quote_date_created']),
+                date_from_mysql($quote['quote_date_expires']),
+                format_client($quote),
+                $this->statusLabel($statuses, $quote['quote_status_id']),
+                $this->number($quote['quote_item_subtotal'] ?? 0),
+                $this->number(($quote['quote_item_tax_total'] ?? 0) + ($quote['quote_tax_total'] ?? 0)),
+                $this->number($quote['quote_total'] ?? 0),
+                $quote['invoice_number'] ?? '',
+            ];
+        }
+
+        return [[
+            trans('quote', '', 'Numero'), trans('date', '', 'Data'), trans('expires', '', 'Scadenza'),
+            trans('client', '', 'Cliente'), trans('status', '', 'Stato'),
+            trans('subtotal', '', 'Imponibile'), trans('vat', '', 'IVA'), trans('total', '', 'Totale'),
+            trans('invoice', '', 'Fattura'),
+        ], $rows];
+    }
+
+    /**
+     * Colonne e righe dei pagamenti, condivise da lista e form di esportazione.
+     *
+     * @param list<array<string, mixed>> $payments
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function paymentRows(array $payments): array
+    {
+        $rows = [];
+
+        foreach ($payments as $payment) {
+            $rows[] = [
+                date_from_mysql($payment['payment_date']),
+                $payment['invoice_number'] ?? '',
+                format_client($payment),
+                $payment['payment_method_name'] ?? '',
+                $payment['payment_note'] ?? '',
+                $this->number($payment['payment_amount'] ?? 0),
+            ];
+        }
+
+        return [[
+            trans('date', '', 'Data'), trans('invoice', '', 'Fattura'), trans('client', '', 'Cliente'),
+            trans('payment_method', '', 'Metodo'), trans('note', '', 'Nota'), trans('amount', '', 'Importo'),
+        ], $rows];
     }
 
     /* -------------------------------------------------------- ZIP PDF/XML */

@@ -231,6 +231,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     // schermo (anno + mesi), senza ripassare dal form.
     $routes->get('exports/invoices', 'Exports::quickInvoices');
     $routes->get('exports/expenses', 'Exports::quickExpenses');
+    $routes->get('exports/quotes', 'Exports::quickQuotes');
+    $routes->get('exports/payments', 'Exports::quickPayments');
     $routes->get('exports/xml', 'Exports::quickXml');
 
     // --- Modulo: bank_accounts (conti di saldo) ---

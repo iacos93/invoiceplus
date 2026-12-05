@@ -116,6 +116,13 @@ $filterGroups = [
     ],
 ];
 
+// Cosa dire quando l'elenco è vuoto: le etichette dei filtri accesi (periodo,
+// stato, tipo, SdI, preferiti) e l'indirizzo che li spegne tutti (ListFilters
+// decide quali contano come scelti). L'anno deve tornare a zero in modo
+// esplicito: senza ?year= il controller ricadrebbe su quello della topbar.
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, (int) ($year ?? 0), $months, selected_year());
+$azzeraFiltri = \App\Libraries\ListSort::conOrdine(site_url('invoices/status/all') . '?year=0');
+
 // Niente "Importa XML" nella barra della lista: l'importazione delle fatture
 // emesse ha già la sua voce sotto Fatture nella sidebar, e l'ingresso dei dati
 // sta nell'hub Importa / Esporta. Un terzo pulsante in testa alla lista
@@ -482,17 +489,18 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($invoices)): ?>
-                    <tr class="empty-row">
-                        <td colspan="12">
-                            <i class="fa fa-regular fa-file-text empty-icon" aria-hidden="true"></i>
-                            <?= trans('no_invoices') ?>
-                            <div class="empty-actions">
-                                <a href="<?= site_url('invoices/form_create') ?>" class="empty-cta">
-                                    <i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('new_invoice', '', 'Nuova fattura') ?>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
+                    <?= $this->include('layout/empty_row', [
+                        'colspan'   => 12,
+                        'message'   => trans('no_invoices'),
+                        'icon'      => 'fa-regular fa-file-text',
+                        'filters'   => $filtriAttivi,
+                        'clear_url' => $azzeraFiltri,
+                        'actions'   => [[
+                            'url'   => site_url('invoices/form_create'),
+                            'label' => trans('new_invoice', '', 'Nuova fattura'),
+                            'icon'  => 'fa-solid fa-plus',
+                        ]],
+                    ]) ?>
                 <?php endif; ?>
                 </tbody>
 

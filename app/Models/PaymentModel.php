@@ -158,6 +158,33 @@ class PaymentModel extends IpBaseModel
      */
     public function getPage(int $perPage, int $page = 1, string $sort = '', string $dir = 'desc', int $methodId = 0, int $year = 0, array $months = []): array
     {
+        return $this->listaQuery($methodId, $year, $months, $sort, $dir)
+            ->paginate($perPage, 'ip_payments', $page);
+    }
+
+    /**
+     * Tutte le righe della lista, con i suoi filtri e il suo ordine, senza
+     * pagina: è la query dell'esportazione.
+     *
+     * Non una query gemella scritta apposta: l'export deve contenere le stesse
+     * righe che si vedono a schermo, e finché le due erano separate un filtro
+     * aggiunto alla lista non arrivava nel file (metodo, periodo, e in futuro
+     * qualunque altro).
+     */
+    public function getAllForList(int $methodId = 0, int $year = 0, array $months = [], string $sort = '', string $dir = 'desc'): array
+    {
+        return $this->listaQuery($methodId, $year, $months, $sort, $dir)->findAll();
+    }
+
+    /**
+     * La query della lista: filtri, periodo, perimetro azienda e ordine. La
+     * pagina e l'esportazione la condividono e differiscono solo sull'ultimo
+     * passo (paginate o findAll).
+     *
+     * @param list<int> $months
+     */
+    private function listaQuery(int $methodId, int $year, array $months, string $sort, string $dir)
+    {
         $query = $this->withJoins();
 
         if ($methodId > 0) {
@@ -177,9 +204,7 @@ class PaymentModel extends IpBaseModel
             'method'  => ['ip_payment_methods.payment_method_name'],
         ], $sort, $dir, ['ip_payments.payment_date']);
 
-        return $query
-            ->orderBy('ip_payments.payment_id', \App\Libraries\ListSort::sql($dir), false)
-            ->paginate($perPage, 'ip_payments', $page);
+        return $query->orderBy('ip_payments.payment_id', \App\Libraries\ListSort::sql($dir), false);
     }
 
     /**

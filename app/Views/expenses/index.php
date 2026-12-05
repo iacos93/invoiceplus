@@ -63,6 +63,12 @@ $filterGroups = [
     ],
 ];
 
+// Cosa dire quando l'elenco è vuoto: le etichette dei filtri accesi e
+// l'indirizzo che li spegne tutti (vedi invoices/index). L'anno deve tornare a
+// zero in modo esplicito, o il controller ricadrebbe su quello della topbar.
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, (int) ($year ?? 0), $months, selected_year());
+$azzeraFiltri = \App\Libraries\ListSort::conOrdine(site_url('expenses') . '?year=0');
+
 // Il conteggio dei filtri accesi e il pulsante «Filtra» del telefono stanno
 // nel componente dei filtri compatti, dentro la testata della card: qui resta
 // solo il comando della pagina.
@@ -281,23 +287,28 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($expenses)): ?>
-                    <!-- Stessa forma delle altre liste (tr.empty-row): icona,
-                         testo e chiamata all'azione — prima era solo una riga
-                         di testo muto, senza via d'uscita. -->
-                    <tr class="empty-row">
-                        <td colspan="11">
-                            <i class="fa fa-solid fa-shopping-cart empty-icon" aria-hidden="true"></i>
-                            <?= trans('no_expenses', '', 'Nessuna spesa nel periodo.') ?>
-                            <div class="empty-actions">
-                                <a href="<?= site_url('expenses/form') ?>" class="empty-cta">
-                                    <i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('add_expense', '', 'Nuova spesa') ?>
-                                </a>
-                                <a href="<?= site_url('expenses/import') ?>" class="empty-cta">
-                                    <i class="fa fa-solid fa-upload" aria-hidden="true"></i> <?= trans('import_xml', '', 'Importa XML') ?>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
+                    <?= $this->include('layout/empty_row', [
+                        'colspan'   => 11,
+                        'message'   => trans('no_expenses', '', 'Nessuna spesa nel periodo.'),
+                        'icon'      => 'fa-solid fa-shopping-cart',
+                        'filters'   => $filtriAttivi,
+                        'clear_url' => $azzeraFiltri,
+                        // Due strade: creare la spesa a mano o importare le
+                        // fatture ricevute. Il pulsante dei filtri, quando
+                        // serve, viene prima di queste.
+                        'actions'   => [
+                            [
+                                'url'   => site_url('expenses/form'),
+                                'label' => trans('add_expense', '', 'Nuova spesa'),
+                                'icon'  => 'fa-solid fa-plus',
+                            ],
+                            [
+                                'url'   => site_url('expenses/import'),
+                                'label' => trans('import_xml', '', 'Importa XML'),
+                                'icon'  => 'fa-solid fa-upload',
+                            ],
+                        ],
+                    ]) ?>
                 <?php endif; ?>
                 </tbody>
 

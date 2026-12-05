@@ -260,6 +260,24 @@ $filterGroups = [
         </table>
     </div>
     </div>
+    <?php
+    /* Esportazione coerente con la lista: metodo e periodo viaggiano
+       nell'indirizzo, e il controller rilegge le righe con la stessa query
+       della pagina. Con la lista vuota la barra sparisce. */
+    $exportMonths = ip_month_query($months);
+    $exportQuery  = '?method=' . (int) ($payment_method_id ?? 0) . '&year=' . (int) ($year ?? 0)
+                  . ($exportMonths !== [] ? '&' . http_build_query($exportMonths) : '');
+    ?>
+    <?= $this->include('layout/list_export_bar', [
+        'empty' => empty($payments),
+        'links' => [
+            [
+                'url'   => \App\Libraries\ListSort::conOrdine(site_url('exports/payments') . $exportQuery),
+                'label' => trans('export_payments_xls', '', 'Pagamenti in XLS'),
+                'icon'  => 'fa-solid fa-file-excel',
+            ],
+        ],
+    ]) ?>
     <?= $this->include('layout/pager_footer', ['group' => 'ip_payments']) ?>
     </div>
 </div>

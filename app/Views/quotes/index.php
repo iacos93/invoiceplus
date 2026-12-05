@@ -86,6 +86,12 @@ $filterGroups = [
     ],
 ];
 
+// Cosa dire quando l'elenco è vuoto: le etichette dei filtri accesi e
+// l'indirizzo che li spegne tutti (vedi invoices/index). L'anno deve tornare a
+// zero in modo esplicito, o il controller ricadrebbe su quello della topbar.
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, (int) ($year ?? 0), $months, selected_year());
+$azzeraFiltri = \App\Libraries\ListSort::conOrdine(site_url('quotes/status/all') . '?year=0');
+
 // Il conteggio dei filtri accesi e il pulsante «Filtra» del telefono stanno
 // nel componente dei filtri compatti, dentro la testata della card: qui resta
 // solo il comando della pagina.
@@ -317,22 +323,44 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                 </tr>
             <?php endforeach; ?>
             <?php if (empty($quotes)): ?>
-                <tr class="empty-row">
-                    <td colspan="9">
-                        <i class="fa fa-regular fa-file empty-icon" aria-hidden="true"></i>
-                        <?= trans('no_quotes') ?>
-                        <div class="empty-actions">
-                            <a href="<?= site_url('quotes/form_create') ?>" class="empty-cta">
-                                <i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('create_quote', '', 'Nuovo preventivo') ?>
-                            </a>
-                        </div>
-                    </td>
-                </tr>
+                <?= $this->include('layout/empty_row', [
+                    'colspan'   => 9,
+                    'message'   => trans('no_quotes'),
+                    'icon'      => 'fa-regular fa-file',
+                    'filters'   => $filtriAttivi,
+                    'clear_url' => $azzeraFiltri,
+                    'actions'   => [[
+                        'url'   => site_url('quotes/form_create'),
+                        'label' => trans('create_quote', '', 'Nuovo preventivo'),
+                        'icon'  => 'fa-solid fa-plus',
+                    ]],
+                ]) ?>
             <?php endif; ?>
             </tbody>
         </table>
         </div>
         </div>
+        <?php
+        /* Esportazione coerente con quello che si vede: stato, preferiti e
+           periodo passano nell'indirizzo, e il controller rilegge le righe con
+           la stessa query della lista. Con la lista vuota la barra sparisce:
+           non c'è niente da esportare. */
+        // Lo stato nella lista è un segmento (quotes/status/draft): qui viaggia
+        // come parametro, perché l'esportazione ha un solo indirizzo.
+        $exportQuery = '?status=' . rawurlencode((string) $status) . '&year=' . (int) ($year ?? 0)
+                     . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '')
+                     . ($favourite !== '' ? '&fav=' . $favourite : '');
+        ?>
+        <?= $this->include('layout/list_export_bar', [
+            'empty' => empty($quotes),
+            'links' => [
+                [
+                    'url'   => \App\Libraries\ListSort::conOrdine(site_url('exports/quotes') . $exportQuery),
+                    'label' => trans('export_quotes_xls', '', 'Preventivi in XLS'),
+                    'icon'  => 'fa-solid fa-file-excel',
+                ],
+            ],
+        ]) ?>
         <?= $this->include('layout/pager_footer', ['group' => 'ip_quotes']) ?>
     </div>
 </div>
