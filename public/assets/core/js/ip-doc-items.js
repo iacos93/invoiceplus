@@ -83,9 +83,10 @@
 
         // Testi della conferma di uscita: arrivano tradotti dal partial, con un
         // fallback italiano per le pagine che non li passano.
-        var LEAVE_TITLE = root.dataset.leaveTitle || "Modifiche non salvate";
-        var LEAVE_BODY  = root.dataset.leaveBody  || "Le modifiche a questo documento non sono state salvate: uscendo andranno perse.";
-        var LEAVE_OK    = root.dataset.leaveOk    || "Esci senza salvare";
+        var LEAVE_TITLE  = root.dataset.leaveTitle  || "Uscire senza salvare?";
+        var LEAVE_BODY   = root.dataset.leaveBody   || "Le modifiche a questo documento andranno perse.";
+        var LEAVE_OK     = root.dataset.leaveOk     || "Esci senza salvare";
+        var LEAVE_CANCEL = root.dataset.leaveCancel || "Continua a modificare";
 
         // Ultima destinazione chiesta con un clic. Serve perché la navigazione
         // parziale chiama ipBeforeNavigate() senza dirgli dove si sta andando:
@@ -107,21 +108,25 @@
 
             var title = modalEl.querySelector(".modal-title");
             var body  = modalEl.querySelector("#ip-confirm-modal-body");
-            var ok    = modalEl.querySelector("#ip-confirm-ok");
-            var icon  = modalEl.querySelector(".confirm-modal-icon");
+            var ok     = modalEl.querySelector("#ip-confirm-ok");
+            var cancel = modalEl.querySelector("#ip-confirm-cancel");
 
             if (title) { title.textContent = LEAVE_TITLE; }
             if (body)  { body.textContent  = LEAVE_BODY; }
             if (ok) {
                 var label = ok.querySelector(".ip-confirm-ok-label");
-                var glyph = ok.querySelector("i");
                 if (label) { label.textContent = LEAVE_OK; }
                 // Rosso come le azioni che perdono qualcosa: qui si buttano le
                 // modifiche appena digitate.
                 ok.className = "btn btn-danger";
-                if (glyph) { glyph.className = "fa fa-exclamation-triangle"; }
             }
-            if (icon) { icon.className = "fa fa-exclamation-triangle confirm-modal-icon confirm-modal-icon-danger"; }
+            // «Annulla» qui era ambiguo (annulla l'uscita o il documento? in
+            // testata c'è un «Annulla» che ha appena aperto questa modale).
+            // Il fuoco va su restare: Invio non deve buttare il lavoro.
+            if (cancel) {
+                cancel.textContent = LEAVE_CANCEL;
+                modalEl.addEventListener("shown.bs.modal", function () { cancel.focus(); }, { once: true });
+            }
 
             // Un solo sì per conferma. Senza once, ogni uscita annullata
             // lascerebbe il gestore agganciato e la conferma successiva

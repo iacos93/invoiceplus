@@ -198,12 +198,6 @@ $is_public_view = !empty($public_view);
             var okBtn = document.getElementById('ip-confirm-ok');
             okBtn.querySelector('.ip-confirm-ok-label').textContent = el.dataset.confirmOk || 'Conferma';
             okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
-            okBtn.querySelector('i').className = danger ? 'fa fa-exclamation-triangle' : 'fa fa-check';
-            var modalIcon = document.querySelector('#ip-confirm-modal .confirm-modal-icon');
-            if (modalIcon) {
-                modalIcon.className = 'fa ' + (danger ? 'fa-exclamation-triangle confirm-modal-icon confirm-modal-icon-danger'
-                                                        : 'fa-question-circle confirm-modal-icon');
-            }
             modal.show();
         });
     })();

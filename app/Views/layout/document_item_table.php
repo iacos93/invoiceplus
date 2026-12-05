@@ -128,9 +128,10 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
      <?php /* Testi della conferma di uscita senza salvare (ip-doc-items.js):
              stanno qui tradotti invece che nel JS, che non ha accesso ai
              dizionari. */ ?>
-     data-leave-title="<?= esc(trans('unsaved_changes_title', '', 'Modifiche non salvate'), 'attr') ?>"
-     data-leave-body="<?= esc(trans('unsaved_changes_body', '', 'Le modifiche a questo documento non sono state salvate: uscendo andranno perse.'), 'attr') ?>"
+     data-leave-title="<?= esc(trans('unsaved_changes_title', '', 'Uscire senza salvare?'), 'attr') ?>"
+     data-leave-body="<?= esc(trans('unsaved_changes_body', '', 'Le modifiche a questo documento andranno perse.'), 'attr') ?>"
      data-leave-ok="<?= esc(trans('leave_without_saving', '', 'Esci senza salvare'), 'attr') ?>"
+     data-leave-cancel="<?= esc(trans('keep_editing', '', 'Continua a modificare'), 'attr') ?>"
      data-doc-items-initial="<?= esc(json_encode($initialItems, JSON_UNESCAPED_UNICODE), 'attr') ?>">
 
     <?php /* I due campi che postano davvero. form="..." li lega alla testata

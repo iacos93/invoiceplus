@@ -38,22 +38,22 @@ $danger = isset($danger) ? (bool) $danger : true;
      aria-labelledby="ip-confirm-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
+            <?php
+            /* Niente ✕ e niente icona: due pulsanti espliciti (più Esc) bastano
+               a chiudere, e il triangolo accanto al testo ripeteva quello che
+               il pulsante rosso dice già. Il titolo è la domanda, il corpo la
+               conseguenza: prima dicevano due volte la stessa cosa. */
+            ?>
             <div class="modal-header">
                 <h5 class="modal-title" id="ip-confirm-modal-title"><?= esc($title) ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc($cancel) ?>"></button>
             </div>
             <div class="modal-body">
-                <div class="d-flex align-items-start gap-3">
-                    <i class="fa fa-solid fa-exclamation-circle confirm-modal-icon mt-1" aria-hidden="true"></i>
-                    <p class="confirm-modal-body mb-0" id="ip-confirm-modal-body"><?= esc($body) ?></p>
-                </div>
+                <p class="confirm-modal-body mb-0" id="ip-confirm-modal-body"><?= esc($body) ?></p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="ip-confirm-cancel">
-                    <?= esc($cancel) ?>
-                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="ip-confirm-cancel"
+                        data-default-label="<?= esc($cancel, 'attr') ?>"><?= esc($cancel) ?></button>
                 <button type="button" class="btn btn-danger" id="ip-confirm-ok">
-                    <i class="fa fa-solid fa-check" aria-hidden="true"></i>
                     <span class="ip-confirm-ok-label"><?= esc($ok) ?></span>
                 </button>
             </div>

@@ -139,11 +139,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var okBtn = document.getElementById('ip-confirm-ok');
         okBtn.querySelector('.ip-confirm-ok-label').textContent = ok;
         okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
-        okBtn.querySelector('i').className = danger ? 'fa fa-exclamation-triangle' : 'fa fa-check';
-        var modalIcon = document.querySelector('#ip-confirm-modal .confirm-modal-icon');
-        if (modalIcon) {
-            modalIcon.className = 'fa ' + (danger ? 'fa-exclamation-triangle confirm-modal-icon confirm-modal-icon-danger'
-                                                    : 'fa-question-circle confirm-modal-icon');
+        // «Annulla» è il predefinito; la conferma di uscita lo cambia in
+        // «Continua a modificare» e qui va rimesso, la modale è una sola.
+        var cancelBtn = document.getElementById('ip-confirm-cancel');
+        if (cancelBtn) {
+            cancelBtn.textContent = el.dataset.confirmCancel || cancelBtn.dataset.defaultLabel || 'Annulla';
         }
         m.show();
     }
