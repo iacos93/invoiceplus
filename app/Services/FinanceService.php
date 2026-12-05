@@ -34,6 +34,18 @@ class FinanceService
     private const COMUNALE_ESENZIONE = 200.0;
 
     /**
+     * Tetto annuo di deducibilità dei versamenti a previdenza complementare
+     * (art. 8, comma 6, D.Lgs. 252/2005: 5.164,57 €, importo in vigore dal
+     * 2020 e non rivalutato). Non è una franchigia: si deduce il minore fra
+     * versato e tetto, e la parte oltre il tetto resta a carico di chi versa.
+     *
+     * Sta qui e non nei parametri per anno perché è una cifra di legge che non
+     * cambia da un anno all'altro; se un giorno cambierà, cambia in un punto
+     * solo con la sua costante accanto.
+     */
+    private const COMPLEMENTARE_TETTO = 5164.57;
+
+    /**
      * Forme aziendali con il modo in cui si stima il carico fiscale.
      * 'flat'        = imposta sostitutiva su una quota forfettaria dei ricavi
      * 'progressive' = scaglioni IRPEF sull'utile
@@ -85,6 +97,15 @@ class FinanceService
         // scheda azienda ritrova la stessa stima di sempre.
         $inpsScheme   = (string) ($company['inps_scheme'] ?? 'separata');
         $customRate   = isset($company['contributions']) ? (float) $company['contributions'] : null;
+
+        // Versamenti a previdenza complementare dell'anno, dalla scheda
+        // azienda: quanto entra nella deduzione dipende dal regime, quindi la
+        // decisione sta in un metodo solo.
+        $complementare = $this->complementare(
+            max(0.0, (float) ($company['previdenza_complementare'] ?? 0)),
+            $mode
+        );
+        $warnings = array_merge($warnings, $complementare['warnings']);
 
         // L'imponibile cambia col regime: nel forfettario è una quota dei
         // ricavi, negli altri l'utile. Va calcolato prima delle voci
@@ -152,8 +173,12 @@ class FinanceService
         } else {
             $contributions = $this->contributions($taxable, $fiscal, $inpsScheme, $customRate);
 
-            // I contributi sono deducibili dal reddito imponibile IRPEF.
-            $irpefBase = max(0.0, $taxable - $contributions['total'] - $deductibleTotal);
+            // I contributi sono deducibili dal reddito imponibile IRPEF, e con
+            // loro la quota di previdenza complementare entro il tetto.
+            $irpefBase = max(
+                0.0,
+                $taxable - $contributions['total'] - $deductibleTotal - $complementare['deducibile']
+            );
 
             // Le addizionali dell'anno sono medie nazionali; se l'azienda
             // conosce le proprie (variano per regione e comune) valgono quelle.
@@ -285,6 +310,53 @@ class FinanceService
         };
 
         return max(0.0, $base) * ((float) $extra['rate'] / 100);
+    }
+
+    /**
+     * Parte dei versamenti a previdenza complementare che riduce l'imponibile.
+     *
+     * Nel forfettario non si deduce niente: l'imponibile è una quota
+     * forfettaria dei ricavi, non un reddito al netto dei costi, e i versamenti
+     * sono un impiego di reddito su cui l'imposta è già stata calcolata. Nelle
+     * società di capitali il versamento è del socio o del titolare, non un
+     * costo dell'impresa. In entrambi i casi la cifra non cambia la stima, e
+     * senza una riga d'avviso il campo della scheda sembrerebbe ignorato.
+     *
+     * Nel regime ordinario si deduce il minore fra versato e tetto; sopra il
+     * tetto si avvisa, perché la parte eccedente resta a carico e il numero
+     * del prospetto — identico a quello di chi versa esattamente il tetto —
+     * non lo lascerebbe capire.
+     *
+     * @return array{deducibile: float, warnings: list<string>}
+     */
+    private function complementare(float $versato, string $mode): array
+    {
+        if ($versato <= 0.0) {
+            return ['deducibile' => 0.0, 'warnings' => []];
+        }
+
+        if ($mode !== 'progressive') {
+            $motivo = $mode === 'flat'
+                ? 'Nel regime forfettario i versamenti a previdenza complementare non sono deducibili'
+                : 'Nelle società di capitali i versamenti a previdenza complementare del titolare non riducono l\'imponibile';
+
+            return ['deducibile' => 0.0, 'warnings' => [
+                $motivo . ' (' . $this->money($versato) . '): la stima non ne tiene conto.',
+            ]];
+        }
+
+        $warnings = [];
+
+        if ($versato > self::COMPLEMENTARE_TETTO) {
+            $warnings[] = 'I versamenti a previdenza complementare superano il tetto deducibile di '
+                . $this->money(self::COMPLEMENTARE_TETTO)
+                . ' l\'anno: la deduzione si ferma lì, la parte in più non riduce le imposte.';
+        }
+
+        return [
+            'deducibile' => min($versato, self::COMPLEMENTARE_TETTO),
+            'warnings'   => $warnings,
+        ];
     }
 
     /**

@@ -133,6 +133,9 @@ class FinanceReport
                     'add_comunale'        => $this->nullableRate($company['company_add_comunale'] ?? null),
                     // Voci aggiuntive della scheda azienda (INAIL, fondi...)
                     'extras'              => $this->taxExtras($company['company_tax_extras'] ?? null),
+                    // Quanto versato all'anno a un fondo pensione: si deduce nel
+                    // regime ordinario entro il tetto, non nel forfettario.
+                    'previdenza_complementare' => (float) ($company['company_previdenza_complementare'] ?? 0),
                 ]
             );
 

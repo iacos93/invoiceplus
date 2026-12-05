@@ -481,6 +481,73 @@ final class FinanceServiceTest extends CIUnitTestCase
         );
     }
 
+    // -- previdenza complementare --------------------------------------------
+
+    /**
+     * Al tetto la deduzione è piena: 30.000 − 5.164,57 = 24.835,43, tutto nel
+     * primo scaglione al 23%.
+     */
+    public function testPrevidenzaComplementareAlTettoDeduceTutto(): void
+    {
+        $senza = $this->svc->estimateTaxes('progressive', 30000, 30000, $this->params(), [
+            'inps_scheme' => 'separata', 'contributions' => 0.0,
+        ]);
+        $alTetto = $this->svc->estimateTaxes('progressive', 30000, 30000, $this->params(), [
+            'inps_scheme' => 'separata', 'contributions' => 0.0,
+            'previdenza_complementare' => 5164.57,
+        ]);
+
+        $this->assertEqualsWithDelta(7140.00, $this->lineAmount($senza, 'IRPEF'), 0.01);
+        $this->assertEqualsWithDelta(5712.15, $this->lineAmount($alTetto, 'IRPEF'), 0.01);
+        $this->assertSame([], $alTetto['warnings'], 'Al tetto non c\'è niente da avvisare');
+    }
+
+    /**
+     * Un euro sopra il tetto: la deduzione si ferma lì, l'IRPEF non cambia
+     * rispetto al tetto e il prospetto lo dice, invece di mostrare un numero
+     * identico senza spiegazione.
+     */
+    public function testPrevidenzaComplementareAppenaSopraIlTetto(): void
+    {
+        $alTetto = $this->svc->estimateTaxes('progressive', 30000, 30000, $this->params(), [
+            'inps_scheme' => 'separata', 'contributions' => 0.0,
+            'previdenza_complementare' => 5164.57,
+        ]);
+        $sopra = $this->svc->estimateTaxes('progressive', 30000, 30000, $this->params(), [
+            'inps_scheme' => 'separata', 'contributions' => 0.0,
+            'previdenza_complementare' => 5165.00,
+        ]);
+
+        $this->assertEqualsWithDelta(
+            $this->lineAmount($alTetto, 'IRPEF'),
+            $this->lineAmount($sopra, 'IRPEF'),
+            0.001,
+            'Oltre il tetto la deduzione non cresce'
+        );
+        $this->assertCount(1, $sopra['warnings']);
+        $this->assertStringContainsString('5.164,57', $sopra['warnings'][0]);
+    }
+
+    /** Nel forfettario non si deduce niente: l'imposta sostitutiva resta uguale. */
+    public function testPrevidenzaComplementareNelForfettarioNonDeduce(): void
+    {
+        $senza = $this->svc->estimateTaxes('flat', 30000, 30000, $this->params(), [
+            'coefficient' => 78, 'contributions' => 0.0,
+        ]);
+        $con = $this->svc->estimateTaxes('flat', 30000, 30000, $this->params(), [
+            'coefficient' => 78, 'contributions' => 0.0,
+            'previdenza_complementare' => 1000.00,
+        ]);
+
+        $this->assertEqualsWithDelta(
+            $this->lineAmount($senza, 'Imposta sostitutiva'),
+            $this->lineAmount($con, 'Imposta sostitutiva'),
+            0.001,
+            'Nel forfettario il versamento non riduce l\'imponibile'
+        );
+        $this->assertStringContainsString('non sono deducibili', $con['warnings'][0] ?? '');
+    }
+
     // -- invarianti ----------------------------------------------------------
 
     /**

@@ -745,6 +745,8 @@ return array (
   'inps_scheme_none' => 'Da scegliere — intanto la stima usa la gestione separata',
   'inps_help_separata' => 'Aliquota piena sul reddito, senza contributo fisso: è la cassa dei professionisti senza cassa propria, dei collaboratori e degli amministratori.',
   'inps_help_artigiani' => 'Contributo fisso fino al minimale e quota sull\'eccedenza fino al massimale. L\'aliquota del campo qui sopra vale sull\'eccedenza; il contributo fisso resta.',
+  'previdenza_complementare' => 'Versamenti a previdenza complementare',
+  'previdenza_complementare_help' => 'Quanto versato nell\'anno a un fondo pensione. Nel regime ordinario si deduce dal reddito fino a 5.164,57 €; nel forfettario non è deducibile, e la stima non ne tiene conto.',
   'forfettario_startup' => 'Forfettario agevolato',
   'forfettario_ordinary' => 'No — aliquota ordinaria 15%',
   'forfettario_reduced' => 'Sì — aliquota startup 5%',

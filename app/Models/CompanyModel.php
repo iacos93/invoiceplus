@@ -27,6 +27,9 @@ class CompanyModel extends IpBaseModel
         'company_phone', 'company_email', 'company_form', 'company_regime_fiscale', 'company_coefficient',
         'company_contributions', 'company_inps_scheme', 'company_forfettario_startup',
         'company_add_regionale', 'company_add_comunale',
+        // Versamenti a previdenza complementare dell'anno, deducibili solo nel
+        // regime ordinario e solo entro il tetto (FinanceService).
+        'company_previdenza_complementare',
         'company_tax_extras',
         'company_is_default',
         'company_is_active', 'company_date_created',
@@ -61,13 +64,16 @@ class CompanyModel extends IpBaseModel
 
     protected $validationRules = [
         'company_name'          => 'required',
-        'company_vat_id'        => 'permit_empty',
-        'company_tax_code'      => 'permit_empty',
+        // Partita IVA, codice fiscale e codice destinatario finiscono così
+        // come sono nell'XML di ogni fattura: un numero storto si scopre solo
+        // con lo scarto dello SdI, quando il documento è già numerato.
+        'company_vat_id'        => 'permit_empty|valid_vat_id',
+        'company_tax_code'      => 'permit_empty|valid_tax_code',
         // Codice destinatario SdI dell'azienda: sette caratteri come quello dei
         // clienti (maiuscole e cifre). Vuoto è ammesso: chi riceve solo via PEC
         // non ne ha bisogno, e un valore fuori misura finirebbe nel cassetto
         // di un altro.
-        'company_sdi_code'      => 'permit_empty|max_length[7]',
+        'company_sdi_code'      => 'permit_empty|valid_sdi_code',
         'company_address_1'     => 'permit_empty',
         'company_city'          => 'permit_empty',
         'company_state'         => 'permit_empty',
@@ -85,6 +91,10 @@ class CompanyModel extends IpBaseModel
         'company_forfettario_startup' => 'permit_empty|in_list[0,1]',
         'company_add_regionale' => 'permit_empty|decimal|greater_than_equal_to[0]',
         'company_add_comunale'  => 'permit_empty|decimal|greater_than_equal_to[0]',
+        // Vuoto = non compilato, zero = non versato: sono due cose diverse e
+        // il campo resta facoltativo. Il tetto non è un vincolo di validazione:
+        // chi versa di più deve poterlo scrivere, il prospetto avvisa.
+        'company_previdenza_complementare' => 'permit_empty|decimal|greater_than_equal_to[0]',
         'company_tax_extras'    => 'permit_empty',
         'company_carta_docente_code' => 'permit_empty|max_length[20]',
         'company_is_default'    => 'permit_empty',
