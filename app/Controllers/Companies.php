@@ -3,9 +3,11 @@
 namespace App\Controllers;
 
 use App\Models\CompanyModel;
+use App\Models\CompanyPrevidenzaModel;
 use App\Models\ExpenseCategoryModel;
 use App\Models\InvoiceGroupModel;
 use App\Models\PaymentMethodModel;
+use App\Services\FinanceReport;
 
 /**
  * Companies controller — soggetti giuridici e cambio azienda attiva.
@@ -73,6 +75,24 @@ class Companies extends BaseController
 
         if ($request->getMethod() === 'POST') {
             $post = $request->getPost();
+
+            // Il versato a previdenza complementare non è più una colonna della
+            // scheda: è un importo dell'anno (CompanyPrevidenzaModel), e la
+            // scheda mostra e scrive quello dell'anno in esame. Si valida qui
+            // insieme all'azienda, così un importo storto non lascia salvata
+            // metà scheda. Vuoto = non compilato, zero = non versato.
+            $previdenzaModel  = new CompanyPrevidenzaModel();
+            $previdenzaAnno   = FinanceReport::currentYear();
+            $previdenza       = trim((string) ($post['company_previdenza_complementare'] ?? ''));
+            $previdenza       = $previdenza === '' ? null : (float) str_replace(',', '.', $previdenza);
+            $previdenzaValida = $previdenzaModel->validate([
+                'previdenza_year'   => $previdenzaAnno,
+                'previdenza_amount' => $previdenza,
+            ]);
+            $previdenzaErrors = $previdenzaValida
+                ? []
+                : ['company_previdenza_complementare' => (string) ($previdenzaModel->errors()['previdenza_amount'] ?? '')];
+
             // Booleani nativi: PostgreSQL rifiuta gli interi su colonne boolean.
             $post['company_is_default'] = empty($post['company_is_default']) ? false : true;
             $post['company_is_active']  = empty($post['company_is_active']) ? false : true;
@@ -97,9 +117,13 @@ class Companies extends BaseController
             $logoErrors = [];
             $logos      = $this->incomingLogos($logoErrors);
 
-            if ($this->companyModel->validate($post) && $logoErrors === []) {
+            if ($this->companyModel->validate($post) && $logoErrors === [] && $previdenzaValida) {
                 $isNew     = !$id;
                 $companyId = $this->companyModel->saveCompany($id, $this->companyModel->dbArrayFromPost($post));
+
+                if (! $previdenzaModel->saveAmount($companyId, $previdenzaAnno, $previdenza)) {
+                    session()->setFlashdata('alert_error', 'Azienda salvata, ma il versato a previdenza complementare non è stato registrato.');
+                }
 
                 $logoFailure = $this->saveLogos($companyId, $logos, $post);
 
@@ -135,9 +159,11 @@ class Companies extends BaseController
             }
 
             return view('companies/form', [
-                'company_id' => $id, 'errors' => $this->companyModel->errors() + $logoErrors, 'model' => $this->companyModel,
+                'company_id' => $id, 'errors' => $this->companyModel->errors() + $previdenzaErrors + $logoErrors, 'model' => $this->companyModel,
                 'invoice_groups' => $this->groupsOf($id),
                 'countries' => get_country_list(trans('cldr')),
+                'previdenza' => $post['company_previdenza_complementare'] ?? '',
+                'previdenza_year' => $previdenzaAnno,
             ]);
         }
 
@@ -145,10 +171,16 @@ class Companies extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        $previdenzaAnno = FinanceReport::currentYear();
+
         return view('companies/form', [
             'company_id' => $id, 'errors' => [], 'model' => $this->companyModel,
             'invoice_groups' => $this->groupsOf($id),
             'countries' => get_country_list(trans('cldr')),
+            // Il versato è dell'anno in esame: cambiando anno si vede (e si
+            // scrive) quello di quell'anno, non l'ultimo inserito.
+            'previdenza' => $id ? (new CompanyPrevidenzaModel())->amountFor($previdenzaAnno, $id) : null,
+            'previdenza_year' => $previdenzaAnno,
         ]);
     }
 

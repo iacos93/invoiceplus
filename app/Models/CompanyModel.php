@@ -27,9 +27,6 @@ class CompanyModel extends IpBaseModel
         'company_phone', 'company_email', 'company_form', 'company_regime_fiscale', 'company_coefficient',
         'company_contributions', 'company_inps_scheme', 'company_forfettario_startup',
         'company_add_regionale', 'company_add_comunale',
-        // Versamenti a previdenza complementare dell'anno, deducibili solo nel
-        // regime ordinario e solo entro il tetto (FinanceService).
-        'company_previdenza_complementare',
         'company_tax_extras',
         'company_is_default',
         'company_is_active', 'company_date_created',
@@ -91,10 +88,6 @@ class CompanyModel extends IpBaseModel
         'company_forfettario_startup' => 'permit_empty|in_list[0,1]',
         'company_add_regionale' => 'permit_empty|decimal|greater_than_equal_to[0]',
         'company_add_comunale'  => 'permit_empty|decimal|greater_than_equal_to[0]',
-        // Vuoto = non compilato, zero = non versato: sono due cose diverse e
-        // il campo resta facoltativo. Il tetto non è un vincolo di validazione:
-        // chi versa di più deve poterlo scrivere, il prospetto avvisa.
-        'company_previdenza_complementare' => 'permit_empty|decimal|greater_than_equal_to[0]',
         'company_tax_extras'    => 'permit_empty',
         'company_carta_docente_code' => 'permit_empty|max_length[20]',
         'company_is_default'    => 'permit_empty',

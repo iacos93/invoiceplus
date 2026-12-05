@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CompanyPrevidenzaModel;
 use App\Models\ExpenseModel;
 use App\Models\F24Model;
 use App\Models\FiscalYearModel;
@@ -133,9 +134,12 @@ class FinanceReport
                     'add_comunale'        => $this->nullableRate($company['company_add_comunale'] ?? null),
                     // Voci aggiuntive della scheda azienda (INAIL, fondi...)
                     'extras'              => $this->taxExtras($company['company_tax_extras'] ?? null),
-                    // Quanto versato all'anno a un fondo pensione: si deduce nel
-                    // regime ordinario entro il tetto, non nel forfettario.
-                    'previdenza_complementare' => (float) ($company['company_previdenza_complementare'] ?? 0),
+                    // Quanto versato a un fondo pensione nell'anno in esame: si
+                    // deduce nel regime ordinario entro il tetto, non nel
+                    // forfettario. Si legge per anno, non dalla scheda: il
+                    // versato di un anno vale per quell'anno, e l'anno dopo il
+                    // prospetto non deve continuare a dedurlo.
+                    'previdenza_complementare' => (float) ((new CompanyPrevidenzaModel())->amountFor($year, $companyId) ?? 0.0),
                 ]
             );
 

@@ -722,7 +722,7 @@ return array (
   'inps_help_separata' => 'Full rate on income, with no fixed contribution: the fund of professionals without their own fund, collaborators and directors.',
   'inps_help_artigiani' => 'A fixed contribution up to the minimum threshold and a share on the excess up to the cap. The rate in the field above applies to the excess; the fixed contribution stays.',
   'previdenza_complementare' => 'Supplementary pension contributions',
-  'previdenza_complementare_help' => 'Amount paid into a pension fund during the year. Under the ordinary regime it is deducted from income up to €5,164.57; under the flat-rate regime it is not deductible and the estimate does not account for it.',
+  'previdenza_complementare_help' => 'Amount paid into a pension fund during the year. Under the ordinary regime it is deducted from income up to €5,164.57; under the flat-rate regime it is not deductible and the estimate does not account for it. The value belongs to the year shown: in other years the estimate does not deduct it.',
   'forfettario_startup' => 'Reduced flat-rate scheme',
   'forfettario_ordinary' => 'No — standard 15% rate',
   'forfettario_reduced' => 'Yes — 5% startup rate',

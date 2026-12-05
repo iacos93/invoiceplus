@@ -248,16 +248,24 @@
                              su una base. Il tetto di 5.164,57 € e il divieto nel
                              forfettario sono leggi (D.Lgs. 252/2005), non
                              impostazioni: il numero sta in FinanceService, qui
-                             si spiega soltanto. */ ?>
+                             si spiega soltanto. L'anno in etichetta non è un
+                             dettaglio: lo stesso campo mostra un valore diverso
+                             per ogni anno, e senza dirlo sembrerebbe che il
+                             versato sparisca cambiando periodo. */ ?>
                     <div class="ip-doc-field ip-regime-field" data-forms="forfettario,semplificato">
-                        <label class="ip-doc-label" for="company_previdenza_complementare"><?= trans('previdenza_complementare', '', 'Versamenti a previdenza complementare') ?></label>
+                        <label class="ip-doc-label" for="company_previdenza_complementare">
+                            <?= trans('previdenza_complementare', '', 'Versamenti a previdenza complementare') ?> <?= (int) $previdenza_year ?>
+                        </label>
                         <div class="ip-input-suffix">
                             <input type="number" step="0.01" min="0" name="company_previdenza_complementare" id="company_previdenza_complementare"
                                    class="form-control" placeholder="0,00"
-                                   value="<?= esc($model->formValue('company_previdenza_complementare')) ?>">
+                                   value="<?= esc($previdenza ?? '') ?>">
                             <span class="ip-input-suffix__mark">€</span>
                         </div>
                         <p class="ip-number-help"><?= trans('previdenza_complementare_help', '', 'Quanto versato nell\'anno a un fondo pensione. Nel regime ordinario si deduce dal reddito fino a 5.164,57 €; nel forfettario non è deducibile, e la stima non ne tiene conto.') ?></p>
+                        <?php if (!empty($errors['company_previdenza_complementare'])): ?>
+                            <span class="ip-field-error"><?= esc($errors['company_previdenza_complementare']) ?></span>
+                        <?php endif; ?>
                     </div>
 
                     <?php /* Le addizionali dei parametri per anno sono medie
