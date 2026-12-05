@@ -24,6 +24,23 @@ if (! function_exists('ip_url')) {
     }
 }
 
+if (! function_exists('ip_list_url')) {
+    /**
+     * URL di una lista che porta con sé le righe per pagina.
+     *
+     * I filtri di stato sono link, non moduli: cambiando filtro la pagina si
+     * ricarica e senza `per_page` la lista tornava al numero delle
+     * Impostazioni, buttando via la scelta fatta nel footer della tabella.
+     * Il valore scritto è quello che la lista usa davvero — list_per_page(),
+     * già validato — così il filtro apre la stessa pagina che si stava
+     * leggendo, anche quando il parametro della richiesta era fuori misura.
+     */
+    function ip_list_url(string $path = ''): string
+    {
+        return site_url(trim($path, '/')) . '?per_page=' . list_per_page();
+    }
+}
+
 if (! function_exists('ip_resource_url')) {
     /**
      * Compone l'URL di una risorsa CRUD a partire da gruppo/azione/id.

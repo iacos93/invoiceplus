@@ -17,22 +17,22 @@ $status_label_class = [
 ?>
 
 <?php $actions = '<button type="button" class="btn btn-secondary btn-sm submenu-toggle d-lg-none" data-bs-toggle="collapse" data-bs-target="#ip-status-submenu-collapse"><i class="fa fa-solid fa-filter" aria-hidden="true"></i> ' . trans('filter', '', 'Filtra') . '</button>'; ?>
-<?php $filters = '<div class="btn-group btn-group-sm index-options"><a href="' . site_url('guest/invoices/status/open') . '" class="btn ' . ($status === 'open' ? 'btn-primary' : 'btn-secondary') . '">' . trans('open', '', 'Aperte') . '</a><a href="' . site_url('guest/invoices/status/paid') . '" class="btn ' . ($status === 'paid' ? 'btn-primary' : 'btn-secondary') . '">' . trans('paid', '', 'Pagate') . '</a><a href="' . site_url('guest/invoices/status/overdue') . '" class="btn ' . ($status === 'overdue' ? 'btn-primary' : 'btn-secondary') . '">' . trans('overdue', '', 'Scadute') . '</a></div>'; ?>
+<?php $filters = '<div class="btn-group btn-group-sm index-options"><a href="' . ip_list_url('guest/invoices/status/open') . '" class="btn ' . ($status === 'open' ? 'btn-primary' : 'btn-secondary') . '">' . trans('open', '', 'Aperte') . '</a><a href="' . ip_list_url('guest/invoices/status/paid') . '" class="btn ' . ($status === 'paid' ? 'btn-primary' : 'btn-secondary') . '">' . trans('paid', '', 'Pagate') . '</a><a href="' . ip_list_url('guest/invoices/status/overdue') . '" class="btn ' . ($status === 'overdue' ? 'btn-primary' : 'btn-secondary') . '">' . trans('overdue', '', 'Scadute') . '</a></div>'; ?>
 <?= $this->include('layout/headerbar', ['title' => trans('invoices', '', 'Fatture'), 'actions' => $actions, 'filters' => $filters]) ?>
 
 <div id="submenu">
     <div class="collapse clearfix" id="ip-status-submenu-collapse">
         <div class="submenu-row">
             <div class="btn-group btn-group-sm index-options">
-                <a href="<?= site_url('guest/invoices/status/open') ?>"
+                <a href="<?= ip_list_url('guest/invoices/status/open') ?>"
                    class="btn <?= $status === 'open' ? 'btn-primary' : 'btn-secondary' ?>">
                     <?= trans('open', '', 'Aperte') ?>
                 </a>
-                <a href="<?= site_url('guest/invoices/status/paid') ?>"
+                <a href="<?= ip_list_url('guest/invoices/status/paid') ?>"
                    class="btn <?= $status === 'paid' ? 'btn-primary' : 'btn-secondary' ?>">
                     <?= trans('paid', '', 'Pagate') ?>
                 </a>
-                <a href="<?= site_url('guest/invoices/status/overdue') ?>"
+                <a href="<?= ip_list_url('guest/invoices/status/overdue') ?>"
                    class="btn <?= $status === 'overdue' ? 'btn-primary' : 'btn-secondary' ?>">
                     <?= trans('overdue', '', 'Scadute') ?>
                 </a>

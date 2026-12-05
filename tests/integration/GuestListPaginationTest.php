@@ -199,6 +199,101 @@ final class GuestListPaginationTest extends CIUnitTestCase
         }
     }
 
+    /**
+     * I link del pager portano con sé le righe per pagina.
+     *
+     * La pagina si legge dall'indirizzo: se il numero di righe non viaggia con
+     * il link, chi ha scelto 25 righe e passa alla seconda pagina si ritrova il
+     * valore delle Impostazioni, e la pagina che legge non è quella che aveva
+     * davanti. Il numero scritto nei link è quello che la lista usa davvero,
+     * non il per_page grezzo della richiesta: chiesto a mano fuori misura, la
+     * lista ripiega su 15 righe e i link devono dire 15, altrimenti mandano a
+     * una pagina che non esiste.
+     */
+    public function testILinkDelPagerPortanoLeRighePerPagina(): void
+    {
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $cliente = $this->cliente($db, 'Portale Pager Righe');
+            $this->fatture($db, $cliente, 'PAG-RIG', 17);
+
+            $db->table('ip_user_clients')->where('user_id', 1)->delete();
+            $db->table('ip_user_clients')->insert(['user_id' => 1, 'client_id' => $cliente]);
+
+            session()->set(['user_id' => 1, 'user_type' => 2]);
+            $_GET = ['per_page' => '99999'];
+
+            $controller = new GuestInvoices();
+            $controller->initController(service('request'), service('response'), service('logger'));
+            $html = (string) $controller->status('open');
+
+            $this->assertSame(15, substr_count($html, 'PAG-RIG-'), 'La lista ripiega sul valore delle Impostazioni');
+
+            preg_match_all('/class="page-link" href="([^"]+)"/', $html, $link);
+            $this->assertNotEmpty($link[1], 'Con diciassette righe il pager deve esserci');
+
+            foreach ($link[1] as $url) {
+                $this->assertStringContainsString('per_page=15', $url, 'Il link porta un numero di righe diverso da quello della lista');
+            }
+        } finally {
+            $_GET = [];
+            $db->transRollback();
+        }
+    }
+
+    /**
+     * I filtri di stato del portale portano con sé le righe per pagina.
+     *
+     * «Aperte», «Pagate» e «Scadute» sono link, non moduli: senza il parametro
+     * cambiarli riportava la lista alle righe delle Impostazioni. Il numero
+     * scritto è quello che la lista usa, non il per_page grezzo della
+     * richiesta: chiesto a mano fuori misura, la lista ripiega su 15 righe e i
+     * link devono dire 15.
+     */
+    public function testIFiltriDiStatoPortanoLeRighePerPagina(): void
+    {
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $cliente = $this->cliente($db, 'Portale Filtri Righe');
+            $this->fatture($db, $cliente, 'PAG-FIL', 3);
+
+            $db->table('ip_user_clients')->where('user_id', 1)->delete();
+            $db->table('ip_user_clients')->insert(['user_id' => 1, 'client_id' => $cliente]);
+            session()->set(['user_id' => 1, 'user_type' => 2]);
+
+            $controller = new GuestInvoices();
+            $controller->initController(service('request'), service('response'), service('logger'));
+
+            service('request')->setGlobal('get', ['per_page' => '25']);
+            $html = (string) $controller->status('open');
+
+            foreach (['open', 'paid', 'overdue'] as $stato) {
+                $this->assertStringContainsString(
+                    'guest/invoices/status/' . $stato . '?per_page=25',
+                    $html,
+                    'Il filtro «' . $stato . '» non porta le righe per pagina scelte'
+                );
+            }
+
+            service('request')->setGlobal('get', ['per_page' => '99999']);
+            $html = (string) $controller->status('open');
+
+            $this->assertStringContainsString(
+                'guest/invoices/status/open?per_page=15',
+                $html,
+                'Il filtro deve portare il valore validato, non quello grezzo della richiesta'
+            );
+        } finally {
+            service('request')->setGlobal('get', []);
+            session()->remove(['user_id', 'user_type']);
+            $db->transRollback();
+        }
+    }
+
     private function cliente(\CodeIgniter\Database\BaseConnection $db, string $nome): int
     {
         $db->table('ip_clients')->insert(['client_name' => $nome, 'company_id' => 1]);
