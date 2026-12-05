@@ -29,10 +29,13 @@ class SupplierModel extends IpBaseModel
 
     protected $validationRules = [
         'supplier_name'      => 'required',
-        'supplier_vat_id'    => 'permit_empty|max_length[30]',
-        'supplier_tax_code'  => 'permit_empty|max_length[30]',
+        // Stesse regole dei clienti e della scheda azienda (FiscalRules):
+        // l'anagrafica fornitore arriva al SdI per le fatture passive, e un
+        // numero storto lo rifiuta lo stesso.
+        'supplier_vat_id'    => 'permit_empty|valid_vat_id',
+        'supplier_tax_code'  => 'permit_empty|valid_tax_code',
         'supplier_email'     => 'permit_empty|valid_email',
-        'supplier_sdi_code'  => 'permit_empty|alpha_numeric|max_length[7]',
+        'supplier_sdi_code'  => 'permit_empty|valid_sdi_code',
         'supplier_sdi_pec'   => 'permit_empty|valid_email',
         'supplier_address_1' => 'permit_empty',
         'supplier_address_2' => 'permit_empty',

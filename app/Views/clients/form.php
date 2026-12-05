@@ -254,12 +254,18 @@ $this->setVar('pageTitle', $formTitle);
                             <label class="ip-doc-label" for="client_vat_id"><?= trans('vat_id') ?></label>
                             <input type="text" name="client_vat_id" id="client_vat_id" class="form-control"
                                    value="<?= esc(old('client_vat_id', $model->formValue('client_vat_id'))) ?>">
+                            <?php if (!empty($errors['client_vat_id'])): ?>
+                                <span class="ip-field-error"><?= esc($errors['client_vat_id']) ?></span>
+                            <?php endif; ?>
                         </div>
 
                         <div class="ip-doc-field">
                             <label class="ip-doc-label" for="client_tax_code"><?= trans('tax_code') ?></label>
                             <input type="text" name="client_tax_code" id="client_tax_code" class="form-control"
                                    value="<?= esc(old('client_tax_code', $model->formValue('client_tax_code'))) ?>">
+                            <?php if (!empty($errors['client_tax_code'])): ?>
+                                <span class="ip-field-error"><?= esc($errors['client_tax_code']) ?></span>
+                            <?php endif; ?>
                         </div>
 
                         <?php
@@ -312,6 +318,9 @@ $this->setVar('pageTitle', $formTitle);
                             <input type="text" name="client_sdi_code" id="client_sdi_code" class="form-control"
                                    maxlength="7" autocomplete="off"
                                    value="<?= esc(old('client_sdi_code', $model->formValue('client_sdi_code'))) ?>">
+                            <?php if (!empty($errors['client_sdi_code'])): ?>
+                                <span class="ip-field-error"><?= esc($errors['client_sdi_code']) ?></span>
+                            <?php endif; ?>
                             <p class="ip-field-help" id="ip-sdi-help"></p>
                         </div>
 

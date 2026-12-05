@@ -94,7 +94,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
      */
     public function testRinominareIlClienteNonToccaLaFatturaGiaEmessa(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
         $fattura = $this->fatturaEmessa($cliente);
 
         $prima = (new InvoiceModel())->getById($fattura);
@@ -117,7 +117,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
     /** Preventivi e DDT seguono la stessa regola della fattura. */
     public function testPreventivoEDdtRestanoAlNominativoDiQuandoSonoNati(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
 
         $preventivo = (int) (new QuoteModel())->saveRecord(null, [
             'client_id'           => $cliente,
@@ -150,8 +150,8 @@ final class ClientSnapshotTest extends CIUnitTestCase
      */
     public function testCambiareIlClienteDellaFatturaAggiornaLaCopia(): void
     {
-        $alfa  = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
-        $gamma = $this->cliente('Gamma Srl', 'Corso Italia 2', 'IT09876543210');
+        $alfa  = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
+        $gamma = $this->cliente('Gamma Srl', 'Corso Italia 2', 'IT09876543217');
 
         $fattura = $this->fatturaEmessa($alfa);
 
@@ -169,7 +169,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
      */
     public function testDocumentoSenzaCopiaMostraLAnagrafica(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
         $fattura = $this->fattura($cliente);
 
         $this->testDb->table('ip_invoices')
@@ -185,18 +185,18 @@ final class ClientSnapshotTest extends CIUnitTestCase
      */
     public function testLaBozzaSegueLAnagrafica(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
         $fattura = $this->fattura($cliente);
 
         (new ClientModel())->saveRecord($cliente, [
             'client_name'   => 'Beta Srl',
-            'client_vat_id' => 'IT11111111111',
+            'client_vat_id' => 'IT12345678903',
         ]);
 
         $bozza = (new InvoiceModel())->getById($fattura);
 
         $this->assertSame('Beta Srl', $bozza['client_name'], 'Bozza: deve mostrare il nome corretto in anagrafica');
-        $this->assertSame('IT11111111111', $bozza['client_vat_id'], 'Bozza: deve partire con la partita IVA corretta');
+        $this->assertSame('IT12345678903', $bozza['client_vat_id'], 'Bozza: deve partire con la partita IVA corretta');
     }
 
     /**
@@ -206,7 +206,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
      */
     public function testLInvioFermaLIntestazioneDiQuelMomento(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
         $fattura = $this->fattura($cliente);
 
         (new ClientModel())->saveRecord($cliente, ['client_name' => 'Beta Srl']);
@@ -223,7 +223,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
     /** Salva anche la copia sul documento, non solo sull'anagrafica. */
     public function testLaFatturaPortaLaCopiaDelCliente(): void
     {
-        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567890');
+        $cliente = $this->cliente('Alfa Srl', 'Via Roma 1', 'IT01234567897');
         $fattura = $this->fattura($cliente);
 
         $copia = json_decode(
@@ -238,7 +238,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
         $this->assertIsArray($copia, 'client_snapshot non è JSON');
         $this->assertSame($cliente, (int) $copia['client_id']);
         $this->assertSame('Alfa Srl', $copia['client_name']);
-        $this->assertSame('IT01234567890', $copia['client_vat_id']);
+        $this->assertSame('IT01234567897', $copia['client_vat_id']);
     }
 
     private function cliente(string $nome, string $indirizzo, string $partita): int
@@ -250,7 +250,7 @@ final class ClientSnapshotTest extends CIUnitTestCase
             'client_zip'       => '20100',
             'client_country'   => 'IT',
             'client_vat_id'    => $partita,
-            'client_tax_code'  => '01234567890',
+            'client_tax_code'  => '01234567897',
             'company_id'       => 1,
         ]);
 

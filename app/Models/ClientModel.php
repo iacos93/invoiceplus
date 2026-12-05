@@ -59,8 +59,12 @@ class ClientModel extends IpBaseModel
         'client_mobile'        => 'permit_empty',
         'client_email'         => 'permit_empty|valid_email',
         'client_web'           => 'permit_empty',
-        'client_vat_id'        => 'permit_empty',
-        'client_tax_code'      => 'permit_empty',
+        // Partita IVA, codice fiscale e codice destinatario finiscono così
+        // come sono nell'XML di ogni fattura: un numero storto si scopre dallo
+        // scarto dello SdI, quando il documento è già numerato. Stesse regole
+        // della scheda azienda (FiscalRules).
+        'client_vat_id'        => 'permit_empty|valid_vat_id',
+        'client_tax_code'      => 'permit_empty|valid_tax_code',
         'client_iban'          => 'permit_empty',
         'client_active'        => 'permit_empty',
         'client_birthdate'     => 'permit_empty',
@@ -69,7 +73,7 @@ class ClientModel extends IpBaseModel
         'client_default_payment_method_id' => 'permit_empty|is_natural',
         'client_payment_days'              => 'permit_empty|is_natural',
         'client_discount_default'          => 'permit_empty|decimal',
-        'client_sdi_code'                  => 'permit_empty|max_length[7]',
+        'client_sdi_code'                  => 'permit_empty|valid_sdi_code',
         'client_sdi_pec'                   => 'permit_empty|valid_email',
     ];
 

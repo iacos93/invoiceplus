@@ -141,7 +141,7 @@ final class ExpenseWritesTest extends CIUnitTestCase
         $risposta = $this->inviaConToken('/expenses/form', [
             'expense_date'   => date('Y-m-d'),
             'supplier_name'  => 'Fornitore Collaudo Nuovo',
-            'supplier_vat'   => '09876543210',
+            'supplier_vat'   => '09876543217',
             'expense_amount' => '50,00',
             'expense_tax'    => '0,00',
             'expense_total'  => '50,00',
@@ -164,7 +164,7 @@ final class ExpenseWritesTest extends CIUnitTestCase
 
         $this->assertNotNull($fornitore, 'Fornitore: non è stato creato in anagrafica');
         $this->assertSame('Fornitore Collaudo Nuovo', $fornitore['supplier_name']);
-        $this->assertSame('09876543210', $fornitore['supplier_vat_id']);
+        $this->assertSame('09876543217', $fornitore['supplier_vat_id']);
         $this->assertSame(1, (int) $fornitore['company_id']);
     }
 

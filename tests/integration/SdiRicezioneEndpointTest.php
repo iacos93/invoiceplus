@@ -117,7 +117,7 @@ final class SdiRicezioneEndpointTest extends CIUnitTestCase
         (new ReflectionClass(SettingModel::class))->getProperty('settingsCache')->setValue(null, $extra + $tutte);
     }
 
-    private function fattura(string $partitaIvaCommittente, string $numero, string $fornitore = '09876543210'): string
+    private function fattura(string $partitaIvaCommittente, string $numero, string $fornitore = '09876543217'): string
     {
         return <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
