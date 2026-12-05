@@ -105,7 +105,7 @@ class McpTools
         return [
             [
                 'name'        => 'list_companies',
-                'description' => 'Elenca le aziende (soggetti giuridici) configurate nell\'installazione. Utile per capire su quale azienda opera l\'integrazione.',
+                'description' => 'Restituisce l\'azienda su cui opera l\'integrazione (mcp_company_id): è l\'unica visibile, perché la chiave è vincolata a un solo soggetto giuridico.',
                 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'additionalProperties' => false],
             ],
             [
@@ -428,9 +428,17 @@ class McpTools
             $result = $handlers[$name]($arguments);
 
             return [
-                'content' => [['type' => 'text', 'text' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)]],
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE),
+                ]],
                 'isError' => false,
             ];
+        } catch (ToolException $e) {
+            // Rifiuto previsto: il messaggio è scritto per l'agente. Non è un
+            // errore del server, quindi non sporca il log né riceve un
+            // identificativo che non servirebbe a nessuno.
+            return self::error($e->getMessage());
         } catch (\Throwable $e) {
             return self::internalError($name, $e);
         }
@@ -458,15 +466,20 @@ class McpTools
     {
         $model = new ClientModel();
 
-        $clients = !empty($p['query'])
-            ? $model->filterByKeywords(preg_split('/\s+/', trim((string) $p['query'])))
-            : $model->getAllOrdered();
-
+        // Il filtro sull'attivo resta nella query: applicarlo dopo il LIMIT
+        // restituirebbe meno righe del richiesto (o nessuna), perché le
+        // prime N comprenderebbero anche i clienti spenti.
         if (array_key_exists('active', $p) && $p['active'] !== null) {
-            $clients = array_values(array_filter($clients, static fn($c) => (int) $c['client_active'] === (int) $p['active']));
+            $model = $p['active'] ? $model->isActive() : $model->isInactive();
         }
 
-        return array_slice($clients, 0, self::limit($p));
+        $limit = self::limit($p);
+
+        if (!empty($p['query'])) {
+            return $model->filterByKeywords(preg_split('/\s+/', trim((string) $p['query'])), $limit);
+        }
+
+        return $model->getAllOrdered(limit: $limit);
     }
 
     /** @return array<string, mixed> */
@@ -481,14 +494,14 @@ class McpTools
         $client = (new ClientModel())->getByIdWithTotals($clientId);
 
         if (!$client) {
-            throw new \RuntimeException('Cliente non trovato: ' . $clientId);
+            throw new ToolException('Cliente non trovato: ' . $clientId);
         }
 
-        $invoices = (new InvoiceModel())->byClient((int) $client['client_id']);
+        $invoices = (new InvoiceModel())->byClient((int) $client['client_id'], 10);
 
         $client['recent_invoices'] = array_map(
             static fn($i) => self::compactInvoice($i),
-            array_slice($invoices, 0, 10)
+            $invoices
         );
 
         return $client;
@@ -498,16 +511,18 @@ class McpTools
     private static function listInvoices(array $p): array
     {
         $model = new InvoiceModel();
+        $limit = self::limit($p);
 
         $invoices = !empty($p['query'])
-            ? $model->filterByKeywords(preg_split('/\s+/', trim((string) $p['query'])))
+            ? $model->filterByKeywords(preg_split('/\s+/', trim((string) $p['query'])), $limit)
             : $model->getAllWithStatus(
                 (string) ($p['status'] ?? 'all'),
                 (int) ($p['year'] ?? 0),
-                (int) ($p['month'] ?? 0)
+                (int) ($p['month'] ?? 0),
+                limit: $limit
             );
 
-        return array_map(static fn($i) => self::compactInvoice($i), array_slice($invoices, 0, self::limit($p)));
+        return array_map(static fn($i) => self::compactInvoice($i), $invoices);
     }
 
     /** @return array<string, mixed> */
@@ -523,7 +538,7 @@ class McpTools
         $invoice = (new InvoiceModel())->getById($invoiceId);
 
         if (!$invoice) {
-            throw new \RuntimeException('Fattura non trovata: ' . $invoiceId);
+            throw new ToolException('Fattura non trovata: ' . $invoiceId);
         }
 
         $invoice['items']    = (new ItemModel())->getByInvoice($invoiceId);
@@ -543,7 +558,8 @@ class McpTools
         $quotes = (new QuoteModel())->getAllWithStatus(
             (string) ($p['status'] ?? 'all'),
             (int) ($p['year'] ?? 0),
-            (int) ($p['month'] ?? 0)
+            (int) ($p['month'] ?? 0),
+            limit: self::limit($p)
         );
 
         $compact = array_map(static function ($q) {
@@ -560,7 +576,7 @@ class McpTools
             ];
         }, $quotes);
 
-        return array_slice($compact, 0, self::limit($p));
+        return $compact;
     }
 
     /** @return array<string, mixed> */
@@ -575,7 +591,7 @@ class McpTools
         $quote = (new QuoteModel())->getByIdWithJoins($quoteId);
 
         if (!$quote) {
-            throw new \RuntimeException('Preventivo non trovato: ' . $quoteId);
+            throw new ToolException('Preventivo non trovato: ' . $quoteId);
         }
 
         $quote['items'] = (new QuoteItemModel())->getByQuote($quoteId);
@@ -590,16 +606,17 @@ class McpTools
     private static function listPayments(array $p): array
     {
         $model = new PaymentModel();
+        $limit = self::limit($p);
 
         if (!empty($p['invoice_id'])) {
-            $payments = $model->getByInvoice((int) $p['invoice_id']);
+            $payments = $model->getByInvoice((int) $p['invoice_id'], $limit);
         } elseif (!empty($p['client_id'])) {
-            $payments = $model->byClient((int) $p['client_id']);
+            $payments = $model->byClient((int) $p['client_id'], $limit);
         } else {
-            $payments = $model->getAllOrdered();
+            $payments = $model->getAllOrdered($limit);
         }
 
-        return array_slice($payments, 0, self::limit($p));
+        return $payments;
     }
 
     /** @return array<string, mixed> */
@@ -608,10 +625,18 @@ class McpTools
         $year  = (int) ($p['year'] ?? 0);
         $scope = company_scope_sql('i');
 
-        $sql = "SELECT i.invoice_status_id AS s, COUNT(*) AS cnt, COALESCE(SUM(a.invoice_total), 0) AS total
+        // L'anno è un intervallo di date, non EXTRACT(...) = anno: così il
+        // confronto usa l'indice su invoice_date_created invece di calcolare
+        // un'espressione su ogni riga dell'archivio.
+        $period = $year > 0
+            ? " AND i.invoice_date_created >= '" . $year . "-01-01'"
+                . " AND i.invoice_date_created < '" . ($year + 1) . "-01-01'"
+            : '';
+
+        $sql = 'SELECT i.invoice_status_id AS s, COUNT(*) AS cnt, COALESCE(SUM(a.invoice_total), 0) AS total
                 FROM ip_invoices i
                 LEFT JOIN ip_invoice_amounts a ON a.invoice_id = i.invoice_id
-                WHERE 1 = 1" . ($year > 0 ? ' AND EXTRACT(YEAR FROM i.invoice_date_created) = ' . $year : '') . $scope . '
+                WHERE 1 = 1' . $period . $scope . '
                 GROUP BY i.invoice_status_id';
 
         $rows = \Config\Database::connect()->query($sql)->getResultArray();
@@ -716,7 +741,7 @@ class McpTools
         $unknown = array_diff_key($wanted, $valid);
 
         if ($unknown !== []) {
-            throw new \RuntimeException(
+            throw new ToolException(
                 'Voce di ricavo inesistente, disattivata o di un\'altra azienda: '
                 . implode(', ', array_keys($unknown))
                 . '. Usa list_costing_accounts per gli id validi.'
@@ -772,13 +797,13 @@ class McpTools
         $model = new ClientModel();
 
         if (empty($p['client_name'])) {
-            throw new \RuntimeException('client_name è obbligatorio');
+            throw new ToolException('client_name è obbligatorio');
         }
 
         $duplicate = $model->findDuplicate((string) $p['client_name'], (string) ($p['client_surname'] ?? ''));
 
         if ($duplicate) {
-            throw new \RuntimeException('Cliente già esistente con questo nome e cognome (client_id '
+            throw new ToolException('Cliente già esistente con questo nome e cognome (client_id '
                 . (int) $duplicate['client_id'] . '): aggiorna quello invece di creare un duplicato');
         }
 
@@ -787,7 +812,7 @@ class McpTools
         }
 
         if (!$model->validate($p)) {
-            throw new \RuntimeException(implode(' ', $model->errors()));
+            throw new ToolException(implode(' ', $model->errors()));
         }
 
         $clientId = (int) $model->saveRecord(null, $model->dbArrayFromPost($p));
@@ -816,10 +841,12 @@ class McpTools
         unset($dbArray['client_active']);
 
         if (empty($dbArray)) {
-            throw new \RuntimeException('Nessun campo da aggiornare');
+            throw new ToolException('Nessun campo da aggiornare');
         }
 
-        $model->update($id, $dbArray);
+        if (!$model->update($id, $dbArray)) {
+            throw new ToolException($model->saveErrorSummary());
+        }
 
         return ['client_id' => $id, 'success' => true];
     }
@@ -869,19 +896,27 @@ class McpTools
         $post = $p;
         unset($post['items']);
 
+        $items = self::itemsArgument($p);
+
         self::assertInvoiceGroup((int) ($post['invoice_group_id'] ?? 0));
         self::scopedFind(new ClientModel(), (int) ($post['client_id'] ?? 0), 'Cliente');
-        self::assertCostingAccounts((array) ($p['items'] ?? []));
+        self::assertCostingAccounts($items);
 
         if (!isset($post['invoice_date_created']) || $post['invoice_date_created'] === '') {
             $post['invoice_date_created'] = date('Y-m-d');
+        } else {
+            $post['invoice_date_created'] = self::toMysqlDate((string) $post['invoice_date_created']);
         }
         if (!isset($post['invoice_status_id']) || $post['invoice_status_id'] === '') {
             $post['invoice_status_id'] = 1;
+        } elseif (!in_array((int) $post['invoice_status_id'], [1, 2, 3, 4], true)) {
+            throw new ToolException('invoice_status_id non valido: 1 bozza, 2 inviata, 3 vista, 4 pagata');
         }
         if (empty($post['user_id'] ?? null)) {
             $post['user_id'] = self::defaultUserId();
         }
+
+        self::assertUser((int) $post['user_id']);
 
         // user_id non è nelle validation rules di InvoiceModel: dbArrayFromPost()
         // lo scarta e lo riprende da session('user_id'). Senza login la sessione
@@ -891,7 +926,7 @@ class McpTools
         session()->set('user_id', (int) $post['user_id']);
 
         if (!$model->validate($post)) {
-            throw new \RuntimeException(implode(' ', $model->errors()));
+            throw new ToolException(implode(' ', $model->errors()));
         }
 
         $dbArray = $model->dbArrayFromPost($post);
@@ -900,9 +935,18 @@ class McpTools
         // regola di validazione, quindi condizioni di pagamento e sconti
         // passati a create_invoice venivano scartati in silenzio e sostituiti
         // dai default aziendali.
-        foreach (['invoice_terms', 'invoice_notes', 'invoice_discount_amount', 'invoice_discount_percent'] as $extra) {
+        foreach (['invoice_terms', 'invoice_notes'] as $extra) {
             if (array_key_exists($extra, $post) && $post[$extra] !== '' && $post[$extra] !== null) {
                 $dbArray[$extra] = $post[$extra];
+            }
+        }
+
+        // Sconti: numeri con il punto come dice lo schema, ma accettati anche
+        // nel formato locale; senza normalizzazione "1.234,50" arrivava al
+        // database come testo e il totale lo leggeva come 1,234.
+        foreach (['invoice_discount_amount', 'invoice_discount_percent'] as $extra) {
+            if (array_key_exists($extra, $post) && $post[$extra] !== '' && $post[$extra] !== null) {
+                $dbArray[$extra] = self::amount($post[$extra]);
             }
         }
 
@@ -911,21 +955,21 @@ class McpTools
         // passati, prima di scrivere la testata, così un rifiuto non lascia
         // una fattura a metà né consuma un numero.
         if (InvoiceMath::discountExceedsBase(
-            self::discountBaseFromItems((array) ($p['items'] ?? [])),
+            self::discountBaseFromItems($items),
             (float) ($dbArray['invoice_discount_amount'] ?? 0),
             (float) ($dbArray['invoice_discount_percent'] ?? 0)
         )) {
-            throw new \RuntimeException('Sconto non applicabile: supera l\'imponibile delle righe e porterebbe il totale sotto zero');
+            throw new ToolException('Sconto non applicabile: supera l\'imponibile delle righe e porterebbe il totale sotto zero');
         }
 
-        $invoiceId = self::inTransaction(static function () use ($model, $dbArray, $p): int {
+        $invoiceId = self::inTransaction(static function () use ($model, $dbArray, $items): int {
             $id = $model->create($dbArray);
 
             if ($id <= 0) {
-                throw new \RuntimeException('Fattura non salvata: ' . (implode(' ', $model->errors()) ?: 'dati non validi'));
+                throw new ToolException('Fattura non salvata: ' . (implode(' ', $model->errors()) ?: 'dati non validi'));
             }
 
-            foreach ((array) ($p['items'] ?? []) as $index => $item) {
+            foreach ($items as $index => $item) {
                 $item['invoice_id'] = $id;
 
                 $itemModel = new ItemModel();
@@ -936,7 +980,7 @@ class McpTools
                 // controllo la fattura risultava creata con una riga in meno
                 // e un totale più basso, senza dirlo a nessuno.
                 if ($savedId <= 0) {
-                    throw new \RuntimeException(
+                    throw new ToolException(
                         'Riga ' . ($index + 1) . ' non salvata: '
                         . (implode(' ', $itemModel->errors()) ?: 'dati non validi')
                     );
@@ -973,10 +1017,21 @@ class McpTools
         // Stesso blocco delle pagine: un agente non deve poter cambiare una
         // fattura che l'interfaccia rifiuta di modificare.
         if ($model->isLocked($invoice)) {
-            throw new \RuntimeException('Fattura bloccata (sola lettura): se è stata trasmessa allo SdI si corregge con una nota di credito');
+            throw new ToolException('Fattura bloccata (sola lettura): se è stata trasmessa allo SdI si corregge con una nota di credito');
         }
 
         $update = [];
+
+        // Lo schema dichiara l'enum, ma il server non convalida gli schemi:
+        // uno stato fuori elenco arriverebbe al database (o lascerebbe il
+        // documento in uno stato che nessuna pagina conosce). Meglio dirlo.
+        if (array_key_exists('invoice_status_id', $p)) {
+            $status = (int) ($p['invoice_status_id'] ?? 0);
+
+            if (!in_array($status, [1, 2, 3, 4], true)) {
+                throw new ToolException('invoice_status_id non valido: 1 bozza, 2 inviata, 3 vista, 4 pagata');
+            }
+        }
 
         foreach ([
             'invoice_status_id', 'invoice_number', 'payment_method', 'invoice_terms', 'invoice_notes',
@@ -997,6 +1052,17 @@ class McpTools
             }
         }
 
+        // Importi: lo schema promette numeri con il punto, ma accettare anche
+        // il testo locale ("1.234,50") è la stessa cortesia delle righe. Senza
+        // questa normalizzazione il valore arrivava al database com'era e
+        // "1.234,50" veniva letto come 1,234 (il punto separa le migliaia).
+        foreach (['invoice_discount_amount', 'invoice_discount_percent', 'invoice_stamp_amount',
+            'invoice_withholding_rate', 'invoice_fund_rate'] as $amountField) {
+            if (array_key_exists($amountField, $update)) {
+                $update[$amountField] = self::amount($update[$amountField]);
+            }
+        }
+
         if (array_key_exists('invoice_date_created', $p) && $p['invoice_date_created'] !== '') {
             $update['invoice_date_created'] = self::toMysqlDate((string) $p['invoice_date_created']);
             $update['invoice_date_due']     = $model->getDateDue($update['invoice_date_created']);
@@ -1010,11 +1076,9 @@ class McpTools
         // senza questo controllo un client MCP potrebbe attaccare il conto di
         // un'altra azienda a una fattura propria, leakando il suo IBAN nel
         // PDF/ZUGFeRD/FatturaPA. findScoped() risolve sullo scope corrente.
-        if (array_key_exists('bank_account_id', $update)) {
-            $value = $update['bank_account_id'];
-
-            if ($value !== null && !(new BankAccountModel())->findScoped((int) $value)) {
-                unset($update['bank_account_id']);
+        if (array_key_exists('bank_account_id', $update) && $update['bank_account_id'] !== null) {
+            if (!(new BankAccountModel())->findScoped((int) $update['bank_account_id'])) {
+                throw new ToolException('bank_account_id inesistente o di un\'altra azienda');
             }
         }
 
@@ -1031,7 +1095,7 @@ class McpTools
                 $amount,
                 $percent
             )) {
-                throw new \RuntimeException('Sconto non applicabile: supera l\'imponibile delle righe e porterebbe il totale sotto zero');
+                throw new ToolException('Sconto non applicabile: supera l\'imponibile delle righe e porterebbe il totale sotto zero');
             }
         }
 
@@ -1045,8 +1109,8 @@ class McpTools
             }
         }
 
-        if (!empty($update)) {
-            $model->update($id, $update);
+        if (!empty($update) && !$model->update($id, $update)) {
+            throw new ToolException($model->saveErrorSummary());
         }
 
         if (isset($update['invoice_status_id']) && (int) $update['invoice_status_id'] !== 1) {
@@ -1075,17 +1139,20 @@ class McpTools
         $invoice = self::scopedFind($model, $id, 'Fattura');
 
         if ($model->isLocked($invoice)) {
-            throw new \RuntimeException('Fattura bloccata (sola lettura): non si elimina');
+            throw new ToolException('Fattura bloccata (sola lettura): non si elimina');
         }
 
         $enableDeletion = get_setting('enable_invoice_deletion', 0);
 
         if ((int) $invoice['invoice_status_id'] !== 1 && (int) $enableDeletion !== 1) {
-            throw new \RuntimeException('Cancellazione consentita solo per le bozze (o con l\'impostazione di cancellazione attiva)');
+            throw new ToolException('Cancellazione consentita solo per le bozze (o con l\'impostazione di cancellazione attiva)');
         }
 
         (new \App\Models\TaskModel())->updateOnInvoiceDelete($id);
-        $model->delete($id);
+
+        if ($model->delete($id) === false) {
+            throw new ToolException('Fattura non eliminata: il database ha rifiutato l\'operazione');
+        }
 
         return ['invoice_id' => $id, 'deleted' => true, 'success' => true];
     }
@@ -1104,25 +1171,33 @@ class McpTools
         $post = $p;
         unset($post['items']);
 
+        $items = self::itemsArgument($p);
+
         self::assertInvoiceGroup((int) ($post['invoice_group_id'] ?? 0));
         self::scopedFind(new ClientModel(), (int) ($post['client_id'] ?? 0), 'Cliente');
 
         if (!isset($post['quote_date_created']) || $post['quote_date_created'] === '') {
             $post['quote_date_created'] = date('Y-m-d');
+        } else {
+            $post['quote_date_created'] = self::toMysqlDate((string) $post['quote_date_created']);
         }
         if (!isset($post['quote_status_id']) || $post['quote_status_id'] === '') {
             $post['quote_status_id'] = 1;
+        } elseif (!in_array((int) $post['quote_status_id'], [1, 2, 3, 4, 5, 6], true)) {
+            throw new ToolException('quote_status_id non valido: 1 bozza, 2 inviato, 3 visto, 4 approvato, 5 rifiutato, 6 annullato');
         }
         if (empty($post['user_id'] ?? null)) {
             $post['user_id'] = self::defaultUserId();
         }
+
+        self::assertUser((int) $post['user_id']);
 
         // Come per le fatture: il model riprende user_id dalla sessione,
         // iniettato qui perché senza login sarebbe 0.
         session()->set('user_id', (int) $post['user_id']);
 
         if (!$model->validate($post)) {
-            throw new \RuntimeException(implode(' ', $model->errors()));
+            throw new ToolException(implode(' ', $model->errors()));
         }
 
         $dbArray = $model->dbArrayFromPost($post);
@@ -1130,23 +1205,29 @@ class McpTools
         // dbArrayFromPost() tiene solo i campi con regola di validazione:
         // note, sconti e scadenza resterebbero fuori e andrebbero persi in
         // silenzio (le note venivano sostituite dal default aziendale).
-        foreach (['notes', 'quote_discount_amount', 'quote_discount_percent', 'quote_date_expires'] as $extra) {
+        foreach (['notes', 'quote_date_expires'] as $extra) {
             if (array_key_exists($extra, $post) && $post[$extra] !== '' && $post[$extra] !== null) {
                 $dbArray[$extra] = $post[$extra];
+            }
+        }
+
+        foreach (['quote_discount_amount', 'quote_discount_percent'] as $extra) {
+            if (array_key_exists($extra, $post) && $post[$extra] !== '' && $post[$extra] !== null) {
+                $dbArray[$extra] = self::amount($post[$extra]);
             }
         }
         if (isset($dbArray['quote_date_expires'])) {
             $dbArray['quote_date_expires'] = self::toMysqlDate((string) $dbArray['quote_date_expires']);
         }
 
-        $quoteId = self::inTransaction(static function () use ($model, $dbArray, $p): int {
+        $quoteId = self::inTransaction(static function () use ($model, $dbArray, $items): int {
             $id = $model->create($dbArray);
 
             if ($id <= 0) {
-                throw new \RuntimeException('Preventivo non salvato: ' . (implode(' ', $model->errors()) ?: 'dati non validi'));
+                throw new ToolException('Preventivo non salvato: ' . (implode(' ', $model->errors()) ?: 'dati non validi'));
             }
 
-            foreach ((array) ($p['items'] ?? []) as $index => $item) {
+            foreach ($items as $index => $item) {
                 $item['quote_id'] = $id;
 
                 $itemModel = new QuoteItemModel();
@@ -1156,7 +1237,7 @@ class McpTools
                 // validazione spariva in silenzio, lasciando un preventivo
                 // incompleto con esito "successo".
                 if ($savedId <= 0) {
-                    throw new \RuntimeException(
+                    throw new ToolException(
                         'Riga ' . ($index + 1) . ' non salvata: '
                         . (implode(' ', $itemModel->errors()) ?: 'dati non validi')
                     );
@@ -1191,6 +1272,13 @@ class McpTools
         $quote = self::scopedFind($model, $id, 'Preventivo');
 
         $statusId = (int) ($p['quote_status_id'] ?? $quote['quote_status_id']);
+
+        // Come per le fatture: l'enum dello schema non è convalidato dal
+        // server, e uno stato fuori elenco non lo conosce nessuna pagina.
+        if (array_key_exists('quote_status_id', $p) && !in_array($statusId, [1, 2, 3, 4, 5, 6], true)) {
+            throw new ToolException('quote_status_id non valido: 1 bozza, 2 inviato, 3 visto, 4 approvato, 5 rifiutato, 6 annullato');
+        }
+
         $number   = array_key_exists('quote_number', $p) ? (string) $p['quote_number'] : (string) ($quote['quote_number'] ?? '');
 
         if ($number === '' && $statusId !== 1) {
@@ -1200,8 +1288,10 @@ class McpTools
         $dbArray = [
             'quote_number'           => $number,
             'quote_status_id'        => $statusId,
-            'quote_discount_amount'  => (float) ($p['quote_discount_amount'] ?? $quote['quote_discount_amount'] ?? 0),
-            'quote_discount_percent' => (float) ($p['quote_discount_percent'] ?? $quote['quote_discount_percent'] ?? 0),
+            // Stessa normalizzazione delle righe: "1.234,50" scritto nel
+            // formato locale vale 1234,50, non 1,234.
+            'quote_discount_amount'  => self::amount($p['quote_discount_amount'] ?? $quote['quote_discount_amount'] ?? 0) ?? 0,
+            'quote_discount_percent' => self::amount($p['quote_discount_percent'] ?? $quote['quote_discount_percent'] ?? 0) ?? 0,
         ];
 
         if (array_key_exists('notes', $p)) {
@@ -1219,7 +1309,9 @@ class McpTools
             $dbArray['quote_number_is_draft'] = false;
         }
 
-        $model->update($id, $dbArray);
+        if (!$model->update($id, $dbArray)) {
+            throw new ToolException($model->saveErrorSummary());
+        }
 
         if ($statusId !== 1) {
             $model->finalizeNumber($id);
@@ -1253,7 +1345,7 @@ class McpTools
         $post                   = $model->applyDocumentSign($post);
 
         if (!$model->validate($post)) {
-            throw new \RuntimeException(implode(' ', $model->errors()));
+            throw new ToolException(implode(' ', $model->errors()));
         }
 
         // Pagamento, importi e stato della fattura: tutto o niente.
@@ -1261,7 +1353,7 @@ class McpTools
             $id = (int) $model->saveRecord(null, $model->dbArrayFromPost($post));
 
             if ($id <= 0) {
-                throw new \RuntimeException('Pagamento non salvato: ' . $model->saveErrorSummary());
+                throw new ToolException('Pagamento non salvato: ' . $model->saveErrorSummary());
             }
 
             return $id;
@@ -1288,7 +1380,7 @@ class McpTools
         }
 
         if (!is_numeric(standardize_amount($text))) {
-            throw new \RuntimeException('payment_amount è obbligatorio e deve essere un numero');
+            throw new ToolException('payment_amount è obbligatorio e deve essere un numero');
         }
 
         return $text;
@@ -1314,6 +1406,52 @@ class McpTools
             'invoice_balance'      => (float) ($i['invoice_balance'] ?? 0),
             'is_overdue'           => (int) ($i['is_overdue'] ?? 0),
         ];
+    }
+
+    /**
+     * Importo come lo dichiara lo schema (numero con il punto) o come lo si
+     * scriverebbe nel formato locale ("1.234,50"). Un valore assente resta
+     * null, così un campo facoltativo non diventa zero.
+     */
+    private static function amount(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        $text = trim((string) $value);
+
+        return is_numeric($text) ? (float) $text : (float) standardize_amount($text);
+    }
+
+    /**
+     * Le righe del documento: una lista di oggetti.
+     *
+     * Un valore scalare o una mappa al posto dell'elenco non deve arrivare ai
+     * model: la scrittura fallirebbe a metà e l'agente leggerebbe un errore
+     * interno al posto del parametro da correggere.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function itemsArgument(array $p): array
+    {
+        $items = $p['items'] ?? [];
+
+        if (!is_array($items) || !array_is_list($items)) {
+            throw new ToolException('items deve essere un elenco di righe');
+        }
+
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                throw new ToolException('items[' . $index . '] deve essere un oggetto');
+            }
+        }
+
+        return $items;
     }
 
     /**
@@ -1381,9 +1519,15 @@ class McpTools
 
     private static function limit(array $p): int
     {
-        $limit = (int) ($p['limit'] ?? 100);
+        if (!isset($p['limit']) || !is_numeric($p['limit'])) {
+            return 100;
+        }
 
-        return min(max($limit, 1), 500);
+        $limit = (int) $p['limit'];
+
+        // Un valore assente o senza senso non deve diventare "una riga sola":
+        // era il caso di limit=0, che restituiva il primo risultato.
+        return $limit > 0 ? min($limit, 500) : 100;
     }
 
     /**
@@ -1399,7 +1543,7 @@ class McpTools
         $row = $model->scopeToCompany()->find($id);
 
         if (!$row) {
-            throw new \RuntimeException($label . ' non trovato: ' . $id);
+            throw new ToolException($label . ' non trovato: ' . $id);
         }
 
         return $row;
@@ -1414,10 +1558,22 @@ class McpTools
     private static function assertInvoiceGroup(int $invoiceGroupId): void
     {
         if ($invoiceGroupId <= 0) {
-            throw new \RuntimeException('invoice_group_id è obbligatorio (vedi list_invoice_groups)');
+            throw new ToolException('invoice_group_id è obbligatorio (vedi list_invoice_groups)');
         }
 
         self::scopedFind(new InvoiceGroupModel(), $invoiceGroupId, 'Gruppo fatture');
+    }
+
+    /**
+     * L'utente intestatario deve esistere: le fatture hanno un INNER JOIN su
+     * ip_users, quindi un id inventato (o 0, quando l'installazione non ha
+     * utenti) produrrebbe un documento che nessun elenco mostra.
+     */
+    private static function assertUser(int $userId): void
+    {
+        if ($userId <= 0 || (new UserModel())->find($userId) === null) {
+            throw new ToolException('user_id inesistente: indica un utente dell\'installazione o ometti il campo');
+        }
     }
 
     /**
@@ -1426,11 +1582,24 @@ class McpTools
      */
     private static function toMysqlDate(string $date): string
     {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            return $date;
+        $date = trim($date);
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $converted = date_to_mysql($date);
+
+            if (is_string($converted)) {
+                $date = $converted;
+            }
         }
 
-        return date_to_mysql($date) ?: $date;
+        $valida = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+
+        if (!$valida) {
+            throw new ToolException('Data non valida: usa il formato YYYY-MM-DD');
+        }
+
+        return $date;
     }
 
     /**

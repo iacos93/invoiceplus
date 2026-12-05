@@ -115,7 +115,7 @@ final class McpPagamentiTest extends CIUnitTestCase
         $esito = $this->chiama($fattura, 200.01);
 
         $this->assertTrue($esito['isError']);
-        $this->assertLogContains('error', 'non può superare il saldo');
+        $this->assertStringContainsString('non può superare il saldo', $esito['content'][0]['text']);
         $this->assertSame(0, $this->pagamenti($fattura));
     }
 
@@ -144,7 +144,7 @@ final class McpPagamentiTest extends CIUnitTestCase
         $esito = $this->chiama($nota, 200.01);
 
         $this->assertTrue($esito['isError']);
-        $this->assertLogContains('error', 'superare il residuo della nota di credito');
+        $this->assertStringContainsString('residuo della nota di credito', $esito['content'][0]['text']);
         $this->assertSame(0, $this->pagamenti($nota));
     }
 

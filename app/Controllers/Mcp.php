@@ -35,6 +35,16 @@ class Mcp extends BaseController
 
     private const VERSION = '1.0.0';
 
+    /** Corpo massimo accettato: un JSON-RPC più grande non è una richiesta. */
+    private const MAX_BODY_BYTES = 1_000_000;
+
+    /**
+     * Messaggi massimi in un batch. Il throttle conta le richieste HTTP, non i
+     * messaggi: un batch enorme con una chiave valida girerebbe per minuti
+     * dentro una sola richiesta.
+     */
+    private const MAX_BATCH = 100;
+
     public function handle()
     {
         // Tetto per IP PRIMA dell'autenticazione: anche i tentativi con token
@@ -77,6 +87,14 @@ class Mcp extends BaseController
 
         $raw = (string) $this->request->getBody();
 
+        if (strlen($raw) > self::MAX_BODY_BYTES) {
+            return $this->respondJson([
+                'jsonrpc' => '2.0',
+                'id'      => null,
+                'error'   => ['code' => -32600, 'message' => 'Request too large: massimo 1 MB'],
+            ], 413);
+        }
+
         if (trim($raw) === '') {
             return $this->respondJson([
                 'jsonrpc' => '2.0',
@@ -99,9 +117,32 @@ class Mcp extends BaseController
         // oggetto. La risposta rispecchia la forma della richiesta.
         $isBatch  = array_is_list($payload);
         $messages = $isBatch ? $payload : [$payload];
+
+        // Un batch vuoto non è una richiesta valida (e {} arriva qui come
+        // lista vuota). Oltre il tetto si rifiuta: il throttle conta le
+        // richieste HTTP, non i messaggi che contengono.
+        if ($isBatch && ($messages === [] || count($messages) > self::MAX_BATCH)) {
+            return $this->respondJson($this->error(
+                null,
+                -32600,
+                $messages === []
+                    ? 'Invalid Request: batch vuoto'
+                    : 'Invalid Request: massimo ' . self::MAX_BATCH . ' messaggi per richiesta'
+            ));
+        }
+
         $responses = [];
 
         foreach ($messages as $message) {
+            // Un elemento del batch che non è un oggetto è una richiesta
+            // invalida, non un errore del server: prima il type hint di
+            // dispatch() sollevava un TypeError e la risposta era un 500.
+            if (!is_array($message)) {
+                $responses[] = $this->error(null, -32600, 'Invalid Request');
+
+                continue;
+            }
+
             $response = $this->dispatch($message);
 
             if ($response !== null) {
@@ -152,7 +193,9 @@ class Mcp extends BaseController
             return false;
         }
 
-        return hash_equals($expected, (string) $this->request->getGet('key'));
+        $key = $this->request->getGet('key');
+
+        return is_string($key) && hash_equals($expected, $key);
     }
 
     /**
@@ -275,18 +318,46 @@ class Mcp extends BaseController
     }
 
     /**
-     * Risposta JSON con header Mcp-Session-Id. Il server è stateless: l'id
-     * è generato a ogni risposta e accettato quando il client lo rimanda
-     * (richieste successive lo portano nel loro header).
+     * Risposta JSON. Il server è stateless: se il client manda
+     * Mcp-Session-Id lo si restituisce uguale, altrimenti non se ne inventa
+     * uno. Un id nuovo a ogni risposta faceva credere al client che la
+     * sessione fosse cambiata (o scaduta) e contraddiceva il commento in
+     * testa al controller, che prometteva un id "echeggiato".
      *
      * @param array<string, mixed> $body
      */
     private function respondJson(array $body, int $status = 200)
     {
-        return $this->response
+        $json = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        // Se nemmeno la sostituzione dei byte non validi basta (struttura
+        // ricorsiva, profondità), il client deve leggere un errore JSON-RPC:
+        // un 200 con corpo vuoto lo lascerebbe in attesa di una risposta che
+        // non arriva.
+        if ($json === false) {
+            $json = json_encode([
+                'jsonrpc' => '2.0',
+                'id'      => null,
+                'error'   => ['code' => -32603, 'message' => 'Errore interno nella risposta'],
+            ]);
+        }
+
+        $response = $this->response
             ->setStatusCode($status)
             ->setHeader('Content-Type', 'application/json; charset=utf-8')
-            ->setHeader('Mcp-Session-Id', bin2hex(random_bytes(16)))
-            ->setBody(json_encode($body, JSON_UNESCAPED_UNICODE));
+            ->setBody((string) $json);
+
+        $sessionId = trim($this->request->getHeaderLine('Mcp-Session-Id'));
+
+        if ($sessionId !== '') {
+            $response->setHeader('Mcp-Session-Id', $sessionId);
+        } else {
+            // Anche togliendolo: la risposta può essere un oggetto riusato
+            // (test, worker persistenti) e l'id di una richiesta precedente
+            // non deve restare attaccato a questa.
+            $response->removeHeader('Mcp-Session-Id');
+        }
+
+        return $response;
     }
 }

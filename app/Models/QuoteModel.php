@@ -246,7 +246,7 @@ class QuoteModel extends IpBaseModel
     /**
      * Lista preventivi filtrata per stato, anno, mese e preferiti.
      */
-    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sort = '', string $dir = 'desc'): array
+    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sort = '', string $dir = 'desc', ?int $limit = null): array
     {
         $this->applicaFiltriLista($status, $year, $month, $favourite);
 
@@ -264,6 +264,10 @@ class QuoteModel extends IpBaseModel
 
         if ($perPage > 0) {
             return $this->paginate($perPage, 'ip_quotes', $page);
+        }
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
         }
 
         return $this->findAll();
@@ -862,7 +866,7 @@ class QuoteModel extends IpBaseModel
     /**
      * Ricerca per parole chiave (modulo filter).
      */
-    public function filterByKeywords(array $keywords): array
+    public function filterByKeywords(array $keywords, ?int $limit = null): array
     {
         $this->withFullJoins();
 
@@ -881,6 +885,10 @@ class QuoteModel extends IpBaseModel
         }
 
         $this->scopeToCompany();
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
 
         return $this->orderBy('ip_quotes.quote_id', 'DESC')->findAll();
     }

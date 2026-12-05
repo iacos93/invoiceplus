@@ -185,7 +185,7 @@ class ClientModel extends IpBaseModel
      * Lista clienti ordinata per nome (equivalente di default_order_by()
      * CI3), ristretta all'azienda attiva.
      */
-    public function getAllOrdered(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
+    public function getAllOrdered(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc', ?int $limit = null): array
     {
         $this->scopeToCompany();
 
@@ -202,6 +202,10 @@ class ClientModel extends IpBaseModel
             ], $sort, $dir, ['ip_clients.client_name']);
 
             $this->orderBy('ip_clients.client_id', \App\Libraries\ListSort::sql($dir), false);
+        }
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
         }
 
         return $this->listFetch($perPage, $page);
@@ -223,7 +227,7 @@ class ClientModel extends IpBaseModel
      * Ricerca per parole chiave su nome, cognome, fullname, email e saldo
      * (equivalente di filter_clients() CI3).
      */
-    public function filterByKeywords(array $keywords): array
+    public function filterByKeywords(array $keywords, ?int $limit = null): array
     {
         $this->select("ip_clients.*, CONCAT(ip_clients.client_name, ' ', ip_clients.client_surname) AS client_fullname", false)
             ->withTotalBalance();
@@ -245,6 +249,10 @@ class ClientModel extends IpBaseModel
                         WHERE ip_invoices.client_id = ip_clients.client_id)), 0))",
                 $keyword
             );
+        }
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
         }
 
         return $this->orderBy('ip_clients.client_name', 'ASC')->findAll();

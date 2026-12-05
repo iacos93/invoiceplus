@@ -120,17 +120,21 @@ final class PublicEndpointThrottle
      */
     public static function guard(string $scope, string $ip): ?int
     {
-        $throttle = new self();
-
         if (! self::enabled()) {
             return null;
         }
 
-        if ($throttle->blocked($scope, $ip)) {
+        $throttle = new self();
+        $key      = self::key($scope, $ip);
+        $attempts = (int) ($throttle->cache()->get($key) ?? 0);
+
+        if ($attempts >= self::limit($scope)) {
             return $throttle->retryAfter($scope);
         }
 
-        $throttle->hit($scope, $ip);
+        // Una lettura e una scrittura invece delle tre di blocked() + hit():
+        // ogni richiesta pubblica paga questi accessi alla cache.
+        $throttle->cache()->save($key, $attempts + 1, self::window($scope));
 
         return null;
     }

@@ -109,12 +109,17 @@ class PaymentModel extends IpBaseModel
     /**
      * Tutti i pagamenti ordinati per data (equivalente di result() CI3).
      */
-    public function getAllOrdered(): array
+    public function getAllOrdered(?int $limit = null): array
     {
-        return $this->withJoins()
+        $this->withJoins()
             ->orderBy('ip_payments.payment_date', 'DESC')
-            ->orderBy('ip_payments.payment_id', 'DESC')
-            ->findAll();
+            ->orderBy('ip_payments.payment_id', 'DESC');
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
+
+        return $this->findAll();
     }
 
     /**
@@ -289,23 +294,33 @@ class PaymentModel extends IpBaseModel
     /**
      * Pagamenti di una specifica fattura.
      */
-    public function getByInvoice(int $invoiceId): array
+    public function getByInvoice(int $invoiceId, ?int $limit = null): array
     {
-        return $this->withJoins()
+        $this->withJoins()
             ->where('ip_payments.invoice_id', $invoiceId)
-            ->orderBy('ip_payments.payment_date', 'DESC')
-            ->findAll();
+            ->orderBy('ip_payments.payment_date', 'DESC');
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
+
+        return $this->findAll();
     }
 
     /**
      * Pagamenti di un cliente.
      */
-    public function byClient(int $clientId): array
+    public function byClient(int $clientId, ?int $limit = null): array
     {
-        return $this->withJoins()
+        $this->withJoins()
             ->where('ip_invoices.client_id', $clientId)
-            ->orderBy('ip_payments.payment_date', 'DESC')
-            ->findAll();
+            ->orderBy('ip_payments.payment_date', 'DESC');
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
+
+        return $this->findAll();
     }
 
     /**

@@ -310,7 +310,7 @@ class InvoiceModel extends IpBaseModel
     /**
      * Lista fatture filtrate per stato, anno, mese e preferiti con paginazione opzionale.
      */
-    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = '', string $sort = '', string $dir = 'desc', string $sdi = '', string $due = '', string $paid = ''): array
+    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = '', string $sort = '', string $dir = 'desc', string $sdi = '', string $due = '', string $paid = '', ?int $limit = null): array
     {
         $this->applicaFiltriLista($status, $year, $month, $favourite, $sign, $sdi, $due, $paid);
 
@@ -332,6 +332,10 @@ class InvoiceModel extends IpBaseModel
 
         if ($perPage > 0) {
             return $this->paginate($perPage, 'ip_invoices', $page);
+        }
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
         }
 
         return $this->findAll();
@@ -1327,14 +1331,19 @@ class InvoiceModel extends IpBaseModel
     /**
      * Fatture di un cliente.
      */
-    public function byClient(int $clientId): array
+    public function byClient(int $clientId, ?int $limit = null): array
     {
-        return $this->withFullJoins()
+        $this->withFullJoins()
             ->where('ip_invoices.client_id', $clientId)
             ->scopeToCompany()
             ->orderBy('ip_invoices.invoice_date_created', 'DESC')
-            ->orderBy('ip_invoices.invoice_id', 'DESC')
-            ->findAll();
+            ->orderBy('ip_invoices.invoice_id', 'DESC');
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
+
+        return $this->findAll();
     }
 
     public function statuses(): array
@@ -1438,7 +1447,7 @@ class InvoiceModel extends IpBaseModel
      * Ricerca per parole chiave su numero, date, cliente e importi
      * (equivalente di filter_invoices() CI3).
      */
-    public function filterByKeywords(array $keywords): array
+    public function filterByKeywords(array $keywords, ?int $limit = null): array
     {
         $this->withFullJoins();
 
@@ -1458,6 +1467,10 @@ class InvoiceModel extends IpBaseModel
         }
 
         $this->scopeToCompany();
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
 
         return $this->orderBy('ip_invoices.invoice_id', 'DESC')->findAll();
     }
