@@ -127,27 +127,57 @@ final class PaymentsPeriodTest extends CIUnitTestCase
     {
         [$anno, $mese] = $this->unPeriodoConIncassi();
 
-        $righe = (new PaymentModel())->getPage(1000, 1, '', 'desc', 0, $anno, [$mese]);
-        $somma = 0.0;
+        $db = \Config\Database::connect();
+        $db->transBegin();
 
-        foreach ($righe as $riga) {
-            $somma += (float) $riga['payment_amount'];
+        try {
+            // La fixture del CI ha gli incassi in un solo mese: senza una riga
+            // fuori dal periodo scelto il totale del mese e quello
+            // dell'archivio coincidono, e la prova non distinguerebbe una
+            // somma filtrata da una che ignora il periodo. La riga nasce qui e
+            // sparisce con il rollback.
+            $fattura = $db->table('ip_payments')
+                ->select('invoice_id')
+                ->orderBy('payment_id', 'DESC')
+                ->limit(1)
+                ->get()
+                ->getRowArray();
+
+            $fuori = (new \DateTimeImmutable(sprintf('%04d-%02d-01', $anno, $mese)))->modify('-2 months');
+
+            $db->table('ip_payments')->insert([
+                'invoice_id'        => (int) ($fattura['invoice_id'] ?? 0),
+                'payment_method_id' => 0,
+                'payment_date'      => $fuori->format('Y-m-d'),
+                'payment_amount'    => 50.00,
+                'payment_note'      => 'Collaudo fuori periodo',
+            ]);
+
+            $righe = (new PaymentModel())->getPage(1000, 1, '', 'desc', 0, $anno, [$mese]);
+            $somma = 0.0;
+
+            foreach ($righe as $riga) {
+                $somma += (float) $riga['payment_amount'];
+            }
+
+            $this->assertEqualsWithDelta(
+                round($somma, 2),
+                (new PaymentModel())->sumAmount(0, $anno, [$mese]),
+                0.001,
+                'Il totale della testata non è la somma delle righe mostrate'
+            );
+
+            // Con «tutti gli anni» l'archivio contiene anche il mese aggiunto
+            // qui sopra, quindi il totale del periodo è più piccolo: se il
+            // filtro non arrivasse alla somma i due valori sarebbero uguali.
+            $this->assertLessThan(
+                (new PaymentModel())->sumAmount(),
+                (new PaymentModel())->sumAmount(0, $anno, [$mese]) + 0.001,
+                'Il filtro del periodo non arriva al totale'
+            );
+        } finally {
+            $db->transRollback();
         }
-
-        $this->assertEqualsWithDelta(
-            round($somma, 2),
-            (new PaymentModel())->sumAmount(0, $anno, [$mese]),
-            0.001,
-            'Il totale della testata non è la somma delle righe mostrate'
-        );
-
-        // Con «tutti gli anni» il totale del mese non può superare quello
-        // dell'archivio, e in un archivio con storico è più piccolo: se
-        // restassero uguali, il filtro non starebbe arrivando alla somma.
-        $this->assertLessThanOrEqual(
-            (new PaymentModel())->sumAmount(),
-            (new PaymentModel())->sumAmount(0, $anno, [$mese]) + 0.001
-        );
     }
 
     public function testMetodoEPeriodoSiApplicanoInsieme(): void

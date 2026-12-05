@@ -179,6 +179,11 @@ final class GuestListPaginationTest extends CIUnitTestCase
             $cliente = $this->cliente($db, 'Portale Pagine Vista');
             $this->fatture($db, $cliente, 'PAG-VISTA', 3);
 
+            // Le assegnazioni pregresse vanno tolte: la fixture del CI lega
+            // l'utente 1 anche ad altri clienti, e le loro fatture entrerebbero
+            // nel totale accanto al titolo. Il portale deve mostrare solo i
+            // documenti del cliente di questo test.
+            $db->table('ip_user_clients')->where('user_id', 1)->delete();
             $db->table('ip_user_clients')->insert(['user_id' => 1, 'client_id' => $cliente]);
             session()->set(['user_id' => 1, 'user_type' => 2]);
 

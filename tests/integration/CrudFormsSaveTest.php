@@ -985,6 +985,17 @@ final class CrudFormsSaveTest extends CIUnitTestCase
                 // DATE, che MariaDB rifiuta (PostgreSQL no, quindi il guasto
                 // comparirebbe su un motore solo).
                 unset($dati['client_birthdate']);
+
+                // Partita IVA e codice fiscale della riga copiata non sono per
+                // forza formalmente validi: quelli della fixture del CI
+                // (09876543210) non superano il controllo della cifra, che la
+                // scheda cliente ora applica. Copiandoli, il test crede di
+                // inviare un form valido e la creazione viene invece rifiutata
+                // dalla validazione. Il campo sotto esame è un altro, quindi si
+                // mandano vuoti (permit_empty): così il test non dipende da
+                // quali dati ci sono nella copia del database.
+                $dati['client_vat_id']   = '';
+                $dati['client_tax_code'] = '';
                 break;
 
             case 'ip_users':
