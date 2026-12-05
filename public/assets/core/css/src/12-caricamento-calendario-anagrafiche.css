@@ -625,13 +625,23 @@ button.ip-calendar-event-more:focus-visible {
    Prima era un riquadro con dentro campi a giro libero e un pulsante in fondo:
    non si capiva dove finiva una voce e cominciava la successiva.
 
-   Le colonne sono frazioni con un minimo, non misure fisse più una 1fr in coda:
-   con quelle, su un monitor largo il riquadro arrivava a tutta la sezione mentre
-   il contenuto si fermava a due terzi, lasciando un vuoto dentro il bordo.
+   Il nome è l'unica colonna che cresce; aliquota, base di calcolo e casella
+   hanno un tetto, o su un monitor largo si allargherebbero per un contenuto
+   di poche cifre. Il riquadro prende tutta la sezione (prima si fermava a
+   1120px, allineato alla colonna dei contributi ma non ai campi sopra, e su
+   uno schermo da 1920 restava mezza riga vuota alla sua destra).
    Su viewport strette le righe si impilano invece di schiacciare i campi. */
 .ip-tax-extra-row {
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) minmax(96px, .7fr) minmax(160px, 1fr) minmax(120px, .8fr) var(--ip-control-h);
+  /* I minimi stanno larghi appena per la riga più stretta che tiene i campi
+     affiancati (sotto i 900px si impila): il nome si prende tutto lo spazio
+     che avanza. Aliquota, base e casella hanno la misura del loro contenuto —
+     poche cifre, una parola, un quadratino — non una frazione: con quelle, su
+     un monitor largo crescevano anche loro e la casella «Deducibile» si
+     prendeva un quarto di riga per niente. La misura della casella è la stessa
+     della testata, così «Deducibile» resta sopra la sua colonna anche quando
+     delle righe resta il solo quadratino. */
+  grid-template-columns: minmax(150px, 1fr) 120px 180px 96px var(--ip-control-h);
   gap: var(--ip-space-6);
   align-items: center;
   padding: 10px 12px;
@@ -701,7 +711,6 @@ button.ip-calendar-event-more:focus-visible {
 .ip-tax-extras-help { margin-top: 2px; }
 .ip-tax-extras-card {
   margin-top: 8px;
-  max-width: 1120px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   background: var(--ip-bg-card);
