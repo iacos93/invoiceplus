@@ -2,30 +2,6 @@
 <?= $this->section('content') ?>
 <?php $this->setVar('pageTitle', trans('company', '', 'Azienda')); ?>
 
-<?php
-// Tutte le schede azienda si chiamano «Azienda»: con più soggetti giuridici
-// l'unico modo per sapere quale si sta modificando era leggere il primo
-// campo. Nella testata vanno il nome corrente e i due stati che contano
-// (predefinita, sospesa), cioè la risposta dove si guarda per prima.
-$companyName = trim((string) $model->formValue('company_name'));
-$companyMeta = '';
-
-if ($companyName !== '') {
-    $companyMeta = '<span class="headerbar-meta__name">' . esc($companyName) . '</span>';
-}
-
-if ($company_id !== null) {
-    if (db_bool($model->formValue('company_is_default'))) {
-        $companyMeta .= '<span class="badge ip-status text-bg-info">'
-            . esc(trans('company_default', '', 'Predefinita')) . '</span>';
-    }
-    if (!db_bool($model->formValue('company_is_active'))) {
-        $companyMeta .= '<span class="badge ip-status text-bg-warning">'
-            . esc(trans('suspended', '', 'Sospesa')) . '</span>';
-    }
-}
-?>
-
 <form method="post" action="<?= site_url('companies/form/' . ($company_id ?? '')) ?>" class="ip-doc-form" enctype="multipart/form-data"
       data-dirty-guard
       data-leave-title="<?= esc(trans('unsaved_changes_title', '', 'Uscire senza salvare?'), 'attr') ?>"
@@ -33,7 +9,7 @@ if ($company_id !== null) {
       data-leave-ok="<?= esc(trans('leave_without_saving', '', 'Esci senza salvare'), 'attr') ?>"
       data-leave-cancel="<?= esc(trans('keep_editing', '', 'Continua a modificare'), 'attr') ?>">
     <?= csrf_field() ?>
-    <?= $this->include('layout/headerbar', ['title' => trans('company', '', 'Azienda'), 'meta' => $companyMeta, 'actions' => header_actions()]) ?>
+    <?= $this->include('layout/headerbar', ['title' => trans('company', '', 'Azienda'), 'actions' => header_actions()]) ?>
 
     <div id="content">
         <section class="ip-doc-section">

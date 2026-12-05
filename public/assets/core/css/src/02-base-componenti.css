@@ -153,9 +153,6 @@ body:has(.ip-topbar) {
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
-/* Nome e stato dell'azienda: il nome è testo, i timbri dicono se è quella
-   predefinita o sospesa. Stanno sulla stessa riga, col distacco dei badge. */
-#headerbar .headerbar-meta .badge { margin-left: 8px; vertical-align: 1px; }
 /* Quando c'e' meta, il titolo tiene un minimo di respiro sopra */
 #headerbar:has(.headerbar-meta) { padding-top: 10px; padding-bottom: 14px; }
 #headerbar:has(.headerbar-meta) .headerbar-title { margin-bottom: 2px; }
