@@ -8,7 +8,8 @@
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
                 <span class="ip-table-card-label"><?= esc(trans('payments', '', 'Pagamenti')) ?></span>
-                <span class="badge text-bg-secondary"><?= count($payments) ?></span>
+                <?php // Il totale dell'elenco, non le righe della pagina (vedi guest/invoices_index). ?>
+                <span class="badge text-bg-secondary"><?= isset($pager) ? (int) $pager->getTotal('ip_payments') : count($payments) ?></span>
             </div>
         </div>
     <div class="table-responsive">
@@ -49,6 +50,7 @@
 
         </table>
     </div>
+        <?= $this->include('layout/pager_footer', ['group' => 'ip_payments']) ?>
     </div>
 </div>
 

@@ -43,9 +43,15 @@ class GuestInvoices extends BaseController
 
         $data = [
             'title'            => trans('invoices'),
-            'invoices'         => $this->invoiceModel->getForGuestClients($clientIds, $status),
+            'invoices'         => $this->invoiceModel->getForGuestClients(
+                $clientIds,
+                $status,
+                list_per_page(),
+                list_page('ip_invoices')
+            ),
             'status'           => $status,
             'invoice_statuses' => $this->invoiceModel->statuses(),
+            'pager'            => $this->invoiceModel->pager,
         ];
 
         return view('guest/invoices_index', $data);

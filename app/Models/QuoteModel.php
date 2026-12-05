@@ -806,7 +806,7 @@ class QuoteModel extends IpBaseModel
     /**
      * Preventivi dei clienti assegnati a un utente guest.
      */
-    public function getForGuestClients(array $clientIds, string $status = 'open'): array
+    public function getForGuestClients(array $clientIds, string $status = 'open', ?int $perPage = null, int $page = 1): array
     {
         if (empty($clientIds)) {
             return [];
@@ -814,8 +814,14 @@ class QuoteModel extends IpBaseModel
 
         $this->withFullJoins()->whereIn('ip_quotes.client_id', $clientIds);
         $this->applyGuestStatus($status);
+        $this->orderBy('ip_quotes.quote_id', 'DESC');
 
-        return $this->orderBy('ip_quotes.quote_id', 'DESC')->findAll();
+        // Come per le fatture del portale (vedi InvoiceModel::getForGuestClients).
+        if ($perPage !== null && $perPage > 0) {
+            return $this->paginate($perPage, 'ip_quotes', $page);
+        }
+
+        return $this->findAll();
     }
 
     /**

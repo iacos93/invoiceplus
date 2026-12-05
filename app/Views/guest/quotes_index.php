@@ -44,7 +44,8 @@ $status_label_class = [
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
                 <span class="ip-table-card-label"><?= esc(trans('quotes', '', 'Preventivi')) ?></span>
-                <span class="badge text-bg-secondary"><?= count($quotes) ?></span>
+                <?php // Il totale dell'elenco, non le righe della pagina (vedi guest/invoices_index). ?>
+                <span class="badge text-bg-secondary"><?= isset($pager) ? (int) $pager->getTotal('ip_quotes') : count($quotes) ?></span>
             </div>
         </div>
     <div class="table-responsive">
@@ -132,6 +133,7 @@ $status_label_class = [
 
         </table>
     </div>
+        <?= $this->include('layout/pager_footer', ['group' => 'ip_quotes']) ?>
     </div>
 </div>
 

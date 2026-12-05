@@ -20,10 +20,16 @@ class GuestPayments extends BaseController
     public function index()
     {
         $clientIds = $this->clientIds();
+        $paymentModel = new PaymentModel();
 
         $data = [
             'title'    => trans('payments'),
-            'payments' => (new PaymentModel())->getForGuestClients($clientIds),
+            'payments' => $paymentModel->getForGuestClients(
+                $clientIds,
+                list_per_page(),
+                list_page('ip_payments')
+            ),
+            'pager'    => $paymentModel->pager,
         ];
 
         return view('guest/payments_index', $data);

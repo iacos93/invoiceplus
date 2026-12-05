@@ -46,7 +46,9 @@ $status_label_class = [
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
                 <span class="ip-table-card-label"><?= esc(trans('invoices', '', 'Fatture')) ?></span>
-                <span class="badge text-bg-secondary"><?= count($invoices) ?></span>
+                <?php // Il totale dell'elenco, non le righe della pagina: con la
+                      // paginazione count($invoices) direbbe 15 su 200. ?>
+                <span class="badge text-bg-secondary"><?= isset($pager) ? (int) $pager->getTotal('ip_invoices') : count($invoices) ?></span>
             </div>
         </div>
     <div class="table-responsive">
@@ -121,6 +123,7 @@ $status_label_class = [
 
         </table>
     </div>
+        <?= $this->include('layout/pager_footer', ['group' => 'ip_invoices']) ?>
     </div>
 </div>
 

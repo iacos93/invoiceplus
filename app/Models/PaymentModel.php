@@ -514,17 +514,24 @@ class PaymentModel extends IpBaseModel
      * Pagamenti relativi a fatture dei clienti assegnati a un utente guest
      * (equivalente della where nel controller Payments CI3 guest).
      */
-    public function getForGuestClients(array $clientIds): array
+    public function getForGuestClients(array $clientIds, ?int $perPage = null, int $page = 1): array
     {
         if (empty($clientIds)) {
             return [];
         }
 
-        return $this->withJoins()
+        $this->withJoins()
             ->whereIn('ip_invoices.client_id', $clientIds)
             ->orderBy('ip_payments.payment_date', 'DESC')
-            ->orderBy('ip_payments.payment_id', 'DESC')
-            ->findAll();
+            ->orderBy('ip_payments.payment_id', 'DESC');
+
+        // Una pagina alla volta, come gli altri due elenchi del portale: gli
+        // incassi sono tanti quanti i documenti e crescono con gli anni.
+        if ($perPage !== null && $perPage > 0) {
+            return $this->paginate($perPage, 'ip_payments', $page);
+        }
+
+        return $this->findAll();
     }
 
     /**

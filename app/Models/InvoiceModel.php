@@ -1377,7 +1377,7 @@ class InvoiceModel extends IpBaseModel
      * Fatture dei clienti assegnati a un utente guest, filtrate per stato
      * (open = inviato/visto, paid, overdue). Usato dal modulo guest.
      */
-    public function getForGuestClients(array $clientIds, string $status = 'open'): array
+    public function getForGuestClients(array $clientIds, string $status = 'open', ?int $perPage = null, int $page = 1): array
     {
         if (empty($clientIds)) {
             return [];
@@ -1385,8 +1385,17 @@ class InvoiceModel extends IpBaseModel
 
         $this->withFullJoins()->whereIn('ip_invoices.client_id', $clientIds);
         $this->applyGuestStatus($status);
+        $this->orderBy('ip_invoices.invoice_id', 'DESC');
 
-        return $this->orderBy('ip_invoices.invoice_id', 'DESC')->findAll();
+        // Una pagina alla volta: il portale caricava l'archivio intero del
+        // cliente, e chi ha qualche anno di documenti si trovava una pagina
+        // lunghissima da scorrere sul telefono. Null = tutte le righe, il
+        // comportamento di chi chiama senza pagina (es. la stampa).
+        if ($perPage !== null && $perPage > 0) {
+            return $this->paginate($perPage, 'ip_invoices', $page);
+        }
+
+        return $this->findAll();
     }
 
     /**

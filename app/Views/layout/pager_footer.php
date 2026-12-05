@@ -46,9 +46,9 @@ $perPage        = list_per_page();
 <script>
 (function () {
     var select = document.getElementById('ip-per-page-select');
-    if (!select || typeof ipOn !== 'function') { return; }
+    if (!select) { return; }
 
-    ipOn(select, 'change', function () {
+    var cambia = function () {
         var params = new URLSearchParams(window.location.search);
         params.set('per_page', select.value);
         // Cambiando il numero di righe la pagina corrente non ha piu' senso:
@@ -63,6 +63,15 @@ $perPage        = list_per_page();
         } else {
             window.location.href = url;
         }
-    });
+    };
+
+    // ipOn esiste solo nel layout dell'area riservata (layout/base): il
+    // portale cliente carica un altro layout, e senza questo ripiego il
+    // selettore «Righe per pagina» restava muto proprio la' dove serviva.
+    if (typeof ipOn === 'function') {
+        ipOn(select, 'change', cambia);
+    } else {
+        select.addEventListener('change', cambia);
+    }
 })();
 </script>

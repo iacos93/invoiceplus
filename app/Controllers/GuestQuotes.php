@@ -44,9 +44,15 @@ class GuestQuotes extends BaseController
 
         $data = [
             'title'         => trans('quotes'),
-            'quotes'        => $this->quoteModel->getForGuestClients($clientIds, $status),
+            'quotes'        => $this->quoteModel->getForGuestClients(
+                $clientIds,
+                $status,
+                list_per_page(),
+                list_page('ip_quotes')
+            ),
             'status'        => $status,
             'quote_statuses'=> $this->quoteModel->statuses(),
+            'pager'         => $this->quoteModel->pager,
         ];
 
         return view('guest/quotes_index', $data);
