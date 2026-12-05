@@ -116,6 +116,13 @@ class InvoiceModel extends IpBaseModel
             'invoice_password'     => 'permit_empty',
             'user_id'              => 'permit_empty',
             'payment_method'       => 'permit_empty',
+            // Note e condizioni: il form di creazione ha i due campi, ma
+            // dbArrayFromPost() copia solo le chiavi che hanno una regola qui,
+            // quindi senza queste righe la fattura nasceva senza il testo
+            // scritto dall'utente (le stesse due colonne si salvano in modifica
+            // perché lì non passa da dbArrayFromPost).
+            'invoice_notes'            => 'permit_empty',
+            'invoice_terms'            => 'permit_empty',
             // Campi della fattura elettronica: il salvataggio parziale via
             // InvoicesAjax::updateInvoiceFromPost li scrive direttamente, quindi
             // le lunghezze vanno garantite qui o la UPDATE va in crash su una

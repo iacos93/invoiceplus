@@ -249,6 +249,15 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ip-space-7);
 }
+
+/* Campo isolato subito dopo una griglia: le note del documento, in creazione,
+   stanno fuori dalla griglia dei dati generali. La griglia non porta margine
+   sotto di se' e il campo non ne porta sopra (il suo margine e' in basso),
+   quindi il blocco restava appiccicato all'ultima riga di campi: stessa
+   distanza dei 16px che separano due campi consecutivi. */
+.ip-doc-section__body > .ip-doc-grid + .ip-doc-field {
+  margin-top: 16px;
+}
 @media (max-width: 767.98px) {
   .ip-doc-grid { grid-template-columns: minmax(0, 1fr); }
 }

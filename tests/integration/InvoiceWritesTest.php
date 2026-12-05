@@ -342,6 +342,52 @@ final class InvoiceWritesTest extends CIUnitTestCase
         $this->assertNotEmpty($_SESSION['alert_error'] ?? null, 'Il form deve spiegare perché non è stato salvato');
     }
 
+    /**
+     * Note e condizioni scritte nella creazione: la sezione «Note» del form le
+     * manda nel POST, ma il salvataggio le copia su DB con dbArrayFromPost(),
+     * che tiene solo le chiavi con una regola in validationRulesLegacy().
+     * Senza quelle regole la fattura nasceva con i due campi vuoti e il testo
+     * digitato spariva senza alcun messaggio (in modifica invece si salvava,
+     * perché lì non passa da dbArrayFromPost).
+     */
+    public function testNoteECondizioniScritteInCreazioneFinisconoNelDocumento(): void
+    {
+        $prima = $this->conta('ip_invoices');
+
+        $risposta = $this->inviaConToken('/invoices/ajax/save', [
+            'client_id'            => $this->cliente(),
+            'invoice_date_created' => date('Y-m-d'),
+            'invoice_group_id'     => $this->gruppo(),
+            'invoice_notes'        => 'Consegna in due tranche, la seconda entro il 20/12.',
+            'invoice_terms'        => 'Bonifico a 30 giorni data fattura',
+        ], '/invoices/form_create');
+
+        $posizione = (string) $risposta->response()->getHeaderLine('Location');
+        $this->assertStringContainsString(
+            '/invoices/view/',
+            $posizione,
+            'Creazione fattura non riuscita. Corpo: ' . mb_substr((string) $risposta->response()->getBody(), 0, 300)
+        );
+        $this->assertSame($prima + 1, $this->conta('ip_invoices'));
+
+        $id   = (int) basename((string) parse_url($posizione, PHP_URL_PATH));
+        $riga = $this->testDb->query(
+            'SELECT invoice_notes, invoice_terms FROM ip_invoices WHERE invoice_id = ?',
+            [$id]
+        )->getRow();
+
+        $this->assertSame(
+            'Consegna in due tranche, la seconda entro il 20/12.',
+            $riga->invoice_notes ?? null,
+            'Le note digitate in creazione devono essere salvate'
+        );
+        $this->assertSame(
+            'Bonifico a 30 giorni data fattura',
+            $riga->invoice_terms ?? null,
+            'Le condizioni digitate in creazione devono essere salvate'
+        );
+    }
+
     // -----------------------------------------------------------------
     // Aiuti
     // -----------------------------------------------------------------

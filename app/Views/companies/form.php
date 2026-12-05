@@ -112,7 +112,18 @@
                                     <span class="ip-type-choice__label"><?= esc($label) ?></span>
                                     <span class="ip-type-choice__hint"><?= esc($hint) ?></span>
                                 </label>
-                    <?php endforeach; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <?php /* I due campi che finiscono nell'XML stanno sotto
+                             un'intestazione propria, e fuori dal gruppo delle
+                             forme aziendali: erano annidati lì dentro, dove il
+                             radiogroup li leggeva come sue opzioni (e li
+                             impilava con la griglia delle tre scelte). */ ?>
+                    <div class="ip-doc-subgroup">
+                        <?= trans('electronic_invoice', '', 'Fattura elettronica') ?>
+                    </div>
 
                     <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="company_regime_fiscale">
@@ -151,8 +162,6 @@
                         <?php if (!empty($errors['company_carta_docente_code'])): ?>
                             <span class="ip-field-error"><?= esc($errors['company_carta_docente_code']) ?></span>
                         <?php endif; ?>
-                    </div>
-                </div>
                     </div>
 
                     <div class="ip-doc-subgroup" data-regime-heading="forfettario">
@@ -341,27 +350,33 @@
                     </template>
                 </div>
 
-                <div class="form-check" style="margin-top:12px">
-                    <input type="hidden" name="company_is_default" value="0">
-                    <input type="checkbox" class="form-check-input" name="company_is_default" id="company_is_default" value="1"
-                           <?= db_bool($model->formValue('company_is_default')) ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="company_is_default"><?= trans('is_default_company', '', 'Azienda predefinita all\'accesso') ?></label>
-                </div>
-                <div class="form-check">
-                    <input type="hidden" name="company_is_active" value="0">
-                    <input type="checkbox" class="form-check-input" name="company_is_active" id="company_is_active" value="1"
-                           <?= ($company_id === null || db_bool($model->formValue('company_is_active'))) ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="company_is_active"><?= trans('is_active_company', '', 'Attiva (selezionabile)') ?></label>
-                </div>
-
-                <?php if ($company_id === null): ?>
+                <?php /* Le tre caselle chiudono la sezione come un blocco solo:
+                         prima la prima aveva un margine inline e le altre no,
+                         quindi si leggevano come tre righe sciolte invece che
+                         come le scelte che valgono per l'azienda intera. */ ?>
+                <div class="ip-company-flags">
                     <div class="form-check">
-                        <input type="checkbox" class="form-check-input" name="copy_setup" id="copy_setup" value="1" checked>
-                        <label class="form-check-label" for="copy_setup">
-                            <?= trans('copy_setup', '', 'Crea la configurazione iniziale (serie fatture, serie bozze, categorie di spesa)') ?>
-                        </label>
+                        <input type="hidden" name="company_is_default" value="0">
+                        <input type="checkbox" class="form-check-input" name="company_is_default" id="company_is_default" value="1"
+                               <?= db_bool($model->formValue('company_is_default')) ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="company_is_default"><?= trans('is_default_company', '', 'Azienda predefinita all\'accesso') ?></label>
                     </div>
-                <?php endif; ?>
+                    <div class="form-check">
+                        <input type="hidden" name="company_is_active" value="0">
+                        <input type="checkbox" class="form-check-input" name="company_is_active" id="company_is_active" value="1"
+                               <?= ($company_id === null || db_bool($model->formValue('company_is_active'))) ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="company_is_active"><?= trans('is_active_company', '', 'Attiva (selezionabile)') ?></label>
+                    </div>
+
+                    <?php if ($company_id === null): ?>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="copy_setup" id="copy_setup" value="1" checked>
+                            <label class="form-check-label" for="copy_setup">
+                                <?= trans('copy_setup', '', 'Crea la configurazione iniziale (serie fatture, serie bozze, categorie di spesa)') ?>
+                            </label>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
         </section>
 

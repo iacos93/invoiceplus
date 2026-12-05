@@ -874,6 +874,7 @@ return array (
   'client_type_person_hint' => 'Private individual or professional, first and last name',
   'coefficient' => 'Profitability coefficient',
   'companies' => 'Companies',
+  'companies_count' => '%d companies',
   'company_form' => 'Company form',
   'company_name' => 'Legal name',
   'contract_date' => 'Contract date',

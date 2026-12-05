@@ -9,98 +9,116 @@ $deleteModals = [];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('companies', '', 'Aziende'), 'actions' => $actions]) ?>
 
-<div id="content" class="table-content">
-    <div class="card ip-table-card">
-        <div class="card-header ip-table-card-header">
-            <div class="ip-table-card-title">
-                <span class="ip-table-card-label"><?= esc(trans('companies', '', 'Aziende')) ?></span>
-                <span class="badge text-bg-secondary"><?= count($companies) ?></span>
-            </div>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover ip-clickable-rows ip-table-card-collapse">
-                <thead><tr>
-                    <th scope="col"><?= trans('company', '', 'Azienda') ?></th>
-                    <th scope="col"><?= trans('vat_id', '', 'Partita IVA') ?></th>
-                    <th scope="col"><?= trans('status', '', 'Stato') ?></th>
-                    <th scope="col" class="text-end"><?= trans('options', '', 'Opzioni') ?></th>
-                </tr></thead>
-                <tbody>
-                <?php foreach ($companies as $c): ?>
-                    <?php $isActive = (int) $c['company_id'] === $active; ?>
-                    <tr>
-                        <td data-cell="number">
-                            <strong><?= esc($c['company_name']) ?></strong>
-                            <?php
-                            $formLabel = $companyForms[$c['company_form']]['label'] ?? ($c['company_form'] ?: '');
-                            if ($formLabel): ?>
-                                <br><small class="text-muted"><?= esc($formLabel) ?></small>
-                            <?php endif; ?>
-                        </td>
-                        <td data-cell="client"><span class="ip-num"><?= esc($c['company_vat_id'] ?: '—') ?></span></td>
-                        <td data-cell="status">
+<div id="content">
+    <?php /* Una scheda per azienda invece di una riga di tabella: le aziende
+             sono due o tre e si scelgono guardando i dati fiscali, che in una
+             tabella a quattro colonne finivano su una riga sola. Le azioni
+             stanno nel piè della scheda, quindi restano raggiungibili anche
+             sul telefono, dove prima la colonna «Opzioni» spariva e da lì non
+             si poteva più né cambiare azienda né modificarla. */ ?>
+    <p class="ip-companies-count"><?= esc(sprintf(trans('companies_count', '', '%d aziende'), count($companies))) ?></p>
+
+    <div class="ip-companies">
+        <?php foreach ($companies as $c): ?>
+            <?php
+            $isActive = (int) $c['company_id'] === $active;
+            $isDefault = db_bool($c['company_is_default']);
+            $isEnabled = db_bool($c['company_is_active']);
+            $formLabel = $companyForms[$c['company_form']]['label'] ?? ($c['company_form'] ?: '');
+            $sede = trim(implode(' ', array_filter([
+                (string) ($c['company_city'] ?? ''),
+                trim((string) ($c['company_state'] ?? '') . ' ' . (string) ($c['company_zip'] ?? '')),
+            ])));
+            ?>
+            <article class="card ip-company<?= $isActive ? ' is-active' : '' ?>">
+                <div class="card-header ip-company__head">
+                    <div class="ip-company__id">
+                        <h2 class="ip-company__name"><?= esc($c['company_name']) ?></h2>
+                        <?php if ($formLabel): ?>
+                            <p class="ip-company__regime"><?= esc($formLabel) ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($isActive || $isDefault || !$isEnabled): ?>
+                        <div class="ip-company__badges">
                             <?php if ($isActive): ?>
                                 <span class="badge ip-status text-bg-success"><?= trans('active_company', '', 'In uso') ?></span>
                             <?php endif; ?>
-                            <?php if (db_bool($c['company_is_default'])): ?>
+                            <?php if ($isDefault): ?>
                                 <span class="badge ip-status text-bg-info"><?= trans('default', '', 'Predefinita') ?></span>
                             <?php endif; ?>
-                            <?php if (!db_bool($c['company_is_active'])): ?>
+                            <?php if (!$isEnabled): ?>
                                 <span class="badge ip-status text-bg-warning"><?= trans('suspended', '', 'Sospesa') ?></span>
                             <?php endif; ?>
-                        </td>
-                        <td class="ip-hide-on-mobile">
-                            <div class="ip-doc-actions justify-content-end">
-                                <?php if (!$isActive): ?>
-                                    <form method="POST" action="<?= site_url('companies/switch') ?>">
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="card-body ip-company__body">
+                    <dl class="ip-company__data">
+                        <dt><?= trans('vat_id', '', 'Partita IVA') ?></dt>
+                        <dd class="ip-num"><?= esc($c['company_vat_id'] ?: '—') ?></dd>
+                        <?php if (!empty($c['company_tax_code']) && $c['company_tax_code'] !== $c['company_vat_id']): ?>
+                            <dt><?= trans('tax_code', '', 'Codice fiscale') ?></dt>
+                            <dd class="ip-num"><?= esc($c['company_tax_code']) ?></dd>
+                        <?php endif; ?>
+                        <?php if ($sede !== ''): ?>
+                            <dt><?= trans('address', '', 'Indirizzo') ?></dt>
+                            <dd><?= esc($sede) ?></dd>
+                        <?php endif; ?>
+                        <?php if (!empty($c['company_email'])): ?>
+                            <dt><?= trans('email', '', 'Email') ?></dt>
+                            <dd class="ip-company__email"><?= esc($c['company_email']) ?></dd>
+                        <?php endif; ?>
+                    </dl>
+                </div>
+
+                <div class="card-footer ip-company__actions">
+                    <?php if (!$isActive): ?>
+                        <form method="POST" action="<?= site_url('companies/switch') ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="company_id" value="<?= (int) $c['company_id'] ?>">
+                            <input type="hidden" name="back" value="<?= esc(current_url(true), 'attr') ?>">
+                            <button type="submit" class="btn btn-sm btn-secondary">
+                                <i class="fa fa-solid fa-right-left" aria-hidden="true"></i> <?= trans('switch_to', '', 'Passa a questa') ?>
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                    <a class="btn btn-sm btn-secondary" href="<?= site_url('companies/form/' . (int) $c['company_id']) ?>">
+                        <i class="fa fa-regular fa-edit" aria-hidden="true"></i> <?= trans('edit', '', 'Modifica') ?>
+                    </a>
+                    <?php if (!$isActive): ?>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-secondary ip-icon-menu" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false"
+                                    aria-label="<?= esc(trans('more_actions', '', 'Altre azioni'), 'attr') ?>">
+                                <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <form method="POST" action="<?= site_url('companies/toggle/' . (int) $c['company_id']) ?>">
                                         <?= csrf_field() ?>
-                                        <input type="hidden" name="company_id" value="<?= (int) $c['company_id'] ?>">
-                                        <input type="hidden" name="back" value="<?= esc(current_url(true), 'attr') ?>">
-                                        <button type="submit" class="btn btn-sm btn-secondary">
-                                            <i class="fa fa-solid fa-right-left" aria-hidden="true"></i> <?= trans('switch_to', '', 'Passa a questa') ?>
+                                        <button type="submit" class="dropdown-item dropdown-button <?= $isEnabled ? 'text-warning' : 'text-success' ?>">
+                                            <i class="fa <?= $isEnabled ? 'fa-solid fa-pause' : 'fa-solid fa-play' ?>" aria-hidden="true"></i>
+                                            <?= $isEnabled ? trans('suspend', '', 'Sospendi') : trans('activate', '', 'Attiva') ?>
                                         </button>
                                     </form>
-                                <?php endif; ?>
-                                <a class="btn btn-sm btn-secondary" href="<?= site_url('companies/form/' . (int) $c['company_id']) ?>">
-                                    <i class="fa fa-regular fa-edit" aria-hidden="true"></i> <?= trans('edit', '', 'Modifica') ?>
-                                </a>
-                                <?php if (!$isActive): ?>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-secondary ip-icon-menu" type="button"
-                                                data-bs-toggle="dropdown" aria-expanded="false"
-                                                aria-label="<?= esc(trans('more_actions', '', 'Altre azioni'), 'attr') ?>">
-                                            <i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i>
+                                </li>
+                                <?php if (!$isDefault): ?>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger"
+                                                data-bs-toggle="modal" data-bs-target="#deleteCompany<?= (int) $c['company_id'] ?>">
+                                            <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('delete', '', 'Elimina') ?>
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <form method="POST" action="<?= site_url('companies/toggle/' . (int) $c['company_id']) ?>">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="dropdown-item dropdown-button <?= db_bool($c['company_is_active']) ? 'text-warning' : 'text-success' ?>">
-                                                        <i class="fa <?= db_bool($c['company_is_active']) ? 'fa-solid fa-pause' : 'fa-solid fa-play' ?>" aria-hidden="true"></i>
-                                                        <?= db_bool($c['company_is_active']) ? trans('suspend', '', 'Sospendi') : trans('activate', '', 'Attiva') ?>
-                                                    </button>
-                                                </form>
-                                            </li>
-                                            <?php if (!db_bool($c['company_is_default'])): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <button type="button" class="dropdown-item text-danger"
-                                                            data-bs-toggle="modal" data-bs-target="#deleteCompany<?= (int) $c['company_id'] ?>">
-                                                        <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('delete', '', 'Elimina') ?>
-                                                    </button>
-                                                </li>
-                                            <?php endif; ?>
-                                        </ul>
-                                    </div>
-                                    <?php if (!db_bool($c['company_is_default'])): $deleteModals[] = $c; endif; ?>
+                                    </li>
                                 <?php endif; ?>
-                            </div>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+                            </ul>
+                        </div>
+                        <?php if (!$isDefault): $deleteModals[] = $c; endif; ?>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
     </div>
 </div>
 

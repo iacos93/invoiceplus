@@ -895,6 +895,7 @@ return array (
   'client_type_person_hint' => 'Privato o professionista, nome e cognome',
   'coefficient' => 'Coefficiente di redditività',
   'companies' => 'Aziende',
+  'companies_count' => '%d aziende',
   'company_form' => 'Forma',
   'company_name' => 'Ragione sociale',
   'contract_date' => 'Data contratto',

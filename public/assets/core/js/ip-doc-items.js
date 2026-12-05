@@ -228,8 +228,23 @@
                 markDirty();
             };
 
-            docForm.addEventListener("input", markFormDirty);
-            docForm.addEventListener("change", markFormDirty);
+            // Non basta ascoltare la form: le due aree di testo della sezione
+            // «Note» (note del documento e condizioni) stanno fuori dal suo DOM
+            // e le sono legate solo da form="…", quindi i loro eventi non
+            // passano di lì. Si guarda il proprietario del campo — el.form, che
+            // è la form sia per un discendente sia per un campo associato — e
+            // si ascolta sul documento, in cattura, per non perderli.
+            var ownedByDocForm = function (el) {
+                return !!el && (el.form === docForm || docForm.contains(el));
+            };
+
+            var onFieldEvent = function (e) {
+                if (!ownedByDocForm(e.target)) { return; }
+                markFormDirty(e);
+            };
+
+            document.addEventListener("input", onFieldEvent, true);
+            document.addEventListener("change", onFieldEvent, true);
         }
 
         /* ---- formattazione: stessa resa di format_currency() lato server ---- */
