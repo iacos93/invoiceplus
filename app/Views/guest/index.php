@@ -11,7 +11,7 @@
                 <div class="card-header"><?= trans('open_invoices', '', 'Fatture aperte') ?></div>
                 <div class="card-body">
                     <div class="count"><?= (int) $open_invoices ?></div>
-                    <a class="btn btn-secondary btn-sm" href="<?= site_url('guest/invoices/status/open') ?>">
+                    <a class="btn btn-secondary btn-sm" href="<?= ip_list_url('guest/invoices/status/open') ?>">
                         <?= trans('view_invoices', '', 'Vedi fatture') ?>
                     </a>
                 </div>
@@ -23,7 +23,7 @@
                 <div class="card-header"><?= trans('overdue_invoices', '', 'Fatture scadute') ?></div>
                 <div class="card-body">
                     <div class="count"><?= (int) $overdue_invoices ?></div>
-                    <a class="btn btn-secondary btn-sm" href="<?= site_url('guest/invoices/status/overdue') ?>">
+                    <a class="btn btn-secondary btn-sm" href="<?= ip_list_url('guest/invoices/status/overdue') ?>">
                         <?= trans('view_invoices', '', 'Vedi fatture') ?>
                     </a>
                 </div>

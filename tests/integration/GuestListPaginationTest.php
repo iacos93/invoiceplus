@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Guest;
 use App\Controllers\GuestInvoices;
 use App\Models\InvoiceModel;
 use App\Models\PaymentModel;
@@ -291,6 +292,37 @@ final class GuestListPaginationTest extends CIUnitTestCase
             service('request')->setGlobal('get', []);
             session()->remove(['user_id', 'user_type']);
             $db->transRollback();
+        }
+    }
+
+    /**
+     * I pulsanti «Vedi fatture» della bacheca portano le righe per pagina.
+     *
+     * Puntano agli elenchi di stato come i filtri: senza il parametro, dopo
+     * aver scelto 25 righe nel footer bastava passare dalla bacheca per
+     * tornare al valore delle Impostazioni.
+     */
+    public function testIPulsantiDellaBachecaPortanoLeRighePerPagina(): void
+    {
+        session()->set(['user_id' => 1, 'user_type' => 2]);
+        service('request')->setGlobal('get', ['per_page' => '25']);
+
+        try {
+            $controller = new Guest();
+            $controller->initController(service('request'), service('response'), service('logger'));
+
+            $html = (string) $controller->index();
+
+            foreach (['open', 'overdue'] as $stato) {
+                $this->assertStringContainsString(
+                    'guest/invoices/status/' . $stato . '?per_page=25',
+                    $html,
+                    'Il pulsante «Vedi fatture» verso «' . $stato . '» non porta le righe per pagina scelte'
+                );
+            }
+        } finally {
+            service('request')->setGlobal('get', []);
+            session()->remove(['user_id', 'user_type']);
         }
     }
 
