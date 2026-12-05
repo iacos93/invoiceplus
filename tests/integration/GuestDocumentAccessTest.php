@@ -78,6 +78,78 @@ final class GuestDocumentAccessTest extends CIUnitTestCase
         $this->assertStringContainsString((string) $fattura['invoice_number'], $html);
     }
 
+    /**
+     * Sul telefono la tabella «Righe» si impila, e le celle dei numeri si
+     * presentano con la loro etichetta: senza data-label l'impilamento
+     * lascerebbe quattro cifre senza dire quale sia quale. La quantità, in
+     * più, deve arrivare formattata: il decimale grezzo del database
+     * (2.00000000) è quello che si vedeva nel portale.
+     */
+    public function testLaTabellaRigheDelPortaleSiLeggeAncheSulTelefono(): void
+    {
+        $fattura = $this->fatturaGuest();
+
+        $controller = $this->controller(GuestInvoices::class);
+        session()->set([
+            'user_id'      => 1,
+            'user_type'    => 2,
+        ]);
+        $this->assegna((int) $fattura['client_id']);
+
+        $html = $controller->view((int) $fattura['invoice_id']);
+
+        $this->assertIsString($html);
+        $this->assertStringContainsString('ip-guest-items', $html);
+
+        // Quantità, prezzo, sconto e totale per ogni riga, ognuna con la sua
+        // etichetta. La lingua del test non è quella del browser, quindi si
+        // contano gli attributi invece di cercare le parole tradotte.
+        $righe = (int) $this->testDb->query(
+            'SELECT COUNT(*) AS n FROM ip_invoice_items WHERE invoice_id = ?',
+            [(int) $fattura['invoice_id']]
+        )->getRow()->n;
+
+        $this->assertGreaterThan(0, $righe);
+        $this->assertSame(4 * $righe, preg_match_all('/<td class="amount" data-label="[^"]+"/', $html));
+
+        $this->assertSame(1, preg_match('/<td class="amount" data-label="[^"]+">([^<]*)</', $html, $cella));
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.\d{3,}/',
+            $cella[1],
+            'La quantità mostra il decimale grezzo invece del valore formattato'
+        );
+    }
+
+    /**
+     * Il preventivo ha la stessa tabella della fattura, con le stesse sei
+     * colonne: se l'impilamento e le etichette restano solo di là, dal
+     * telefono il preventivo continua a sforare il riquadro.
+     */
+    public function testLaTabellaRigheDelPreventivoSiLeggeAncheSulTelefono(): void
+    {
+        $preventivo = $this->preventivoAperto();
+
+        $html = $this->controller(GuestView::class)->quote((string) $preventivo['quote_url_key']);
+
+        $this->assertIsString($html);
+        $this->assertStringContainsString('ip-guest-items', $html);
+
+        $righe = (int) $this->testDb->query(
+            'SELECT COUNT(*) AS n FROM ip_quote_items WHERE quote_id = ?',
+            [(int) $preventivo['quote_id']]
+        )->getRow()->n;
+
+        $this->assertGreaterThan(0, $righe);
+        $this->assertSame(4 * $righe, preg_match_all('/<td class="amount" data-label="[^"]+"/', $html));
+
+        $this->assertSame(1, preg_match('/<td class="amount" data-label="[^"]+">([^<]*)</', $html, $cella));
+        $this->assertDoesNotMatchRegularExpression(
+            '/\.\d{3,}/',
+            $cella[1],
+            'La quantità mostra il decimale grezzo invece del valore formattato'
+        );
+    }
+
     public function testUnaFatturaDiUnAltroClienteDaPaginaNonTrovata(): void
     {
         $fattura = $this->fatturaGuest();

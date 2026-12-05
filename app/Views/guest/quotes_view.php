@@ -164,7 +164,7 @@ $actions .= '</div>';
         <div class="card-header"><?= trans('items', '', 'Righe') ?></div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-hover ip-guest-items">
                     <thead>
                     <tr>
                         <th scope="col"><?= trans('item', '', 'Articolo') ?></th>
@@ -180,10 +180,10 @@ $actions .= '</div>';
                         <tr>
                             <td><?= esc($item['item_name']) ?></td>
                             <td><?= nl2br(esc($item['item_description'] ?? '')) ?></td>
-                            <td class="amount"><?= esc($item['item_quantity']) ?></td>
-                            <td class="amount"><?= format_currency($item['item_price']) ?></td>
-                            <td class="amount"><?= format_currency($item['item_discount'] ?? 0) ?></td>
-                            <td class="amount"><?= format_currency($item['item_total'] ?? 0) ?></td>
+                            <td class="amount" data-label="<?= trans('quantity', '', 'Quantita') ?>"><?= format_amount($item['item_quantity'] ?? 0) ?></td>
+                            <td class="amount" data-label="<?= trans('price', '', 'Prezzo') ?>"><?= format_currency($item['item_price']) ?></td>
+                            <td class="amount" data-label="<?= trans('discount', '', 'Sconto') ?>"><?= format_currency($item['item_discount'] ?? 0) ?></td>
+                            <td class="amount" data-label="<?= trans('total', '', 'Totale') ?>"><?= format_currency($item['item_total'] ?? 0) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

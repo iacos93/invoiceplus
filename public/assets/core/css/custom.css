@@ -16105,6 +16105,64 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   }
 }
 
+/* ---- portale cliente: righe di fattura e preventivo ---- */
+
+/* Sei colonne (articolo, descrizione, quantità, prezzo, sconto, totale) in
+   305px di scheda: gli importi portano .amount, che non manda la cifra a capo,
+   quindi la tabella sforava il riquadro e i numeri si accavallavano. Ogni riga
+   diventa un blocco — articolo e descrizione interi, i quattro numeri in due
+   colonne con l'etichetta che la vista scrive in data-label — e da 576px in su
+   resta la tabella. I selettori scendono fino a tbody/tr/td invece di usare
+   .table: a pari specificità con il tema vince questo foglio, che sta dopo. */
+@media (max-width: 575.98px) {
+  .ip-guest-items thead { display: none; }
+  .ip-guest-items,
+  .ip-guest-items tbody { display: block; }
+  .ip-guest-items tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ip-space-4) var(--ip-space-6);
+    padding: var(--ip-space-6) 0;
+    border-top: 1px solid var(--ip-border-soft);
+  }
+  .ip-guest-items tbody tr:first-child { border-top: 0; padding-top: 0; }
+  .ip-guest-items tbody tr:last-child { padding-bottom: 0; }
+  .ip-guest-items tbody tr td {
+    padding: 0;
+    border: 0;
+    /* Senza, le celle impilate si dipingono del fondo card (lo fa il tema):
+       qui non devono coprire niente, e l'hover sotto resta suo. */
+    background: transparent;
+    text-align: left;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Articolo e descrizione occupano la riga intera. */
+  .ip-guest-items tbody tr td:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .ip-guest-items tbody tr td:first-child { font-weight: 600; }
+  .ip-guest-items tbody tr td:nth-child(2) {
+    color: var(--ip-text-muted);
+    font-size: var(--ip-text-sm);
+  }
+  /* Descrizione assente: niente riquadro vuoto in griglia. */
+  .ip-guest-items tbody tr td:empty { display: none; }
+  /* I quattro numeri: etichetta sopra, valore sotto, allineati a sinistra. */
+  .ip-guest-items tbody tr td.amount {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    white-space: normal;
+  }
+  .ip-guest-items tbody tr td.amount::before {
+    content: attr(data-label);
+    font-size: var(--ip-text-sm);
+    font-weight: 600;
+    color: var(--ip-text-muted);
+  }
+  /* Impilate, l'hover colorerebbe singole celle sparse. */
+  .ip-guest-items.table-hover tbody tr:hover td { background: transparent; }
+}
+
 /* ---- bersagli tattili ---- */
 
 @media (pointer: coarse) {
