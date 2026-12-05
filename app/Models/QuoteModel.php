@@ -248,16 +248,7 @@ class QuoteModel extends IpBaseModel
      */
     public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sort = '', string $dir = 'desc'): array
     {
-        $this->withFullJoins();
-
-        $this->applyStatusFilter($this, $status);
-
-        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
-        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
-        PeriodFilter::applica($this, 'ip_quotes.quote_date_created', $year, $month);
-        $this->applyFavouriteFilter($this, $favourite);
-
-        $this->scopeToCompany();
+        $this->applicaFiltriLista($status, $year, $month, $favourite);
 
         // Colonna scelta dall'elenco; senza, come sempre: data, poi id.
         \App\Libraries\ListSort::applica($this, [
@@ -276,6 +267,45 @@ class QuoteModel extends IpBaseModel
         }
 
         return $this->findAll();
+    }
+
+    /**
+     * Gli id dei preventivi che i filtri della lista lasciano vedere, senza
+     * pagina: è l'insieme su cui agisce un'azione di gruppo «su tutte».
+     *
+     * La query la costruisce applicaFiltriLista(), la stessa della pagina.
+     *
+     * @param int|array $month
+     *
+     * @return list<int>
+     */
+    public function idsForList($status = 'all', int $year = 0, int|array $month = 0, $favourite = ''): array
+    {
+        $this->applicaFiltriLista($status, $year, $month, $favourite);
+
+        $rows = $this->select('ip_quotes.quote_id')->findAll();
+
+        return array_map(static fn (array $row): int => (int) $row['quote_id'], $rows);
+    }
+
+    /**
+     * I filtri che la lista e le azioni di gruppo condividono: stato, periodo,
+     * preferiti e perimetro azienda.
+     *
+     * @param int|array $month
+     */
+    private function applicaFiltriLista($status, int $year, int|array $month, $favourite): void
+    {
+        $this->withFullJoins();
+
+        $this->applyStatusFilter($this, $status);
+
+        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
+        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
+        PeriodFilter::applica($this, 'ip_quotes.quote_date_created', $year, $month);
+        $this->applyFavouriteFilter($this, $favourite);
+
+        $this->scopeToCompany();
     }
 
     /**

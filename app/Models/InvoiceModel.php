@@ -9,6 +9,16 @@ class InvoiceModel extends IpBaseModel
 {
     use Concerns\HasClientSnapshot;
 
+    /**
+     * Le finestre di «scadenze vicine», in giorni: le uniche che il filtro
+     * accetta. Stanno qui perché menu, elenco, totali e azioni di gruppo le
+     * leggono dalla stessa fonte.
+     */
+    public const FINESTRE_SCADENZA = ['7', '30'];
+
+    /** L'unico valore del filtro «pagate in parte». */
+    public const PAGAMENTO_PARZIALE = 'partial';
+
     protected $table            = 'ip_invoices';
     protected $primaryKey       = 'invoice_id';
     protected $useAutoIncrement = true;
@@ -293,20 +303,9 @@ class InvoiceModel extends IpBaseModel
     /**
      * Lista fatture filtrate per stato, anno, mese e preferiti con paginazione opzionale.
      */
-    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = '', string $sort = '', string $dir = 'desc'): array
+    public function getAllWithStatus($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', int $perPage = 0, int $page = 1, string $sign = '', string $sort = '', string $dir = 'desc', string $sdi = '', string $due = '', string $paid = ''): array
     {
-        $this->withFullJoins();
-
-        $this->applyStatusFilter($this, $status);
-
-        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
-        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
-        PeriodFilter::applica($this, 'ip_invoices.invoice_date_created', $year, $month);
-
-        $this->applyFavouriteFilter($this, $favourite);
-        $this->applySignFilter($this, $sign);
-
-        $this->scopeToCompany();
+        $this->applicaFiltriLista($status, $year, $month, $favourite, $sign, $sdi, $due, $paid);
 
         // Per anno, poi per numero: ordinare solo per data metteva le fatture
         // importate da Fatture in Cloud (tutte nello stesso giorno, o con date
@@ -329,6 +328,52 @@ class InvoiceModel extends IpBaseModel
         }
 
         return $this->findAll();
+    }
+
+    /**
+     * Gli id delle righe che i filtri della lista lasciano vedere, senza
+     * pagina: è l'insieme su cui agisce un'azione di gruppo «su tutte».
+     *
+     * La query non è una copia scritta qui: la costruisce
+     * applicaFiltriLista(), la stessa della pagina. Un filtro aggiunto domani
+     * alla lista arriva da sé anche a quello che si modifica in gruppo.
+     *
+     * @param int|array $month
+     *
+     * @return list<int>
+     */
+    public function idsForList($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', string $sign = '', string $sdi = '', string $due = '', string $paid = ''): array
+    {
+        $this->applicaFiltriLista($status, $year, $month, $favourite, $sign, $sdi, $due, $paid);
+
+        $rows = $this->select('ip_invoices.invoice_id')->findAll();
+
+        return array_map(static fn (array $row): int => (int) $row['invoice_id'], $rows);
+    }
+
+    /**
+     * I filtri che la lista e le azioni di gruppo condividono: stato, periodo,
+     * preferiti, tipo documento, SdI e perimetro azienda.
+     *
+     * @param int|array $month
+     */
+    private function applicaFiltriLista($status, int $year, int|array $month, $favourite, string $sign, string $sdi, string $due = '', string $paid = ''): void
+    {
+        $this->withFullJoins();
+
+        $this->applyStatusFilter($this, $status);
+
+        // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
+        // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
+        PeriodFilter::applica($this, 'ip_invoices.invoice_date_created', $year, $month);
+
+        $this->applyFavouriteFilter($this, $favourite);
+        $this->applySignFilter($this, $sign);
+        $this->applySdiFilter($this, $sdi);
+        $this->applyDueFilter($this, $due);
+        $this->applyPartialPaidFilter($this, $paid);
+
+        $this->scopeToCompany();
     }
 
     /**
@@ -368,7 +413,7 @@ class InvoiceModel extends IpBaseModel
      *
      * @return array{count: int, total: float, balance: float}
      */
-    public function getPeriodTotals($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', string $sign = ''): array
+    public function getPeriodTotals($status = 'all', int $year = 0, int|array $month = 0, $favourite = '', string $sign = '', string $sdi = '', string $due = '', string $paid = ''): array
     {
         $builder = $this->db->table('ip_invoices')
             ->select('COUNT(*) AS cnt, COALESCE(SUM(COALESCE(a.invoice_item_tax_total, 0) + COALESCE(a.invoice_tax_total, 0)), 0) AS tax, COALESCE(SUM(a.invoice_total), 0) AS total, COALESCE(SUM(a.invoice_balance), 0) AS balance', false)
@@ -379,6 +424,9 @@ class InvoiceModel extends IpBaseModel
         PeriodFilter::applica($builder, 'ip_invoices.invoice_date_created', $year, $month);
         $this->applyFavouriteFilter($builder, $favourite);
         $this->applySignFilter($builder, $sign, 'a.invoice_sign');
+        $this->applySdiFilter($builder, $sdi);
+        $this->applyDueFilter($builder, $due, 'ip_invoices.invoice_date_due', 'a.invoice_balance');
+        $this->applyPartialPaidFilter($builder, $paid, 'a.invoice_paid', 'a.invoice_balance');
 
         $builder = scope_builder_to_company($builder, 'ip_invoices');
 
@@ -406,7 +454,7 @@ class InvoiceModel extends IpBaseModel
      *
      * @return array<int, array{net: float, tax: float, total: float, balance: float}>
      */
-    public function getMonthlyTotals($status = 'all', int $year = 0, $favourite = '', string $sign = ''): array
+    public function getMonthlyTotals($status = 'all', int $year = 0, $favourite = '', string $sign = '', string $sdi = '', string $due = '', string $paid = ''): array
     {
         $out = [];
 
@@ -426,6 +474,9 @@ class InvoiceModel extends IpBaseModel
 
         $this->applyFavouriteFilter($builder, $favourite);
         $this->applySignFilter($builder, $sign, 'a.invoice_sign');
+        $this->applySdiFilter($builder, $sdi);
+        $this->applyDueFilter($builder, $due, 'ip_invoices.invoice_date_due', 'a.invoice_balance');
+        $this->applyPartialPaidFilter($builder, $paid, 'a.invoice_paid', 'a.invoice_balance');
 
         $builder = scope_builder_to_company($builder, 'ip_invoices')
             ->groupBy('m')
@@ -519,6 +570,136 @@ class InvoiceModel extends IpBaseModel
         }
 
         return $builder;
+    }
+
+    /**
+     * L'ultimo giorno di una finestra «scadenze entro N giorni»: oggi più N
+     * giorni, con oggi stesso compreso; null se la finestra non è fra quelle
+     * ammesse.
+     *
+     * Non c'è un estremo iniziale: tutto quello che è più vecchio è già in
+     * ritardo, e il filtro serve proprio a trovarlo. La data si calcola in PHP
+     * e non con l'aritmetica del database, che su Postgre e su MariaDB si
+     * scrive in due modi diversi.
+     */
+    public static function scadenzaEntro(string $giorni, string $oggi): ?string
+    {
+        if (!in_array($giorni, self::FINESTRE_SCADENZA, true)) {
+            return null;
+        }
+
+        $dal = date_create_immutable($oggi);
+
+        if ($dal === false) {
+            return null;
+        }
+
+        return $dal->modify('+' . (int) $giorni . ' days')->format('Y-m-d');
+    }
+
+    /**
+     * Scadenze entro i prossimi N giorni, con qualcosa da incassare.
+     *
+     * L'estremo è uno solo, l'ultimo giorno ancora in tempo, e tutto ciò che è
+     * più vecchio resta dentro: un arretrato è un incasso più urgente di una
+     * scadenza fra tre giorni, non meno. Lasciarlo solo sotto lo stato
+     * «Scadute» costringeva a guardare due elenchi per una domanda sola, e chi
+     * inseguiva gli incassi poteva credere di aver finito.
+     *
+     * Restano fuori le bozze — non sono ancora state emesse, quindi non
+     * scadono — e le fatture già saldate: una scadenza senza residuo non è un
+     * incasso da inseguire.
+     *
+     * Le colonne le indica il chiamante perché i totali aggregano la stessa
+     * tabella degli importi con l'alias "a", e in SQL l'alias sostituisce il
+     * nome della tabella.
+     *
+     * @param mixed $builder
+     *
+     * @return mixed
+     */
+    private function applyDueFilter($builder, string $due, string $dateColumn = 'ip_invoices.invoice_date_due', string $balanceColumn = 'ip_invoice_amounts.invoice_balance')
+    {
+        $ultimoGiorno = self::scadenzaEntro($due, date('Y-m-d'));
+
+        if ($ultimoGiorno === null) {
+            return $builder;
+        }
+
+        return $builder
+            ->where($dateColumn . ' <=', $ultimoGiorno)
+            ->where($balanceColumn . ' >', 0)
+            ->where('ip_invoices.invoice_status_id <>', 1);
+    }
+
+    /**
+     * Pagate in parte: incassato qualcosa, resto ancora aperto. È la sola
+     * condizione che distingue un acconto da una fattura saldata o da una
+     * ancora da incassare, e sta sugli importi, non sullo stato — «Pagato» è
+     * una conseguenza del saldo, non una casella da leggere.
+     *
+     * @param mixed $builder
+     *
+     * @return mixed
+     */
+    private function applyPartialPaidFilter($builder, string $paid, string $paidColumn = 'ip_invoice_amounts.invoice_paid', string $balanceColumn = 'ip_invoice_amounts.invoice_balance')
+    {
+        if ($paid !== self::PAGAMENTO_PARZIALE) {
+            return $builder;
+        }
+
+        return $builder
+            ->where($paidColumn . ' >', 0)
+            ->where($balanceColumn . ' >', 0);
+    }
+
+    /**
+     * Filtro per stato della trasmissione allo SdI, condiviso da lista e totali.
+     *
+     * 'none': nessuna trasmissione registrata, cioè il documento non è mai
+     * partito. Le bozze restano fuori: non hanno ancora un numero definitivo,
+     * quindi il loro XML non sarebbe valido e non sono in attesa di invio ma di
+     * conferma — metterle qui riempirebbe la coda di righe su cui non si può
+     * fare niente.
+     *
+     * Gli altri due guardano l'ultima trasmissione: una fattura scartata e poi
+     * rinviata con esito positivo non è più «scartata». Un EXISTS sul solo esito
+     * la lascerebbe nell'elenco per sempre, quindi si confronta con MAX(id).
+     *
+     * @param mixed $builder
+     *
+     * @return mixed
+     */
+    private function applySdiFilter($builder, string $sdi)
+    {
+        if ($sdi === 'none') {
+            return $builder->where(
+                'ip_invoices.invoice_status_id <> 1 AND NOT EXISTS'
+                . ' (SELECT 1 FROM ip_sdi_transmissions t WHERE t.invoice_id = ip_invoices.invoice_id)',
+                null,
+                false
+            );
+        }
+
+        $esito = match ($sdi) {
+            'pending' => "(t.esito IS NULL OR t.esito = 'pending')",
+            'ns'      => "t.esito = 'NS'",
+            default   => null,
+        };
+
+        if ($esito === null) {
+            return $builder;
+        }
+
+        return $builder->where(
+            'EXISTS (SELECT 1 FROM ip_sdi_transmissions t'
+            . ' WHERE t.invoice_id = ip_invoices.invoice_id'
+            . ' AND t.sdi_transmission_id = (SELECT MAX(t2.sdi_transmission_id)'
+            . ' FROM ip_sdi_transmissions t2 WHERE t2.invoice_id = ip_invoices.invoice_id)'
+            . ' AND ' . $esito . ')',
+            null,
+            false
+        );
     }
 
     /**

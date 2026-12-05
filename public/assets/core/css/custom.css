@@ -8941,6 +8941,22 @@ body.ip-bulk-active #main-area {
   font-variant-numeric: tabular-nums;
 }
 .ip-bulk-bar__total[hidden] { display: none; }
+/* «Tutte le righe filtrate»: il comando sta accanto al conteggio e la nota
+   dice quante righe restano fuori dalla pagina. Testi in tono attenuato come
+   il conteggio: sono contesto della selezione, non una seconda cifra. */
+.ip-bulk-bar__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ip-bulk-bar__scope[hidden] { display: none; }
+.ip-bulk-bar__scope-note {
+  font-size: var(--ip-text-xs);
+  color: var(--ip-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ip-bulk-bar__scope-note[hidden] { display: none; }
 .ip-bulk-bar__actions {
   display: flex;
   flex-wrap: wrap;

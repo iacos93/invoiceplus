@@ -45,17 +45,17 @@ class Quotes extends BaseController
         // Periodo dalla query string, come per le fatture (?year=&month=).
         // year assente in URL → filtro anno globale della topbar come default.
         $request = service('request');
-        $yearGet = $request->getGet('year');
-        $year    = $yearGet !== null ? (int) $yearGet : selected_year();
-        $months  = request_months();
+
+        // Periodo e preferiti: la stessa lettura per la pagina e per l'azione
+        // di gruppo «su tutte le righe filtrate» (filtriLista).
+        $filtri    = $this->filtriLista($request->getGet());
+        $year      = $filtri['year'];
+        $months    = $filtri['months'];
+        $favourite = $filtri['favourite'];
 
         // L'anno degli importi sotto i mesi della barra periodo: uno solo,
         // quello scelto o l'anno in corso con «Tutti gli anni».
         $monthYear = period_month_year($year);
-
-        // Preferiti: '' tutti, '1' solo preferiti, '0' solo non preferiti.
-        $favourite = (string) ($request->getGet('fav') ?? '');
-        $favourite = in_array($favourite, ['0', '1'], true) ? $favourite : '';
 
         // Paginata come le fatture: con "Tutti gli anni" la lista leggeva
         // ogni preventivo dell'archivio con tutti i join, ignorando "Numero di
@@ -220,6 +220,27 @@ class Quotes extends BaseController
      * il modulo contiene solo la barra, le caselle di riga gli appartengono con
      * l'attributo HTML5 "form".
      */
+    /** Stati della lista: quelli del menu, più «tutti». */
+    private const STATI_LISTA = ['draft', 'sent', 'viewed', 'approved', 'rejected', 'canceled', 'open', 'all'];
+
+    /**
+     * I filtri della lista preventivi, da un elenco di parametri: quelli
+     * dell'indirizzo per la pagina, quelli del modulo per l'azione di gruppo
+     * «su tutte le righe filtrate».
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{year: int, months: list<int>, favourite: string}
+     */
+    private function filtriLista(array $input): array
+    {
+        return [
+            'year'      => \App\Libraries\ListScope::anno($input, (int) selected_year()),
+            'months'    => \App\Libraries\ListScope::mesi($input),
+            'favourite' => \App\Libraries\ListScope::scelta($input, 'fav', ['0', '1']),
+        ];
+    }
+
     public function bulk()
     {
         $request = service('request');
@@ -229,8 +250,24 @@ class Quotes extends BaseController
         }
 
         $action = (string) $request->getPost('bulk_action');
-        $ids    = array_values(array_unique(array_filter(array_map('intval', (array) ($request->getPost('ids') ?? [])))));
         $back   = (string) ($request->getPost('back') ?? '');
+        $post   = (array) $request->getPost();
+
+        // Con «tutte» la selezione non si ferma alla pagina: gli id sono
+        // quelli che i filtri della lista lasciano vedere, riletti con la sua
+        // query (idsForList). Lo stato viaggia come campo, perché nella lista
+        // è un segmento dell'indirizzo.
+        if (\App\Libraries\ListScope::da($post) === \App\Libraries\ListScope::TUTTE) {
+            $filtri = $this->filtriLista($post);
+            $ids    = $this->quoteModel->idsForList(
+                \App\Libraries\ListScope::scelta($post, 'status', self::STATI_LISTA, 'all'),
+                $filtri['year'],
+                $filtri['months'],
+                $filtri['favourite']
+            );
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($post['ids'] ?? [])))));
+        }
 
         if (!in_array($action, ['favourite_on', 'favourite_off', 'mark_sent', 'delete'], true) || $ids === []) {
             session()->setFlashdata('alert_error', trans('bulk_nothing_selected_quote', '', 'Nessun preventivo selezionato.'));

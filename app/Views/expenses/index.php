@@ -121,6 +121,17 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionate'), 'attr') ?>"></span>
             <?= $this->include('layout/bulk_total') ?>
+
+            <?= $this->include('layout/bulk_scope', [
+                'total'    => isset($pager) ? (int) $pager->getTotal('ip_expenses') : count($expenses),
+                'visibili' => count($expenses),
+                'filtri'   => [
+                    'year'  => (int) ($year ?? 0),
+                    'month' => $months,
+                    'paid'  => $paid,
+                    'sign'  => $sign,
+                ],
+            ]) ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="mark_paid" class="btn btn-sm btn-secondary"
                         data-bs-toggle="confirm"

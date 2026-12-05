@@ -106,6 +106,16 @@ $filterGroups = [
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionati'), 'attr') ?>"></span>
             <?= $this->include('layout/bulk_total') ?>
+
+            <?= $this->include('layout/bulk_scope', [
+                'total'    => isset($pager) ? (int) $pager->getTotal('ip_payments') : count($payments),
+                'visibili' => count($payments),
+                'filtri'   => [
+                    'year'   => (int) ($year ?? 0),
+                    'month'  => $months,
+                    'method' => $methodId,
+                ],
+            ]) ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="delete" class="btn btn-sm btn-secondary ip-bulk-bar__danger"
                         data-bs-toggle="confirm"

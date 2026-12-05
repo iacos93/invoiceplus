@@ -153,22 +153,20 @@ class Invoices extends BaseController
         // Se l'anno non è specificato in query string (prima visita alla
         // lista, non un click sui link di stato/mese che lo propagano già),
         // si parte dal filtro anno globale scelto in topbar.
-        $request  = service('request');
-        $yearGet  = $request->getGet('year');
-        $year     = $yearGet !== null ? (int) $yearGet : selected_year();
-        // Selezione multipla: month[]=1&month[]=2. Con un mese solo resta il
-        // vecchio "month=1", così i link già in giro continuano a valere.
-        $months   = request_months();
+        $request = service('request');
 
-        // Preferiti: '' tutte, '1' solo preferite, '0' solo non preferite.
-        $favourite = (string) ($request->getGet('fav') ?? '');
-        $favourite = in_array($favourite, ['0', '1'], true) ? $favourite : '';
-
-        // Tipo documento: '' tutti, 'invoice' solo fatture, 'credit' solo
-        // note di credito (invoice_sign = -1). È un filtro indipendente dallo
-        // stato: una nota di credito può essere bozza, inviata o pagata.
-        $sign = (string) ($request->getGet('sign') ?? '');
-        $sign = in_array($sign, ['invoice', 'credit'], true) ? $sign : '';
+        // Periodo, preferiti, tipo documento e SdI: una lettura sola per la
+        // pagina e per l'azione di gruppo «su tutte le righe filtrate», che li
+        // rilegge dal modulo (filtriLista). Due validazioni diverse
+        // vorrebbero dire due elenchi diversi da quello che si vede.
+        $filtri    = $this->filtriLista($request->getGet());
+        $year      = $filtri['year'];
+        $months    = $filtri['months'];
+        $favourite = $filtri['favourite'];
+        $sign      = $filtri['sign'];
+        $sdi       = $filtri['sdi'];
+        $due       = $filtri['due'];
+        $paid      = $filtri['paid'];
 
         // "Numero di elementi nelle liste" (Impostazioni): prima questa lista
         // ignorava del tutto l'impostazione e mostrava sempre tutte le
@@ -182,19 +180,19 @@ class Invoices extends BaseController
         $sort   = $ordine['sort'];
         $dir    = $ordine['dir'];
 
-        $invoices = $this->invoiceModel->getAllWithStatus($status, $year, $months, $favourite, $perPage, $page, $sign, $sort, $dir);
+        $invoices = $this->invoiceModel->getAllWithStatus($status, $year, $months, $favourite, $perPage, $page, $sign, $sort, $dir, $sdi, $due, $paid);
 
         // Totali dell'intero periodo filtrato (non solo della pagina
         // mostrata): query aggregata separata, altrimenti sommando in PHP
         // solo le righe di $invoices i totali cambierebbero pagina per pagina.
-        $periodTotals = $this->invoiceModel->getPeriodTotals($status, $year, $months, $favourite, $sign);
+        $periodTotals = $this->invoiceModel->getPeriodTotals($status, $year, $months, $favourite, $sign, $sdi, $due, $paid);
 
         // Valore di ogni mese sotto il nome nella barra periodo: stesso
         // perimetro di stato e preferiti della lista, ma su un anno solo —
         // quello scelto o, con «Tutti gli anni», l'anno in corso (vedi
         // period_month_year()).
         $monthYear   = period_month_year($year);
-        $monthTotals = $this->invoiceModel->getMonthlyTotals($status, $monthYear, $favourite, $sign);
+        $monthTotals = $this->invoiceModel->getMonthlyTotals($status, $monthYear, $favourite, $sign, $sdi, $due, $paid);
 
         $data = [
             'invoices'         => $invoices,
@@ -206,6 +204,9 @@ class Invoices extends BaseController
             'months'           => $months,
             'favourite'        => $favourite,
             'sign'             => $sign,
+            'sdi'              => $sdi,
+            'due'              => $due,
+            'paid'             => $paid,
             'sort'             => $sort,
             'dir'              => $dir,
             'period_totals'    => $periodTotals,
@@ -280,6 +281,31 @@ class Invoices extends BaseController
      * filtro di comodo, e un id arrivato dal POST non è una prova di
      * appartenenza.
      */
+    /** Stati della lista: quelli del menu, più «tutti». */
+    private const STATI_LISTA = ['draft', 'sent', 'viewed', 'paid', 'overdue', 'open', 'all'];
+
+    /**
+     * I filtri della lista fatture, da un elenco di parametri: quelli
+     * dell'indirizzo quando si legge la pagina, quelli del modulo quando
+     * un'azione di gruppo agisce su tutte le righe filtrate.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{year: int, months: list<int>, favourite: string, sign: string, sdi: string, due: string, paid: string}
+     */
+    private function filtriLista(array $input): array
+    {
+        return [
+            'year'      => \App\Libraries\ListScope::anno($input, (int) selected_year()),
+            'months'    => \App\Libraries\ListScope::mesi($input),
+            'favourite' => \App\Libraries\ListScope::scelta($input, 'fav', ['0', '1']),
+            'sign'      => \App\Libraries\ListScope::scelta($input, 'sign', ['invoice', 'credit']),
+            'sdi'       => \App\Libraries\ListScope::scelta($input, 'sdi', ['none', 'pending', 'ns']),
+            'due'       => \App\Libraries\ListScope::scelta($input, 'due', InvoiceModel::FINESTRE_SCADENZA),
+            'paid'      => \App\Libraries\ListScope::scelta($input, 'paid', [InvoiceModel::PAGAMENTO_PARZIALE]),
+        ];
+    }
+
     public function bulk()
     {
         $request = service('request');
@@ -289,9 +315,28 @@ class Invoices extends BaseController
         }
 
         $action = (string) $request->getPost('bulk_action');
-        $ids    = (array) ($request->getPost('ids') ?? []);
-        $ids    = array_values(array_unique(array_filter(array_map('intval', $ids))));
         $back   = (string) ($request->getPost('back') ?? '');
+        $post   = (array) $request->getPost();
+
+        // Con «tutte» gli id non arrivano dalle caselle — che conoscono solo
+        // la pagina mostrata — ma dalla query della lista, con i filtri che il
+        // modulo porta con sé. Un valore non ammesso torna al suo «tutti»,
+        // come nei menu: il campo non è una scorciatoia per cambiare elenco.
+        if (\App\Libraries\ListScope::da($post) === \App\Libraries\ListScope::TUTTE) {
+            $filtri = $this->filtriLista($post);
+            $ids    = $this->invoiceModel->idsForList(
+                \App\Libraries\ListScope::scelta($post, 'status', self::STATI_LISTA, 'all'),
+                $filtri['year'],
+                $filtri['months'],
+                $filtri['favourite'],
+                $filtri['sign'],
+                $filtri['sdi'],
+                $filtri['due'],
+                $filtri['paid']
+            );
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($post['ids'] ?? [])))));
+        }
 
         $allowed = ['favourite_on', 'favourite_off', 'mark_sent', 'mark_paid', 'delete'];
 

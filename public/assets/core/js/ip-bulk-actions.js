@@ -53,12 +53,114 @@
         }
     }
 
+    /*
+     * «Tutte le righe filtrate».
+     *
+     * Le caselle conoscono una pagina; quando l'elenco filtrato è più lungo,
+     * la barra può agire su tutto — ma solo dicendolo. I numeri arrivano dal
+     * server (totale filtrato e righe in pagina) e i testi dalle lingue: qui
+     * non si contano righe né si inventano frasi.
+     */
+    function scopeBox() {
+        return document.getElementById("ip-bulk-scope");
+    }
+
+    function scopeInput() {
+        return document.getElementById("ip-bulk-scope-input");
+    }
+
+    function scopeAll() {
+        var input = scopeInput();
+        return !!(input && input.value === "all");
+    }
+
+    function toPage() {
+        var input = scopeInput();
+        if (input && input.value !== "page") { input.value = "page"; }
+    }
+
+    function scopeData() {
+        var box = scopeBox();
+        if (!box) { return null; }
+
+        var total = parseInt(box.getAttribute("data-total"), 10) || 0;
+        var page  = parseInt(box.getAttribute("data-page"), 10) || 0;
+
+        return {
+            total: total,
+            page: page,
+            fuori: Math.max(0, total - page),
+            labelAll: box.getAttribute("data-template-all") || "%d",
+            labelOutside: box.getAttribute("data-template-outside") || "%d",
+            labelPage: box.getAttribute("data-template-page") || "",
+            confirm: box.getAttribute("data-template-confirm") || ""
+        };
+    }
+
+    /* Riempie i segnaposto nell'ordine: un %d o %s per ogni valore. */
+    function fill(template, values) {
+        var out = template;
+
+        values.forEach(function (value) {
+            out = out.replace(/%[ds]/, String(value));
+        });
+
+        return out;
+    }
+
+    /*
+     * Lo stato «tutte» si vede in tre punti: l'etichetta del comando, la nota
+     * con quante righe restano fuori e la conferma delle azioni, che su 133
+     * righe non può chiedere delle 25 spuntate. Il testo originale di ogni
+     * conferma si conserva in data-confirm-base: riscriverlo sopra senza
+     * memoria lo allungherebbe a ogni giro.
+     */
+    function paintScope() {
+        var data  = scopeData();
+        var input = scopeInput();
+        var box   = scopeBox();
+
+        if (!data || !input || !box) { return; }
+
+        var all    = input.value === "all";
+        var toggle = box.querySelector("#ip-bulk-scope-toggle");
+        var note   = box.querySelector("#ip-bulk-scope-note");
+
+        box.hidden = false;
+
+        if (toggle) {
+            toggle.textContent = all ? data.labelPage : fill(data.labelAll, [data.total]);
+            toggle.setAttribute("aria-pressed", all ? "true" : "false");
+        }
+
+        if (note) {
+            note.hidden = !all;
+            note.textContent = all ? fill(data.labelOutside, [data.fuori]) : "";
+        }
+
+        document.querySelectorAll("#ip-bulk-form [data-confirm-body]").forEach(function (el) {
+            if (!el.hasAttribute("data-confirm-base")) {
+                el.setAttribute("data-confirm-base", el.getAttribute("data-confirm-body") || "");
+            }
+
+            var base = el.getAttribute("data-confirm-base");
+
+            el.setAttribute(
+                "data-confirm-body",
+                all ? base + " " + fill(data.confirm, [data.total, data.fuori]) : base
+            );
+        });
+    }
+
     function sync() {
         var all     = boxes();
         var checked = all.filter(function (c) { return c.checked; });
         var bar     = document.getElementById("ip-bulk-bar");
         var count   = document.getElementById("ip-bulk-count");
         var master  = document.getElementById("ip-bulk-all");
+        // In «tutte» i numeri sono quelli dell'elenco filtrato: le caselle, da
+        // sole, conoscono solo la pagina mostrata.
+        var allScope = scopeAll() ? scopeData() : null;
 
         if (bar) {
             bar.hidden = checked.length === 0;
@@ -77,7 +179,7 @@
             // Il testo completo sta nel markup tradotto (data-template) così
             // la stringa resta nei file di lingua e non qui dentro.
             var tpl  = count.getAttribute("data-template") || "%s";
-            var next = tpl.replace("%s", String(checked.length));
+            var next = tpl.replace("%s", String(allScope ? allScope.total : checked.length));
 
             // Si scrive solo se cambia davvero. Scrivere textContent sostituisce
             // il nodo di testo, cioè è una mutazione childList: con l'observer
@@ -134,7 +236,10 @@
                 total.textContent = text;
             }
 
-            total.hidden = text === "";
+            // In «tutte» la somma delle caselle sarebbe quella della sola
+            // pagina: meglio niente che una cifra sbagliata da leggere come
+            // l'importo dell'intera selezione.
+            total.hidden = text === "" || allScope !== null;
         }
 
         if (master) {
@@ -143,6 +248,8 @@
             // dire "alcune sì, altre no" senza mentire in nessuna direzione.
             master.indeterminate = checked.length > 0 && checked.length < all.length;
         }
+
+        paintScope();
     }
 
     function init(root) {
@@ -152,6 +259,7 @@
         if (master && !master.dataset.ipReady) {
             master.dataset.ipReady = "1";
             master.addEventListener("change", function () {
+                toPage();
                 boxes().forEach(function (c) { c.checked = master.checked; });
                 sync();
             });
@@ -161,13 +269,39 @@
             if (c.dataset.ipReady) { return; }
             c.dataset.ipReady = "1";
             if (!c.getAttribute("form")) { c.setAttribute("form", FORM); }
-            c.addEventListener("change", sync);
+            c.addEventListener("change", function () {
+                // Togliendo una riga la selezione non è più «tutte»: tornare
+                // alla pagina è l'unica lettura onesta di quel clic.
+                toPage();
+                sync();
+            });
         });
+
+        var toggle = root.querySelector("#ip-bulk-scope-toggle");
+        if (toggle && !toggle.dataset.ipReady) {
+            toggle.dataset.ipReady = "1";
+            toggle.addEventListener("click", function () {
+                var input = scopeInput();
+                if (!input) { return; }
+
+                var everything = input.value !== "all";
+                input.value = everything ? "all" : "page";
+
+                // Le caselle restano spuntate: sono la pagina, e la barra si
+                // regge su almeno una selezione.
+                if (everything) {
+                    boxes().forEach(function (c) { c.checked = true; });
+                }
+
+                sync();
+            });
+        }
 
         var clear = root.querySelector("#ip-bulk-clear");
         if (clear && !clear.dataset.ipReady) {
             clear.dataset.ipReady = "1";
             clear.addEventListener("click", function () {
+                toPage();
                 boxes().forEach(function (c) { c.checked = false; });
                 sync();
             });

@@ -208,6 +208,26 @@ class PaymentModel extends IpBaseModel
     }
 
     /**
+     * Gli id dei pagamenti che i filtri della lista lasciano vedere, senza
+     * pagina: è l'insieme su cui agisce un'azione di gruppo «su tutte».
+     *
+     * La query è quella di listaQuery(), la stessa della pagina: metodo e
+     * periodo non si possono scordare qui.
+     *
+     * @param list<int> $months
+     *
+     * @return list<int>
+     */
+    public function idsForList(int $methodId = 0, int $year = 0, array $months = []): array
+    {
+        $rows = $this->listaQuery($methodId, $year, $months, '', 'desc')
+            ->select('ip_payments.payment_id')
+            ->findAll();
+
+        return array_map(static fn (array $row): int => (int) $row['payment_id'], $rows);
+    }
+
+    /**
      * Somma degli incassi della lista, con lo stesso filtro di getPage().
      *
      * Il numero dei pagamenti dice poco: quello che si cerca in questa pagina

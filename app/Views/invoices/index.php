@@ -22,18 +22,34 @@ $status_label_class = [
 // sul filtro anno globale della topbar al click successivo.
 $favourite   = (string) ($favourite ?? '');
 $sign        = (string) ($sign ?? '');
+$sdi         = (string) ($sdi ?? '');
+$due         = (string) ($due ?? '');
+$paid        = (string) ($paid ?? '');
 $months      = is_array($months ?? null) ? $months : [];
 $monthQuery  = ip_month_query($months);
-// Base senza il filtro tipo: serve ai pulsanti che cambiano proprio quel
-// filtro, mentre gli altri la usano già completa.
-$filterBase  = '?year=' . (int) ($year ?? 0)
-             . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '');
-// Stessa query per filtri di stato e preferiti: anno, mesi (anche multipli),
-// tipo documento e, dove serve, il filtro preferiti. Costruirla una volta
-// sola evita che i gruppi di pulsanti divergano nel modo di serializzare la
-// selezione.
-$periodBase  = $filterBase . ($sign !== '' ? '&sign=' . $sign : '');
-$periodQuery = $periodBase . ($favourite !== '' ? '&fav=' . $favourite : '');
+
+// Un indirizzo di filtro nasce da un solo posto. Prima erano tre variabili
+// accavallate ($filterBase, $periodBase, $periodQuery), ognuna la precedente
+// più un pezzo: col filtro SdI sarebbe servita la quarta variante di ogni
+// concatenazione, e basta dimenticarne una perché un clic perda un filtro.
+// Chi cambia un filtro passa il proprio valore e lascia gli altri com'erano.
+$queryFor = static function (array $state) use ($year, $monthQuery): string {
+    $query = array_merge(
+        ['year' => (int) ($year ?? 0)],
+        $monthQuery,
+        array_filter([
+            'sign' => (string) ($state['sign'] ?? ''),
+            'fav'  => (string) ($state['fav'] ?? ''),
+            'sdi'  => (string) ($state['sdi'] ?? ''),
+            'due'  => (string) ($state['due'] ?? ''),
+            'paid' => (string) ($state['paid'] ?? ''),
+        ], static fn ($v): bool => $v !== '')
+    );
+
+    return '?' . http_build_query($query);
+};
+
+$current = ['sign' => $sign, 'fav' => $favourite, 'sdi' => $sdi, 'due' => $due, 'paid' => $paid];
 
 // Ogni filtro produce un descrittore, non markup: la barra lo disegna una
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
@@ -43,9 +59,9 @@ $periodQuery = $periodBase . ($favourite !== '' ? '&fav=' . $favourite : '');
 // L'ordinamento scelto viaggia con i link dei filtri (vedi ListSort::conOrdine):
 // cambiando stato, tipo o preferiti la lista resta ordinata come la si è
 // lasciata.
-$btn = function ($key, $label) use ($status, $periodQuery) {
+$btn = function ($key, $label) use ($status, $queryFor, $current) {
     return [
-        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $key) . $periodQuery),
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $key) . $queryFor($current)),
         'label'  => $label,
         'active' => $status === $key,
     ];
@@ -60,9 +76,9 @@ $btn = function ($key, $label) use ($status, $periodQuery) {
 // La voce "Tutte" è esplicita e in testa, come nel gruppo stati: il ritorno
 // all'elenco completo non deve dipendere dal ricordarsi che un filtro si
 // spegne ricliccandolo.
-$favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite) {
+$favBtn = function ($value, $label, $icon) use ($status, $queryFor, $current, $favourite) {
     // Ogni voce punta a se stessa; '' ("Tutte") omette del tutto &fav.
-    $query = $periodBase . ($value !== '' ? '&fav=' . $value : '');
+    $query = $queryFor(['fav' => $value] + $current);
 
     return [
         'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
@@ -75,14 +91,53 @@ $favBtn = function ($value, $label, $icon) use ($status, $periodBase, $favourite
 // Tipo documento: le note di credito sono fatture con invoice_sign = -1, non
 // uno stato. Il gruppo resta separato da quello degli stati perché i due
 // filtri si combinano (una nota di credito può essere bozza o inviata).
-$signBtn = function ($value, $label) use ($status, $filterBase, $sign, $favourite) {
-    $query = $filterBase . ($value !== '' ? '&sign=' . $value : '')
-           . ($favourite !== '' ? '&fav=' . $favourite : '');
+$signBtn = function ($value, $label) use ($status, $queryFor, $current, $sign) {
+    $query = $queryFor(['sign' => $value] + $current);
 
     return [
         'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
         'label'  => $label,
         'active' => $sign === $value,
+    ];
+};
+
+// Stato allo SdI: si filtra per esito dell'ultima trasmissione. Non c'è un
+// invio di gruppo perché l'invio ha il suo flusso (progressivo, file, XSD) e
+// una conferma per riga: qui serve solo trovare in un colpo quello che non è
+// ancora partito o che è tornato indietro.
+$sdiBtn = function ($value, $label) use ($status, $queryFor, $current, $sdi) {
+    $query = $queryFor(['sdi' => $value] + $current);
+
+    return [
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
+        'label'  => $label,
+        'active' => $sdi === $value,
+    ];
+};
+
+// Scadenze vicine e pagate in parte: due tagli sugli incassi, non sui
+// documenti. Il primo guarda le date entro i prossimi giorni — i ritardi
+// compresi, perché chi è in arretrato va inseguito per primo — e che hanno
+// ancora un residuo; il secondo gli acconti, cioè le fatture che qualcuno ha
+// iniziato a pagare. Si combinano con periodo, stato e gli altri filtri, e i
+// totali del periodo seguono la stessa selezione.
+$dueBtn = function ($value, $label) use ($status, $queryFor, $current, $due) {
+    $query = $queryFor(['due' => $value] + $current);
+
+    return [
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
+        'label'  => $label,
+        'active' => $due === $value,
+    ];
+};
+
+$paidBtn = function ($value, $label) use ($status, $queryFor, $current, $paid) {
+    $query = $queryFor(['paid' => $value] + $current);
+
+    return [
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('invoices/status/' . $status) . $query),
+        'label'  => $label,
+        'active' => $paid === $value,
     ];
 };
 
@@ -99,11 +154,35 @@ $filterGroups = [
         ],
     ],
     [
+        'label'   => trans('due_date', '', 'Scadenza'),
+        'buttons' => [
+            $dueBtn('', trans('all', '', 'Tutte')),
+            $dueBtn('7', trans('due_filter_within_7', '', 'Entro 7 giorni')),
+            $dueBtn('30', trans('due_filter_within_30', '', 'Entro 30 giorni')),
+        ],
+    ],
+    [
+        'label'   => trans('payment_filter', '', 'Pagamento'),
+        'buttons' => [
+            $paidBtn('', trans('all', '', 'Tutte')),
+            $paidBtn('partial', trans('paid_filter_partial', '', 'Pagate in parte')),
+        ],
+    ],
+    [
         'label'   => trans('type', '', 'Tipo'),
         'buttons' => [
             $signBtn('', trans('all', '', 'Tutte')),
             $signBtn('invoice', trans('invoices', '', 'Fatture')),
             $signBtn('credit', trans('credit_notes', '', 'Note di credito')),
+        ],
+    ],
+    [
+        'label'   => trans('sdi', '', 'SdI'),
+        'buttons' => [
+            $sdiBtn('', trans('all', '', 'Tutte')),
+            $sdiBtn('none', trans('sdi_filter_to_send', '', 'Da inviare')),
+            $sdiBtn('pending', trans('sdi_filter_pending', '', 'In attesa')),
+            $sdiBtn('ns', trans('sdi_filter_rejected', '', 'Scartate')),
         ],
     ],
     [
@@ -152,6 +231,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
     'extra_query'       => array_filter([
         'sign' => $sign,
         'fav'  => $favourite,
+        'sdi'  => $sdi,
+        'due'  => $due,
+        'paid' => $paid,
     ], static fn ($v) => $v !== '' && $v !== null),
 ]) ?>
 
@@ -180,6 +262,28 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionate'), 'attr') ?>"></span>
             <?= $this->include('layout/bulk_total') ?>
+
+            <?php
+            /* Dentro la barra, non accanto al modulo: compare con la prima
+               casella e sparisce con l'ultima. I campi nascosti del partial
+               restano nel modulo che sta attorno, quindi viaggiano lo stesso. */
+            ?>
+            <?= $this->include('layout/bulk_scope', [
+                // Righe dell'elenco filtrato, non della pagina: è quello che
+                // un'azione «su tutte» tocca davvero.
+                'total'    => isset($pager) ? (int) $pager->getTotal('ip_invoices') : count($invoices),
+                'visibili' => count($invoices),
+                'filtri'   => [
+                    'status' => $status,
+                    'year'   => (int) ($year ?? 0),
+                    'month'  => $months,
+                    'fav'    => $favourite,
+                    'sign'   => $sign,
+                    'sdi'    => $sdi,
+                    'due'    => $due,
+                    'paid'   => $paid,
+                ],
+            ]) ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="favourite_on" class="btn btn-sm btn-secondary">
                     <i class="fa fa-solid fa-star" aria-hidden="true"></i> <?= trans('bulk_favourite_on', '', 'Aggiungi ai preferiti') ?>

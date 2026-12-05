@@ -51,8 +51,9 @@ class Payments extends BaseController
         // fatture): quello è il contesto dei documenti, e applicato qui apriva
         // gli incassi su un anno che può non averne, con la lista che sembrava
         // vuota. Si parte da «tutti gli anni»; ?year=2025 vale se c'è.
-        $year   = (int) ($request->getGet('year') ?? 0);
-        $months = request_months();
+        $filtri = $this->filtriLista($request->getGet());
+        $year   = $filtri['year'];
+        $months = $filtri['months'];
 
         $data = [
             'payments' => $this->paymentModel->getPage(list_per_page(), list_page('ip_payments'), $ordine['sort'], $ordine['dir'], $methodId, $year, $months),
@@ -78,6 +79,24 @@ class Payments extends BaseController
     }
 
     /**
+     * I filtri della lista pagamenti, da un elenco di parametri: quelli
+     * dell'indirizzo per la pagina, quelli del modulo per l'azione di gruppo
+     * «su tutte le righe filtrate». L'anno parte da zero («tutti gli anni»),
+     * non dal contesto della topbar.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{year: int, months: list<int>}
+     */
+    private function filtriLista(array $input): array
+    {
+        return [
+            'year'   => \App\Libraries\ListScope::anno($input),
+            'months' => \App\Libraries\ListScope::mesi($input),
+        ];
+    }
+
+    /**
      * Azioni di gruppo dalla lista (elimina).
      *
      * Il pagamento non ha altri stati da cambiare in blocco: o esiste o non
@@ -98,8 +117,21 @@ class Payments extends BaseController
         }
 
         $action = (string) $request->getPost('bulk_action');
-        $ids    = array_values(array_unique(array_filter(array_map('intval', (array) ($request->getPost('ids') ?? [])))));
         $back   = (string) ($request->getPost('back') ?? '');
+        $post   = (array) $request->getPost();
+
+        // Con «tutte» gli id sono gli incassi che i filtri della lista
+        // lasciano vedere, riletti con la sua query (idsForList): metodo e
+        // periodo non si possono scordare, o si cancellerebbe altro.
+        if (\App\Libraries\ListScope::da($post) === \App\Libraries\ListScope::TUTTE) {
+            $ids = $this->paymentModel->idsForList(
+                max(0, (int) ($post['method'] ?? 0)),
+                \App\Libraries\ListScope::anno($post),
+                \App\Libraries\ListScope::mesi($post)
+            );
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($post['ids'] ?? [])))));
+        }
 
         if ($action !== 'delete' || $ids === []) {
             session()->setFlashdata('alert_error', trans('bulk_nothing_selected_payments', '', 'Nessun pagamento selezionato.'));

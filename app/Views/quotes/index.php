@@ -129,6 +129,17 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
             <span class="ip-bulk-bar__count" id="ip-bulk-count"
                   data-template="<?= esc(trans('bulk_selected', '', '%s selezionati'), 'attr') ?>"></span>
             <?= $this->include('layout/bulk_total') ?>
+
+            <?= $this->include('layout/bulk_scope', [
+                'total'    => isset($pager) ? (int) $pager->getTotal('ip_quotes') : count($quotes),
+                'visibili' => count($quotes),
+                'filtri'   => [
+                    'status' => $status,
+                    'year'   => (int) ($year ?? 0),
+                    'month'  => $months,
+                    'fav'    => $favourite,
+                ],
+            ]) ?>
             <div class="ip-bulk-bar__actions">
                 <button type="submit" name="bulk_action" value="favourite_on" class="btn btn-sm btn-secondary">
                     <i class="fa fa-solid fa-star" aria-hidden="true"></i> <?= trans('bulk_favourite_on', '', 'Aggiungi ai preferiti') ?>

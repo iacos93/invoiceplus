@@ -132,6 +132,27 @@ class ExpenseModel extends IpBaseModel
     }
 
     /**
+     * Gli id delle spese che i filtri della lista lasciano vedere, senza
+     * pagina: è l'insieme su cui agisce un'azione di gruppo «su tutte».
+     *
+     * Stessi filtri della pagina (applyListFilters, quello di getPage): anno,
+     * mesi, stato pagamento, tipo documento e perimetro azienda.
+     *
+     * @param int|array $month
+     *
+     * @return list<int>
+     */
+    public function idsForList(int $year = 0, int|array $month = 0, string $paid = '', string $sign = ''): array
+    {
+        $this->withJoins();
+        $this->applyListFilters($year, $month, $paid, $sign);
+
+        $rows = $this->select('ip_expenses.expense_id')->findAll();
+
+        return array_map(static fn (array $row): int => (int) $row['expense_id'], $rows);
+    }
+
+    /**
      * Totali dell'intero periodo filtrato, non della sola pagina mostrata.
      *
      * Sommare in PHP le righe di una pagina avrebbe fatto cambiare i totali

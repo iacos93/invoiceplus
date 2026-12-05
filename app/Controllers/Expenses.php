@@ -32,21 +32,18 @@ class Expenses extends BaseController
     {
         $request = service('request');
 
-        $yearGet = $request->getGet('year');
-        $year    = $yearGet !== null ? (int) $yearGet : selected_year();
-        $months  = request_months();
+        // Periodo, stato pagamento e tipo documento: la stessa lettura per la
+        // pagina e per l'azione di gruppo «su tutte le righe filtrate»
+        // (filtriLista).
+        $filtri = $this->filtriLista($request->getGet());
+        $year   = $filtri['year'];
+        $months = $filtri['months'];
+        $paid   = $filtri['paid'];
+        $sign   = $filtri['sign'];
 
         // L'anno degli importi sotto i mesi della barra periodo: uno solo,
         // quello scelto o l'anno in corso con «Tutti gli anni».
         $monthYear = period_month_year($year);
-
-        $paid    = (string) ($request->getGet('paid') ?? '');
-        $paid    = in_array($paid, ['open', 'paid'], true) ? $paid : '';
-
-        // Tipo documento: '' tutte, 'invoice' spese/fatture di acquisto,
-        // 'credit' note di credito ricevute (totale negativo).
-        $sign = (string) ($request->getGet('sign') ?? '');
-        $sign = in_array($sign, ['invoice', 'credit'], true) ? $sign : '';
 
         // "Numero di elementi nelle liste" (Impostazioni): come fatture e
         // clienti, la lista spese mostra una pagina per volta invece di tutte
@@ -88,6 +85,25 @@ class Expenses extends BaseController
      * gia' presenti nelle righe (elimina): moduli annidati non sono HTML
      * valido e il browser scarta quelli interni.
      */
+    /**
+     * I filtri della lista spese, da un elenco di parametri: quelli
+     * dell'indirizzo per la pagina, quelli del modulo per l'azione di gruppo
+     * «su tutte le righe filtrate».
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{year: int, months: list<int>, paid: string, sign: string}
+     */
+    private function filtriLista(array $input): array
+    {
+        return [
+            'year'   => \App\Libraries\ListScope::anno($input, (int) selected_year()),
+            'months' => \App\Libraries\ListScope::mesi($input),
+            'paid'   => \App\Libraries\ListScope::scelta($input, 'paid', ['open', 'paid']),
+            'sign'   => \App\Libraries\ListScope::scelta($input, 'sign', ['invoice', 'credit']),
+        ];
+    }
+
     public function bulk()
     {
         $request = service('request');
@@ -97,8 +113,23 @@ class Expenses extends BaseController
         }
 
         $action = (string) $request->getPost('bulk_action');
-        $ids    = array_values(array_unique(array_filter(array_map('intval', (array) ($request->getPost('ids') ?? [])))));
         $back   = (string) ($request->getPost('back') ?? '');
+        $post   = (array) $request->getPost();
+
+        // Con «tutte» gli id sono le righe che i filtri della lista lasciano
+        // vedere, rilette con la sua query: le caselle conoscono solo la
+        // pagina mostrata.
+        if (\App\Libraries\ListScope::da($post) === \App\Libraries\ListScope::TUTTE) {
+            $filtri = $this->filtriLista($post);
+            $ids    = $this->expenseModel->idsForList(
+                $filtri['year'],
+                $filtri['months'],
+                $filtri['paid'],
+                $filtri['sign']
+            );
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($post['ids'] ?? [])))));
+        }
 
         if (!in_array($action, ['mark_paid', 'mark_unpaid', 'delete'], true) || $ids === []) {
             session()->setFlashdata('alert_error', trans('bulk_nothing_selected_expenses', '', 'Nessuna spesa selezionata.'));
