@@ -467,6 +467,7 @@ document.addEventListener('ip:page-ready', initPageWidgets);
     var items  = [];
     var cursor = -1;
     var seq    = 0;
+    var richiesta = null;
 
     function esc(text) {
         var div = document.createElement('div');
@@ -475,6 +476,9 @@ document.addEventListener('ip:page-ready', initPageWidgets);
     }
 
     function close() {
+        // Una ricerca abbandonata non serve più: anche su una rete lenta
+        // lascerebbe il browser a scaricare una risposta che nessuno legge.
+        if (richiesta) { richiesta.abort(); richiesta = null; }
         panel.hidden = true;
         panel.innerHTML = '';
         input.setAttribute('aria-expanded', 'false');
@@ -548,10 +552,19 @@ document.addEventListener('ip:page-ready', initPageWidgets);
             // La risposta piu' lenta di una richiesta precedente non deve
             // sovrascrivere quella della digitazione corrente.
             var mine = ++seq;
-            fetch(url + '?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+            // Il numero di richiesta ferma le risposte vecchie, ma non il
+            // traffico: su una rete lenta la ricerca abbandonata continua a
+            // scaricare. Interromperla lascia una sola richiesta in volo.
+            if (richiesta) { richiesta.abort(); }
+            richiesta = typeof AbortController === 'function' ? new AbortController() : null;
+            var segnale = richiesta ? richiesta.signal : undefined;
+            fetch(url + '?q=' + encodeURIComponent(q), { credentials: 'same-origin', signal: segnale })
                 .then(function (r) { return r.json(); })
                 .then(function (data) { if (mine === seq) { render(data); } })
-                .catch(function () { if (mine === seq) { close(); } });
+                .catch(function (errore) {
+                    if (errore && errore.name === 'AbortError') { return; }
+                    if (mine === seq) { close(); }
+                });
             // 300 ms come lo scheletro: la pausa di 220 ms lasciava partire una
             // richiesta ogni due parole in chi scrive veloce.
         }, 300);
