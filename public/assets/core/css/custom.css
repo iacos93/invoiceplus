@@ -9390,6 +9390,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
      browser dipinge il canvas dell'iframe con il fondo scuro del tema. */
   color-scheme: light;
 }
+/* Il testo di contorno dell'anteprima segue il tema. Bootstrap lascia
+   .text-muted scuro anche in tema notte: sopra la scheda scura spariva. */
+.ip-mail-preview__meta { color: var(--ip-text-muted); }
 @media (max-width: 575.98px) {
   .ip-mail-preview__desk { padding: var(--ip-space-4); }
 }

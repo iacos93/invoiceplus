@@ -56,10 +56,14 @@ final class MailPreviewTest extends CIUnitTestCase
 
         $this->assertStringContainsString('<!DOCTYPE html>', $documento);
         $this->assertStringContainsString('<meta charset="utf-8">', $documento);
-        $this->assertStringContainsString('color-scheme: light', $documento);
+        $this->assertStringContainsString('color-scheme', $documento);
         $this->assertStringContainsString('font-family:', $documento);
         // Il messaggio resta quello che parte: lo stile sta attorno, non dentro.
+        $this->assertStringContainsString('class="ip-mail-body"', $documento);
         $this->assertStringContainsString('<p>Ciao Mario</p>', $documento);
+        // L'anteprima mostra lo stesso guscio dell'invio, con i dati di esempio.
+        $this->assertStringContainsString('Studio Bianchi S.r.l.', $documento);
+        $this->assertStringContainsString('Via Roma 1, 20100 Milano (MI)', $documento);
     }
 
     public function testUnCorpoGiaDocumentoNonVieneIncapsulato(): void

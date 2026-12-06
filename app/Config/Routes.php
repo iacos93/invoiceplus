@@ -9,6 +9,9 @@ $routes->get('/', 'Home::index');
 // Loghi dell'accesso: pubblici per forza (la pagina di login è senza sessione),
 // ma il file non si sceglie dall'URL — si legge dalle impostazioni, vedi Media.
 $routes->get('logo/(:segment)', 'Media::logo/$1');
+// Logo dell'azienda per la testata delle email: l'id è nel percorso, il file
+// lo sceglie la scheda azienda (o le Impostazioni come ripiego).
+$routes->get('logo/company/(:segment)', 'Media::companyLogo/$1');
 
 $routes->get('sessions', 'Sessions::index');
 $routes->get('sessions/login', 'Sessions::login');

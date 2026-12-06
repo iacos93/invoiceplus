@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LogoUpload;
+use App\Models\CompanyModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -15,9 +17,12 @@ use CodeIgniter\HTTP\ResponseInterface;
  * dal filesystem e non fa richieste HTTP — ma la pagina no: qui il file esce da
  * una rotta, con ETag e cache lunga, e l'HTML resta leggero.
  *
- * È l'unica parte di writable/uploads raggiungibile da fuori, e solo per i due
- * loghi della schermata di accesso: il nome del file non arriva dall'URL, si
- * legge dalle impostazioni, quindi la rotta non può servire altro.
+ * Serve i loghi della schermata di accesso e quello del documento per le email
+ * in uscita: un client di posta non può leggere `writable/uploads`, e il data
+ * URI lo mostrano pochi (Gmail lo blocca), quindi il marchio nella testata
+ * dell'email passa da un indirizzo pubblico. Il nome del file non arriva mai
+ * dall'URL: per l'accesso si legge dalle impostazioni, per l'azienda dalla sua
+ * scheda, quindi la rotta non può servire altro.
  */
 class Media extends BaseController
 {
@@ -46,8 +51,41 @@ class Media extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $path = logo_path((string) get_setting(self::LOGOS[$variant], ''));
+        return $this->serve(logo_path((string) get_setting(self::LOGOS[$variant], '')));
+    }
 
+    /**
+     * Logo della testata delle email: quello dell'azienda che emette il
+     * documento, con ripiego sul logo delle Impostazioni.
+     *
+     * L'id arriva con l'estensione (`logo/company/3.png`), così vale la cache
+     * lunga degli asset e cambiare formato cambia l'indirizzo. L'azienda si
+     * legge dal database: un id inesistente non serve niente.
+     */
+    public function companyLogo(string $file): ResponseInterface
+    {
+        if (!preg_match('/^(\d+)(?:\.[a-z0-9]+)?$/i', $file, $trovato)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $company = (new CompanyModel())->find((int) $trovato[1]);
+
+        if (!$company) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->serve(logo_path(LogoUpload::pick(
+            $company,
+            'invoice_logo',
+            (string) get_setting('invoice_logo', '')
+        )));
+    }
+
+    /**
+     * Il file del logo, con la risposta HTTP comune alle due rotte.
+     */
+    private function serve(?string $path): ResponseInterface
+    {
         if ($path === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -61,8 +99,8 @@ class Media extends BaseController
 
         // L'ETag cambia quando cambia il file: chi ha in cache la versione
         // vecchia se ne accorge anche se l'URL non portava il ?v=.
-        $etag         = '"' . md5($data) . '"';
-        $richiesta    = service('request')->getHeaderLine('If-None-Match');
+        $etag      = '"' . md5($data) . '"';
+        $richiesta = service('request')->getHeaderLine('If-None-Match');
 
         if ($richiesta === $etag) {
             return $this->response->setStatusCode(304)->setHeader('ETag', $etag);

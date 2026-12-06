@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Libraries\BackupAlert;
+use App\Libraries\MailLayout;
+use App\Libraries\MailTemplate;
 use App\Libraries\PublicEndpointThrottle;
 use App\Models\CompanyModel;
 use App\Models\InvoiceModel;
@@ -351,10 +353,19 @@ class Cron extends BaseController
         $email->setFrom(system_mail_from(), $this->companyName((int) $invoice['company_id']));
         $email->setTo($invoice['client_email']);
         $email->setSubject('Fattura ' . $invoice['invoice_number'] . ' - ' . $this->companyName((int) $invoice['company_id']));
-        $email->setMessage('Gentile cliente, in allegato trova la fattura ' . $invoice['invoice_number'] . ".\n\n" .
+        $testo = 'Gentile cliente, in allegato trova la fattura ' . $invoice['invoice_number'] . ".\n\n" .
             'Totale: ' . format_currency($invoice['invoice_total']) . "\n" .
             'Scadenza: ' . date_from_mysql($invoice['invoice_date_due'], true) . "\n\n" .
-            'Cordiali saluti, ' . $this->companyName((int) $invoice['company_id']));
+            'Cordiali saluti, ' . $this->companyName((int) $invoice['company_id']);
+
+        // Stesso guscio degli invii a mano: anche la fattura ricorrente arriva
+        // come un messaggio dell'azienda, non come testo nudo.
+        $email->setMailType('html');
+        $email->setMessage(MailLayout::wrap(
+            MailTemplate::toHtml($testo),
+            MailLayout::fromCompany(document_company($invoice), (string) get_setting('invoice_logo', ''))
+        ));
+        $email->setAltMessage($testo);
         $email->attach($tmpPath);
 
         // send() torna false senza eccezione quando il server di posta rifiuta:

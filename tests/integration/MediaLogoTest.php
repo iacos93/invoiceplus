@@ -7,14 +7,16 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
 
 /**
- * Il logo dell'accesso servito come file, non come data URI.
+ * Il logo dell'accesso e quello dell'azienda nelle email, serviti come file
+ * invece che come data URI.
  *
- * La pagina di login è pubblica: la rotta deve rispondere senza sessione e non
- * deve poter servire un file scelto da chi chiama (il nome viene dalle
- * impostazioni, non dall'URL).
+ * La pagina di login è pubblica e il client di posta del destinatario non ha
+ * una sessione: le rotte devono rispondere a chiunque e non devono poter
+ * servire un file scelto da chi chiama (il nome viene dalle impostazioni o
+ * dalla scheda azienda, mai dall'URL).
  *
- * Gira sulla copia del database, in transazione: l'impostazione provvisoria non
- * resta. Stessa infrastruttura di McpKeyRevealTest.
+ * Gira sulla copia del database, in transazione: le impostazioni provvisorie
+ * non restano. Stessa infrastruttura di McpKeyRevealTest.
  *
  * @internal
  */
@@ -31,6 +33,10 @@ final class MediaLogoTest extends CIUnitTestCase
     private array $originalTests = [];
 
     private string $file = '';
+
+    private string $fileAzienda = '';
+
+    private int $azienda = 0;
 
     protected function setUp(): void
     {
@@ -63,12 +69,28 @@ final class MediaLogoTest extends CIUnitTestCase
         );
 
         $this->setLogo($this->file);
+
+        // Logo dell'azienda per la testata delle email: un PNG vero, perché la
+        // rotta lo legge dal disco e un file vuoto nasconderebbe un percorso
+        // sbagliato.
+        $azienda       = $this->testDb->query('SELECT company_id FROM ip_companies ORDER BY company_id LIMIT 1')->getRow();
+        $this->azienda = (int) ($azienda->company_id ?? 0);
+        $this->fileAzienda = 'logo-company-' . uniqid('', true) . '.png';
+
+        file_put_contents(WRITEPATH . 'uploads/' . $this->fileAzienda, $this->png());
+
+        $this->testDb->query(
+            'UPDATE ip_companies SET invoice_logo = ? WHERE company_id = ?',
+            [$this->fileAzienda, $this->azienda]
+        );
     }
 
     protected function tearDown(): void
     {
-        if ($this->file !== '' && is_file(WRITEPATH . 'uploads/' . $this->file)) {
-            unlink(WRITEPATH . 'uploads/' . $this->file);
+        foreach ([$this->file, $this->fileAzienda] as $file) {
+            if ($file !== '' && is_file(WRITEPATH . 'uploads/' . $file)) {
+                unlink(WRITEPATH . 'uploads/' . $file);
+            }
         }
 
         if ($this->testDb !== null) {
@@ -184,5 +206,45 @@ final class MediaLogoTest extends CIUnitTestCase
         $this->expectException(PageNotFoundException::class);
 
         $this->get('logo/login.php');
+    }
+
+    /**
+     * La testata dell'email: un client di posta non può leggere uploads, il
+     * data URI lo mostrano pochi, quindi il marchio passa da qui.
+     */
+    public function testServeIlLogoDellAzienda(): void
+    {
+        $this->assertGreaterThan(0, $this->azienda, 'Nessuna azienda nella copia del database');
+
+        $risposta = $this->get('logo/company/' . $this->azienda . '.png');
+
+        $risposta->assertOK();
+        $this->assertSame('image/png', $risposta->response()->getHeaderLine('Content-Type'));
+        // response()->getBody(): TestResponse::getBody() passa dal parser HTML,
+        // che riscriverebbe i byte del PNG.
+        $this->assertSame($this->png(), $risposta->response()->getBody());
+        $this->assertStringContainsString('immutable', $risposta->response()->getHeaderLine('Cache-Control'));
+    }
+
+    public function testUnAziendaInesistenteNonServeNiente(): void
+    {
+        $this->expectException(PageNotFoundException::class);
+
+        $this->get('logo/company/999999.png');
+    }
+
+    public function testIlNomeDelLogoAziendaleDeveEssereUnNumero(): void
+    {
+        $this->expectException(PageNotFoundException::class);
+
+        $this->get('logo/company/abc.png');
+    }
+
+    private function png(): string
+    {
+        return (string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
     }
 }

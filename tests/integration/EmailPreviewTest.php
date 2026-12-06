@@ -89,7 +89,11 @@ final class EmailPreviewTest extends CIUnitTestCase
         $this->assertStringContainsString('ip-mail-preview__frame', (string) $prima->response()->getBody());
         // Il corpo sta nel srcdoc con l'escape per gli attributi: si rilegge
         // decodificato, come lo vede chi apre la scheda.
-        $this->assertStringContainsString('Gentile Mario', $this->contenuto($prima));
+        $contenuto = $this->contenuto($prima);
+        $this->assertStringContainsString('Gentile Mario', $contenuto);
+        // L'anteprima usa lo stesso guscio grafico dell'invio.
+        $this->assertStringContainsString('ip-mail-body', $contenuto);
+        $this->assertStringContainsString('Studio Bianchi S.r.l.', $contenuto);
 
         // La scheda del form è rimasta aperta con lo stesso token: è il caso
         // di chi corregge il testo e riapre l'anteprima.

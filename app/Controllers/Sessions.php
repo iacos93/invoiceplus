@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\MailLayout;
 use App\Libraries\Totp;
 use App\Libraries\WebAuthnService;
 use App\Models\PasskeyModel;
@@ -892,7 +893,10 @@ class Sessions extends BaseController
                 ]);
 
                 $resetLink  = site_url('sessions/passwordreset/' . $token);
-                $message    = view('emails/passwordreset', ['resetlink' => $resetLink]);
+                $message    = MailLayout::wrap(
+                    view('emails/passwordreset', ['resetlink' => $resetLink]),
+                    MailLayout::fromCompany(active_company(), (string) get_setting('invoice_logo', ''))
+                );
 
                 $from = system_mail_from();
                 if (empty($from)) {
@@ -917,7 +921,11 @@ class Sessions extends BaseController
         $email->setFrom($from);
         $email->setTo($to);
         $email->setSubject($subject);
+        // Il corpo è il guscio HTML di MailLayout: senza il tipo html il
+        // client riceverebbe i tag come testo, com'era prima del guscio.
+        $email->setMailType('html');
         $email->setMessage($message);
+        $email->setAltMessage((new \App\Libraries\EmailTracking())->htmlToText($message));
 
         return $email->send();
     }

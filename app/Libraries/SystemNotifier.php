@@ -65,7 +65,12 @@ final class SystemNotifier
         $email->setFrom(system_mail_from(), $this->companyName());
         $email->setTo($to);
         $email->setSubject($subject);
-        $email->setMessage($body);
+        $email->setMailType('html');
+        $email->setMessage(MailLayout::wrap(
+            MailTemplate::toHtml($body),
+            MailLayout::fromCompany(active_company(), (string) get_setting('invoice_logo', ''))
+        ));
+        $email->setAltMessage($body);
 
         return $email->send();
     }

@@ -14,7 +14,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('email_templa
     <div class="card">
         <div class="card-header"><?= trans('email_template_preview', '', 'Anteprima modello email') ?></div>
         <div class="card-body">
-            <div class="text-muted small mb-3">
+            <div class="ip-mail-preview__meta small mb-3">
                 <?php if ($from !== ''): ?>
                     <div><strong><?= trans('email_preview_from', '', 'Da') ?>:</strong> <?= esc($from) ?></div>
                 <?php endif; ?>
@@ -38,7 +38,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('email_templa
                         srcdoc="<?= esc($document, 'attr') ?>"></iframe>
             </div>
 
-            <p class="text-muted small mt-2 mb-0">
+            <p class="ip-mail-preview__meta small mt-2 mb-0">
                 <?= trans('email_preview_note', '', 'Anteprima con dati di esempio: i tag sono sostituiti da valori fittizi. I campi personalizzati ({{ip_cf_...}}) restano visibili perché dipendono dal cliente.') ?>
             </p>
         </div>

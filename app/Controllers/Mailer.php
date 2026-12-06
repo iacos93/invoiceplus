@@ -11,6 +11,8 @@ use App\Models\QuoteModel;
 use App\Models\UploadModel;
 use App\Models\UserCustomModel;
 use App\Libraries\EmailTracking;
+use App\Libraries\MailLayout;
+use App\Libraries\MailTemplate;
 use App\Services\DocumentPdfBuilder;
 use CodeIgniter\Email\Email;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -224,7 +226,10 @@ class Mailer extends BaseController
             $subject,
             active_company_id() ?: null
         );
-        $messageBody = \App\Libraries\MailTemplate::toHtml($body);
+        $messageBody = MailLayout::wrap(
+            MailTemplate::toHtml($body),
+            MailLayout::fromCompany(document_company($invoice), (string) get_setting('invoice_logo', ''))
+        );
 
         if ($track !== null) {
             $messageBody = $tracking->appendPixel($messageBody, $track);
@@ -382,7 +387,10 @@ class Mailer extends BaseController
             $subject,
             active_company_id() ?: null
         );
-        $messageBody = \App\Libraries\MailTemplate::toHtml($body);
+        $messageBody = MailLayout::wrap(
+            MailTemplate::toHtml($body),
+            MailLayout::fromCompany(document_company($quote), (string) get_setting('invoice_logo', ''))
+        );
 
         if ($track !== null) {
             $messageBody = $tracking->appendPixel($messageBody, $track);
