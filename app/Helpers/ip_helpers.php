@@ -2454,11 +2454,10 @@ if (!function_exists('list_per_page_options')) {
      */
     function list_per_page_options(int $configured = 15): array
     {
-        $values = [$configured > 0 ? $configured : 15, 15, 25, 50, 100];
-        $values = array_values(array_unique($values));
-        sort($values, SORT_NUMERIC);
-
-        return $values;
+        // La scala sta in ListPagination, insieme al criterio che decide quali
+        // misure proporre per una lista: due elenchi copiati finirebbero per
+        // ammettere un per_page che la tendina non offre.
+        return \App\Libraries\ListPagination::scala($configured);
     }
 }
 

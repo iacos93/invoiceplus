@@ -168,7 +168,11 @@ final class GuestListPaginationTest extends CIUnitTestCase
     /**
      * La pagina del portale mostra il footer con il selettore delle righe e,
      * accanto al titolo, il totale dell'elenco: senza, il cliente vedrebbe
-     * «2» su un archivio di tre documenti e nessun modo di passare oltre.
+     * quindici righe su un archivio più grande e nessun modo di passare oltre.
+     *
+     * Sedici fatture, una più della misura minima: con una lista che sta in una
+     * pagina sola il selettore non avrebbe alternative e il footer non compare
+     * (ListPagination::perTotale()).
      */
     public function testLaPaginaDelPortaleMostraIlPager(): void
     {
@@ -177,7 +181,13 @@ final class GuestListPaginationTest extends CIUnitTestCase
 
         try {
             $cliente = $this->cliente($db, 'Portale Pagine Vista');
-            $this->fatture($db, $cliente, 'PAG-VISTA', 3);
+            $this->fatture($db, $cliente, 'PAG-VISTA', 16);
+
+            // La misura minima dipende dalle Impostazioni: il test la fissa a
+            // 15 invece di fidarsi di quella che la copia locale si trova.
+            $db->table('ip_settings')->where('setting_key', 'default_list_limit')->delete();
+            $db->table('ip_settings')->insert(['setting_key' => 'default_list_limit', 'setting_value' => '15']);
+            SettingModel::resetCache();
 
             // Le assegnazioni pregresse vanno tolte: la fixture del CI lega
             // l'utente 1 anche ad altri clienti, e le loro fatture entrerebbero
@@ -195,12 +205,13 @@ final class GuestListPaginationTest extends CIUnitTestCase
             $this->assertIsString($html);
             $this->assertStringContainsString('ip-per-page-select', $html, 'Manca il selettore delle righe per pagina');
             $this->assertMatchesRegularExpression(
-                '/<span class="badge text-bg-secondary">3<\/span>/',
+                '/<span class="badge text-bg-secondary">16<\/span>/',
                 $html,
                 'Accanto al titolo deve comparire il totale dell\'elenco, non le righe della pagina'
             );
         } finally {
             $db->transRollback();
+            SettingModel::resetCache();
             session()->remove(['user_id', 'user_type']);
         }
     }
@@ -360,8 +371,8 @@ final class GuestListPaginationTest extends CIUnitTestCase
                 'client_id'            => $cliente,
                 'invoice_group_id'     => 1,
                 'invoice_status_id'    => 2,
-                'invoice_date_created' => '2026-01-0' . $i,
-                'invoice_date_due'     => '2026-02-0' . $i,
+                'invoice_date_created' => sprintf('2026-01-%02d', $i),
+                'invoice_date_due'     => sprintf('2026-02-%02d', $i),
                 'invoice_number'       => $prefisso . '-' . $i,
                 'invoice_url_key'      => md5($prefisso . $i . $cliente),
                 'company_id'           => 1,

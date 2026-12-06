@@ -13,7 +13,9 @@ use CodeIgniter\Test\Mock\MockCache;
  * Con zero righe la pagina ripeteva gli zeri in tre punti — riepilogo in
  * testa, piede della tabella, importi sotto ogni mese — mentre l'empty-state
  * diceva già che non c'era nulla. Il piede, la barra di esportazione e il
- * footer del pager ora spariscono; tornano appena la lista ha una riga.
+ * footer del pager ora spariscono; il pager torna quando la lista supera la
+ * misura minima delle righe per pagina, cioè quando c'è davvero una seconda
+ * pagina e una misura da scegliere.
  *
  * @internal
  */
@@ -124,14 +126,30 @@ final class ListFooterPartialsTest extends CIUnitTestCase
         $this->assertSame('', trim($this->renderPagerFooter(0, 0)));
     }
 
-    public function testPagerFooterShowsRowCountSelectorEvenOnASinglePage(): void
+    /**
+     * Con dodici righe la lista sta in una pagina sola e anche la misura più
+     * stretta le contiene tutte: il selettore non sposterebbe niente e il
+     * pager non stampa nulla, quindi il piè di card non si disegna.
+     */
+    public function testPagerFooterIsNotRenderedWhenTheListFitsTheSmallestPage(): void
     {
-        $html = $this->renderPagerFooter(12, 1);
+        $this->assertSame('', trim($this->renderPagerFooter(12, 1)));
+    }
+
+    /**
+     * Con venti righe il selettore serve: le misure proposte arrivano a quella
+     * che mostra tutto l'elenco (25) e non oltre, perché «50» o «100» qui
+     * sarebbero la stessa pagina con un numero più grande.
+     */
+    public function testPagerFooterShowsTheRowCountSelectorWhenTheListNeedsTwoPages(): void
+    {
+        $html = $this->renderPagerFooter(20, 2);
 
         $this->assertStringContainsString('Righe per pagina', $html);
         $this->assertStringContainsString('id="ip-per-page-select"', $html);
         $this->assertStringContainsString('value="15" selected', $html);
-        $this->assertStringContainsString('value="50"', $html);
+        $this->assertStringContainsString('value="25"', $html);
+        $this->assertStringNotContainsString('value="50"', $html);
         $this->assertStringContainsString('ipNavigate', $html);
     }
 }

@@ -13,23 +13,33 @@
  * $pager arriva invece dallo scope della vista chiamante (dati del
  * controller), non serve passarlo esplicitamente.
  */
+use App\Libraries\ListPagination;
+
 $_pf   = (array) ($this->renderVars['options'] ?? []);
 $group = $_pf['group'] ?? ($group ?? '');
 
-if (!isset($pager) || empty($group)) {
+if (!isset($pager) || empty($group) || ! method_exists($pager, 'getTotal')) {
     return;
 }
 
-// Con zero righe non c'e' nulla da paginare: il footer resterebbe vuoto, con
-// il solo bordo, sotto l'empty-state. Con una riga o piu' invece il footer
-// compare anche a pagina singola, perche' contiene il selettore del numero di
-// righe: il pager da solo non stamperebbe nulla (vedi layout/pager.php).
-if (method_exists($pager, 'getTotal') && (int) $pager->getTotal($group) < 1) {
+$perPage = list_per_page();
+
+// Il piè di card contiene due cose: il selettore delle righe per pagina e il
+// pager. Entrambi servono solo quando la lista non sta in una pagina sola: con
+// zero righe non c'è nulla da paginare, e con una lista che entra nella misura
+// minima il selettore non ha alternative utili e il pager non ha una seconda
+// pagina. Disegnarlo lo stesso lascerebbe il solo bordo sotto l'empty-state, o
+// una tendina che non sposta una riga: ListPagination::perTotale() spiega il
+// criterio e restituisce vuoto quando non c'è niente da scegliere.
+$perPageOptions = ListPagination::perTotale(
+    (int) $pager->getTotal($group),
+    (int) get_setting('default_list_limit', ListPagination::DEFAULT_PER_PAGE),
+    $perPage,
+);
+
+if ($perPageOptions === []) {
     return;
 }
-
-$perPageOptions = list_per_page_options();
-$perPage        = list_per_page();
 ?>
 <div class="card-footer ip-table-card-footer">
     <div class="ip-per-page">

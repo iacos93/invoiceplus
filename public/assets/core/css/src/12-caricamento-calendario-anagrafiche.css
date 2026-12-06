@@ -1135,7 +1135,10 @@ button.ip-calendar-event-more:focus-visible {
 }
 
 /* Pager condiviso in fondo alle tabelle elenco. Il footer del card
-   allinea a destra nav + conteggio; su schermi stretti va a capo. */
+   allinea a destra nav + conteggio; su schermi stretti va a capo. Il margine
+   automatico tiene il pager a destra anche quando il selettore delle righe per
+   pagina non c'e' (lista corta): con il solo pager, space-between lo
+   lascerebbe a sinistra. */
 .ip-table-card-footer {
   display: flex;
   align-items: center;
@@ -1147,6 +1150,7 @@ button.ip-calendar-event-more:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  margin-inline-start: auto;
   gap: var(--ip-space-6);
   flex-wrap: wrap;
 }
