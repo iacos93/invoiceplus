@@ -4,6 +4,7 @@ namespace App\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\Method;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Security\Exceptions\SecurityException;
@@ -27,6 +28,8 @@ class CsrfFilter implements FilterInterface
             return null;
         }
 
+        $this->senzaRinnovo($request);
+
         /** @var Security $security */
         $security = service('security');
 
@@ -44,6 +47,30 @@ class CsrfFilter implements FilterInterface
         }
 
         return null;
+    }
+
+    /**
+     * L'anteprima di un modello email non fa ruotare il token.
+     *
+     * Il pulsante «Anteprima» manda il form in una scheda nuova, mentre la
+     * pagina del form resta aperta con il suo token: se la POST lo rinnovasse,
+     * il secondo clic — quello di chi corregge il testo e riapre l'anteprima —
+     * verrebbe respinto, e il rimando qui sopra finirebbe su un indirizzo che
+     * risponde solo in POST, cioè su un 404 senza spiegazione. La richiesta
+     * non scrive niente e il corpo resta dentro un iframe senza script: il
+     * token si verifica come per le altre POST, ma non si rinnova.
+     */
+    private function senzaRinnovo(IncomingRequest $request): void
+    {
+        if ($request->getMethod() !== Method::POST) {
+            return;
+        }
+
+        if (trim($request->getPath(), '/') !== 'email_templates/preview') {
+            return;
+        }
+
+        config('Security')->regenerate = false;
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

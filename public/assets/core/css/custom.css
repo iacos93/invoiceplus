@@ -9363,6 +9363,39 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 
 
 /* -----------------------------------------------------------------------------
+   34b. Anteprima modello email
+   --------------------------------------------------------------------------
+   Il messaggio è carta su una scrivania, come il foglio dell'anteprima PDF:
+   prima era un rettangolo bianco largo quanto la scheda e alto 70vh, che per
+   un'email di dieci righe lasciava sotto mezza pagina di nulla. La larghezza
+   si ferma a quella di lettura di un client di posta, l'altezza la misura lo
+   script sul contenuto (fino al massimo qui sotto, poi si scorre dentro). */
+.ip-mail-preview__desk {
+  padding: var(--ip-space-7);
+  border-radius: var(--ip-radius);
+  background: var(--ip-preview-bg);
+}
+.ip-mail-preview__frame {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  min-height: 160px;
+  max-height: 70vh;
+  margin: 0 auto;
+  border: 0;
+  border-radius: var(--ip-radius-sm);
+  background: #fff;
+  box-shadow: var(--ip-shadow-md);
+  /* Dentro c'è sempre carta chiara, anche in tema scuro: senza questo il
+     browser dipinge il canvas dell'iframe con il fondo scuro del tema. */
+  color-scheme: light;
+}
+@media (max-width: 575.98px) {
+  .ip-mail-preview__desk { padding: var(--ip-space-4); }
+}
+
+
+/* -----------------------------------------------------------------------------
    34c. Modulo F24 — righe dei tributi
    --------------------------------------------------------------------------
    La tabella delle righe era l'unica senza misure: quattro colonne uguali, così

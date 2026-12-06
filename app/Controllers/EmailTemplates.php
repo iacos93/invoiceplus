@@ -127,14 +127,15 @@ class EmailTemplates extends BaseController
 
         $fromName  = trim((string) $request->getPost('email_template_from_name'));
         $fromEmail = trim((string) $request->getPost('email_template_from_email'));
+        $body      = MailPreview::body((string) $request->getPost('email_template_body'));
 
         return view('email_templates/preview', [
-            'title'   => trim((string) $request->getPost('email_template_title')),
-            'subject' => MailPreview::subject((string) $request->getPost('email_template_subject')),
-            'from'    => $fromName !== '' || $fromEmail !== ''
+            'title'    => trim((string) $request->getPost('email_template_title')),
+            'subject'  => MailPreview::subject((string) $request->getPost('email_template_subject')),
+            'from'     => $fromName !== '' || $fromEmail !== ''
                 ? trim($fromName . ($fromEmail !== '' ? ' <' . $fromEmail . '>' : ''))
                 : '',
-            'body'    => MailPreview::body((string) $request->getPost('email_template_body')),
+            'document' => MailPreview::document($body),
         ]);
     }
 

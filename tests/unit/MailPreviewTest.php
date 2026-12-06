@@ -49,4 +49,23 @@ final class MailPreviewTest extends CIUnitTestCase
         // di sparire, così si vede che nel modello c'è un tag da sostituire.
         $this->assertStringContainsString('{{ip_cf_12}}', MailPreview::body('Campo: {{ip_cf_12}}'));
     }
+
+    public function testIlDocumentoDiAnteprimaVesteIlCorpoSenzaToccarlo(): void
+    {
+        $documento = MailPreview::document('<p>Ciao Mario</p>');
+
+        $this->assertStringContainsString('<!DOCTYPE html>', $documento);
+        $this->assertStringContainsString('<meta charset="utf-8">', $documento);
+        $this->assertStringContainsString('color-scheme: light', $documento);
+        $this->assertStringContainsString('font-family:', $documento);
+        // Il messaggio resta quello che parte: lo stile sta attorno, non dentro.
+        $this->assertStringContainsString('<p>Ciao Mario</p>', $documento);
+    }
+
+    public function testUnCorpoGiaDocumentoNonVieneIncapsulato(): void
+    {
+        $html = '<html><body><p>Già pronto</p></body></html>';
+
+        $this->assertSame($html, MailPreview::document($html));
+    }
 }

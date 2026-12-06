@@ -13,6 +13,14 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **Il server MCP legge il magazzino.** Un assistente collegato a `/mcp` vedeva clienti, fatture e pagamenti ma non le giacenze, e per sapere cosa sta finendo doveva passare dalla pagina. Quattro tool nuovi: `list_products` elenca il catalogo con giacenza, valore a costo d'acquisto e scorta minima, e con `below_minimum` tiene solo i prodotti da riordinare; `get_product_stock` apre un prodotto con i movimenti recenti e le vendite fatturate; `list_stock_movements` filtra i movimenti per prodotto, tipo e intervallo di date; `stock_summary` dà il conteggio, il valore del magazzino, i prodotti negativi e l'elenco di quelli sotto scorta. La giacenza è lo stesso conto della pagina — carichi e scarichi a mano meno le vendite fatturate, a partire dal primo movimento, così un archivio di fatture importato prima dell'apertura del magazzino non lo manda sotto zero — e passa da `StockService`, non da una formula riscritta per l'occasione: se il criterio cambia, cambia per entrambi. I movimenti si leggono nell'ordine e nel taglio della query, e un prodotto senza movimenti non viene segnalato come sotto scorta solo perché ha una scorta minima impostata: non è ancora entrato in magazzino.
 
+### Modificato
+
+- **L'anteprima di un modello email è un foglio, non un riquadro vuoto.** Il corpo era un rettangolo bianco largo quanto la scheda e alto sempre il 70% della finestra: per l'email di dieci righe di un modello standard restava sotto mezza pagina di bianco, e il messaggio si leggeva con il font con grazie del browser, che nessun client di posta usa. Ora il messaggio sta su un foglio bianco largo al massimo 680 px, centrato su una scrivania che segue il tema (chiara o scura) come nell'anteprima PDF, e l'altezza la misura lo script sul contenuto: un'email corta occupa il suo spazio, una lunga si ferma al 70% della finestra e scorre dentro. Il testo usa un carattere senza grazie da client di posta, le immagini non escono dal foglio e i link si distinguono. È solo presentazione: il corpo inviato non cambia, e un modello già scritto come documento HTML intero resta com'è, senza un secondo documento attorno.
+
+### Corretto
+
+- **L'anteprima di un modello email si riapre quante volte serve.** Il pulsante la manda in una scheda nuova mentre il form resta aperto: la POST faceva ruotare il token CSRF, così il secondo clic — quello di chi corregge il testo e ricontrolla — veniva respinto, e la scheda nuova finiva su «Pagina non trovata» perché il rimando del filtro puntava a un indirizzo che risponde solo in POST. Per quella sola richiesta, che non scrive niente e mostra il corpo dentro un iframe senza script, il token ora si verifica come gli altri ma non si rinnova: il form rimasto aperto continua a valere.
+
 ## [v0.27.0] — 2026-12-05
 
 ### Aggiunto

@@ -21,6 +21,32 @@ namespace App\Libraries;
 final class MailPreview
 {
     /**
+     * Presentazione del documento di anteprima.
+     *
+     * Non è l'email: è il foglio su cui la si legge. Il browser, lasciato
+     * solo, usa per il testo il suo font predefinito con grazie (Times), che
+     * nessun client di posta usa, e le immagini larghe fanno scorrere il
+     * riquadro in orizzontale. Il corpo del messaggio resta intatto: questo
+     * stile sta attorno e non tocca i tag del modello.
+     */
+    private const PREVIEW_CSS = <<<'CSS'
+        :root { color-scheme: light; }
+        html, body { background: #fff; }
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            line-height: 1.55;
+            color: #1f2328;
+            overflow-wrap: anywhere;
+        }
+        img { max-width: 100%; height: auto; }
+        table { max-width: 100%; }
+        a { color: #1a5fb4; }
+        @media (max-width: 480px) { body { padding: 16px; } }
+        CSS;
+    /**
      * Valori per tutti i tag documentati in email_templates/template_tags.php.
      * I campi personalizzati ({{ip_cf_<id>}}) non ci sono: dipendono dal
      * cliente e restano visibili, come quando un tag non è riconosciuto.
@@ -106,5 +132,30 @@ final class MailPreview
     public static function body(string $body): string
     {
         return MailTemplate::toHtml(MailTemplate::render($body, self::sampleData()));
+    }
+
+    /**
+     * Il corpo dentro un documento completo, da mettere nell'iframe.
+     *
+     * L'anteprima resta chiaro anche in tema scuro, come la carta delle
+     * anteprime PDF: un'email bianca dentro una pagina nera si legge, ma con
+     * il font del browser sembra un documento di un altro programma.
+     *
+     * Un corpo che è già un documento HTML intero (con `<html>`) non viene
+     * incapsulato: l'autore ci ha messo il proprio stile, e annidarlo in un
+     * secondo documento lo lascerebbe senza effetto.
+     */
+    public static function document(string $body): string
+    {
+        if (stripos($body, '<html') !== false) {
+            return $body;
+        }
+
+        return '<!DOCTYPE html>' . "\n"
+            . '<html lang="it"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta name="color-scheme" content="light">'
+            . '<style>' . self::PREVIEW_CSS . '</style>'
+            . '</head><body>' . $body . '</body></html>';
     }
 }
