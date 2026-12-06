@@ -23,6 +23,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **L'anteprima di un modello email si riapre quante volte serve.** Il pulsante la manda in una scheda nuova mentre il form resta aperto: la POST faceva ruotare il token CSRF, così il secondo clic — quello di chi corregge il testo e ricontrolla — veniva respinto, e la scheda nuova finiva su «Pagina non trovata» perché il rimando del filtro puntava a un indirizzo che risponde solo in POST. Per quella sola richiesta, che non scrive niente e mostra il corpo dentro un iframe senza script, il token ora si verifica come gli altri ma non si rinnova: il form rimasto aperto continua a valere.
 
+- **La casella email di sistema non mostra più `&lt;` e `&gt;`.** Nella tendina delle impostazioni email l'etichetta del mittente era composta con le entità già scritte e poi passata a `esc()`: venivano codificate una seconda volta e nel browser si leggevano i caratteri `&lt;` e `&gt;` invece delle parentesi angolari attorno all'indirizzo. Ora le parentesi sono caratteri veri, escapati una sola volta insieme al resto del testo, e la riga sta in un partial con il suo testo di regressione.
+
 ## [v0.27.0] — 2026-12-05
 
 ### Aggiunto

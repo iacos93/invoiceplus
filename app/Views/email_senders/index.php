@@ -64,13 +64,15 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('email_senders/
                             </label>
                             <select name="settings[company_system_sender_id]" id="settings[company_system_sender_id]"
                                     class="form-control simple-select" data-minimum-results-for-search="Infinity">
-                                <option value="0" <?= check_select((int) company_setting('company_system_sender_id', 0), 0) ?>>
+                                <?php $systemSenderId = (int) company_setting('company_system_sender_id', 0); ?>
+                                <option value="0" <?= check_select($systemSenderId, 0) ?>>
                                     <?= trans('system_email_sender_none', '', 'Nessuna (PHP mail())') ?>
                                 </option>
                                 <?php foreach ($senders as $es): ?>
-                                    <option value="<?= (int) $es['sender_id'] ?>" <?= check_select((int) company_setting('company_system_sender_id', 0), (int) $es['sender_id']) ?>>
-                                        <?= esc($es['sender_name'] . ' &lt;' . $es['sender_email'] . '&gt;' . (!empty($es['sender_smtp_host']) ? ' — ' . $es['sender_smtp_host'] : '')) ?>
-                                    </option>
+                                    <?= $this->include('email_senders/_system_sender_option', [
+                                        'sender'   => $es,
+                                        'selected' => $systemSenderId,
+                                    ]) ?>
                                 <?php endforeach; ?>
                             </select>
                             <small class="text-muted"><?= trans('system_email_sender_help', '', 'Casella usata per le email di sistema (reset password, notifiche cron, ricevute SdI di ripiego).') ?></small>

@@ -176,6 +176,25 @@ final class EmailTrackingPagesTest extends CIUnitTestCase
         $this->assertStringNotContainsString('ip-email-note--opened', $html, 'Un invio non aperto non deve sembrare aperto');
     }
 
+    public function testLaCasellaDiSistemaMostraLeParentesi(): void
+    {
+        $this->testDb->table('ip_email_senders')->insert([
+            'company_id'       => $this->azienda,
+            'sender_name'      => 'Mittente di prova',
+            'sender_email'     => 'noreply@example.test',
+            'sender_smtp_host' => 'smtp.example.test',
+            'sender_smtp_port' => 465,
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/email_senders')->response()->getBody();
+
+        // Nell'HTML le parentesi vere sono &lt;/&gt;: sono le entità che il
+        // browser trasforma in '<' e '>'. Con le entità scritte nel testo e
+        // poi escapate di nuovo arriverebbe &amp;lt; e si vedrebbero i caratteri.
+        $this->assertStringContainsString('Mittente di prova &lt;noreply@example.test&gt;', $html);
+        $this->assertStringNotContainsString('&amp;lt;', $html);
+    }
+
     public function testLElencoEmailHaLInterruttore(): void
     {
         $pagina = $this->withSession($this->sessione())->get('/email_senders');
