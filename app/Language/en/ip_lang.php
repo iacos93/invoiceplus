@@ -438,7 +438,6 @@ return array (
   'pdf_settings' => 'PDF Settings',
   'pdf_template' => 'PDF Template',
   'pdf_template_overdue' => 'Overdue PDF Template',
-  'pdf_watermark' => 'Enable PDF Watermarks',
   'pdf_engine' => 'PDF engine',
   'pdf_engine_gotenberg' => 'Gotenberg (Chromium, recommended)',
   'pdf_engine_dompdf' => 'dompdf (built in, no external service)',

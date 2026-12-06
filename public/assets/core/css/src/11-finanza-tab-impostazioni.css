@@ -636,14 +636,14 @@
   /* Sticky sotto la headerbar: nelle schermate a schede lunghe (impostazioni,
      scheda cliente) senza questo, appena si scorreva sotto il primo pannello
      la barra spariva e cambiare scheda voleva dire risalire in cima.
-     top:var(--ip-navbar-height) come la headerbar: quando entrambe sono
-     agganciate, la barra (z-index 1015) scivola SOTTO la headerbar (1020) e
-     riappare esattamente sotto il suo bordo inferiore, a qualunque altezza
-     sia arrivata la headerbar (wrap su viewport strette inclusi). Il margine
-     superiore è lo stacco a riposo: appena la barra si aggancia finisce
-     dietro la headerbar, quindi niente contenuto che sbuca dalla fessura. */
+     Il top somma le due barre agganciate (navbar + headerbar): con il solo
+     --ip-navbar-height la barra si fermava alla stessa quota della headerbar
+     e, avendo z-index 1015 contro 1020, restava coperta — cioè spariva lo
+     stesso. --ip-headerbar-height è misurata a runtime da layout/base.php e
+     vale 0 quando la headerbar è statica (telefono in orizzontale), così la
+     barra si ancora alla navbar. Il margine superiore è lo stacco a riposo. */
   position: sticky;
-  top: var(--ip-navbar-height);
+  top: calc(var(--ip-navbar-height) + var(--ip-headerbar-height));
   z-index: 1015;
   gap: var(--ip-space-1);
   padding: 4px;
@@ -842,6 +842,20 @@
   width: 230px;
   max-width: 46vw;
   padding-left: 28px;
+}
+
+/* Su telefono il filtro non sta nella headerbar: il partial mostra gli slot
+   dei filtri solo da 992px in su, e la pagina delle impostazioni ha 67 campi.
+   Qui la stessa ricerca vive in una riga sopra le schede, larga quanto il
+   contenuto e con lo stesso inset della barra schede; scorre via con la
+   pagina mentre la barra resta agganciata. */
+.ip-settings-search--mobile { margin: 10px 16px 0; }
+.ip-settings-search--mobile .form-control {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 576px) {
+  .ip-settings-search--mobile { margin-inline: 20px; }
 }
 
 /* Nessuna corrispondenza dal filtro delle impostazioni: senza un messaggio la

@@ -87,7 +87,7 @@ class Settings extends BaseController
         'currency_symbol_placement', 'custom_title', 'custom_subtitle',
         'monospace_amounts', 'read_only_toggle', 'cron_key',
         // Scheda Fatture
-        'default_invoice_terms', 'pdf_invoice_footer', 'pdf_watermark',
+        'default_invoice_terms', 'pdf_invoice_footer',
         'pdf_engine', 'pdf_gotenberg_url', 'pdf_gotenberg_timeout',
         'invoices_due_after', 'default_invoice_tax_rate', 'default_item_tax_rate',
         'default_include_item_tax', 'invoice_default_payment_method',

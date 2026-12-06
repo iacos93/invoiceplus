@@ -19,6 +19,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- **La ricerca nelle impostazioni c'è anche su telefono e tablet.** Il campo che filtra i campi della pagina stava solo nella testata, che sotto i 992px non ha lo slot dei filtri: chi apriva Impostazioni da un telefono non poteva cercare «pdf» o «IBAN» e doveva scorrere cinque schede a mano. Ora la stessa ricerca compare in una riga fra il titolo e le schede, larga quanto il contenuto e con lo stesso inset della barra, e comanda lo stesso filtro: scrivendo in uno dei due campi l'altro segue, così cambiando la larghezza della finestra non resta un campo vuoto sopra un elenco filtrato. Lo svuotamento riporta alla scheda da cui si era partiti, come già faceva la ricerca della testata.
+
 - **Il selettore delle righe per pagina compare solo dove può cambiare qualcosa.** Il piè di card di ogni elenco mostrava «Righe per pagina» anche su un archivio di cinque righe, dove la tendina non spostava una riga, e offriva «100» accanto a venti righe, cioè la stessa pagina di «25» con un numero più grande scritto sopra. Ora il selettore — e con lui il piè di card, che senza di esso resterebbe un bordo vuoto sotto la tabella — compare solo quando l'elenco supera la misura minima, e le misure proposte si fermano alla prima che contiene tutta la lista: venti righe offrono 15 e 25, cento righe 15, 25, 50 e 100. La misura in uso resta sempre fra le scelte, anche quando è fuori scala, così la tendina mostra il numero che si sta leggendo. Il criterio sta in un punto solo (`ListPagination`) e vale per le liste del gestionale e per quelle del portale cliente; il pager resta a destra anche quando il selettore non c'è.
 
 - **Le pagine non restano coperte dal finto caricamento dopo un cambio di pagina.** L'overlay con la tabella grigia compare se la risposta tarda più di 400 ms: con la navigazione parziale il documento non si ricarica, quindi il timer programmato al click sopravviveva allo scambio del contenuto e mostrava l'overlay *dopo* che la pagina nuova era già pronta, coprendola fino al timeout di sicurezza di dodici secondi — capitava aprendo un modello email dalla lista. Ora ip-pjax annulla l'attesa non appena ha sostituito la pagina: la barra in alto continua a segnalare il caricamento, ma il contenuto vero resta visibile. Un test nel browser riproduce la sequenza e verifica che l'overlay resti chiuso.
@@ -35,6 +37,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Corretto
 
+- **La barra delle schede resta visibile mentre si scorre.** Nelle pagine a schede lunghe — le impostazioni, la scheda di un cliente o di un fornitore — la barra si agganciava alla stessa quota della testata e, con uno z-index più basso, ci finiva sotto: appena si scorreva spariva del tutto e per cambiare scheda bisognava risalire in cima. Ora si ancora esattamente sotto la testata, alla sua altezza misurata, che cambia da pagina a pagina e quando le azioni vanno a capo; quando la testata scorre via — telefono in orizzontale — la barra risale ad agganciarsi alla barra di navigazione.
+
 - **La scheda del cliente non lascia più mezza scheda vuota in fattura e preventivo.** La griglia a due colonne restava tale anche senza il riquadro con i dati del cliente, che è nascosto finché non se ne sceglie uno: la tendina si fermava a metà card e accanto restava mezza scheda bianca. Senza il riquadro la colonna ora è una e la tendina prende la riga; scelto il cliente il riquadro torna e con lui le due colonne.
 
 - **Nel DDT cliente e luogo di destinazione sono larghi uguali.** La tendina del cliente stava a metà della card con il resto vuoto, mentre il campo sotto correva per tutta la larghezza: una riga a metà e una piena sembravano due schede diverse. Ora prendono la riga intera entrambe, e il campo della destinazione usa la classe della griglia invece di uno stile in linea. Anche una griglia che resta con un solo campo lo fa largo quanto la riga, invece di lasciargli mezza colonna vuota accanto.
@@ -46,6 +50,10 @@ Le regole per scrivere le voci e preparare una release sono in
 - **La casella email di sistema non mostra più `&lt;` e `&gt;`.** Nella tendina delle impostazioni email l'etichetta del mittente era composta con le entità già scritte e poi passata a `esc()`: venivano codificate una seconda volta e nel browser si leggevano i caratteri `&lt;` e `&gt;` invece delle parentesi angolari attorno all'indirizzo. Ora le parentesi sono caratteri veri, escapati una sola volta insieme al resto del testo, e la riga sta in un partial con il suo testo di regressione.
 
 - **L'autofattura non finisce più con mezza riga vuota.** Nella griglia a due colonne la descrizione stava fra l'indirizzo del fornitore e gli importi, e con la natura in fondo l'ultima riga restava con un campo solo e metà card libera accanto. La descrizione ora chiude la griglia a tutta larghezza — è testo, non un dato breve — e le righe sopra restano in coppia, con aliquota e natura una accanto all'altra. A 375px resta una colonna sola, come prima.
+
+### Rimosso
+
+- **L'impostazione delle filigrane PDF non c'è più.** Il campo «Abilita le filigrane nel PDF», nella sezione Stampa PDF della scheda Fatture, non faceva niente: prendeva testo libero e nessun modello lo leggeva, perché Dompdf ignora la marcatura `<watermarktext>` del vecchio template — il timbro «Pagato» adesso sta nel modello. Un campo che accetta un valore e non produce nulla inganna più di un'opzione che non c'è: tolto dal modulo e dall'elenco dei campi salvabili. Il valore eventualmente salvato resta nel database senza essere letto, come le altre chiavi di impostazioni non più esposte.
 
 ## [v0.27.0] — 2026-12-05
 

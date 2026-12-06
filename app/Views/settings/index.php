@@ -37,7 +37,7 @@
         // pagina sembrava vuota, e i risultati restavano in una scheda che
         // l'utente non stava guardando. Ora il filtro apre la prima scheda con
         // un risultato e, se non ce n'è nessuno, lo dice.
-        var search    = document.getElementById('settings-search');
+        var searches  = document.querySelectorAll('[data-settings-search]');
         var empty     = document.getElementById('settings-search-empty');
         var fields    = document.querySelectorAll('.ip-doc-field');
         var sections  = document.querySelectorAll('.ip-doc-section');
@@ -63,17 +63,12 @@
             bootstrap.Tab.getOrCreateInstance(button).show();
         }
 
-        if (!search) {
+        if (!searches.length) {
             return;
         }
 
-        search.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-            }
-        });
-        search.addEventListener('input', function () {
-            var q = search.value.trim().toLowerCase();
+        function applyFilter(query) {
+            var q = query.trim().toLowerCase();
 
             if (q === '') {
                 fields.forEach(function (field) {
@@ -107,6 +102,23 @@
             var pane = paneWithHits();
             if (empty) { empty.hidden = pane !== null; }
             if (pane) { showPane(pane.id); }
+        }
+
+        // Due campi (headerbar e riga sopra le schede) comandano lo stesso
+        // filtro: quello nascosto segue il valore dell'altro, così cambiando
+        // larghezza la pagina non mostra una ricerca vuota su un elenco filtrato.
+        searches.forEach(function (search) {
+            search.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                }
+            });
+            search.addEventListener('input', function () {
+                searches.forEach(function (other) {
+                    if (other !== search) { other.value = search.value; }
+                });
+                applyFilter(search.value);
+            });
         });
     });
 </script>
@@ -120,11 +132,22 @@
         'actions' => header_actions(['hide_cancel_button' => true]),
         'filters' => '<div class="ip-settings-search">'
             . '<i class="fa fa-solid fa-search ip-settings-search__icon" aria-hidden="true"></i>'
-            . '<input type="search" id="settings-search" class="form-control form-control-sm"'
+            . '<input type="search" id="settings-search" class="form-control form-control-sm" data-settings-search'
             . ' placeholder="' . esc(trans('search_settings', '', 'Filtra impostazioni…')) . '"'
             . ' aria-label="' . esc(trans('search_settings', '', 'Filtra impostazioni…'), 'attr') . '">'
             . '</div>',
     ]) ?>
+
+    <?php /* La headerbar mostra lo slot dei filtri solo da 992px in su: su
+             telefono e tablet la ricerca delle impostazioni vive qui, in una
+             riga fra la testata e le schede. Scorre via con il contenuto (la
+             barra schede resta agganciata) e alimenta lo stesso filtro. */ ?>
+    <div class="ip-settings-search ip-settings-search--mobile d-lg-none">
+        <i class="fa fa-solid fa-search ip-settings-search__icon" aria-hidden="true"></i>
+        <input type="search" id="settings-search-mobile" class="form-control form-control-sm" data-settings-search
+               placeholder="<?= esc(trans('search_settings', '', 'Filtra impostazioni…')) ?>"
+               aria-label="<?= esc(trans('search_settings', '', 'Filtra impostazioni…'), 'attr') ?>">
+    </div>
 
     <?php /* L'ordine delle schede segue l'ordine dei pannelli piu' sotto: prima
              "Imposte" stava fra Preventivi ed Email nella barra ma il suo
@@ -596,15 +619,6 @@
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <div class="ip-doc-field">
-                                    <label class="ip-doc-label" for="settings[pdf_watermark]">
-                                        <?= trans('pdf_watermark') ?>
-                                    </label>
-                                    <input type="text" name="settings[pdf_watermark]" id="settings[pdf_watermark]"
-                                           class="form-control"
-                                           value="<?= esc(old('settings[pdf_watermark]', get_setting('pdf_watermark'))) ?>">
-                                </div>
-
                                 <?php
                                 // Motore di stampa: vale per fatture, preventivi,
                                 // DDT e report. Gotenberg rende l'HTML come il

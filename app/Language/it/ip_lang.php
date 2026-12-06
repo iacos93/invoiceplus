@@ -446,7 +446,6 @@ return array (
   'pdf_settings' => 'Impostazioni PDF',
   'pdf_template' => 'Modello PDF',
   'pdf_template_overdue' => 'Modello PDF per fatture scadute',
-  'pdf_watermark' => 'Abilita le filigrane nel PDF',
   'pdf_engine' => 'Motore stampa PDF',
   'pdf_engine_gotenberg' => 'Gotenberg (Chromium, consigliato)',
   'pdf_engine_dompdf' => 'dompdf (integrato, nessun servizio esterno)',
