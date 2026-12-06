@@ -16512,3 +16512,29 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   #main-content .form-check-input[type="checkbox"],
   #main-content .form-check-input[type="radio"] { width: 20px; height: 20px; }
 }
+
+/* RiBa su telefono: la testata tiene un'etichetta, la tendina del conto e il
+   pulsante che genera il flusso, e in 343px non stanno su una riga. Prima
+   l'etichetta restava a sinistra con la tendina accanto e «Genera flusso»
+   andava a capo sotto l'etichetta, sfalsato rispetto alla tendina che lo
+   precede. Qui le tre parti si impilano nell'ordine in cui si leggono, a
+   tutta larghezza: l'item prende la riga intera, che la regola qui sopra
+   lascia alla larghezza del contenuto. */
+@media (max-width: 575.98px) {
+  #headerbar .headerbar-item:has(.ip-riba-account-select) {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-left: 0;
+  }
+  #headerbar .headerbar-total:has(.ip-riba-account-select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ip-space-3);
+  }
+  #headerbar .headerbar-total .ip-select:has(> .ip-riba-account-select) {
+    max-width: none;
+    width: 100%;
+  }
+  #headerbar .headerbar-item:has(.ip-riba-account-select) > .btn { width: 100%; }
+}

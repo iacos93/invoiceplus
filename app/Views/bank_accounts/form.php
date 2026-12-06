@@ -58,7 +58,7 @@ $v = static fn (string $key) => (string) old($key, $model->formValue($key));
                                            value="<?= esc($v('bank_account_bank')) ?>" maxlength="150"
                                            placeholder="<?= esc(trans('bank_account_bank_placeholder', '', 'Es. Intesa Sanpaolo'), 'attr') ?>">
                                 </div>
-                                <div class="ip-doc-field">
+                                <div class="ip-doc-field ip-doc-field--full">
                                     <label class="ip-doc-label" for="bank_account_holder"><?= trans('holder', '', 'Intestatario') ?></label>
                                     <input type="text" name="bank_account_holder" id="bank_account_holder" class="form-control"
                                            value="<?= esc($v('bank_account_holder')) ?>" maxlength="150">
@@ -86,9 +86,13 @@ $v = static fn (string $key) => (string) old($key, $model->formValue($key));
                                         <span class="ip-field-error"><?= esc($errors['bank_account_iban']) ?></span>
                                     <?php endif; ?>
                                 </div>
+                                <?php /* Mezza colonna accanto al SIA: sono i due codici
+                                         brevi che si ricontrollano insieme, e il BIC
+                                         di undici caratteri non ha bisogno della card
+                                         intera (la casella resta a 160px come il SIA). */ ?>
                                 <div class="ip-doc-field">
                                     <label class="ip-doc-label" for="bank_account_bic"><?= trans('bic', '', 'BIC / SWIFT') ?></label>
-                                    <input type="text" name="bank_account_bic" id="bank_account_bic" class="form-control"
+                                    <input type="text" name="bank_account_bic" id="bank_account_bic" class="form-control ip-input-short"
                                            value="<?= esc($v('bank_account_bic')) ?>" maxlength="11"
                                            autocomplete="off" spellcheck="false" style="text-transform:uppercase">
                                     <p class="ip-field-help"><?= trans('bic_help', '', 'Serve per i bonifici dall\'estero.') ?></p>
@@ -100,7 +104,7 @@ $v = static fn (string $key) => (string) old($key, $model->formValue($key));
                                 <?php /* Il SIA sta sul conto e non sull'azienda: lo assegna
                                          la banca dentro il rapporto, quindi chi presenta
                                          RiBa su due banche ne ha due diversi. */ ?>
-                                <div class="ip-doc-field ip-doc-field--wide">
+                                <div class="ip-doc-field">
                                     <label class="ip-doc-label" for="bank_account_sia_code"><?= trans('sia_code', '', 'Codice SIA') ?></label>
                                     <input type="text" name="bank_account_sia_code" id="bank_account_sia_code" class="form-control ip-input-short"
                                            maxlength="5" value="<?= esc($v('bank_account_sia_code')) ?>"

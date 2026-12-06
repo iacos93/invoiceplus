@@ -60,7 +60,7 @@ $transportDt = $model->formValue('transport_datetime');
                                placeholder="<?= esc(trans('auto_from_series', '', 'Dalla serie'), 'attr') ?>"
                                value="<?= esc(old('delivery_note_number', $model->formValue('delivery_note_number'))) ?>">
                     </div>
-                    <div class="ip-doc-field">
+                    <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="invoice_group_id"><?= trans('series', '', 'Serie numerazione') ?></label>
                         <select name="invoice_group_id" id="invoice_group_id" class="form-control simple-select">
                             <option value=""><?= trans('none', '', 'Nessuna') ?></option>

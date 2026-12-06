@@ -97,7 +97,7 @@
                         <input type="text" name="sender_smtp_user" id="sender_smtp_user" class="form-control"
                                value="<?= esc(old('sender_smtp_user', $model->formValue('sender_smtp_user'))) ?>" autocomplete="off">
                     </div>
-                    <div class="ip-doc-field">
+                    <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="sender_smtp_password"><?= trans('smtp_password', '', 'Password') ?></label>
                         <input type="password" name="sender_smtp_password" id="sender_smtp_password" class="form-control"
                                value="" autocomplete="new-password">
