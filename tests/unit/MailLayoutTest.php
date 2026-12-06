@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Libraries\MailLayout;
+use App\Libraries\SvgRasterizer;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -19,17 +20,29 @@ final class MailLayoutTest extends CIUnitTestCase
 {
     private string $file = '';
 
+    private string $cacheDir = '';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         helper('ip');
+
+        $this->cacheDir = WRITEPATH . 'cache/mail-layout-' . uniqid('', true);
     }
 
     protected function tearDown(): void
     {
         if ($this->file !== '' && is_file(WRITEPATH . 'uploads/' . $this->file)) {
             unlink(WRITEPATH . 'uploads/' . $this->file);
+        }
+
+        if (is_dir($this->cacheDir)) {
+            foreach (glob($this->cacheDir . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+
+            @rmdir($this->cacheDir);
         }
 
         parent::tearDown();
@@ -116,18 +129,55 @@ final class MailLayoutTest extends CIUnitTestCase
         $this->assertStringContainsString('<img src="' . esc($context['logo'], 'attr') . '"', $html);
     }
 
-    public function testUnLogoVettorialeNonFinisceNellEmail(): void
+    public function testUnLogoVettorialeEntraNellEmailQuandoSaConvertirlo(): void
     {
-        // Molti client di posta non disegnano gli SVG: meglio il solo nome
-        // dell'azienda che un riquadro rotto.
         $this->file = 'logo-layout-' . uniqid('', true) . '.svg';
-        file_put_contents(WRITEPATH . 'uploads/' . $this->file, '<svg></svg>');
+        file_put_contents(WRITEPATH . 'uploads/' . $this->file, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
 
         $context = MailLayout::fromCompany([
             'company_id'   => 42,
             'company_name' => 'Studio Bianchi S.r.l.',
             'invoice_logo' => $this->file,
-        ]);
+        ], '', new SvgRasterizer(fn (string $svg): string => $this->png(), $this->cacheDir));
+
+        // L'indirizzo resta lo stesso: è la rotta a servire il PNG, così il
+        // client di posta riceve un formato che sa disegnare.
+        $this->assertStringContainsString('logo/company/42', $context['logo']);
+        $this->assertStringContainsString('<img', MailLayout::wrap('<p>Corpo</p>', $context));
+    }
+
+    public function testUnLogoVettorialeCheNonSiConverteLasciaIlSoloNome(): void
+    {
+        $this->file = 'logo-layout-' . uniqid('', true) . '.svg';
+        file_put_contents(WRITEPATH . 'uploads/' . $this->file, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+        $context = MailLayout::fromCompany([
+            'company_id'   => 42,
+            'company_name' => 'Studio Bianchi S.r.l.',
+            'invoice_logo' => $this->file,
+        ], '', new SvgRasterizer(static fn (string $svg): ?string => null, $this->cacheDir));
+
+        $this->assertSame('', $context['logo']);
+        $this->assertStringNotContainsString('<img', MailLayout::wrap('<p>Corpo</p>', $context));
+    }
+
+    public function testUnLogoVettorialeRestaFuoriSenzaConvertitore(): void
+    {
+        // Nessuno dei due convertitori installato: meglio la sola ragione
+        // sociale che un riquadro rotto al posto del marchio.
+        $this->file = 'logo-layout-' . uniqid('', true) . '.svg';
+        file_put_contents(WRITEPATH . 'uploads/' . $this->file, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+        $context = MailLayout::fromCompany([
+            'company_id'   => 42,
+            'company_name' => 'Studio Bianchi S.r.l.',
+            'invoice_logo' => $this->file,
+        ], '', new class extends SvgRasterizer {
+            public function available(): bool
+            {
+                return false;
+            }
+        });
 
         $this->assertSame('', $context['logo']);
         $this->assertStringNotContainsString('<img', MailLayout::wrap('<p>Corpo</p>', $context));
@@ -141,5 +191,13 @@ final class MailLayoutTest extends CIUnitTestCase
         $this->assertStringContainsString('<p>Corpo</p>', $html);
         $this->assertStringNotContainsString('<img', $html);
         $this->assertStringEndsWith('</body>' . "\n" . '</html>', $html);
+    }
+
+    private function png(): string
+    {
+        return (string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
     }
 }

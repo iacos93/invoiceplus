@@ -160,6 +160,56 @@ class LogoUpload
     }
 
     /**
+     * Il file del logo che può viaggiare in un'email, o null se non ce n'è uno
+     * mostrabile.
+     *
+     * Un'email accetta solo immagini raster: PNG, JPEG e GIF passano così come
+     * sono, un SVG passa solo se c'è un convertitore (la rotta lo serve in
+     * PNG). Restituisce il file originale: è `emailPng()` a fare la
+     * conversione quando serve.
+     */
+    public static function emailSource(string $file, ?SvgRasterizer $rasterizer = null): ?string
+    {
+        $path = logo_path($file);
+
+        if ($path === null) {
+            return null;
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        if (in_array($extension, ['png', 'jpg', 'jpeg', 'gif'], true)) {
+            return $path;
+        }
+
+        if ($extension === 'svg' && ($rasterizer ?? SvgRasterizer::shared())->available()) {
+            return $path;
+        }
+
+        return null;
+    }
+
+    /**
+     * Il PNG da servire per il logo di un'email: lo stesso file se è già
+     * raster, la conversione in cache se è un SVG. Null se non c'è niente da
+     * mostrare o se il disegno non si può convertire.
+     */
+    public static function emailPng(string $file, ?SvgRasterizer $rasterizer = null): ?string
+    {
+        $path = self::emailSource($file, $rasterizer);
+
+        if ($path === null) {
+            return null;
+        }
+
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'svg') {
+            return $path;
+        }
+
+        return ($rasterizer ?? SvgRasterizer::shared())->pngFor($path);
+    }
+
+    /**
      * Cancella il file di un logo non più usato. basename() perché il nome
      * arriva dal database: non deve poter indicare un file fuori da uploads.
      */

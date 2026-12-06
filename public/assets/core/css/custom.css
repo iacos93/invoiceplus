@@ -8561,6 +8561,14 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
      toccare il testo. */
   text-wrap: pretty;
 }
+/* Un aiuto che sta in un campo a tutta larghezza non ha una colonna stretta
+   che lo contenga: la misura da libro lo spezzava a metà scheda e lasciava
+   mezza riga vuota a destra, come un paragrafo troncato. Lì vale la larghezza
+   del corpo; il limite resta sui campi in colonna, dove serve davvero. */
+.ip-doc-field--full > .ip-field-help,
+.ip-doc-field--full > .ip-number-help,
+.ip-field-help.ip-doc-field--full,
+.ip-number-help.ip-doc-field--full { max-width: none; }
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
    propri di aiuto ed errore si sommerebbero (6+6 e 4+6), e la stessa scheda
    avrebbe tre distanze diverse fra etichetta, controllo e messaggi. Fuori da

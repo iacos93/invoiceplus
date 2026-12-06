@@ -65,6 +65,11 @@ class Media extends BaseController
      * nginx intercetta i percorsi con estensione di un asset e risponde 404
      * prima di PHP). Il file lo sceglie la scheda azienda, e il Content-Type
      * viene dal file servito, non dall'indirizzo.
+     *
+     * Un logo SVG esce come PNG (`SvgRasterizer`): i client di posta non lo
+     * disegnerebbero, e il formato lo decide chi sa mostrarlo, non chi carica
+     * il file. Se la conversione non è possibile la rotta risponde 404, e la
+     * testata dell'email resta con la sola ragione sociale.
      */
     public function companyLogo(string $file): ResponseInterface
     {
@@ -78,11 +83,17 @@ class Media extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return $this->serve(logo_path(LogoUpload::pick(
+        $png = LogoUpload::emailPng(LogoUpload::pick(
             $company,
             'invoice_logo',
             (string) get_setting('invoice_logo', '')
-        )));
+        ));
+
+        if ($png === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->serve($png);
     }
 
     /**

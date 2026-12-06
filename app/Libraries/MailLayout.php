@@ -76,10 +76,16 @@ final class MailLayout
      * ha uno proprio, come sui PDF (`LogoUpload::pick`). Passarlo da fuori
      * tiene questa classe leggibile senza database nei test.
      *
+     * `$rasterizer` serve ai test che devono decidere se un logo SVG è
+     * convertibile, senza dipendere da cosa è installato sulla macchina.
+     *
      * @return array{name: string, address: string, details: list<string>, logo: string}
      */
-    public static function fromCompany(array $company, string $globalLogo = ''): array
-    {
+    public static function fromCompany(
+        array $company,
+        string $globalLogo = '',
+        ?SvgRasterizer $rasterizer = null
+    ): array {
         $name = trim((string) ($company['company_name'] ?? ''));
 
         $citta = trim(implode(' ', array_filter([
@@ -128,7 +134,7 @@ final class MailLayout
             'name'    => $name,
             'address' => $address,
             'details' => $details,
-            'logo'    => self::logoUrl($company, $globalLogo),
+            'logo'    => self::logoUrl($company, $globalLogo, $rasterizer),
         ];
     }
 
@@ -256,35 +262,33 @@ final class MailLayout
      * di arrivare a PHP, quindi `logo/company/3.png` non funzionerebbe in
      * produzione. La cache lunga la mette la rotta, non la regola sugli asset.
      *
-     * Gli SVG restano fuori: molti client di posta non li disegnano e
-     * mostrerebbero un'immagine rotta al posto del marchio.
+     * Un logo SVG va bene come sorgente — la rotta lo serve convertito in PNG,
+     * che è l'unico formato che i client di posta disegnano. La conversione si
+     * fa già qui, prima di scrivere l'indirizzo nel messaggio: se il disegno
+     * non si lascia convertire meglio la testata con il solo nome che
+     * un'immagine che il destinatario vedrà rotta. Il PNG resta in cache, così
+     * la seconda email non rifà il lavoro.
      */
-    private static function logoUrl(array $company, string $globalLogo): string
-    {
+    private static function logoUrl(
+        array $company,
+        string $globalLogo,
+        ?SvgRasterizer $rasterizer = null
+    ): string {
         $id = (int) ($company['company_id'] ?? 0);
 
         if ($id <= 0) {
             return '';
         }
 
-        $file = LogoUpload::pick($company, 'invoice_logo', $globalLogo);
+        $png = LogoUpload::emailPng(
+            LogoUpload::pick($company, 'invoice_logo', $globalLogo),
+            $rasterizer
+        );
 
-        if ($file === '') {
+        if ($png === null) {
             return '';
         }
 
-        $path = logo_path($file);
-
-        if ($path === null) {
-            return '';
-        }
-
-        $estensione = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-
-        if (!in_array($estensione, ['png', 'jpg', 'jpeg', 'gif'], true)) {
-            return '';
-        }
-
-        return site_url('logo/company/' . $id) . '?v=' . substr((string) md5_file($path), 0, 8);
+        return site_url('logo/company/' . $id) . '?v=' . substr((string) md5_file($png), 0, 8);
     }
 }

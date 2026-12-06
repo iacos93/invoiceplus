@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\SvgRasterizer;
 use App\Models\SettingModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -38,6 +39,8 @@ final class MediaLogoTest extends CIUnitTestCase
 
     private int $azienda = 0;
 
+    private string $cacheDir = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -60,6 +63,15 @@ final class MediaLogoTest extends CIUnitTestCase
         }
 
         $this->testDb->transBegin();
+
+        // La conversione SVG → PNG non deve dipendere da Imagick o rsvg sul
+        // sistema che esegue i test: un convertitore finto restituisce il PNG
+        // di prova, e il test controlla che la rotta lo serva davvero.
+        $this->cacheDir = WRITEPATH . 'cache/logo-test-' . uniqid('', true);
+        SvgRasterizer::replaceShared(new SvgRasterizer(
+            fn (string $svg): string => $this->png(),
+            $this->cacheDir
+        ));
 
         $this->file = 'logo-test-' . uniqid('', true) . '.svg';
 
@@ -87,6 +99,16 @@ final class MediaLogoTest extends CIUnitTestCase
 
     protected function tearDown(): void
     {
+        SvgRasterizer::replaceShared(null);
+
+        if ($this->cacheDir !== '' && is_dir($this->cacheDir)) {
+            foreach (glob($this->cacheDir . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+
+            @rmdir($this->cacheDir);
+        }
+
         foreach ([$this->file, $this->fileAzienda] as $file) {
             if ($file !== '' && is_file(WRITEPATH . 'uploads/' . $file)) {
                 unlink(WRITEPATH . 'uploads/' . $file);
@@ -239,9 +261,36 @@ final class MediaLogoTest extends CIUnitTestCase
         $this->assertStringContainsString('immutable', $risposta->response()->getHeaderLine('Cache-Control'));
     }
 
-    public function testUnAziendaInesistenteNonServeNiente(): void
+    /**
+     * Un logo vettoriale esce come PNG: il client di posta non disegna l'SVG,
+     * la rotta sì lo sa convertire. Il Content-Type segue il file servito.
+     */
+    public function testUnLogoVettorialeEsceComePng(): void
     {
-        $this->expectException(PageNotFoundException::class);
+        $svg = 'logo-company-' . uniqid('', true) . '.svg';
+        file_put_contents(
+            WRITEPATH . 'uploads/' . $svg,
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>'
+        );
+
+        $this->testDb->query(
+            'UPDATE ip_companies SET invoice_logo = ? WHERE company_id = ?',
+            [$svg, $this->azienda]
+        );
+
+        try {
+            $risposta = $this->get('logo/company/' . $this->azienda);
+
+            $risposta->assertOK();
+            $this->assertSame('image/png', $risposta->response()->getHeaderLine('Content-Type'));
+            $this->assertSame($this->png(), $risposta->response()->getBody());
+        } finally {
+            unlink(WRITEPATH . 'uploads/' . $svg);
+        }
+    }
+
+    public function testUnAziendaInesistenteNonServeNiente(): void
+    {        $this->expectException(PageNotFoundException::class);
 
         $this->get('logo/company/999999');
     }
