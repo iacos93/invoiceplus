@@ -406,10 +406,9 @@
    opacità .7 e quindi sotto la soglia di lettura. */
 
 /* Testo di aiuto: tipo, colore e distanza sono canonici, e la riga la ferma
-   la misura da libro di 10-documenti.css (76ch). Il 42ch che stava qui era
-   una scelta di questa pagina nata quando la misura globale non c'era: dentro
-   colonne da 334px accorciava la riga di 47px rispetto alla colonna, con una
-   riga in più da leggere e un vuoto a destra. */
+   la colonna che contiene il campo. Il 42ch che stava qui accorciava la riga
+   di 47px dentro colonne da 334px, con una riga in più da leggere e un vuoto
+   a destra: nessuna misura locale. */
 .ip-client-form #content #ip-sdi-help:not(:empty) {
   padding-left: 16px;
   position: relative;

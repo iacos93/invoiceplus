@@ -775,6 +775,13 @@
 .ip-client-form .card,
 .ip-supplier-form .card { margin-bottom: var(--ip-space-7); }
 
+/* Le tre tessere (indirizzo, contatti, dati fiscali) non chiudevano sullo
+   stesso filo: la colonna si allunga quanto la più alta, la card no — restava
+   alta quanto il suo contenuto e sotto le più corte si apriva un vuoto che
+   sembrava una tessera non finita. height:100% fa chiudere le card insieme. */
+.ip-client-form .row > [class*="col-"] > .card,
+.ip-supplier-form .row > [class*="col-"] > .card { height: 100%; }
+
 /* Nei profili anagrafici le righe della griglia hanno un gutter interno
    separato dal distacco verticale fra gruppi. Usiamo il token comune e
    azzeriamo il margine dell'ultima riga: il padding del pannello chiude già
@@ -859,6 +866,11 @@
   font-size: var(--ip-text-base);
   line-height: 1.5;
   color: var(--ip-text-muted);
+  /* Riga introduttiva a misura di lettura: su un monitor largo la frase
+     correva per oltre 180 caratteri, la stessa lunghezza che rende faticose
+     da seguire le note delle sezioni. Stessa misura delle altre note del
+     foglio (80ch, ~70 lettere per riga), non una sua. */
+  max-width: 80ch;
 }
 
 /* Sottotitolo dei gruppi di campi condizionali (es. canali SdI). */

@@ -27,7 +27,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('email_senders/
                 <h2 class="ip-doc-section__title"><i class="fa fa-solid fa-cog" aria-hidden="true"></i> <?= trans('email_config', '', 'Configurazione email') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <div class="row">
+                <?php /* Una sola colonna: le tre impostazioni non stanno l'una
+                         accanto all'altra (sono lunghe e ognuna ha il suo
+                         aiuto). .ip-doc-settings le dispone come un elenco,
+                         con l'aiuto a destra del comando. */ ?>
+                <div class="row ip-doc-settings">
                     <div class="col-12 col-md-6">
                         <div class="ip-doc-field">
                             <label class="ip-doc-label" for="settings[email_pdf_attachment]">

@@ -519,31 +519,79 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
    riguarda solo i formati numerici, ma nasce li' (l'anteprima del numero
    documento) e il nome vecchio e' rimasto in uso in molte view. Stessa
    regola per entrambi finche' .ip-number-help non sparisce del tutto. */
+/* Anche il testo di aiuto scritto come <small class="text-muted"> dentro un
+   campo (diverse schede lo usano cosi') e' lo stesso oggetto: stessa misura,
+   stesso inchiostro, stessi a capo. Prima restava piu' piccolo e piu' scuro,
+   e nella stessa scheda due aiuti si leggevano diversi. */
 .ip-field-help,
-.ip-number-help {
+.ip-number-help,
+.ip-doc-field > small.text-muted {
   margin: 6px 0 0;
   font-size: var(--ip-text-sm);
   line-height: 1.5;
   color: var(--ip-text-muted);
-  /* Su una sezione a tutta pagina lo stesso aiuto arrivava a ~150 caratteri
-     per riga, e si rileggeva con fatica. La misura resta dentro il campo
-     stretto (dove non cambia nulla) e si ferma a una lunghezza da libro su
-     quello largo. */
-  max-width: 76ch;
+  /* La riga la ferma il contenitore, non una misura fissa. Un limite in
+     caratteri (76ch per anni) spezzava la frase a metà scheda quando il
+     campo era largo e lasciava mezza riga vuota a destra; dove serve una
+     riga corta a decidere e' la colonna che contiene il campo. */
+  max-width: none;
   /* A capo più equilibrati dove il browser lo supporta: in una colonna
      stretta l'ultima riga restava di una parola («amministrazione.», «file.»)
      sotto righe piene. pretty sposta una parola dalla riga prima, senza
      toccare il testo. */
   text-wrap: pretty;
 }
-/* Un aiuto che sta in un campo a tutta larghezza, o una nota che parla di
-   tutta la sezione o di tutta la card (figlia diretta del corpo), non ha una
-   colonna stretta che lo contenga: la misura da libro lo spezzava a metà
-   scheda e lasciava mezza riga vuota a destra, come un paragrafo troncato.
-   Lì vale la larghezza del corpo; il limite resta sui campi in colonna, dove
-   serve davvero. */
-:is(.ip-doc-field--full, .ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help),
-:is(.ip-field-help, .ip-number-help).ip-doc-field--full { max-width: none; }
+/* Scheda di impostazioni: i campi non stanno in due colonne ma uno sotto
+   l'altro, e stesi su tutta la card lascerebbero controlli larghi un metro
+   con l'aiuto che corre sotto lo spazio vuoto a destra. Qui ogni
+   impostazione è una riga: etichetta e controllo a sinistra, l'aiuto alla
+   stessa altezza a destra — la parte destra della card dice qualcosa invece
+   di restare vuota, e l'aiuto in mezza card è già a una misura leggibile.
+   Il controllo resta largo metà riga come nel resto dei form; è il testo a
+   prendersi la riga, non il comando. Il filo leggero fra le righe dà il passo
+   dell'elenco senza aggiungere una scatola per impostazione. */
+.ip-doc-settings > [class*="col-"] {
+  flex: 1 0 100%;
+  max-width: 100%;
+}
+/* Il distacco fra una riga e l'altra lo dà il filo qui sotto: sommare il
+   margine del campo (16px) raddoppierebbe lo spazio. */
+.ip-doc-settings .ip-doc-field { margin-bottom: 0; }
+.ip-doc-settings .ip-doc-field + .ip-doc-field {
+  margin-top: var(--ip-space-7);
+  padding-top: var(--ip-space-7);
+  border-top: 1px solid var(--ip-border-soft);
+}
+@media (min-width: 992px) {
+  .ip-doc-settings .ip-doc-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ip-space-8);
+    row-gap: var(--ip-space-3);
+    align-items: start;
+  }
+  .ip-doc-settings .ip-doc-field > .ip-doc-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ip-doc-settings .ip-doc-field
+    > :is(.form-control, .form-select, .ip-select, .ip-file, .form-check, .ip-input-suffix, .input-group, .ip-secret-group) {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .ip-doc-settings .ip-doc-field > .ip-field-error {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .ip-doc-settings .ip-doc-field
+    > :is(.ip-field-help, .ip-number-help, small.text-muted) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+    max-width: none;
+  }
+}
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
    propri di aiuto ed errore si sommerebbero (6+6 e 4+6), e la stessa scheda
    avrebbe tre distanze diverse fra etichetta, controllo e messaggi. Fuori da
@@ -552,14 +600,22 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-doc-field > .ip-number-help,
 .ip-doc-field > .ip-field-error { margin-top: 0; }
 /* Una nota che parla di tutta la sezione (i due loghi, i due piè di pagina)
-   non è l'aiuto di un campo solo: con la misura da libro restava chiusa nella
-   prima colonna, spezzata a metà e con mezza sezione vuota a destra, come una
-   cella di tabella rotta. Prende la larghezza del corpo della sezione e un po'
-   più d'aria sopra, o a 6px dal testo di aiuto qui sopra sembra la sua terza
-   riga. */
+   non è l'aiuto di un campo solo: prende la larghezza del corpo della sezione
+   e un po' più d'aria sopra, o a 6px dal testo di aiuto qui sopra sembra la
+   sua terza riga. */
 .ip-doc-section__body > .ip-doc-note {
-  max-width: none;
   margin-top: var(--ip-space-6);
+}
+/* Le note che valgono per tutta la sezione o per tutta la card — non l'aiuto
+   di un campo, che resta largo quanto il campo — tornano a una misura di
+   lettura: senza, su un monitor largo la riga arrivava a ~190 caratteri e si
+   perdeva il segno. 80ch è la misura che il foglio usa già per le note del
+   caricamento documenti: a 12px sono ~70 lettere per riga, il taglio di un
+   testo secondario. Un gradino più largo (100ch) dava 100-110 lettere per
+   riga, fuori misura per testo piccolo e diverso da ogni altra nota. */
+:is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help, .ip-doc-note),
+.ip-doc-note {
+  max-width: 80ch;
 }
 
 /* Etichetta "obsoleto" accanto al nome di un campo mantenuto per sola
