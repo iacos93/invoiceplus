@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.28.0] — 2026-12-06
+
 ### Aggiunto
 
 - **Informativa privacy nelle email tracciate.** Le fatture e i preventivi che portano il pixel di apertura mostrano ora, in fondo al messaggio, cosa viene registrato (data e ora della prima apertura, numero di aperture e indirizzo IP anonimizzato), che lo user agent non è memorizzato e che i dati sono conservati per un anno. L'informativa compare solo quando il pixel c'è davvero ed è ripetuta nella versione testuale, così la leggono anche i client di posta che non mostrano l'HTML. Chi ha disattivato il tracciamento riceve un'email identica a prima.
@@ -50,6 +52,12 @@ Le regole per scrivere le voci e preparare una release sono in
 - **La casella email di sistema non mostra più `&lt;` e `&gt;`.** Nella tendina delle impostazioni email l'etichetta del mittente era composta con le entità già scritte e poi passata a `esc()`: venivano codificate una seconda volta e nel browser si leggevano i caratteri `&lt;` e `&gt;` invece delle parentesi angolari attorno all'indirizzo. Ora le parentesi sono caratteri veri, escapati una sola volta insieme al resto del testo, e la riga sta in un partial con il suo testo di regressione.
 
 - **L'autofattura non finisce più con mezza riga vuota.** Nella griglia a due colonne la descrizione stava fra l'indirizzo del fornitore e gli importi, e con la natura in fondo l'ultima riga restava con un campo solo e metà card libera accanto. La descrizione ora chiude la griglia a tutta larghezza — è testo, non un dato breve — e le righe sopra restano in coppia, con aliquota e natura una accanto all'altra. A 375px resta una colonna sola, come prima.
+
+- **Le ultime tre schede che chiudevano con mezza riga vuota ora chiudono piene.** Restavano la serie numerazione del DDT, la password del server SMTP in «Email e mittenti» e, nei conti di saldo, l'intestatario: ognuno era l'ultimo campo di una griglia a due colonne e occupava mezza card con il resto vuoto accanto. Ora prendono la riga intera come la descrizione dell'autofattura, e a 375px restano tutti a una colonna sola.
+
+- **Nel conto di saldo il BIC ha una casella della misura del codice.** Il BIC era finito a tutta riga con la casella larga come la card: un codice di undici caratteri in un campo da 950px, con metà spazio vuoto che lo faceva sembrare senza limite. Ora sta in mezza colonna accanto al codice SIA — i due codici brevi si ricontrollano insieme — e la casella si ferma a 160px, la stessa misura del SIA, mentre l'IBAN resta a tutta riga perché è lungo 27 caratteri. A 375px tornano uno sotto l'altro come il resto della griglia.
+
+- **Su telefono l'intestazione di RiBa si legge in colonna.** «Conto di accredito», la tendina e «Genera flusso» non stanno in 343px: l'etichetta restava a sinistra con la tendina accanto e il pulsante andava a capo sotto l'etichetta, sfalsato rispetto alla tendina che lo precede. Sotto i 576px le tre parti ora si impilano nell'ordine in cui si leggono — etichetta, tendina a tutta riga, pulsante — mentre da tablet in su la testata resta com'era.
 
 ### Rimosso
 
