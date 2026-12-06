@@ -1665,6 +1665,12 @@ if (!function_exists('logo_url')) {
      * non tocca il file non ne cambia l'indirizzo. Con la data di modifica
      * succedeva il contrario: ogni rilascio riscrive le date, quindi i browser
      * riscaricavano un logo rimasto identico.
+     *
+     * Niente estensione: davanti all'applicazione c'è un nginx che serve da sé
+     * i percorsi con estensione di un asset e risponde 404 prima di arrivare a
+     * PHP. Con `logo/login.svg` il logo caricato non si vedeva in produzione.
+     * La cache lunga la mette la rotta (Media::serve), non la regola sugli
+     * asset.
      */
     function logo_url(string $variant = 'login'): string
     {
@@ -1675,9 +1681,7 @@ if (!function_exists('logo_url')) {
             return '';
         }
 
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-
-        return site_url('logo/' . $variant . '.' . $extension) . '?v=' . substr((string) md5_file($path), 0, 8);
+        return site_url('logo/' . $variant) . '?v=' . substr((string) md5_file($path), 0, 8);
     }
 }
 

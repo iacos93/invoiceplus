@@ -42,9 +42,11 @@ class Media extends BaseController
 
     public function logo(string $variant = 'login'): ResponseInterface
     {
-        // Il nome arriva con l'estensione (logo/login.svg): così il file cade
-        // nelle regole degli asset del .htaccess — cache lunga e compressione —
-        // e l'URL cambia anche se si passa da PNG a SVG.
+        // Un'eventuale estensione resta ammessa e viene ignorata: i vecchi
+        // indirizzi (logo/login.svg) possono essere ancora in una pagina in
+        // cache, ma la rotta serve sempre lo stesso file. Gli URL nuovi non la
+        // portano, perché davanti all'applicazione un nginx intercetta i
+        // percorsi con estensione di un asset e non li fa arrivare a PHP.
         $variant = preg_replace('/\.(png|jpe?g|gif|svg)$/i', '', $variant) ?? $variant;
 
         if (!isset(self::LOGOS[$variant])) {
@@ -58,9 +60,11 @@ class Media extends BaseController
      * Logo della testata delle email: quello dell'azienda che emette il
      * documento, con ripiego sul logo delle Impostazioni.
      *
-     * L'id arriva con l'estensione (`logo/company/3.png`), così vale la cache
-     * lunga degli asset e cambiare formato cambia l'indirizzo. L'azienda si
-     * legge dal database: un id inesistente non serve niente.
+     * L'id è l'unica parte che arriva dall'URL; l'estensione è ammessa ma non
+     * serve (l'indirizzo generato non la porta: davanti all'applicazione un
+     * nginx intercetta i percorsi con estensione di un asset e risponde 404
+     * prima di PHP). Il file lo sceglie la scheda azienda, e il Content-Type
+     * viene dal file servito, non dall'indirizzo.
      */
     public function companyLogo(string $file): ResponseInterface
     {

@@ -132,7 +132,8 @@ final class MediaLogoTest extends CIUnitTestCase
     {
         $url = logo_url('login');
 
-        $this->assertStringContainsString('logo/login.svg', $url);
+        $this->assertStringContainsString('logo/login', $url);
+        $this->assertStringNotContainsString('logo/login.svg', $url, 'Niente estensione: in produzione un nginx intercetta i percorsi con estensione e risponde 404 prima di PHP');
         $this->assertStringContainsString(
             '?v=' . substr((string) md5_file(WRITEPATH . 'uploads/' . $this->file), 0, 8),
             $url
@@ -161,7 +162,7 @@ final class MediaLogoTest extends CIUnitTestCase
 
     public function testServeIlLogoCaricato(): void
     {
-        $result = $this->get('logo/login.svg');
+        $result = $this->get('logo/login');
 
         $result->assertOK();
         $this->assertSame('image/svg+xml', $result->response()->getHeaderLine('Content-Type'));
@@ -169,9 +170,21 @@ final class MediaLogoTest extends CIUnitTestCase
         $this->assertStringContainsString('immutable', $result->response()->getHeaderLine('Cache-Control'));
     }
 
+    /**
+     * Gli indirizzi con estensione restano validi per i client di posta e le
+     * pagine in cache che li hanno già ricevuti; l'applicazione non li genera
+     * più, perché davanti a sé ha un nginx che risponde 404 ai percorsi con
+     * estensione di un asset prima di arrivare a PHP.
+     */
+    public function testUnVecchioIndirizzoConEstensioneContinuaAFunzionare(): void
+    {
+        $this->get('logo/login.svg')->assertOK();
+        $this->get('logo/company/' . $this->azienda . '.png')->assertOK();
+    }
+
     public function testConEtagRestituisceNonModificato(): void
     {
-        $prima = $this->get('logo/login.svg');
+        $prima = $this->get('logo/login');
         $etag  = $prima->response()->getHeaderLine('ETag');
 
         $this->assertNotSame('', $etag);
@@ -194,7 +207,7 @@ final class MediaLogoTest extends CIUnitTestCase
 
         $this->expectException(PageNotFoundException::class);
 
-        $this->get('logo/login.svg');
+        $this->get('logo/login');
     }
 
     public function testTentativoDiPercorsoNonEsceDallaCartella(): void
@@ -216,7 +229,7 @@ final class MediaLogoTest extends CIUnitTestCase
     {
         $this->assertGreaterThan(0, $this->azienda, 'Nessuna azienda nella copia del database');
 
-        $risposta = $this->get('logo/company/' . $this->azienda . '.png');
+        $risposta = $this->get('logo/company/' . $this->azienda);
 
         $risposta->assertOK();
         $this->assertSame('image/png', $risposta->response()->getHeaderLine('Content-Type'));
@@ -230,14 +243,14 @@ final class MediaLogoTest extends CIUnitTestCase
     {
         $this->expectException(PageNotFoundException::class);
 
-        $this->get('logo/company/999999.png');
+        $this->get('logo/company/999999');
     }
 
     public function testIlNomeDelLogoAziendaleDeveEssereUnNumero(): void
     {
         $this->expectException(PageNotFoundException::class);
 
-        $this->get('logo/company/abc.png');
+        $this->get('logo/company/abc');
     }
 
     private function png(): string

@@ -247,9 +247,14 @@ final class MailLayout
      * I loghi vivono in `writable/uploads`, che il web non serve: nel messaggio
      * serve un indirizzo raggiungibile dal client di posta del destinatario, e
      * il data URI non è un'opzione (Gmail non lo mostra). La rotta
-     * `logo/company/{id}.{ext}` legge il file dal database, non dall'URL, e il
-     * `?v=` è l'impronta del contenuto: la cache lunga non serve un logo
-     * vecchio dopo una sostituzione.
+     * `logo/company/{id}` legge il file dal database, non dall'URL, e il `?v=`
+     * è l'impronta del contenuto: la cache lunga non serve un logo vecchio
+     * dopo una sostituzione.
+     *
+     * Niente estensione nell'indirizzo: davanti all'applicazione c'è un nginx
+     * che serve da sé i file con estensione di un asset e risponde 404 prima
+     * di arrivare a PHP, quindi `logo/company/3.png` non funzionerebbe in
+     * produzione. La cache lunga la mette la rotta, non la regola sugli asset.
      *
      * Gli SVG restano fuori: molti client di posta non li disegnano e
      * mostrerebbero un'immagine rotta al posto del marchio.
@@ -280,7 +285,6 @@ final class MailLayout
             return '';
         }
 
-        return site_url('logo/company/' . $id . '.' . $estensione)
-            . '?v=' . substr((string) md5_file($path), 0, 8);
+        return site_url('logo/company/' . $id) . '?v=' . substr((string) md5_file($path), 0, 8);
     }
 }

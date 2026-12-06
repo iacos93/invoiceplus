@@ -109,7 +109,7 @@ final class MailLayoutTest extends CIUnitTestCase
 
         $this->assertSame('Via Roma 1, 20100 Milano (MI)', $context['address']);
         $this->assertSame(['P. IVA 01234567890'], $context['details'], 'Il codice fiscale uguale alla P. IVA non si ripete');
-        $this->assertStringContainsString('logo/company/42.png', $context['logo']);
+        $this->assertStringContainsString('logo/company/42', $context['logo']);
         $this->assertMatchesRegularExpression('/\?v=[0-9a-f]{8}$/', $context['logo']);
 
         $html = MailLayout::wrap('<p>Corpo</p>', $context);
