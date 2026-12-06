@@ -113,22 +113,23 @@ final class MailPreview
      *
      * È lo stesso guscio che parte davvero (MailLayout): testata con logo e
      * ragione sociale, foglio da 600 px, piè di pagina con i contatti, così
-     * quello che si vede nel form è quello che arriva al cliente. I dati
-     * dell'azienda qui sono quelli di esempio, non quelli veri: il resto
-     * dell'anteprima usa valori fittizi apposta, e un'azienda vera accanto a
-     * un cliente inventato confonderebbe le due cose.
+     * quello che si vede nel form è quello che arriva al cliente. Senza
+     * `$company` si usano i dati di esempio, come nei test; la pagina vera
+     * passa l'azienda attiva, che è quella che spedisce — logo compreso.
      *
      * Un corpo che è già un documento HTML intero (con `<html>`) non viene
      * incapsulato: l'autore ci ha messo il proprio stile, e annidarlo in un
      * secondo documento lo lascerebbe senza effetto.
+     *
+     * @param null|array{name?: string, address?: string, details?: list<string>, logo?: string} $company
      */
-    public static function document(string $body): string
+    public static function document(string $body, ?array $company = null): string
     {
         if (stripos($body, '<html') !== false) {
             return $body;
         }
 
-        return MailLayout::wrap($body, self::sampleCompany());
+        return MailLayout::wrap($body, $company ?? self::sampleCompany());
     }
 
     /**

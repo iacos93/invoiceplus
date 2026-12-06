@@ -66,6 +66,26 @@ final class MailPreviewTest extends CIUnitTestCase
         $this->assertStringContainsString('Via Roma 1, 20100 Milano (MI)', $documento);
     }
 
+    public function testIlDocumentoUsaLAziendaCheGliSiPassa(): void
+    {
+        // La pagina dell'anteprima passa l'azienda attiva: logo e recapiti
+        // devono essere i suoi, non quelli dell'esempio.
+        $logo = 'https://esempio.test/logo/company/7?v=abc12345';
+
+        $documento = MailPreview::document('<p>Ciao Mario</p>', [
+            'name'    => 'Azienda Reale S.r.l.',
+            'address' => 'Via Prova 1, 00100 Roma (RM)',
+            'details' => ['P. IVA 01234567890'],
+            'logo'    => $logo,
+        ]);
+
+        $this->assertStringContainsString('Azienda Reale S.r.l.', $documento);
+        $this->assertStringContainsString('P. IVA 01234567890', $documento);
+        $this->assertStringContainsString(esc($logo, 'attr'), $documento);
+        $this->assertStringContainsString('<img', $documento);
+        $this->assertStringNotContainsString('Studio Bianchi', $documento);
+    }
+
     public function testUnCorpoGiaDocumentoNonVieneIncapsulato(): void
     {
         $html = '<html><body><p>Già pronto</p></body></html>';

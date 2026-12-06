@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\MailLayout;
 use App\Libraries\MailPreview;
 use App\Models\EmailTemplateModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -129,13 +130,21 @@ class EmailTemplates extends BaseController
         $fromEmail = trim((string) $request->getPost('email_template_from_email'));
         $body      = MailPreview::body((string) $request->getPost('email_template_body'));
 
+        // L'intestazione dell'anteprima è quella dell'azienda che spedisce:
+        // il logo e i recapiti non sono un tag del modello, e mostrarne altri
+        // farebbe sembrare sbagliato proprio il pezzo nuovo del guscio.
+        $azienda = active_company();
+        $company = $azienda === []
+            ? null
+            : MailLayout::fromCompany($azienda, (string) get_setting('invoice_logo', ''));
+
         return view('email_templates/preview', [
             'title'    => trim((string) $request->getPost('email_template_title')),
             'subject'  => MailPreview::subject((string) $request->getPost('email_template_subject')),
             'from'     => $fromName !== '' || $fromEmail !== ''
                 ? trim($fromName . ($fromEmail !== '' ? ' <' . $fromEmail . '>' : ''))
                 : '',
-            'document' => MailPreview::document($body),
+            'document' => MailPreview::document($body, $company),
         ]);
     }
 

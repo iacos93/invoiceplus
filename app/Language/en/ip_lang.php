@@ -170,7 +170,7 @@ return array (
   'email_template_tags_instructions' => 'Template tags can be used to add dynamic information like the client name or an invoice number to the email template. Click on the Body textfield and then select a tag from the drop down. It will be automatically inserted into the textfield.',
   'email_templates' => 'Email Templates',
   'email_template_preview' => 'Email template preview',
-  'email_preview_note' => 'Preview with sample data: tags are replaced by fake values. Custom fields ({{ip_cf_...}}) stay visible because they depend on the client.',
+  'email_preview_note' => 'Preview: the header and contacts belong to the active company; body tags are replaced with sample values. Custom fields ({{ip_cf_...}}) stay visible because they depend on the client.',
   'email_preview_from' => 'From',
   'email_preview_to' => 'To',
   'email_preview_recipient' => 'Mario Rossi <mario.rossi@example.test>',

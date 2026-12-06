@@ -173,7 +173,7 @@ return array (
   'email_template_tags_instructions' => 'I Tag nei template possono essere usati per aggiungere informazioni dinamiche come il nome del cliente o il numero di fattura nel template della mail. Clicca sul corpo del testo e poi seleziona il tag dal menu a discesa. Sarà inserito automaticamente nel testo.',
   'email_templates' => 'Modelli email',
   'email_template_preview' => 'Anteprima modello email',
-  'email_preview_note' => 'Anteprima con dati di esempio: i tag sono sostituiti da valori fittizi. I campi personalizzati ({{ip_cf_...}}) restano visibili perché dipendono dal cliente.',
+  'email_preview_note' => 'Anteprima: l\'intestazione e i recapiti sono quelli dell\'azienda attiva; i tag del corpo sono sostituiti da valori di esempio. I campi personalizzati ({{ip_cf_...}}) restano visibili perché dipendono dal cliente.',
   'email_preview_from' => 'Da',
   'email_preview_to' => 'A',
   'email_preview_recipient' => 'Mario Rossi <mario.rossi@example.test>',

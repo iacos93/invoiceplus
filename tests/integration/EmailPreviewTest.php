@@ -32,6 +32,8 @@ final class EmailPreviewTest extends CIUnitTestCase
 
     private int $utente = 1;
 
+    private string $aziendaNome = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,6 +67,11 @@ final class EmailPreviewTest extends CIUnitTestCase
 
         $row          = $this->testDb->query('SELECT user_id FROM ip_users ORDER BY user_id LIMIT 1')->getRow();
         $this->utente = (int) ($row->user_id ?? 1);
+
+        // L'intestazione dell'anteprima è quella dell'azienda attiva, non un
+        // nome fisso: si legge la riga vera, come fa la pagina.
+        $azienda            = $this->testDb->query('SELECT company_name FROM ip_companies WHERE company_id = 1')->getRow();
+        $this->aziendaNome  = (string) ($azienda->company_name ?? '');
     }
 
     protected function tearDown(): void
@@ -93,7 +100,8 @@ final class EmailPreviewTest extends CIUnitTestCase
         $this->assertStringContainsString('Gentile Mario', $contenuto);
         // L'anteprima usa lo stesso guscio grafico dell'invio.
         $this->assertStringContainsString('ip-mail-body', $contenuto);
-        $this->assertStringContainsString('Studio Bianchi S.r.l.', $contenuto);
+        $this->assertNotSame('', $this->aziendaNome, 'Azienda 1 assente nella copia del database');
+        $this->assertStringContainsString($this->aziendaNome, $contenuto);
 
         // La scheda del form è rimasta aperta con lo stesso token: è il caso
         // di chi corregge il testo e riapre l'anteprima.

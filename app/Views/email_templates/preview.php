@@ -39,7 +39,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('email_templa
             </div>
 
             <p class="ip-mail-preview__meta small mt-2 mb-0">
-                <?= trans('email_preview_note', '', 'Anteprima con dati di esempio: i tag sono sostituiti da valori fittizi. I campi personalizzati ({{ip_cf_...}}) restano visibili perché dipendono dal cliente.') ?>
+                <?= trans('email_preview_note', '', 'Anteprima: l\'intestazione e i recapiti sono quelli dell\'azienda attiva; i tag del corpo sono sostituiti da valori di esempio. I campi personalizzati ({{ip_cf_...}}) restano visibili perché dipendono dal cliente.') ?>
             </p>
         </div>
     </div>
