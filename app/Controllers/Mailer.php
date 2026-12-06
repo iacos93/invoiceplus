@@ -228,7 +228,8 @@ class Mailer extends BaseController
         );
         $messageBody = MailLayout::wrap(
             MailTemplate::toHtml($body),
-            MailLayout::fromCompany(document_company($invoice), (string) get_setting('invoice_logo', ''))
+            MailLayout::fromCompany(document_company($invoice), (string) get_setting('invoice_logo', '')),
+            $track !== null ? $tracking->privacyNotice() : ''
         );
 
         if ($track !== null) {
@@ -239,8 +240,9 @@ class Mailer extends BaseController
         $email->setMessage($messageBody);
         // Stesso contenuto in testo semplice: i client che non mostrano HTML
         // leggono una versione ordinata invece del solo avviso "questo
-        // messaggio è in HTML". Il pixel resta solo nella parte HTML.
-        $email->setAltMessage($tracking->htmlToText($body));
+        // messaggio è in HTML". Il pixel resta solo nella parte HTML, ma
+        // l'informativa sui dati va anche a chi legge solo il testo.
+        $email->setAltMessage($tracking->altMessage($body, $track));
 
         $sent = $email->send();
 
@@ -389,7 +391,8 @@ class Mailer extends BaseController
         );
         $messageBody = MailLayout::wrap(
             MailTemplate::toHtml($body),
-            MailLayout::fromCompany(document_company($quote), (string) get_setting('invoice_logo', ''))
+            MailLayout::fromCompany(document_company($quote), (string) get_setting('invoice_logo', '')),
+            $track !== null ? $tracking->privacyNotice() : ''
         );
 
         if ($track !== null) {
@@ -398,8 +401,9 @@ class Mailer extends BaseController
 
         $email->setMailType('html');
         $email->setMessage($messageBody);
-        // Come per la fattura: parte anche la versione testuale.
-        $email->setAltMessage($tracking->htmlToText($body));
+        // Come per la fattura: parte anche la versione testuale, informativa
+        // compresa quando la lettera porta il pixel.
+        $email->setAltMessage($tracking->altMessage($body, $track));
 
         $sent = $email->send();
 

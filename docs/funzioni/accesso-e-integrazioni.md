@@ -117,7 +117,7 @@ dump sono dati fiscali in chiaro e non vanno lasciati sotto la document root.
   immagini non carica il pixel, e alcuni client le scaricano in anticipo — e si
   spegne da **Email e mittenti**. L'IP è salvato in forma anonima, lo user
   agent non viene memorizzato; il cron settimanale elimina le righe più vecchie
-  di un anno e quelle di documenti eliminati (`php spark email:prune`).
+  di un anno e quelle di documenti eliminati (`php spark email:prune`). Ogni email che porta il pixel mostra in fondo un'informativa per il destinatario — cosa viene registrato, come è anonimizzato l'IP e per quanto tempo è conservato — ripetuta anche nella versione testuale; le email senza tracciamento restano senza.
 - **Template email**: testi e segnaposto per invio documenti, solleciti e
   notifiche. Si modificano da Impostazioni senza toccare il codice.
 - **Coda**: esiste l'infrastruttura (Redis, `php spark queue:work` e

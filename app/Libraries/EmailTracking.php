@@ -94,6 +94,32 @@ class EmailTracking
     }
 
     /**
+     * Informativa per chi riceve il messaggio: il pixel è un dato personale,
+     * e chi lo riceve deve sapere cosa viene registrato e per quanto tempo.
+     * La si mette nell'email solo quando il pixel c'è davvero — dire che un
+     * messaggio è tracciato quando non lo è sarebbe altrettanto fuorviante.
+     * Va nella parte HTML e in quella testuale: i client senza HTML leggono
+     * solo la seconda.
+     */
+    public function privacyNotice(): string
+    {
+        return trans('email_tracking_privacy_notice', '', 'Informativa privacy: questa email può contenere un\'immagine invisibile (pixel) che registra l\'apertura (data, ora e indirizzo IP anonimizzato). I dati sono conservati per un anno e poi eliminati.');
+    }
+
+    /**
+     * La parte testuale del messaggio, con l'informativa quando il pixel c'è.
+     * I client che non aprono l'HTML devono ricevere la stessa informazione.
+     *
+     * @param null|array<string, mixed> $track
+     */
+    public function altMessage(string $body, ?array $track): string
+    {
+        $testo = $this->htmlToText($body);
+
+        return $track === null ? $testo : $testo . "\n\n" . $this->privacyNotice();
+    }
+
+    /**
      * Converte in HTML un corpo scritto come testo semplice: i caratteri
      * speciali vengono codificati e gli a capo diventano <br>. Il corpo di una
      * textarea non è HTML, e spedirlo in modalità HTML senza questa conversione

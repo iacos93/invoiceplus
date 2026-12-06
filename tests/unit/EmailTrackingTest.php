@@ -125,6 +125,38 @@ final class EmailTrackingTest extends CIUnitTestCase
     }
 
     /**
+     * Chi riceve la lettera deve sapere che l'apertura viene registrata. Il
+     * testo vale per entrambe le lingue: in ognuna compaiono "pixel", l'IP e
+     * la durata della conservazione.
+     */
+    public function testLInformativaPrivacySpiegaCosaVieneRegistrato(): void
+    {
+        $nota = mb_strtolower($this->tracking->privacyNotice());
+
+        $this->assertNotSame('', $nota);
+        $this->assertStringContainsString('pixel', $nota);
+        $this->assertStringContainsString('ip', $nota);
+        $this->assertMatchesRegularExpression('/anno|year/', $nota);
+    }
+
+    /**
+     * L'informativa va nella parte testuale solo quando c'è il pixel: chi ha
+     * disattivato il tracciamento riceve un messaggio identico a prima.
+     */
+    public function testLaParteTestualePortaLInformativaSoloColPixel(): void
+    {
+        $track = ['track_token' => str_repeat('a', 48)];
+
+        $con = $this->tracking->altMessage('<p>Gentile cliente, la fattura è in allegato.</p>', $track);
+        $senza = $this->tracking->altMessage('<p>Gentile cliente, la fattura è in allegato.</p>', null);
+
+        $this->assertStringContainsString('Gentile cliente', $con);
+        $this->assertStringContainsString($this->tracking->privacyNotice(), $con);
+        $this->assertStringContainsString('Gentile cliente', $senza);
+        $this->assertStringNotContainsString($this->tracking->privacyNotice(), $senza);
+    }
+
+    /**
      * L'IP serve solo a distinguere aperture ripetute, non a identificare la
      * persona: IPv4 perde l'ultimo ottetto, IPv6 la seconda metà.
      */

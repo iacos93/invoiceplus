@@ -158,6 +158,7 @@ return array (
   'email_tracking_not_opened' => 'Non aperta',
   'email_tracking_opened_on' => 'Prima apertura il %s',
   'email_tracking_opens' => '%s aperture',
+  'email_tracking_privacy_notice' => 'Informativa privacy: questa email può contenere un\'immagine invisibile (pixel) che registra quando viene aperta. Salviamo la data e l\'ora della prima apertura, il numero di aperture e un indirizzo IP anonimizzato (ultimo ottetto azzerato per IPv4, primi 64 bit per IPv6); non memorizziamo lo user agent. I dati sono conservati per un anno e poi eliminati. Se blocchi le immagini il pixel non viene caricato.',
   'email_tracking_list_opened' => 'Aperta',
   'email_tracking_list_sent' => 'Non aperta',
   'email_tracking_list_sent_help' => 'L\'email è partita ma il pixel non è stato caricato: molti programmi di posta bloccano le immagini.',

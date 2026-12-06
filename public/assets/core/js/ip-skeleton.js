@@ -8,13 +8,14 @@
  *    #ip-page-skeleton compare solo se la pagina successiva non è ancora
  *    partita dopo SHOW_DELAY_MS. Prima compariva subito, e su una pagina
  *    veloce il lampo della finta headerbar+tabella sembrava un doppio
- *    caricamento a ogni click. La nuova pagina arriva già con l'overlay
- *    nascosto, quindi non serve alcuna pulizia esplicita: in caso di ritorno
- *    dalla cache (bfcache) pageshow lo nasconde di nuovo. I link e le form
- *    che restituiscono un file (allegati, XML, PDF, CSV) sono esclusi: il
- *    download non cambia pagina, quindi l'overlay non verrebbe mai tolto.
- *    Per gli altri casi in cui la navigazione non parte resta il timeout di
- *    sicurezza (SAFETY_MS).
+ *    caricamento a ogni click. Con il caricamento completo il timer muore con
+ *    il documento; con la navigazione parziale no, perché il documento resta
+ *    lo stesso: è ip-pjax a dire, tramite ipProgress.done(), che la pagina
+ *    nuova è arrivata, e lì l'attesa va annullata. In caso di ritorno dalla
+ *    cache (bfcache) ci pensa pageshow. I link e le form che restituiscono un
+ *    file (allegati, XML, PDF, CSV) sono esclusi: il download non cambia
+ *    pagina, quindi l'overlay non verrebbe mai tolto. Per gli altri casi in
+ *    cui la navigazione non parte resta il timeout di sicurezza (SAFETY_MS).
  *
  * 2. Ricerca live sulle liste (moduli elenco con .ip-live-search[data-action]):
  *    durante la chiamata AJAX al partial filtrato, nel target della tabella
@@ -113,8 +114,19 @@
         progressTimer = setTimeout(resetProgress, 500);
     }
 
-    // Per la navigazione parziale, che non passa dal browser.
-    window.ipProgress = { start: startProgress, done: finishProgress };
+    // Per la navigazione parziale, che non passa dal browser. Il `done` di
+    // ip-pjax arriva quando #main-content è già stato sostituito: il timer
+    // dell'overlay, programmato al click, è ancora vivo — il documento non si
+    // è ricaricato — e scattando dopo coprirebbe la pagina nuova con una
+    // finta tabella. Va annullato qui, insieme a un overlay aperto durante
+    // l'attesa: è lo stesso che fa il `load` nel caso della pagina intera.
+    window.ipProgress = {
+        start: startProgress,
+        done: function () {
+            cancelPageSkeleton();
+            hidePageSkeleton();
+        }
+    };
 
     function pageOverlay() {
         return document.getElementById('ip-page-skeleton');

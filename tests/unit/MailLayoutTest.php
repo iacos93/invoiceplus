@@ -80,6 +80,19 @@ final class MailLayoutTest extends CIUnitTestCase
         $this->assertStringContainsString('info@studio-bianchi.example.test', $html);
     }
 
+    public function testLInformativaPrivacyStaNelPieSoloQuandoServe(): void
+    {
+        $nota = 'Questa email può contenere un pixel: IP anonimizzato, dati conservati un anno.';
+
+        $html = MailLayout::wrap('<p>Corpo</p>', ['name' => 'Studio Bianchi'], $nota);
+        $senza = MailLayout::wrap('<p>Corpo</p>', ['name' => 'Studio Bianchi']);
+
+        $this->assertStringContainsString($nota, $html);
+        $this->assertStringNotContainsString('pixel', $senza);
+        // È un testo, non markup: quello che arriva dall'informativa va escapato.
+        $this->assertStringContainsString('&lt;b&gt;', MailLayout::wrap('<p>Corpo</p>', [], '<b>nota</b>'));
+    }
+
     public function testIDatiDellAziendaSonoEscapati(): void
     {
         // La ragione sociale è un dato, non markup: un "<b>" scritto nella

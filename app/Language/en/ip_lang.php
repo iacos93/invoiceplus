@@ -155,6 +155,7 @@ return array (
   'email_tracking_not_opened' => 'Not opened',
   'email_tracking_opened_on' => 'First opened on %s',
   'email_tracking_opens' => '%s opens',
+  'email_tracking_privacy_notice' => 'Privacy notice: this email may contain an invisible image (pixel) that records when it is opened. We store the date and time of the first open, the number of opens and an anonymised IP address (last octet zeroed for IPv4, first 64 bits for IPv6); we do not store the user agent. The data is kept for one year and then deleted. Blocking images prevents the pixel from loading.',
   'email_tracking_list_opened' => 'Opened',
   'email_tracking_list_sent' => 'Not opened',
   'email_tracking_list_sent_help' => 'The email was sent but the pixel was not loaded: many mail clients block images.',

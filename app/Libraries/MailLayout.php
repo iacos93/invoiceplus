@@ -79,6 +79,7 @@ final class MailLayout
      * `$rasterizer` serve ai test che devono decidere se un logo SVG è
      * convertibile, senza dipendere da cosa è installato sulla macchina.
      *
+     * @param array<string, mixed> $company
      * @return array{name: string, address: string, details: list<string>, logo: string}
      */
     public static function fromCompany(
@@ -141,9 +142,12 @@ final class MailLayout
     /**
      * Il corpo dentro il documento completo da spedire.
      *
+     * `$footerNotice` è un'informativa per il destinatario: sta in fondo al
+     * piè di pagina, senza CSS esterno come il resto del messaggio.
+     *
      * @param array{name?: string, address?: string, details?: list<string>, logo?: string} $company
      */
-    public static function wrap(string $body, array $company = []): string
+    public static function wrap(string $body, array $company = [], string $footerNotice = ''): string
     {
         if (stripos($body, '<html') !== false) {
             return $body;
@@ -189,7 +193,7 @@ final class MailLayout
 
         $pie = '';
 
-        if ($name !== '' || $address !== '' || $details !== []) {
+        if ($name !== '' || $address !== '' || $details !== [] || $footerNotice !== '') {
             $righe = [];
 
             if ($name !== '') {
@@ -205,6 +209,11 @@ final class MailLayout
                     static fn (string $dettaglio): string => esc($dettaglio),
                     $details
                 ));
+            }
+
+            if ($footerNotice !== '') {
+                $righe[] = '<div style="margin-top:8px;font-size:11px;line-height:1.5;color:#64748b;">'
+                    . esc($footerNotice) . '</div>';
             }
 
             $pie = '<tr><td class="ip-mail-pad" style="padding:18px 32px 22px;background:#f6f8fa;'
