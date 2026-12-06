@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Il server MCP legge il magazzino.** Un assistente collegato a `/mcp` vedeva clienti, fatture e pagamenti ma non le giacenze, e per sapere cosa sta finendo doveva passare dalla pagina. Quattro tool nuovi: `list_products` elenca il catalogo con giacenza, valore a costo d'acquisto e scorta minima, e con `below_minimum` tiene solo i prodotti da riordinare; `get_product_stock` apre un prodotto con i movimenti recenti e le vendite fatturate; `list_stock_movements` filtra i movimenti per prodotto, tipo e intervallo di date; `stock_summary` dà il conteggio, il valore del magazzino, i prodotti negativi e l'elenco di quelli sotto scorta. La giacenza è lo stesso conto della pagina — carichi e scarichi a mano meno le vendite fatturate, a partire dal primo movimento, così un archivio di fatture importato prima dell'apertura del magazzino non lo manda sotto zero — e passa da `StockService`, non da una formula riscritta per l'occasione: se il criterio cambia, cambia per entrambi. I movimenti si leggono nell'ordine e nel taglio della query, e un prodotto senza movimenti non viene segnalato come sotto scorta solo perché ha una scorta minima impostata: non è ancora entrato in magazzino.
+
 ## [v0.27.0] — 2026-12-05
 
 ### Aggiunto

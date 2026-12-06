@@ -3,7 +3,9 @@
 use App\Models\ClientModel;
 use App\Models\InvoiceModel;
 use App\Models\PaymentModel;
+use App\Models\ProductModel;
 use App\Models\QuoteModel;
+use App\Models\StockMovementModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Test\CIUnitTestCase;
 
@@ -98,6 +100,15 @@ final class McpListeTest extends CIUnitTestCase
         $this->assertTaglia(1);
 
         (new PaymentModel())->byClient(1, 1);
+        $this->assertTaglia(1);
+    }
+
+    public function testProdottiEMovimentiTagliatiNelDatabase(): void
+    {
+        (new ProductModel())->filterByKeywords(['prodotto'], 1);
+        $this->assertTaglia(1);
+
+        (new StockMovementModel())->recent(limit: 1);
         $this->assertTaglia(1);
     }
 

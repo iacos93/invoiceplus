@@ -13,11 +13,14 @@ use App\Models\InvoiceTaxRateModel;
 use App\Models\ItemModel;
 use App\Models\PaymentMethodModel;
 use App\Models\PaymentModel;
+use App\Models\ProductModel;
 use App\Models\QuoteItemModel;
 use App\Models\QuoteModel;
+use App\Models\StockMovementModel;
 use App\Models\TaxRateModel;
 use App\Models\UserModel;
 use App\Services\InvoiceMath;
+use App\Services\StockService;
 
 /**
  * McpTools
@@ -386,6 +389,53 @@ class McpTools
                 'description' => 'Elenca le voci del piano dei conti del controllo di gestione (Bilancino) dell\'azienda attiva, con tipo e gerarchia. Gli id servono per costing_account_id delle righe fattura.',
                 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'additionalProperties' => false],
             ],
+            [
+                'name'        => 'list_products',
+                'description' => 'Elenca i prodotti del catalogo con la giacenza a magazzino (movimenti a mano meno vendite fatturate) e la scorta minima. Con below_minimum restituisce solo quelli da riordinare.',
+                'inputSchema' => [
+                    'type'                 => 'object',
+                    'additionalProperties' => false,
+                    'properties'           => [
+                        'query'         => ['type' => 'string', 'description' => 'Parole chiave su nome, SKU, descrizione o fornitore'],
+                        'below_minimum' => ['type' => 'boolean', 'description' => 'Solo i prodotti con movimenti a giacenza negativa o pari o sotto la scorta minima'],
+                        'limit'         => ['type' => 'integer', 'description' => 'Righe massime (default 100, max 500)'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'get_product_stock',
+                'description' => 'Giacenza di un prodotto, scorta minima, movimenti recenti e vendite fatturate da quando è aperto il magazzino.',
+                'inputSchema' => [
+                    'type'                 => 'object',
+                    'additionalProperties' => false,
+                    'required'             => ['product_id'],
+                    'properties'           => [
+                        'product_id'      => ['type' => 'integer', 'description' => 'ID prodotto (da list_products)'],
+                        'movements_limit' => ['type' => 'integer', 'description' => 'Movimenti da restituire, dal più recente (default 50, max 200)'],
+                        'sales_limit'     => ['type' => 'integer', 'description' => 'Vendite da restituire, dalla più recente (default 20, max 100)'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'list_stock_movements',
+                'description' => 'Movimenti di magazzino dell\'azienda, dal più recente, con il nome del prodotto. Filtra per prodotto, tipo e intervallo di date.',
+                'inputSchema' => [
+                    'type'                 => 'object',
+                    'additionalProperties' => false,
+                    'properties'           => [
+                        'product_id' => ['type' => 'integer', 'description' => 'Solo i movimenti di questo prodotto'],
+                        'type'       => ['type' => 'string', 'enum' => [StockService::LOAD, StockService::UNLOAD, StockService::INVENTORY], 'description' => 'Tipo di movimento'],
+                        'from'       => ['type' => 'string', 'description' => 'Data iniziale compresa (YYYY-MM-DD)'],
+                        'to'         => ['type' => 'string', 'description' => 'Data finale compresa (YYYY-MM-DD)'],
+                        'limit'      => ['type' => 'integer', 'description' => 'Righe massime (default 100, max 500)'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'stock_summary',
+                'description' => 'Riepilogo del magazzino: prodotti con movimenti, valore a costo d\'acquisto, prodotti negativi e lista di quelli da riordinare.',
+                'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'additionalProperties' => false],
+            ],
         ];
     }
 
@@ -418,6 +468,10 @@ class McpTools
             'list_invoice_groups' => [self::class, 'listInvoiceGroups'],
             'list_payment_methods' => [self::class, 'listPaymentMethods'],
             'list_costing_accounts' => [self::class, 'listCostingAccounts'],
+            'list_products'         => [self::class, 'listProducts'],
+            'get_product_stock'     => [self::class, 'getProductStock'],
+            'list_stock_movements'  => [self::class, 'listStockMovements'],
+            'stock_summary'         => [self::class, 'stockSummary'],
         ];
 
         if (!isset($handlers[$name])) {
@@ -701,6 +755,251 @@ class McpTools
         }
 
         return $rows;
+    }
+
+    // =====================================================================
+    // Magazzino
+    // =====================================================================
+
+    /** @return list<array<string, mixed>> */
+    private static function listProducts(array $p): array
+    {
+        $limit = self::limit($p);
+        $words = !empty($p['query']) ? preg_split('/\s+/', trim((string) $p['query'])) : [];
+
+        if (!empty($p['below_minimum'])) {
+            return self::productsBelowMinimum($words, $limit);
+        }
+
+        $model = new ProductModel();
+
+        $products = $words !== []
+            ? $model->filterByKeywords($words, $limit)
+            : $model->getAllWithJoins($limit, 1);
+
+        return self::withLevels($products);
+    }
+
+    /**
+     * Prodotti da riordinare: giacenza negativa o pari o sotto la scorta
+     * minima.
+     *
+     * La giacenza è un conto (movimenti a mano meno vendite), non una colonna,
+     * quindi il filtro non può stare in SQL come le altre liste. Si leggono i
+     * soli prodotti che possono averla (quelli con movimenti), si calcola, e
+     * si taglia dopo averli messi in ordine di nome: il catalogo è piccolo,
+     * il magazzino no.
+     *
+     * @param list<string> $words
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function productsBelowMinimum(array $words, int $limit): array
+    {
+        $ids = (new StockMovementModel())->productIdsWithMovements();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $products = (new ProductModel())
+            ->scopeToCompany()
+            ->whereIn('product_id', $ids)
+            ->orderBy('product_name', 'ASC')
+            ->findAll();
+
+        $rows = [];
+
+        foreach (self::withLevels($products) as $product) {
+            if (!self::matchesWords($product, $words) || !$product['stock']['below_minimum']) {
+                continue;
+            }
+
+            $rows[] = $product;
+
+            if (count($rows) >= $limit) {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Aggiunge la giacenza a una lista di prodotti, con una sola lettura dei
+     * movimenti e una delle vendite per la pagina richiesta.
+     *
+     * @param list<array<string, mixed>> $products
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function withLevels(array $products): array
+    {
+        if ($products === []) {
+            return [];
+        }
+
+        $ids    = array_map(static fn(array $row): int => (int) $row['product_id'], $products);
+        $levels = (new StockMovementModel())->levels($ids);
+
+        foreach ($products as &$product) {
+            $id   = (int) $product['product_id'];
+            $info = $levels[$id] ?? ['level' => 0.0, 'movements' => 0, 'first_date' => null, 'last_date' => null];
+            $min  = $product['product_min_stock'] !== null ? (float) $product['product_min_stock'] : null;
+
+            $product['stock'] = [
+                'level'               => $info['level'],
+                'value'               => round(max(0, $info['level']) * (float) ($product['purchase_price'] ?? 0), 2),
+                'movements'           => $info['movements'],
+                'first_movement_date' => $info['first_date'],
+                'last_movement_date'  => $info['last_date'],
+                'min_stock'           => $min,
+                // Un prodotto senza movimenti non è ancora entrato in
+                // magazzino: la pagina non lo mostra e non lo segnala, e
+                // nemmeno questo elenco deve dire «sotto scorta» di un
+                // prodotto appena creato.
+                'below_minimum'       => $info['movements'] > 0
+                    && ($info['level'] < 0 || ($min !== null && $info['level'] <= $min)),
+            ];
+        }
+        unset($product);
+
+        return $products;
+    }
+
+    /**
+     * @param array<string, mixed> $product
+     * @param list<string>         $words
+     */
+    private static function matchesWords(array $product, array $words): bool
+    {
+        if ($words === []) {
+            return true;
+        }
+
+        $haystack = mb_strtolower(implode(' ', [
+            (string) ($product['product_name'] ?? ''),
+            (string) ($product['product_sku'] ?? ''),
+            (string) ($product['product_description'] ?? ''),
+            (string) ($product['provider_name'] ?? ''),
+        ]));
+
+        foreach ($words as $word) {
+            if ($word !== '' && !str_contains($haystack, mb_strtolower($word))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return array<string, mixed> */
+    private static function getProductStock(array $p): array
+    {
+        $productId = (int) ($p['product_id'] ?? 0);
+        $product   = self::scopedFind(new ProductModel(), $productId, 'Prodotto');
+
+        $movements = new StockMovementModel();
+        $rows      = $movements->byProduct($productId)[$productId] ?? [];
+        $sales     = $movements->sales([$productId])[$productId] ?? [];
+        $first     = $rows[0]['date'] ?? null;
+
+        // Come la scheda del magazzino: contano le vendite da quando il
+        // magazzino è aperto, non quelle di un archivio importato prima.
+        $sales = $first === null
+            ? []
+            : array_values(array_filter($sales, static fn(array $sale): bool => $sale['date'] >= $first));
+
+        $level = StockService::level($rows, $sales);
+        $min   = $product['product_min_stock'] !== null ? (float) $product['product_min_stock'] : null;
+
+        return [
+            'product_id'        => $productId,
+            'product_name'      => $product['product_name'] ?? '',
+            'product_sku'       => $product['product_sku'] ?? null,
+            'product_price'     => $product['product_price'] !== null ? (float) $product['product_price'] : null,
+            'purchase_price'    => $product['purchase_price'] !== null ? (float) $product['purchase_price'] : null,
+            'product_min_stock' => $min,
+            'level'             => $level,
+            'value'             => round(max(0, $level) * (float) ($product['purchase_price'] ?? 0), 2),
+            'below_minimum'     => count($rows) > 0 && ($level < 0 || ($min !== null && $level <= $min)),
+            'movements'         => array_slice(array_reverse($rows), 0, self::bounded($p['movements_limit'] ?? null, 50, 200)),
+            'sales'             => array_slice(array_reverse($sales), 0, self::bounded($p['sales_limit'] ?? null, 20, 100)),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function listStockMovements(array $p): array
+    {
+        $type = (string) ($p['type'] ?? '');
+
+        if ($type !== '' && !in_array($type, [StockService::LOAD, StockService::UNLOAD, StockService::INVENTORY], true)) {
+            throw new ToolException('type non valido: usa carico, scarico o inventario');
+        }
+
+        $from = isset($p['from']) && trim((string) $p['from']) !== '' ? self::toMysqlDate((string) $p['from']) : '';
+        $to   = isset($p['to']) && trim((string) $p['to']) !== '' ? self::toMysqlDate((string) $p['to']) : '';
+
+        if ($from !== '' && $to !== '' && $from > $to) {
+            throw new ToolException('Intervallo non valido: from è successiva a to');
+        }
+
+        return (new StockMovementModel())->recent((int) ($p['product_id'] ?? 0), $type, $from, $to, self::limit($p));
+    }
+
+    /** @return array<string, mixed> */
+    private static function stockSummary(array $p): array
+    {
+        $movements = new StockMovementModel();
+        $ids       = $movements->productIdsWithMovements();
+        $levels    = $movements->levels($ids);
+
+        $products = $ids === []
+            ? []
+            : (new ProductModel())
+                ->scopeToCompany()
+                ->whereIn('product_id', $ids)
+                ->orderBy('product_name', 'ASC')
+                ->findAll();
+
+        $out = [
+            'products_with_movements' => count($products),
+            'total_value'             => 0.0,
+            'negative'                => 0,
+            'below_minimum_count'     => 0,
+            'below_minimum'           => [],
+        ];
+
+        foreach ($products as $product) {
+            $id   = (int) $product['product_id'];
+            $info = $levels[$id] ?? ['level' => 0.0];
+            $min  = $product['product_min_stock'] !== null ? (float) $product['product_min_stock'] : null;
+            $low  = $info['level'] < 0 || ($min !== null && $info['level'] <= $min);
+
+            $out['total_value'] += max(0, $info['level']) * (float) ($product['purchase_price'] ?? 0);
+
+            if ($info['level'] < 0) {
+                $out['negative']++;
+            }
+
+            if ($low) {
+                $out['below_minimum_count']++;
+
+                if (count($out['below_minimum']) < 100) {
+                    $out['below_minimum'][] = [
+                        'product_id'   => $id,
+                        'product_name' => $product['product_name'] ?? '',
+                        'product_sku'  => $product['product_sku'] ?? null,
+                        'level'        => $info['level'],
+                        'min_stock'    => $min,
+                    ];
+                }
+            }
+        }
+
+        $out['total_value'] = round($out['total_value'], 2);
+
+        return $out;
     }
 
     /**
@@ -1528,6 +1827,21 @@ class McpTools
         // Un valore assente o senza senso non deve diventare "una riga sola":
         // era il caso di limit=0, che restituiva il primo risultato.
         return $limit > 0 ? min($limit, 500) : 100;
+    }
+
+    /**
+     * Intero facoltativo con un massimo suo (movimenti di un prodotto,
+     * vendite): assente o senza senso vale il default dell'handler.
+     */
+    private static function bounded(mixed $value, int $default, int $max): int
+    {
+        if (!is_numeric($value)) {
+            return $default;
+        }
+
+        $number = (int) $value;
+
+        return $number > 0 ? min($number, $max) : $default;
     }
 
     /**

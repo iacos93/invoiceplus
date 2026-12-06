@@ -102,6 +102,46 @@ class ProductModel extends IpBaseModel
     }
 
     /**
+     * Prodotti che corrispondono alle parole chiave, con famiglia, unità e
+     * aliquota come la lista del catalogo.
+     *
+     * Il taglio sta nella query: l'agente che cerca «cavo» non deve ricevere
+     * il catalogo intero per poi scartarlo dall'altra parte del filo.
+     *
+     * @param list<string> $keywords
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function filterByKeywords(array $keywords, ?int $limit = null): array
+    {
+        $this->select('ip_products.*, ip_families.family_name, ip_units.unit_name, ip_tax_rates.tax_rate_percent')
+            ->join('ip_families', 'ip_families.family_id = ip_products.family_id', 'left')
+            ->join('ip_units', 'ip_units.unit_id = ip_products.unit_id', 'left')
+            ->join('ip_tax_rates', 'ip_tax_rates.tax_rate_id = ip_products.tax_rate_id', 'left');
+
+        foreach ($keywords as $keyword) {
+            if ($keyword === '') {
+                continue;
+            }
+
+            $this->likeExpression(
+                "CONCAT_WS('^', LOWER(ip_products.product_name),
+                    LOWER(COALESCE(ip_products.product_sku, '')), LOWER(COALESCE(ip_products.product_description, '')),
+                    LOWER(COALESCE(ip_products.provider_name, '')))",
+                strtolower($keyword)
+            );
+        }
+
+        $this->scopeToCompany();
+
+        if ($limit !== null && $limit > 0) {
+            $this->limit($limit);
+        }
+
+        return $this->orderBy('ip_products.product_name', 'ASC')->findAll();
+    }
+
+    /**
      * Legge un separatore da ip_settings (equivalente a
      * $CI->mdl_settings->setting() usato in standardize_amount() CI3).
      */
