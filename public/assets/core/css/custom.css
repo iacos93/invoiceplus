@@ -8561,14 +8561,14 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
      toccare il testo. */
   text-wrap: pretty;
 }
-/* Un aiuto che sta in un campo a tutta larghezza non ha una colonna stretta
-   che lo contenga: la misura da libro lo spezzava a metà scheda e lasciava
-   mezza riga vuota a destra, come un paragrafo troncato. Lì vale la larghezza
-   del corpo; il limite resta sui campi in colonna, dove serve davvero. */
-.ip-doc-field--full > .ip-field-help,
-.ip-doc-field--full > .ip-number-help,
-.ip-field-help.ip-doc-field--full,
-.ip-number-help.ip-doc-field--full { max-width: none; }
+/* Un aiuto che sta in un campo a tutta larghezza, o una nota che parla di
+   tutta la sezione o di tutta la card (figlia diretta del corpo), non ha una
+   colonna stretta che lo contenga: la misura da libro lo spezzava a metà
+   scheda e lasciava mezza riga vuota a destra, come un paragrafo troncato.
+   Lì vale la larghezza del corpo; il limite resta sui campi in colonna, dove
+   serve davvero. */
+:is(.ip-doc-field--full, .ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help),
+:is(.ip-field-help, .ip-number-help).ip-doc-field--full { max-width: none; }
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
    propri di aiuto ed errore si sommerebbero (6+6 e 4+6), e la stessa scheda
    avrebbe tre distanze diverse fra etichetta, controllo e messaggi. Fuori da
@@ -12664,9 +12664,14 @@ html[data-theme="dark"] .ip-pager .pagination {
    spunta sulle scelte di tipologia e il riquadro delle note commerciali.
    ========================================================================== */
 
+/* Il form della scheda avvolge #content invece di starci dentro: il
+   selettore che partiva da #content e scendeva al form non trovava niente, e
+   le regole di questo blocco restavano spente. Si parte dalla classe del form
+   e si scende al contenuto, che è il verso in cui il DOM è costruito. */
+
 /* La griglia usa il gutter standard delle .row e le card il corpo dei token:
    questa pagina non ridimensiona più né le colonne né i pannelli. */
-#content form[action*="clients/form"] .ip-doc-field:last-child { margin-bottom: 4px; }
+.ip-client-form #content .ip-doc-field:last-child { margin-bottom: 4px; }
 
 /* Etichette: canonico .ip-doc-label (12px/600, inchiostro, margine 0 perché
    la distanza la dà il gap del campo). Qui erano maiuscole, muted, con 6px
@@ -12681,16 +12686,16 @@ html[data-theme="dark"] .ip-pager .pagination {
    resto dell'app. Stesso discorso per il placeholder, che qui scendeva a
    opacità .7 e quindi sotto la soglia di lettura. */
 
-/* Testo di aiuto: l'unica scelta locale è la misura di riga (42ch). Tipo,
-   colore e distanza sono canonici: il margin-top di 6px che stava qui si
-   sommava al gap del campo e l'aiuto risultava il doppio più staccato che
-   altrove. */
-#content form[action*="clients/form"] .ip-field-help { max-width: 42ch; }
-#content form[action*="clients/form"] #ip-sdi-help:not(:empty) {
+/* Testo di aiuto: tipo, colore e distanza sono canonici, e la riga la ferma
+   la misura da libro di 10-documenti.css (76ch). Il 42ch che stava qui era
+   una scelta di questa pagina nata quando la misura globale non c'era: dentro
+   colonne da 334px accorciava la riga di 47px rispetto alla colonna, con una
+   riga in più da leggere e un vuoto a destra. */
+.ip-client-form #content #ip-sdi-help:not(:empty) {
   padding-left: 16px;
   position: relative;
 }
-#content form[action*="clients/form"] #ip-sdi-help:not(:empty)::before {
+.ip-client-form #content #ip-sdi-help:not(:empty)::before {
   content: "↳";
   position: absolute; left: 0; top: 0;
   color: var(--ip-text-muted);
@@ -12700,7 +12705,7 @@ html[data-theme="dark"] .ip-pager .pagination {
    bordo 1px, raggio 6, gap 8). Le scelte locali erano 12/14, 1.5px, raggio
    10 e gap 10, con un inset shadow che sul bordo attivo sommava un secondo
    contorno. Resta solo la spunta a destra, che il componente non ha. */
-#content form[action*="clients/form"] .ip-type-choice__option.is-active::after {
+.ip-client-form #content .ip-type-choice__option.is-active::after {
   content: "✓";
   grid-area: label;
   justify-self: end;
@@ -12713,8 +12718,8 @@ html[data-theme="dark"] .ip-pager .pagination {
 }
 
 /* Rapporti commerciali: card con header staccato, griglia più ariosa */
-#content form[action*="clients/form"] .card:has(.ip-field-help.mb-3) .row { --bs-gutter-x: 16px; --bs-gutter-y: 6px; }
-#content form[action*="clients/form"] .card:has(.ip-field-help.mb-3) .ip-field-help.mb-3 {
+.ip-client-form #content .card:has(.ip-field-help.mb-3) .row { --bs-gutter-x: 16px; --bs-gutter-y: 6px; }
+.ip-client-form #content .card:has(.ip-field-help.mb-3) .ip-field-help.mb-3 {
   font-size: var(--ip-text-sm);
   max-width: none;
   padding: 10px 12px;
@@ -12723,14 +12728,14 @@ html[data-theme="dark"] .ip-pager .pagination {
   border: 1px dashed var(--ip-border);
   border-radius: 8px;
 }
-html[data-theme="dark"] #content form[action*="clients/form"] .card:has(.ip-field-help.mb-3) .ip-field-help.mb-3 {
+html[data-theme="dark"] .ip-client-form #content .card:has(.ip-field-help.mb-3) .ip-field-help.mb-3 {
   background: rgba(255,255,255,.03);
   border-color: var(--ip-border);
 }
 
 /* Sticky save bar su mobile: i bottoni non scompaiono sotto la piega */
 @media (max-width: 767.98px) {
-  #content form[action*="clients/form"] .row > [class*="col-"] { margin-bottom: 0; }
+  .ip-client-form #content .row > [class*="col-"] { margin-bottom: 0; }
 }
 
 /* =============================================================================
