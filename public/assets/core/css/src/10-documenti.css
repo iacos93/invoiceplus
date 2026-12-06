@@ -533,7 +533,14 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 /* Anche il testo di aiuto scritto come <small class="text-muted"> dentro un
    campo (diverse schede lo usano cosi') e' lo stesso oggetto: stessa misura,
    stesso inchiostro, stessi a capo. Prima restava piu' piccolo e piu' scuro,
-   e nella stessa scheda due aiuti si leggevano diversi. */
+   e nella stessa scheda due aiuti si leggevano diversi.
+   Nessuno dei tre ha una misura in caratteri di base: la riga la ferma il
+   contenitore, e un limite fisso (76ch per anni) spezzava la frase a metà
+   scheda quando il campo era largo, lasciando mezza riga vuota a destra. Dove
+   serve una riga corta a decidere e' la colonna che contiene il campo.
+   L'unica eccezione e' l'aiuto della ripartizione dei pagamenti, che ha la
+   sua misura piu' sopra: e' una frase lunga su un caso raro, e a tutta
+   sezione supererebbe i 160 caratteri per riga. */
 .ip-field-help,
 .ip-number-help,
 .ip-doc-field > small.text-muted {
@@ -541,11 +548,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-sm);
   line-height: 1.5;
   color: var(--ip-text-muted);
-  /* La riga la ferma il contenitore, non una misura fissa. Un limite in
-     caratteri (76ch per anni) spezzava la frase a metà scheda quando il
-     campo era largo e lasciava mezza riga vuota a destra; dove serve una
-     riga corta a decidere e' la colonna che contiene il campo. */
-  max-width: none;
   /* A capo più equilibrati dove il browser lo supporta: in una colonna
      stretta l'ultima riga restava di una parola («amministrazione.», «file.»)
      sotto righe piene. pretty sposta una parola dalla riga prima, senza
@@ -600,7 +602,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
     grid-column: 2;
     grid-row: 1 / span 3;
     margin-top: 0;
-    max-width: none;
   }
 }
 /* Dentro un campo canonico la distanza la dà il gap del contenitore: i margini
@@ -623,18 +624,15 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
    perdeva il segno. 80ch è la misura che il foglio usa già per le note del
    caricamento documenti: a 12px sono ~70 lettere per riga, il taglio di un
    testo secondario. Un gradino più largo (100ch) dava 100-110 lettere per
-   riga, fuori misura per testo piccolo e diverso da ogni altra nota. */
-:is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help, .ip-doc-note),
-.ip-doc-note {
-  max-width: 80ch;
-}
-/* L'aiuto di una casella di spunta non descrive un campo largo: la casella è
-   larga quanto la sua etichetta, e sotto un campo a tutta larghezza l'aiuto
-   correva per tutta la scheda, con righe da 113 caratteri e l'ultima da tre
-   parole (l'incasso buono della scheda fattura elettronica). Stessa misura
-   delle note, 80ch; dentro una colonna a metà non serve, perché la colonna è
-   già più stretta del limite. */
-.ip-doc-field--full > .form-check ~ :is(.ip-field-help, .ip-number-help, small.text-muted) {
+   riga, fuori misura per testo piccolo e diverso da ogni altra nota.
+   Stessa misura per l'aiuto di una casella di spunta: la casella è larga
+   quanto la sua etichetta, e sotto un campo a tutta larghezza l'aiuto correva
+   per tutta la scheda, con righe da 113 caratteri e l'ultima da tre parole
+   (l'incasso buono della scheda fattura elettronica). Dentro una colonna a
+   metà il limite non serve, perché la colonna è già più stretta. */
+:is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help),
+.ip-doc-note,
+.ip-doc-field--full > .form-check ~ :is(.ip-field-help, .ip-number-help) {
   max-width: 80ch;
 }
 
