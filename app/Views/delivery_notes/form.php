@@ -19,7 +19,7 @@ $transportDt = $model->formValue('transport_datetime');
             </div>
             <div class="ip-doc-section__body">
                 <div class="ip-doc-grid">
-                    <div class="ip-doc-field">
+                    <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="client_id"><?= trans('client', '', 'Cliente') ?></label>
                         <select name="client_id" id="client_id" class="form-control simple-select" required>
                             <option value=""><?= trans('select_client', '', 'Seleziona cliente') ?></option>
@@ -31,7 +31,7 @@ $transportDt = $model->formValue('transport_datetime');
                         </select>
                         <?php if (!empty($errors['client_id'])): ?><span class="ip-field-error"><?= esc($errors['client_id']) ?></span><?php endif; ?>
                     </div>
-                    <div class="ip-doc-field" style="grid-column: span 2">
+                    <div class="ip-doc-field ip-doc-field--full">
                         <label class="ip-doc-label" for="shipping_address"><?= trans('shipping_address', '', 'Luogo di destinazione (se diverso)') ?></label>
                         <input type="text" name="shipping_address" id="shipping_address" class="form-control"
                                value="<?= esc(old('shipping_address', $model->formValue('shipping_address'))) ?>">

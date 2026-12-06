@@ -8274,6 +8274,10 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ip-space-7);
 }
+/* Una griglia con un solo campo teneva la seconda colonna vuota: il campo
+   restava largo metà card come se accanto ci fosse un altro campo (il cliente
+   del DDT). Da solo in una griglia a due, il campo si prende le due colonne. */
+.ip-doc-grid > :only-child { grid-column: 1 / -1; }
 
 /* Campo isolato subito dopo una griglia: le note del documento, in creazione,
    stanno fuori dalla griglia dei dati generali. La griglia non porta margine
@@ -8353,6 +8357,13 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 @media (max-width: 767.98px) {
   .ip-doc-client { grid-template-columns: minmax(0, 1fr); }
+}
+/* Il riquadro con i dati del cliente resta nascosto finché non se ne sceglie
+   uno: la griglia però teneva le due colonne, quindi la tendina stava a metà
+   card con mezza scheda vuota accanto (creazione fattura e preventivo).
+   Senza il riquadro la colonna è una e la tendina prende la riga. */
+.ip-doc-client:has(> .ip-doc-client__preview[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ip-doc-client__preview {
@@ -8640,6 +8651,15 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
    riga, fuori misura per testo piccolo e diverso da ogni altra nota. */
 :is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help, .ip-doc-note),
 .ip-doc-note {
+  max-width: 80ch;
+}
+/* L'aiuto di una casella di spunta non descrive un campo largo: la casella è
+   larga quanto la sua etichetta, e sotto un campo a tutta larghezza l'aiuto
+   correva per tutta la scheda, con righe da 113 caratteri e l'ultima da tre
+   parole (l'incasso buono della scheda fattura elettronica). Stessa misura
+   delle note, 80ch; dentro una colonna a metà non serve, perché la colonna è
+   già più stretta del limite. */
+.ip-doc-field--full > .form-check ~ :is(.ip-field-help, .ip-number-help, small.text-muted) {
   max-width: 80ch;
 }
 
