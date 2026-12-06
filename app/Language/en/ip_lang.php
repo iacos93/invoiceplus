@@ -870,6 +870,8 @@ return array (
   'payment_bank_account_hint' => 'The account the money arrived on: it feeds the bank and cash balance. The payment method suggests it.',
   'payment_method_bank_account' => 'Default bank account',
   'payment_method_bank_account_hint' => 'Where this method brings the money: the bank account for a transfer, the till for cash. Empty, the company default account applies.',
+  'payment_method_account_inherited' => 'Default account',
+  'payment_method_no_account' => 'No account: the details are not printed',
   'client_type' => 'Client type',
   'client_type_company' => 'Company',
   'client_type_company_hint' => 'Firm or company with legal name',

@@ -35,6 +35,13 @@ class PaymentMethods extends BaseController
             'usage'           => $this->paymentMethodModel->usageCounts($methodIds),
             'pager'           => $this->paymentMethodModel->pager,
             'group'           => 'ip_payment_methods',
+            // Quale conto stampa ogni metodo: la riga "Con le coordinate del
+            // conto" lo nomina, altrimenti la pagina dice che le coordinate
+            // ci sono ma non quali. Due istanze, come nel form: la prima
+            // lista i conti dell'azienda, la seconda risolve il predefinito
+            // (che è il primo conto se nessuno è marcato tale).
+            'bank_accounts'   => (new BankAccountModel())->getAllOrdered(),
+            'default_account' => (new BankAccountModel())->getDefault(),
         ];
 
         return view('payment_methods/index', $data);

@@ -212,6 +212,61 @@ class PaymentMethodModel extends IpBaseModel
     }
 
     /**
+     * Descrizione da mostrare sotto il codice, o null quando ripete il nome.
+     *
+     * La migrazione crea un metodo per ogni modalità con il nome della
+     * modalità: «MP05» seguito da «Bonifico» accanto a «Bonifico» nella
+     * colonna del nome non aggiunge niente. La descrizione resta invece
+     * quando il nome è diverso («Carta di credito» → MP08 «Carta di
+     * pagamento»), perché lì dice a quale modalità ministeriale il metodo
+     * corrisponde.
+     */
+    public static function sdiLabelWhenDifferent(array $method, ?string $code): ?string
+    {
+        if ($code === null || ! isset(self::SDI_CODES[$code])) {
+            return null;
+        }
+
+        $label = self::SDI_CODES[$code];
+        $name  = mb_strtolower(trim((string) ($method['payment_method_name'] ?? '')));
+
+        return $name === mb_strtolower($label) ? null : $label;
+    }
+
+    /**
+     * Conto che questo metodo stampa accanto alle coordinate.
+     *
+     * Il metodo può indicare un conto suo; senza, vale il predefinito
+     * dell'azienda — lo stesso ripiego che BankAccountModel::forInvoice()
+     * applica alla singola fattura. «inherited» dice quale dei due è, così
+     * l'elenco può scrivere «Conto predefinito» invece di far credere che
+     * ogni riga ne abbia uno scelto.
+     *
+     * Riceve i conti dell'azienda attiva invece di interrogare il database:
+     * la pagina li carica già, e un id che punta a un'altra azienda non deve
+     * trovare un nome che poi sul documento non comparirebbe.
+     *
+     * @param list<array<string, mixed>> $accounts
+     * @param array<string, mixed>|null  $default
+     *
+     * @return array{account: array<string, mixed>, inherited: bool}|null
+     */
+    public static function accountOnDocument(array $method, array $accounts, ?array $default): ?array
+    {
+        $id = (int) ($method['payment_method_bank_account_id'] ?? 0);
+
+        if ($id > 0) {
+            foreach ($accounts as $account) {
+                if ((int) ($account['bank_account_id'] ?? 0) === $id) {
+                    return ['account' => $account, 'inherited' => false];
+                }
+            }
+        }
+
+        return $default === null ? null : ['account' => $default, 'inherited' => true];
+    }
+
+    /**
      * Id dei metodi che si incassano a ricevuta bancaria.
      *
      * Il riconoscimento passa dal codice SdI (MP12 = RIBA) e non dal nome: il

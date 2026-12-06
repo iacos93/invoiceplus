@@ -172,6 +172,88 @@ final class SimulazioneFunzionamentoTest extends CIUnitTestCase
     }
 
     /**
+     * La riga «Sul documento» deve nominare il conto che finirà davvero su
+     * PDF e fattura elettronica: quello scelto sul metodo, altrimenti il
+     * predefinito dell'azienda. Prima diceva solo che le coordinate c'erano.
+     *
+     * Scrive dentro una transazione chiusa con rollback, come il giro
+     * completo qui sotto: i metodi e i conti della prova non restano.
+     */
+    public function testLElencoDeiMetodiDiceQualeContoStampa(): void
+    {
+        $this->testDb->transBegin();
+
+        try {
+            $this->testDb->table('ip_bank_accounts')->insert([
+                'bank_account_name'       => 'Conto prova elenco metodi',
+                'company_id'              => 1,
+                'bank_account_is_default' => false,
+            ]);
+            $conto = (int) $this->testDb->insertID();
+
+            $this->testDb->table('ip_payment_methods')->insert([
+                'payment_method_name'                  => 'Bonifico prova elenco metodi',
+                'payment_method_sdi_code'              => 'MP05',
+                'payment_method_requires_bank_account' => true,
+                'payment_method_bank_account_id'       => $conto,
+            ]);
+
+            // Nome uguale alla modalità: «MP14» basta, «Quietanza erario»
+            // sotto ripeterebbe la prima colonna.
+            $this->testDb->table('ip_payment_methods')->insert([
+                'payment_method_name'                  => 'Quietanza erario',
+                'payment_method_sdi_code'              => 'MP14',
+                'payment_method_requires_bank_account' => false,
+            ]);
+
+            $corpo = (string) $this->withSession($this->sessione())
+                ->get('/payment_methods?per_page=100')
+                ->response()->getBody();
+
+            $this->assertStringContainsString('Bonifico prova elenco metodi', $corpo);
+            $this->assertStringContainsString('Conto prova elenco metodi', $corpo, 'La riga dice che le coordinate ci sono ma non quale conto viene stampato');
+            $this->assertStringNotContainsString('>Quietanza erario</div>', $corpo, 'La modalità ripete il nome già presente nella colonna del metodo');
+        } finally {
+            $this->testDb->transRollback();
+        }
+    }
+
+    public function testSenzaContoPropioLElencoNominaIlPredefinito(): void
+    {
+        $this->testDb->transBegin();
+
+        try {
+            // La copia può avere un predefinito suo: si spegne per rendere
+            // l'unica scelta quella della prova, che il rollback rimuove.
+            $this->testDb->table('ip_bank_accounts')
+                ->where('company_id', 1)
+                ->update(['bank_account_is_default' => false]);
+
+            $this->testDb->table('ip_bank_accounts')->insert([
+                'bank_account_name'       => 'Banca Prova Predefinita',
+                'company_id'              => 1,
+                'bank_account_is_default' => true,
+            ]);
+
+            $this->testDb->table('ip_payment_methods')->insert([
+                'payment_method_name'                  => 'RiBa prova elenco metodi',
+                'payment_method_sdi_code'              => 'MP12',
+                'payment_method_requires_bank_account' => true,
+                'payment_method_bank_account_id'       => 0,
+            ]);
+
+            $corpo = (string) $this->withSession($this->sessione())
+                ->get('/payment_methods?per_page=100')
+                ->response()->getBody();
+
+            $this->assertStringContainsString('Conto predefinito', $corpo);
+            $this->assertStringContainsString('Banca Prova Predefinita', $corpo);
+        } finally {
+            $this->testDb->transRollback();
+        }
+    }
+
+    /**
      * L'elenco delle scadenze è una pagina vera, non un ritorno silenzioso
      * alla griglia: senza un mese nell'indirizzo la pagina apre sull'elenco
      * (filtro per tipo, nessuna freccia dei mesi), con un mese apre la griglia.

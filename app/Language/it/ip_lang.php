@@ -891,6 +891,8 @@ return array (
   'payment_bank_account_hint' => 'Il conto su cui sono entrati i soldi: serve al saldo di banca e cassa. Lo propone il metodo di pagamento.',
   'payment_method_bank_account' => 'Conto di saldo predefinito',
   'payment_method_bank_account_hint' => 'Dove questo metodo porta i soldi: il conto corrente per un bonifico, la cassa per i contanti. Vuoto, vale il conto predefinito dell\'azienda.',
+  'payment_method_account_inherited' => 'Conto predefinito',
+  'payment_method_no_account' => 'Nessun conto: le coordinate non vengono stampate',
   'client_type' => 'Tipologia cliente',
   'client_type_company' => 'Azienda',
   'client_type_company_hint' => 'Ditta o società con ragione sociale',

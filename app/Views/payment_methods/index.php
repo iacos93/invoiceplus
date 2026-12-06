@@ -10,6 +10,8 @@
  * blocco DatiPagamento della fattura elettronica e se accanto compaiono le
  * coordinate del conto di saldo. Un metodo senza codice SdI non produce
  * nessun blocco: va detto nell'elenco, non scoperto a fattura scartata.
+ * La riga sotto le coordinate nomina il conto che verrà stampato — quello
+ * del metodo o il predefinito dell'azienda — o dice che non ce n'è uno.
  */
 use App\Models\PaymentMethodModel;
 
@@ -90,7 +92,11 @@ $usageText = static function (array $counts): string {
                 // (int) 't' vale 0 — ogni metodo risultava senza IBAN.
                 $withIban  = db_bool($payment_method['payment_method_requires_bank_account']);
                 $sdiCode   = PaymentMethodModel::sdiCodeFor($payment_method);
+                $sdiLabel  = PaymentMethodModel::sdiLabelWhenDifferent($payment_method, $sdiCode);
                 $used      = $usageText($usage[$methodId] ?? []);
+                $account   = $withIban
+                    ? PaymentMethodModel::accountOnDocument($payment_method, $bank_accounts ?? [], $default_account ?? null)
+                    : null;
                 ?>
                 <tr>
                     <td data-label="<?= esc(trans('payment_method')) ?>">
@@ -101,6 +107,16 @@ $usageText = static function (array $counts): string {
                         <?php if ($withIban): ?>
                             <i class="fa fa-solid fa-university fa-margin text-muted" aria-hidden="true"></i>
                             <?= trans('with_bank_details', '', 'Con le coordinate del conto') ?>
+                            <div class="ip-cell-sub">
+                                <?php if ($account === null): ?>
+                                    <?= trans('payment_method_no_account', '', 'Nessun conto: le coordinate non vengono stampate') ?>
+                                <?php elseif ($account['inherited']): ?>
+                                    <?= esc(trans('payment_method_account_inherited', '', 'Conto predefinito')) ?>:
+                                    <?= esc($account['account']['bank_account_name'] ?? '') ?>
+                                <?php else: ?>
+                                    <?= esc($account['account']['bank_account_name'] ?? '') ?>
+                                <?php endif; ?>
+                            </div>
                         <?php else: ?>
                             <span class="text-muted"><?= trans('without_bank_details', '', 'Senza coordinate') ?></span>
                         <?php endif; ?>
@@ -109,7 +125,9 @@ $usageText = static function (array $counts): string {
                     <td data-label="<?= esc(trans('sdi_payment_mode', '', 'Modalità SdI')) ?>">
                         <?php if ($sdiCode): ?>
                             <span class="ip-num"><?= esc($sdiCode) ?></span>
-                            <div class="ip-cell-sub"><?= esc(PaymentMethodModel::SDI_CODES[$sdiCode] ?? '') ?></div>
+                            <?php if ($sdiLabel !== null): ?>
+                                <div class="ip-cell-sub"><?= esc($sdiLabel) ?></div>
+                            <?php endif; ?>
                         <?php else: ?>
                             <span class="badge ip-status text-bg-warning"><?= trans('not_set', '', 'Non impostata') ?></span>
                             <div class="ip-cell-sub"><?= trans('sdi_payment_mode_missing', '', 'La fattura elettronica parte senza dati di pagamento') ?></div>

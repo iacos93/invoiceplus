@@ -174,6 +174,84 @@ final class BankCoordinatesTest extends CIUnitTestCase
         $this->assertSame('', PaymentMethodModel::sdiCodeLabel(null));
     }
 
+    public function testLaDescrizioneSparisceQuandoRipeteIlNome(): void
+    {
+        // La migrazione crea un metodo per ogni modalità con il nome della
+        // modalità: «MP05» seguito da «Bonifico» accanto a «Bonifico»
+        // ripeterebbe la prima colonna dell'elenco.
+        $this->assertNull(PaymentMethodModel::sdiLabelWhenDifferent(
+            ['payment_method_name' => '  bonifico '],
+            'MP05'
+        ));
+
+        $this->assertSame('Carta di pagamento', PaymentMethodModel::sdiLabelWhenDifferent(
+            ['payment_method_name' => 'Carta di credito'],
+            'MP08'
+        ), 'Con un nome diverso la descrizione dice a quale modalità corrisponde');
+
+        $this->assertNull(PaymentMethodModel::sdiLabelWhenDifferent(
+            ['payment_method_name' => 'Senza codice'],
+            null
+        ));
+    }
+
+    public function testIlContoDelDocumentoEQuelloDelMetodo(): void
+    {
+        $risultato = PaymentMethodModel::accountOnDocument(
+            ['payment_method_bank_account_id' => 7],
+            [['bank_account_id' => 7, 'bank_account_name' => 'Conto principale'],
+                ['bank_account_id' => 9, 'bank_account_name' => 'Cassa']],
+            ['bank_account_id' => 9, 'bank_account_name' => 'Cassa']
+        );
+
+        $this->assertNotNull($risultato);
+        $this->assertSame('Conto principale', $risultato['account']['bank_account_name']);
+        $this->assertFalse($risultato['inherited'], 'Il conto scelto sul metodo non è quello predefinito');
+    }
+
+    public function testSenzaContoPropioIlDocumentoStampaIlPredefinito(): void
+    {
+        // Lo stesso ripiego che BankAccountModel::forInvoice() applica alla
+        // fattura: l'elenco non deve far credere che ogni metodo abbia un
+        // conto suo.
+        $risultato = PaymentMethodModel::accountOnDocument(
+            ['payment_method_bank_account_id' => 0],
+            [['bank_account_id' => 7, 'bank_account_name' => 'Conto principale']],
+            ['bank_account_id' => 7, 'bank_account_name' => 'Conto principale']
+        );
+
+        $this->assertNotNull($risultato);
+        $this->assertSame('Conto principale', $risultato['account']['bank_account_name']);
+        $this->assertTrue($risultato['inherited']);
+    }
+
+    public function testUnContoDiUnAltraAziendaNonVieneNominato(): void
+    {
+        // Il metodo punta a un id fuori dal perimetro: sul documento
+        // comparirebbe il predefinito, quindi è quello che la riga deve dire,
+        // non un nome che il PDF non stamperà.
+        $risultato = PaymentMethodModel::accountOnDocument(
+            ['payment_method_bank_account_id' => 42],
+            [['bank_account_id' => 7, 'bank_account_name' => 'Conto principale']],
+            ['bank_account_id' => 7, 'bank_account_name' => 'Conto principale']
+        );
+
+        $this->assertNotNull($risultato);
+        $this->assertSame(7, $risultato['account']['bank_account_id']);
+        $this->assertTrue($risultato['inherited']);
+    }
+
+    public function testSenzaNessunContoNonCEnteDaStampare(): void
+    {
+        // Nessun conto in azienda e nessun predefinito: la riga deve dire che
+        // le coordinate non usciranno, non lasciarlo scoprire dal PDF.
+        $this->assertNull(PaymentMethodModel::accountOnDocument(
+            ['payment_method_bank_account_id' => 0],
+            [],
+            null
+        ));
+    }
+
     public function testSdiCodeTableCoversTheOfficialRange(): void
     {
         // L'elenco è chiuso: un codice fuori tabella fa scartare il file.
