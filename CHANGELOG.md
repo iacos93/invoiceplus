@@ -45,6 +45,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **La casella email di sistema non mostra più `&lt;` e `&gt;`.** Nella tendina delle impostazioni email l'etichetta del mittente era composta con le entità già scritte e poi passata a `esc()`: venivano codificate una seconda volta e nel browser si leggevano i caratteri `&lt;` e `&gt;` invece delle parentesi angolari attorno all'indirizzo. Ora le parentesi sono caratteri veri, escapati una sola volta insieme al resto del testo, e la riga sta in un partial con il suo testo di regressione.
 
+- **L'autofattura non finisce più con mezza riga vuota.** Nella griglia a due colonne la descrizione stava fra l'indirizzo del fornitore e gli importi, e con la natura in fondo l'ultima riga restava con un campo solo e metà card libera accanto. La descrizione ora chiude la griglia a tutta larghezza — è testo, non un dato breve — e le righe sopra restano in coppia, con aliquota e natura una accanto all'altra. A 375px resta una colonna sola, come prima.
+
 ## [v0.27.0] — 2026-12-05
 
 ### Aggiunto

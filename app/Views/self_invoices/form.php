@@ -27,9 +27,12 @@ $types = [
     'TD19' => trans('self_invoice_td19', '', 'TD19 — Beni ex art. 17 c.2 DPR 633/72'),
 ];
 
-$field = static function (string $name, string $label, string $value, array $errors, bool $sent, string $extra = ''): void {
+// $full per i campi che non stanno in mezza riga: la descrizione è testo, non
+// un dato breve, e in fondo alla griglia riempie la riga che altrimenti
+// resterebbe mezza vuota accanto alla natura.
+$field = static function (string $name, string $label, string $value, array $errors, bool $sent, string $extra = '', bool $full = false): void {
     ?>
-    <div class="ip-doc-field">
+    <div class="ip-doc-field<?= $full ? ' ip-doc-field--full' : '' ?>">
         <label class="ip-doc-label" for="<?= $name ?>"><?= esc($label) ?></label>
         <input type="text" name="<?= $name ?>" id="<?= $name ?>" class="form-control <?= $extra ?>" value="<?= esc($value) ?>" <?= $sent ? 'disabled' : '' ?>>
         <?php if (!empty($errors[$name])): ?><span class="ip-field-error"><?= esc($errors[$name]) ?></span><?php endif; ?>
@@ -77,10 +80,10 @@ $date = static fn(?string $value): string => preg_match('/^\d{4}-\d{2}-\d{2}/', 
                     $field('supplier_city', trans('city', '', 'Città'), (string) $values['supplier_city'], $errors, $sent);
                     $field('supplier_zip', trans('zip_code', '', 'CAP'), (string) $values['supplier_zip'], $errors, $sent);
                     $field('supplier_state', trans('self_invoice_state', '', 'Provincia (solo Italia)'), (string) $values['supplier_state'], $errors, $sent);
-                    $field('description', trans('description', '', 'Descrizione'), (string) $values['description'], $errors, $sent);
                     $field('taxable', trans('taxable', '', 'Imponibile'), is_numeric($values['taxable']) ? format_amount((float) $values['taxable']) : (string) $values['taxable'], $errors, $sent);
                     $field('tax_rate', trans('vat_rate', '', 'Aliquota'), (string) (float) $values['tax_rate'], $errors, $sent);
                     $field('natura', trans('self_invoice_natura', '', 'Natura (solo con aliquota 0)'), (string) ($values['natura'] ?? ''), $errors, $sent);
+                    $field('description', trans('description', '', 'Descrizione'), (string) $values['description'], $errors, $sent, full: true);
                     ?>
                 </div>
             </div>
