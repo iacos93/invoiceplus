@@ -73,7 +73,7 @@ XML;
     }
 
     /**
-     * XML con un contratto e una sola riga: verifica che il foglio AssoSoftware
+     * XML con un contratto e una sola riga: verifica che il foglio Invoice+
      * non spacci i riferimenti documentali per articoli.
      */
     private function xmlConContratto(): string
@@ -127,9 +127,9 @@ XML;
 XML;
     }
 
-    public function testAnteprimaAssoSoftwareSeparaiRiferimentiDagliArticoli(): void
+    public function testAnteprimaInvoicePlusSeparaiRiferimentiDagliArticoli(): void
     {
-        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'asso');
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'invoiceplus');
 
         $this->assertTrue($result['ok'], $result['error'] ?? '');
 
@@ -161,9 +161,9 @@ XML;
         $this->assertStringNotContainsString('------------------------', $html);
     }
 
-    public function testIlFoglioInvoicePlusUsaUnCarattereSoloEUnaGrigliaGrigia(): void
+    public function testIlFoglioInvoicePlusHaIlSuoDisegno(): void
     {
-        $result = (new FatturaPreview())->render($this->xml(), 'asso');
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'invoiceplus');
 
         $this->assertTrue($result['ok'], $result['error'] ?? '');
 
@@ -171,12 +171,29 @@ XML;
 
         // Segoe UI c'è solo su Windows: senza il carattere di sistema davanti
         // su Mac e Linux usciva Geneva o Verdana.
-        $this->assertMatchesRegularExpression('/#fattura-elettronica\.page\{font-family:system-ui/', $html);
-        // Il separatore fra le righe era nero e vinceva sui bordi grigi.
-        $this->assertStringNotContainsString('tr + tr > td{border-top:1px solid #000000', $html);
-        $this->assertStringContainsString('tr + tr > td{border-top:1px solid #c9ced6', $html);
+        $this->assertMatchesRegularExpression('/#fattura-elettronica\.page \{[^}]*font-family: system-ui/', $html);
+        // Niente griglia: le celle non hanno bordi laterali, solo il filo sotto.
+        $this->assertMatchesRegularExpression('/table\.tbFoglio td \{[^}]*border: 0 !important; border-bottom: 1px solid #eceff3/', $html);
         // Su schermo stretto il foglio scorre invece di tagliare l'ultima colonna.
-        $this->assertStringContainsString('#fattura-elettronica.page{overflow-x:auto;}', $html);
+        $this->assertMatchesRegularExpression('/#fattura-elettronica\.page \{[^}]*overflow-x: auto/', $html);
+        // Il CSS arriva senza commenti: finisce in ogni anteprima.
+        $this->assertStringNotContainsString('Il totale documento è la cifra', $html);
+    }
+
+    public function testIlFoglioMinisterialeNonPrendeIlDisegnoInvoicePlus(): void
+    {
+        // Le regole stanno nello stesso <style>, ma i selettori usano classi
+        // che il foglio ministeriale non emette: il documento non ne ha.
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'ade');
+
+        $this->assertTrue($result['ok'], $result['error'] ?? '');
+
+        $doc = new \DOMDocument();
+        @$doc->loadHTML((string) $result['html']);
+        $xpath = new \DOMXPath($doc);
+
+        $this->assertSame(0, $xpath->query('//*[contains(@class,"tbFoglio") or contains(@class,"tdHead") or contains(@class,"tbTitolo")]')->length);
+        $this->assertSame(0, $xpath->query('//*[@id="fattura-elettronica"][contains(concat(" ",@class," ")," page ")]')->length);
     }
 
     public function testIlTotaleDocumentoEQuelloCheIlSelettoreEvidenzia(): void
@@ -185,7 +202,7 @@ XML;
         // intestazione che finisce con un th colspan=4: se il foglio cambia,
         // il grassetto finirebbe su un'altra cifra senza che nessuno se ne
         // accorga.
-        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'asso');
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'invoiceplus');
         $doc    = new \DOMDocument();
         @$doc->loadHTML((string) $result['html']);
         $xpath = new \DOMXPath($doc);

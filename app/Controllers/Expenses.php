@@ -421,7 +421,7 @@ class Expenses extends BaseController
 
     /**
      * Anteprima leggibile della fattura di acquisto: l'XML archiviato reso in
-     * HTML dal foglio di stile scelto (Agenzia delle Entrate o AssoSoftware).
+     * HTML dal foglio di stile scelto (Agenzia delle Entrate o Invoice+).
      */
     public function previewXml(int $id)
     {

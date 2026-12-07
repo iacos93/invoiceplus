@@ -20,36 +20,24 @@ scelgono dalla barra in alto alla pagina. Entrambi sono installati.
    http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2
 
 
-2) Invoice+ (basato su AssoSoftware)  —  Foglio_di_stile_AssoSoftware.xsl
-   Nell'interfaccia si chiama "Invoice+": il foglio e' modificato (vedi sotto)
-   e non va presentato come l'originale. Il nome del file resta questo.
-
-   116.214 byte
-   sha256 f6fd1730ab998fdf6c5423abf65fe9fde89df180b8206fe5620d342ead258a87
-
-   AssoSoftware non lo pubblica come file scaricabile a se'. Questa copia e'
-   stata estratta dal pacchetto dell'estensione Firefox "Visualizzatore di
-   fatture elettroniche" (formatta-fattura-elettronica 2.0), scaricata da
-   addons.mozilla.org; l'impronta del pacchetto combaciava con quella
-   pubblicata da Mozilla. Dal .xpi e' stato preso solo questo file.
-   L'alternativa e' estrarlo dall'applicazione AssoInvoice
-   (https://www.assosoftware.it/servizi-offerti/assoinvoice/).
+2) Invoice+  —  Foglio_di_stile_InvoicePlus.xsl
+   Layout compatto. Il file produce la struttura del documento; il disegno
+   (caratteri, schede, tabelle, totale) lo aggiunge l'anteprima, in
+   App\Libraries\FatturaPreview::invoicePlusSheetCss().
 
    Copre i namespace FatturaPA 1.0, 1.1 e 1.2.
 
-   Il foglio contiene una modifica locale (29 novembre 2026): i riferimenti
-   documentali senza RiferimentoNumeroLinea (contratto, ordine, DDT, ...) e il
-   separatore di trattini non sono piu' righe della tabella degli articoli,
-   ma una sezione "Tipologia / Dettagli" prima di quella degli articoli. Chi
-   sostituisce il file con una versione nuova dell'originale deve applicare
-   di nuovo la modifica, descritta nel template "RiferimentoDocumento".
+   I riferimenti documentali senza RiferimentoNumeroLinea (contratto, ordine,
+   DDT, ...) non sono righe della tabella degli articoli ma una sezione
+   "Tipologia / Dettagli" prima di quella degli articoli: vedi il template
+   "RiferimentoDocumento".
 
 
 Aggiornare o sostituire un foglio
 ---------------------------------
 Basta copiare il .xsl in questa cartella. Il nome canonico e' quello sopra, ma
 il riconoscimento e' tollerante (vedi App\Libraries\FatturaPreview::STYLES):
-un file il cui nome contiene "asso" vale come foglio AssoSoftware, uno che
+un file il cui nome contiene "invoiceplus" vale come foglio Invoice+, uno che
 contiene "ordinaria" o "fatturapa" vale come foglio ministeriale. Non serve
 rinominare quello che si scarica.
 

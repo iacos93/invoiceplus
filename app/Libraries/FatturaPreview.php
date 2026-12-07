@@ -10,13 +10,10 @@ namespace App\Libraries;
  * diffusi e questa classe li tratta allo stesso modo:
  *
  *   - 'ade'  — foglio di stile dell'Agenzia delle Entrate (versione ministeriale)
- *   - 'asso' — foglio di stile AssoSoftware (layout piu' compatto, molto usato
- *              dai gestionali italiani)
+ *   - 'invoiceplus' — foglio «Invoice+», compatto, ridisegnato dall'anteprima
  *
- * I file .xsl NON sono inclusi nel repository: sono documenti di terze parti e
- * vanno scaricati dalle rispettive fonti e messi in app/Libraries/fatturapa/xsl/
- * con i nomi indicati in STYLES. Finche' mancano, l'anteprima lo dice invece di
- * fallire in modo oscuro.
+ * I file .xsl stanno in app/Libraries/fatturapa/xsl/ con i nomi indicati in
+ * STYLES. Se uno manca, l'anteprima lo dice invece di fallire in modo oscuro.
  */
 class FatturaPreview
 {
@@ -25,9 +22,7 @@ class FatturaPreview
      *
      * 'file'  e' il nome canonico, quello con cui il foglio viene pubblicato.
      * 'match' e' una regex sul nome del file: lo stesso foglio circola con nomi
-     *         diversi a seconda di dove lo si preleva (AssoSoftware non lo
-     *         distribuisce come file a se', quindi chi lo estrae da AssoInvoice
-     *         o lo salva da un gestionale se lo ritrova chiamato in altri modi).
+     *         diversi a seconda di dove lo si preleva.
      *         Basta copiare il .xsl nella cartella: se il nome combacia con il
      *         pattern viene riconosciuto lo stesso, senza doverlo rinominare.
      *
@@ -45,20 +40,15 @@ class FatturaPreview
             'match'  => '/(ordinaria|fatturapa).*\.xsl$/i',
             'source' => 'https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/',
         ],
-        // La chiave e il nome del file restano quelli d'origine (indirizzi
-        // ?style=asso, riconoscimento del .xsl); a video si chiama Invoice+
-        // perche' il foglio e' modificato qui e ridisegnato dall'anteprima:
-        // presentarlo come "AssoSoftware" lo faceva passare per l'originale.
-        'asso' => [
+        // Il disegno non viene dal .xsl ma da invoicePlusSheetCss(), applicato
+        // all'HTML che il foglio produce.
+        'invoiceplus' => [
             'label'  => 'Invoice+',
             'badge'  => 'Compatto',
-            'desc'   => 'Basato sul foglio AssoSoftware, con modifiche',
-            // AssoSoftware non pubblica il foglio come file a se': viene
-            // distribuito dentro l'applicazione AssoInvoice, da cui va estratto
-            // e copiato qui con questo nome.
-            'file'   => 'Foglio_di_stile_AssoSoftware.xsl',
-            'match'  => '/asso.*\.xsl$/i',
-            'source' => 'https://www.assosoftware.it/servizi-offerti/assoinvoice/',
+            'desc'   => 'Layout compatto di Invoice+',
+            'file'   => 'Foglio_di_stile_InvoicePlus.xsl',
+            'match'  => '/invoice-?plus.*\.xsl$/i',
+            'source' => '',
         ],
     ];
 
@@ -197,8 +187,7 @@ class FatturaPreview
      * Antepone un <style> minimo all'HTML del foglio di stile prima di
      * incorporarlo nell'iframe sandbox.
      *
-     * I fogli AdE/AssoSoftware sono documenti di terzi (non nel repository,
-     * vedi commento di classe): non emettono ne' sfondo ne' centratura,
+     * I fogli di stile non emettono ne' sfondo ne' centratura,
      * quindi il documento veniva incollato in alto a sinistra dell'iframe —
      * su un monitor largo, meta' schermo restava vuota a destra. Qui non si
      * conosce la struttura interna del foglio (tabella o div, larghezza
@@ -222,8 +211,8 @@ class FatturaPreview
      */
     private static function injectPreviewChrome(string $html): string
     {
-        // Rispetta fedelmente il modello ministeriale dell'Agenzia delle Entrate
-        // e lo standard AssoSoftware, posizionandoli su una pagina A4 chiara e pulita.
+        // Il foglio ministeriale resta fedele all'originale; entrambi i fogli
+        // stanno su una pagina chiara.
         $style = '<style>'
             . 'html{background:transparent;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
             . 'body{margin:0;padding:24px 16px;box-sizing:border-box;'
@@ -234,7 +223,7 @@ class FatturaPreview
             . '#fattura-elettronica h1{color:#6b7280;font-family:Arial,Helvetica,sans-serif;text-align:left;padding:15px 0 10px 0;margin:0;font-size:26px;font-weight:bold;}'
             . '#fattura-elettronica div.page{background-color:#ffffff !important;border:1px solid #cccccc !important;border-radius:3px !important;box-shadow:0 2px 12px rgba(0,0,0,0.12) !important;margin:16px 0 32px 0 !important;padding:36px 40px !important;box-sizing:border-box !important;}'
             . '#fattura-elettronica table{max-width:100%;border-collapse:collapse;}'
-            . self::assoSheetCss()
+            . self::invoicePlusSheetCss()
             . '@media (max-width:768px){body{padding:10px 6px;}#fattura-elettronica div.page{padding:20px 14px !important;margin:10px 0 20px 0 !important;}#fattura-elettronica.page{padding:18px 14px !important;overflow-x:auto;}#fattura-elettronica h1{font-size:20px;}#fattura-elettronica table.tbFoglio{font-size:11px;}}'
             . '@media print{body{background:#fff;padding:0;}#fattura-elettronica h1{color:#1a1a1a;}#fattura-elettronica div.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:20px 0 !important;}#fattura-elettronica.page{box-shadow:none !important;border:none !important;margin:0 !important;padding:0 !important;}}'
             . '</style>';
@@ -254,120 +243,163 @@ class FatturaPreview
 
 
     /**
-     * Le regole del foglio «Invoice+» (AssoSoftware modificato), separate da
-     * injectPreviewChrome() perché crescevano con ogni ritocco. Ogni selettore
-     * usa classi che solo quel foglio emette (#fattura-elettronica.page,
-     * .tbFoglio, .tbTitolo, .tdHead): il foglio ministeriale non ne è toccato.
+     * Il disegno del foglio «Invoice+», applicato all'HTML che il foglio
+     * produce. Il .xsl genera tabelle con bordi neri a ogni cella e misure in
+     * pixel pensate per una pagina da 800px: qui la stessa struttura diventa
+     * un documento leggibile, senza toccare il file. Ogni selettore usa classi
+     * che solo questo foglio emette (#fattura-elettronica.page, .tbFoglio,
+     * .tbTitolo, .tdHead): il foglio ministeriale non ne è toccato.
+     *
+     * Il CSS sta in un nowdoc invece che in una catena di stringhe: è una
+     * tabella dichiarativa, e scritta così si legge e si confronta con quello
+     * che il browser mostra. Gli spazi si comprimono prima di restituirla.
      */
-    private static function assoSheetCss(): string
+    private static function invoicePlusSheetCss(): string
     {
-        return ''
-            // AssoSoftware. Ha lo stesso scheletro dell'AdE (#fattura-elettronica,
-            // .page, #fattura-container), quindi si riconosce dalle classi che
-            // solo lui usa: #tbHeader, .tbFoglio, .tdHead, .tableHead. Le regole
-            // che stavano qui erano legate a body:not(:has(#fattura-container)),
-            // condizione mai vera perché anche AssoSoftware ha #fattura-container:
-            // non si sono mai applicate, e l'anteprima usciva senza margine in
-            // cima (l'etichetta "Cedente/prestatore" toccava il bordo).
-            . '#fattura-elettronica.page{background-color:#fff !important;border:1px solid #cccccc !important;'
-            . 'border-radius:3px !important;box-shadow:0 2px 12px rgba(0,0,0,0.12) !important;'
-            . 'margin:16px auto 32px !important;padding:28px 32px !important;box-sizing:border-box !important;'
-            . 'max-width:1000px !important;width:100% !important;min-width:0 !important;}'
-            // Il foglio dichiara 800px fissi per ogni tabella: su una pagina da
-            // 1000 il resto restava bianco a destra e le colonne dei totali,
-            // larghe 50–100px, mandavano le intestazioni a capo su tre righe.
-            . '#fattura-elettronica #tbHeader,'
-            . '#fattura-elettronica table.tbFoglio,'
-            . '#fattura-elettronica table.tbTitolo{width:100% !important;max-width:100% !important;}'
-            // Le due celle dell'intestazione avevano altezza fissa: un blocco
-            // con più righe (indirizzo, regime, codice fiscale) usciva dal bordo.
-            . '#fattura-elettronica .tdHead{height:auto !important;padding:7px 9px !important;vertical-align:top !important;}'
-            . '#fattura-elettronica .tdHead{word-break:break-word;overflow-wrap:anywhere;}'
-            . '#fattura-elettronica .headContent{margin-left:0 !important;}'
-            . '#fattura-elettronica .headerLabel{display:block;margin-bottom:2px;}'
-            . '#fattura-elettronica table.tbFoglio th{font-size:11.5px !important;line-height:1.3;'
-            . 'padding:5px 6px !important;vertical-align:bottom;}'
-            . '#fattura-elettronica table.tbFoglio td{font-size:12px !important;padding:4px 6px !important;}'
-            // Righe di una tabella lunga senza alcun separatore: il bordo stava
-            // solo sul tbody, quindi due articoli si leggevano come una riga sola.
-            // Grigio come il resto della griglia: in nero, e con la precedenza
-            // sulla regola dei bordi, era l'unica linea a pesare quanto il testo.
-            . '#fattura-elettronica table.tbFoglio tr + tr > td{border-top:1px solid #c9ced6 !important;}'
-            // Le cifre sono allineate a destra e le loro intestazioni no.
-            . '#fattura-elettronica th.perc,#fattura-elettronica th.perc2,'
-            . '#fattura-elettronica th.import,#fattura-elettronica th.import2,'
-            . '#fattura-elettronica th.ximport{text-align:right !important;}'
-            // Larghezze secondo il contenuto. Il foglio impone table-layout
-            // fixed e misure in pixel per ogni colonna numerica: alla
-            // descrizione restava l'avanzo (78px su un portatile, meno del
-            // codice articolo) e le intestazioni si spezzavano a metà parola.
-            // Con il layout automatico le colonne di cifre si stringono sul
-            // dato, che non va mai a capo, e la descrizione prende il resto.
-            . '#fattura-elettronica table.tbFoglio{table-layout:auto !important;}'
-            . '#fattura-elettronica table.tbFoglio th{width:auto !important;overflow-wrap:normal;word-break:normal;}'
-            . '#fattura-elettronica table.tbFoglio td{overflow-wrap:break-word;}'
-            . '#fattura-elettronica table.tbFoglio td.import,'
-            . '#fattura-elettronica table.tbFoglio td.import2,'
-            . '#fattura-elettronica table.tbFoglio td.ximport,'
-            . '#fattura-elettronica table.tbFoglio td.data{white-space:nowrap;}'
-            // Tabella degli articoli (l'unica con la colonna quantità): la
-            // seconda colonna è la descrizione. Il codice, spesso una stringa
-            // senza spazi, può invece spezzarsi ovunque.
-            . '#fattura-elettronica table.tbFoglio:has(th.import2) th:nth-child(2){width:40% !important;}'
-            . '#fattura-elettronica table.tbFoglio:has(th.import2) th:first-child{width:14% !important;}'
-            . '#fattura-elettronica table.tbFoglio:has(th.import2) td:first-child{overflow-wrap:anywhere;}'
-            // Design del foglio. La griglia nera piena su ogni cella pesava più
-            // delle cifre: linee interne in un neutro freddo, contorno un filo
-            // più fermo, intestazioni su una tinta sola invece di grigio e
-            // ciano. In stampa le linee tornano nere, perché il foglio può
-            // finire su carta.
-            . '#fattura-elettronica table.tbFoglio th,'
-            . '#fattura-elettronica table.tbTitolo th,'
-            . '#fattura-elettronica table.tbFoglio td,'
-            . '#fattura-elettronica .tdHead{border-color:#c9ced6 !important;}'
-            . '#fattura-elettronica #tbHeader,'
-            . '#fattura-elettronica table.tbHeader{border-color:#9aa2ac !important;border-width:1px !important;}'
-            . '#fattura-elettronica table.tbFoglio tbody{border-color:#9aa2ac !important;}'
-            . '#fattura-elettronica table.tbFoglio th,'
-            . '#fattura-elettronica table.tbTitolo th{background:#eef1f5 !important;'
-            . 'color:#2b3038 !important;font-weight:600 !important;}'
-            // Cifre a larghezza fissa: gli importi in colonna restano incolonnati
-            // anche quando cambiano le dimensioni dei numeri.
-            . '#fattura-elettronica table.tbFoglio td{font-variant-numeric:tabular-nums;}'
-            . '#fattura-elettronica .headerLabel{display:block;color:#5b6472 !important;'
-            . 'font-size:11px;text-transform:uppercase;letter-spacing:.06em;}'
-            . '#fattura-elettronica .separa{height:14px !important;}'
-            . '@media print{#fattura-elettronica table.tbFoglio th,'
-            . '#fattura-elettronica table.tbTitolo th,'
-            . '#fattura-elettronica table.tbFoglio td,'
-            . '#fattura-elettronica .tdHead,'
-            . '#fattura-elettronica #tbHeader,'
-            . '#fattura-elettronica table.tbFoglio tbody{border-color:#000 !important;}}'
-            // Il foglio chiede Segoe UI, che c'è solo su Windows: su Mac e Linux
-            // usciva Geneva o Verdana, larghi e diversi a ogni sistema. Il
-            // carattere di sistema legge come l'app su ognuno. Le dimensioni
-            // erano cinque (10, 11, 11,5, 12 e 13,3px, dai small e x-small del
-            // foglio): i dati stanno a 12px ovunque, le intestazioni a 11px.
-            . '#fattura-elettronica.page{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif !important;'
-            . 'font-size:12px;line-height:1.4;}'
-            . '#fattura-elettronica.page .tableHead,'
-            . '#fattura-elettronica.page .tx-small,'
-            . '#fattura-elettronica.page table.tbNoBorder{font-size:12px !important;}'
-            . '#fattura-elettronica.page .tx-xsmall{font-size:11px !important;}'
-            // Il titolo delle sezioni (Riepiloghi IVA e totali) restava a 10px,
-            // più piccolo delle intestazioni di colonna che introduce.
-            . '#fattura-elettronica table.tbTitolo th{font-size:11px !important;letter-spacing:.06em;padding:5px 6px !important;}'
-            . '#fattura-elettronica table.tbNoBorder{width:100% !important;max-width:100% !important;}'
-            // Il totale documento è la cifra che si cerca: era scritto come
-            // l'importo del bollo accanto. È l'ultima cella della riga sotto
-            // l'intestazione che lo annuncia (l'unica che finisce con un
-            // th colspan=4).
-            . '#fattura-elettronica table.tbFoglio tr:has(> th[colspan="4"]:last-child) + tr > td:last-child'
-            . '{font-weight:700;font-size:13px !important;}'
-            // Su uno schermo stretto la tabella degli articoli è più larga del
-            // foglio anche col layout automatico: il foglio la tagliava, e
-            // l'ultima colonna (il prezzo totale) spariva. Ora il foglio scorre.
-            . '#fattura-elettronica.page{overflow-x:auto;}';
+        $css = <<<'CSS'
+/* Foglio: carattere di sistema (il .xsl chiede Segoe UI, che c'è solo su
+   Windows), 12px per i dati, 11px per le intestazioni. Su uno schermo stretto
+   il foglio scorre invece di tagliare l'ultima colonna degli articoli. */
+#fattura-elettronica.page {
+  background: #fff !important; color: #1f2430;
+  border: 1px solid #dde1e7 !important; border-radius: 8px !important;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, .10) !important;
+  margin: 16px auto 32px !important; padding: 36px 40px !important;
+  max-width: 1000px !important; width: 100% !important; min-width: 0 !important;
+  box-sizing: border-box !important; overflow-x: auto;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 12px; line-height: 1.45;
+}
+#fattura-elettronica.page .tableHead,
+#fattura-elettronica.page .tx-small,
+#fattura-elettronica.page table.tbNoBorder { font-size: 12px !important; }
+#fattura-elettronica.page .tx-xsmall { font-size: 11px !important; }
+
+/* Le tabelle dichiarano 800px fissi: prendono la larghezza del foglio. */
+#fattura-elettronica #tbHeader,
+#fattura-elettronica table.tbFoglio,
+#fattura-elettronica table.tbTitolo,
+#fattura-elettronica table.tbNoBorder { width: 100% !important; max-width: 100% !important; }
+
+/* Emittente e cliente: due schede affiancate su un fondo tenue al posto
+   delle due celle con il bordo nero. Le etichette restano nel testo del
+   foglio («Codice fiscale: …»): si attenuano, e il valore in <span> prende
+   peso. Le righe che il foglio lascia vuote non occupano spazio. */
+#fattura-elettronica #tbHeader {
+  border: 0 !important; border-collapse: separate !important;
+  border-spacing: 12px 0 !important; margin: 0 -12px 8px !important;
+  width: calc(100% + 24px) !important; max-width: none !important;
+}
+#fattura-elettronica .tdHead {
+  height: auto !important; vertical-align: top !important;
+  background: #f6f8fa; border: 1px solid #e3e7ec !important; border-radius: 8px;
+  padding: 14px 16px !important; color: #5b6472;
+  overflow-wrap: anywhere;
+}
+#fattura-elettronica .tableHead td { padding: 0 !important; }
+#fattura-elettronica .headContent { margin: 0 0 2px !important; }
+#fattura-elettronica .headContent:empty { display: none; }
+#fattura-elettronica .headContent span { color: #1f2430; font-weight: 600; }
+/* «Comune: <span>…</span> Provincia: <span>…</span>» sta tutto dentro un
+   altro span: quello esterno resta testo d'etichetta. */
+#fattura-elettronica .headContent > span:has(span) { color: inherit; font-weight: 400; }
+#fattura-elettronica .headContent span span { color: #1f2430; font-weight: 600; }
+#fattura-elettronica .headerLabel {
+  display: block; margin-bottom: 8px; color: #0b6cb0 !important;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+}
+
+/* Tabelle: niente griglia. Intestazioni piccole in maiuscoletto su un filo,
+   righe separate da una linea sottile, cifre allineate a destra e in
+   colonna. Il layout automatico stringe le colonne di cifre sul dato e lascia
+   alla descrizione il resto. */
+#fattura-elettronica table.tbFoglio {
+  table-layout: auto !important; border-collapse: collapse !important; margin: 0;
+}
+#fattura-elettronica table.tbFoglio,
+#fattura-elettronica table.tbFoglio tbody { border: 0 !important; }
+#fattura-elettronica table.tbFoglio th {
+  width: auto !important; background: transparent !important; color: #5b6472 !important;
+  font-size: 10.5px !important; font-weight: 600 !important; line-height: 1.3;
+  text-transform: uppercase; letter-spacing: .04em; text-align: left;
+  padding: 8px 8px 6px !important; vertical-align: bottom;
+  border: 0 !important; border-bottom: 1.5px solid #cfd5dd !important;
+  overflow-wrap: normal; word-break: normal;
+}
+#fattura-elettronica table.tbFoglio td {
+  font-size: 12px !important; padding: 7px 8px !important; color: #1f2430;
+  border: 0 !important; border-bottom: 1px solid #eceff3 !important;
+  font-variant-numeric: tabular-nums; overflow-wrap: break-word;
+}
+#fattura-elettronica table.tbFoglio th:first-child,
+#fattura-elettronica table.tbFoglio td:first-child { padding-left: 0 !important; }
+#fattura-elettronica table.tbFoglio th:last-child,
+#fattura-elettronica table.tbFoglio td:last-child { padding-right: 0 !important; }
+#fattura-elettronica th.perc, #fattura-elettronica th.perc2,
+#fattura-elettronica th.import, #fattura-elettronica th.import2,
+#fattura-elettronica th.ximport { text-align: right !important; }
+#fattura-elettronica table.tbFoglio td.import,
+#fattura-elettronica table.tbFoglio td.import2,
+#fattura-elettronica table.tbFoglio td.ximport,
+#fattura-elettronica table.tbFoglio td.data { white-space: nowrap; }
+#fattura-elettronica table.tbFoglio td:has(> div.import) { text-align: right; white-space: nowrap; }
+
+/* Articoli (l'unica tabella con la colonna quantità): la descrizione ha lo
+   spazio maggiore, il codice può spezzarsi ovunque. */
+#fattura-elettronica table.tbFoglio:has(th.import2) th:nth-child(2) { width: 52% !important; }
+#fattura-elettronica table.tbFoglio:has(th.import2) th:first-child { width: 14% !important; }
+#fattura-elettronica table.tbFoglio:has(th.import2) td:first-child { overflow-wrap: anywhere; }
+
+/* Titolo di sezione (Riepiloghi IVA e totali): una riga blu su un filo, non
+   un'intestazione di tabella colorata. */
+#fattura-elettronica table.tbTitolo { margin: 0; }
+#fattura-elettronica table.tbTitolo th {
+  background: transparent !important; border: 0 !important;
+  border-bottom: 2px solid #0b6cb0 !important; color: #0b6cb0 !important;
+  font-size: 11px !important; font-weight: 700 !important;
+  text-transform: uppercase; letter-spacing: .06em; text-align: left;
+  padding: 0 0 6px !important;
+}
+#fattura-elettronica .separa { height: 22px !important; }
+
+/* Le intestazioni di bollo e totale stanno nel corpo della tabella dei
+   riepiloghi: si staccano dalla riga sopra con un po' d'aria. */
+#fattura-elettronica table.tbFoglio tbody th { padding-top: 14px !important; }
+
+/* Il totale documento è la cifra che si cerca: l'ultima cella della riga sotto
+   l'unica intestazione che finisce con un th colspan=4. */
+#fattura-elettronica table.tbFoglio tr:has(> th[colspan="4"]:last-child) > th:last-child {
+  color: #0b6cb0 !important; text-align: right !important;
+}
+#fattura-elettronica table.tbFoglio tr:has(> th[colspan="4"]:last-child) + tr > td:last-child {
+  font-size: 16px !important; font-weight: 700; color: #0f172a;
+  background: #eef5fb; border-bottom: 2px solid #0b6cb0 !important;
+  padding: 10px 12px !important;
+}
+
+@media (max-width: 768px) {
+  #fattura-elettronica.page { padding: 18px 14px !important; }
+  #fattura-elettronica #tbHeader,
+  #fattura-elettronica #tbHeader > tbody,
+  #fattura-elettronica #tbHeader > tbody > tr,
+  #fattura-elettronica #tbHeader .tdHead { display: block; width: auto !important; }
+  #fattura-elettronica #tbHeader { margin: 0 0 8px !important; }
+  #fattura-elettronica #tbHeader .tdHead + .tdHead { margin-top: 10px; }
+}
+
+/* In stampa il foglio finisce su carta: niente fondi né ombre, linee scure. */
+@media print {
+  #fattura-elettronica.page { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+  #fattura-elettronica .tdHead { background: #fff; border-color: #9aa2ac !important; }
+  #fattura-elettronica table.tbFoglio th { border-bottom-color: #000 !important; }
+  #fattura-elettronica table.tbFoglio td { border-bottom-color: #9aa2ac !important; }
+}
+CSS;
+
+        // Commenti fuori e spazi compressi: il CSS finisce in ogni anteprima.
+        $css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
+
+        return trim((string) preg_replace('/\s+/', ' ', $css));
     }
 
     /**
