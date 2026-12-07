@@ -301,19 +301,15 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
                     </ul>
                 <?php endif; ?>
 
+                <?php /* Niente campo per il nome: la passkey prende da sola
+                         «browser su sistema · data», e un doppione un numero. */ ?>
                 <form id="ip-passkey-register" class="ip-sec-row ip-passkey-register">
-                    <label for="passkey_name"><?= trans('passkey_name_label', '', 'Nome della nuova passkey') ?></label>
-                    <div class="ip-sec-form ip-field-row">
-                        <input type="text" name="passkey_name" id="passkey_name" class="form-control"
-                               placeholder="<?= esc(trans('passkey_name_placeholder', '', 'Nome del dispositivo (es. iPhone di Marco)'), 'attr') ?>" maxlength="100">
-                        <button type="button" class="btn btn-sm btn-primary ip-passkey-btn" id="ip-passkey-add"
-                                data-webauthn="register" data-status="ip-webauthn-status"
-                                data-name-input="#passkey_name"
-                                data-busy="<?= esc(trans('passkey_busy', '', 'Attendi la richiesta sul dispositivo…'), 'attr') ?>">
-                            <?= $passkeyMark ?>
-                            <?= trans('passkey_register', '', 'Registra una passkey') ?>
-                        </button>
-                    </div>
+                    <button type="button" class="btn btn-sm btn-primary ip-passkey-btn" id="ip-passkey-add"
+                            data-webauthn="register" data-status="ip-webauthn-status"
+                            data-busy="<?= esc(trans('passkey_busy', '', 'Attendi la richiesta sul dispositivo…'), 'attr') ?>">
+                        <?= $passkeyMark ?>
+                        <?= trans('passkey_register', '', 'Registra una passkey') ?>
+                    </button>
                     <p class="ip-webauthn-status" id="ip-webauthn-status" role="status" aria-live="polite"></p>
                 </form>
             </div>

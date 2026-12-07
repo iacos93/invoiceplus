@@ -445,7 +445,8 @@
   margin: 0;
   padding: var(--ip-card-body-y) var(--ip-card-pad-x) 0;
   color: var(--ip-text-muted);
-  max-width: 80ch;
+  /* Nessun limite di larghezza: il testo segue la card e va a capo solo
+     dove la card finisce, non a una misura scelta a parte. */
 }
 .ip-portal-access__list { list-style: none; margin: 0; padding: 0; }
 .ip-portal-access__row {

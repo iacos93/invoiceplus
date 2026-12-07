@@ -62,7 +62,6 @@
 .empty-state .empty-state-text {
   font-size: var(--ip-text-md);
   margin: 0 auto;
-  max-width: 60ch;
 }
 /* Il pulsante d'azione sotto il testo: senza distacco toccava l'ultima riga
    (Importa dati, prima importazione). */

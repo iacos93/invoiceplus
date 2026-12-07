@@ -316,7 +316,12 @@
    a 12px su tutti i lati il contenuto stava 6px fuori asse, ma portare tutte
    le celle a 18 avrebbe rubato ~80px di larghezza alle liste più fitte. */
 .ip-table-card .table > thead > tr > th,
-.ip-table-card .table > tbody > tr > td {
+.ip-table-card .table > tbody > tr > td,
+.ip-table-card .table > tfoot > tr > td,
+.ip-table-card .table > tfoot > tr > th {
+  /* Anche la riga dei totali: senza, prendeva gli 8px di Bootstrap e le sue
+     cifre uscivano 4px fuori dalla colonna che chiudono (Liquidazione IVA,
+     Utile e imposte). */
   padding: 9px 12px;
 }
 /* Le intestazioni di colonna sono etichette di una o due parole: spezzate

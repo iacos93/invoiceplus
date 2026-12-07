@@ -944,6 +944,10 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 .ip-vat-zero { color: var(--ip-text-muted); }
 .ip-vat-due { font-weight: 600; color: var(--ip-text-strong); }
 .ip-vat-next > td { background: color-mix(in srgb, var(--ip-primary) 8%, transparent); }
+/* Con il mouse sopra, la scadenza in arrivo prende lo stesso fondo di ogni
+   altra riga, su tutte le celle: il suo tenue accento non deve restare sul
+   lato quando le altre celle si accendono. */
+.table-hover > tbody > tr.ip-vat-next:hover > td { background: var(--ip-primary-soft); }
 .ip-vat-next > td:first-child { box-shadow: inset 3px 0 0 var(--ip-primary); }
 .ip-vat-next__tag {
   display: inline-block;

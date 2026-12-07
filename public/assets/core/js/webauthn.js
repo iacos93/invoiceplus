@@ -269,7 +269,6 @@
 
     async function runRegister(button) {
         var statusEl = document.getElementById(button.dataset.status);
-        var nameInput = document.querySelector(button.dataset.nameInput || '');
 
         setBusy(button, true);
         setStatus(statusEl, button.dataset.busy || 'Attendi il prompt del dispositivo…');
@@ -282,7 +281,6 @@
             var credential = await navigator.credentials.create({ publicKey: preparePublicKey(options.publicKey) });
 
             var payload = credentialToPayload(credential);
-            payload.passkey_name = nameInput ? nameInput.value : '';
 
             await api(ENDPOINTS.register.verify, payload);
 

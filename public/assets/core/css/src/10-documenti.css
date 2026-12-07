@@ -40,6 +40,11 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-md);
   font-weight: 600;
   margin: 0;
+  /* Come l'etichetta delle altre card (.ip-table-card-label): senza, l'h2
+     portava l'interlinea stretta dei titoli e la testata di una sezione
+     usciva di 4px più bassa di quella della card accanto, nella stessa
+     pagina (Liquidazione IVA, impostazioni, schede documento). */
+  line-height: inherit;
   letter-spacing: -0.01em;
 }
 .ip-doc-section__hint {
@@ -70,8 +75,10 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  /* 21px come l'interlinea del titolo accanto: a 22 spingeva la testata a
+     51px invece di 50. */
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   background: var(--ip-text);
   color: var(--ip-bg-card);
@@ -194,7 +201,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 /* L'aiuto della ripartizione spiega un caso raro in una frase lunga: a tutta
    sezione supererebbe i 160 caratteri per riga e si rileggerebbe con fatica. */
-.payment-split-help { max-width: 78ch; }
 
 /* Etichetta di campo: una sola definizione (prima la tipografia stava in una
    regola duplicata 4000 righe più avanti, insieme al resto del blocco export).
@@ -634,24 +640,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-doc-section__body > .ip-doc-note {
   margin-top: var(--ip-space-6);
 }
-/* Le note che valgono per tutta la sezione o per tutta la card — non l'aiuto
-   di un campo, che resta largo quanto il campo — tornano a una misura di
-   lettura: senza, su un monitor largo la riga arrivava a ~190 caratteri e si
-   perdeva il segno. 80ch è la misura che il foglio usa già per le note del
-   caricamento documenti: a 12px sono ~70 lettere per riga, il taglio di un
-   testo secondario. Un gradino più largo (100ch) dava 100-110 lettere per
-   riga, fuori misura per testo piccolo e diverso da ogni altra nota.
-   Stessa misura per l'aiuto di una casella di spunta: la casella è larga
-   quanto la sua etichetta, e sotto un campo a tutta larghezza l'aiuto correva
-   per tutta la scheda, con righe da 113 caratteri e l'ultima da tre parole
-   (l'incasso buono della scheda fattura elettronica). Dentro una colonna a
-   metà il limite non serve, perché la colonna è già più stretta. */
-:is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help),
-.ip-doc-note,
-.ip-doc-field--full > .form-check ~ :is(.ip-field-help, .ip-number-help) {
-  max-width: 80ch;
-}
-
 /* Etichetta "obsoleto" accanto al nome di un campo mantenuto per sola
    compatibilita' (es. l'IBAN nel profilo utente, superato dai Conti di saldo):
    dice che il campo non e' il posto giusto per inserire quel dato, senza

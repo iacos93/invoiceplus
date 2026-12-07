@@ -884,7 +884,6 @@
      correva per oltre 180 caratteri, la stessa lunghezza che rende faticose
      da seguire le note delle sezioni. Stessa misura delle altre note del
      foglio (80ch, ~70 lettere per riga), non una sua. */
-  max-width: 80ch;
 }
 
 /* Sottotitolo dei gruppi di campi condizionali (es. canali SdI). */

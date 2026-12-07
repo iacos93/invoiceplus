@@ -474,7 +474,6 @@ html[data-theme="dark"] .ip-client-form #content .card:has(.ip-field-help.mb-3) 
    puntati e note, e per arrivare al pulsante si leggevano tre paragrafi. */
 .ip-ie-desc{
   margin: 0 0 12px;
-  max-width: 62ch;
   line-height: 1.5;
   color: var(--ip-text-muted);
 }
@@ -516,7 +515,7 @@ html[data-theme="dark"] .ip-client-form #content .card:has(.ip-field-help.mb-3) 
    ("Parti dal modello…", "Scegli cosa, quando e come.") ripetevano il titolo
    della pagina con un registro diverso dal resto dell'app. */
 .ip-import-intro{ margin: 0 0 var(--ip-space-6); }
-.ip-import-intro__desc{ font-size: var(--ip-text-base); line-height:1.55; color:var(--ip-text-muted); margin:0; max-width:80ch; }
+.ip-import-intro__desc{ font-size: var(--ip-text-base); line-height:1.55; color:var(--ip-text-muted); margin:0; }
 .ip-import-steps{
   display:flex; gap: var(--ip-space-6); margin-top:12px; flex-wrap:wrap;
 }
@@ -665,7 +664,7 @@ html[data-theme="dark"] .ip-import-badge.is-available{ background:#1c271d; color
 .ip-export-intro__title{
   font-family:var(--ip-display); font-size:1.35rem; font-weight:650; letter-spacing:-.02em; margin:0; line-height:1.2;
 }
-.ip-export-intro__desc{ font-size: var(--ip-text-base); line-height:1.6; color:var(--ip-text-muted); margin:8px 0 0; max-width:58ch; }
+.ip-export-intro__desc{ font-size: var(--ip-text-base); line-height:1.6; color:var(--ip-text-muted); margin:8px 0 0; }
 
 /* — gruppi — sottrazione: niente cornici annidate, solo titolo + griglia ariosa */
 .ip-export-groups{ display:grid; gap: var(--ip-space-9); }
@@ -801,7 +800,7 @@ html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2
 
 .ip-import-intro__order{
   display:flex; gap: var(--ip-space-4); align-items:flex-start;
-  margin:12px 0 0; padding:9px 11px; max-width:72ch;
+  margin:12px 0 0; padding:9px 11px;
   font-size: var(--ip-text-sm); line-height:1.5; color:var(--ip-text-muted);
   background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:var(--ip-radius);
 }

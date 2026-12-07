@@ -175,7 +175,6 @@
 /* Ora che l'aiuto sta su una riga piena serve una misura di lettura: oltre
    80ch una frase da 200 caratteri diventa una riga che attraversa tutto lo
    schermo e si rilegge con fatica. */
-.ip-file-drop .ip-field-help { max-width: 80ch; }
 
 /* Due card affiancate: a sinistra il gesto (il campo, la categoria), a destra
    cosa succede al caricamento. Su una riga sola le istruzioni finivano sotto

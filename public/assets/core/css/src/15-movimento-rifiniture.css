@@ -1326,7 +1326,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   background: var(--ip-bg-card); border: 1px solid var(--ip-border); border-radius: var(--ip-radius);
 }
 .ip-first-steps__title { font-family: var(--ip-display); font-size: 1.25rem; margin: 0; }
-.ip-first-steps__lead { margin: 6px 0 0; max-width: 56ch; color: var(--ip-text-muted); line-height: 1.5; }
+.ip-first-steps__lead { margin: 6px 0 0; color: var(--ip-text-muted); line-height: 1.5; }
 .ip-first-steps__meter { min-width: 180px; flex: 0 1 220px; }
 .ip-first-steps__count { margin: 0 0 6px; font-family: var(--ip-mono); font-size: var(--ip-text-lg); text-align: right; }
 .ip-first-steps__bar { height: 8px; border-radius: 999px; background: var(--ip-border-soft); overflow: hidden; }
@@ -1693,4 +1693,21 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   font-family: var(--ip-mono);
   font-size: var(--ip-text-xs);
   opacity: 0.7;
+}
+
+/* Testate di card: stessa altezza minima per tutte le famiglie (card,
+   sezioni documento, card elenco). Chi ha filtri o pulsanti dentro cresce,
+   ma una testata col solo titolo è sempre alta uguale. */
+.card > .card-header,
+.ip-doc-section > .ip-doc-section__head {
+  min-height: var(--ip-card-head-h);
+  box-sizing: border-box;
+}
+
+/* Il primo elemento del corpo di una card parte dal rientro della card, non
+   dal rientro più il margine che il suo stile porta per stare sotto qualcosa:
+   l'aiuto della card «Comunicazione delle liquidazioni» cominciava a 22px
+   dal bordo della testata invece di 16, come il corpo delle card accanto. */
+:is(.ip-doc-section__body, .card-body) > :first-child:is(.ip-field-help, .ip-number-help, .ip-doc-note, .ip-card-empty) {
+  margin-top: 0;
 }

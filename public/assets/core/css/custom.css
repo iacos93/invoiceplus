@@ -475,6 +475,12 @@ a:hover {
      dentro con lo stesso respiro. */
   --ip-card-pad-x:   18px;
   --ip-card-head-y:  14px;
+  /* Altezza minima di una testata col solo titolo: 14 + 21 (interlinea di
+     un titolo da 14px) + 14 + il filo. Senza, dipendeva da cosa ci stava
+     dentro: 46px con un h2, 48 con un'etichetta, 51 con il pallino del
+     passo, 50 con un titolo qualsiasi: nella stessa pagina due card vicine
+     non avevano la testata alla stessa altezza. */
+  --ip-card-head-h:  50px;
   --ip-card-body-y:  16px;
   --ip-card-foot-y:  10px;
   --ip-sidebar-width: 236px;
@@ -2745,7 +2751,6 @@ input[type="radio"]:disabled {
 .empty-state .empty-state-text {
   font-size: var(--ip-text-md);
   margin: 0 auto;
-  max-width: 60ch;
 }
 /* Il pulsante d'azione sotto il testo: senza distacco toccava l'ultima riga
    (Importa dati, prima importazione). */
@@ -3892,7 +3897,12 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
    a 12px su tutti i lati il contenuto stava 6px fuori asse, ma portare tutte
    le celle a 18 avrebbe rubato ~80px di larghezza alle liste più fitte. */
 .ip-table-card .table > thead > tr > th,
-.ip-table-card .table > tbody > tr > td {
+.ip-table-card .table > tbody > tr > td,
+.ip-table-card .table > tfoot > tr > td,
+.ip-table-card .table > tfoot > tr > th {
+  /* Anche la riga dei totali: senza, prendeva gli 8px di Bootstrap e le sue
+     cifre uscivano 4px fuori dalla colonna che chiudono (Liquidazione IVA,
+     Utile e imposte). */
   padding: 9px 12px;
 }
 /* Le intestazioni di colonna sono etichette di una o due parole: spezzate
@@ -4991,7 +5001,6 @@ tr.empty-row .empty-icon { color: var(--ip-primary); opacity: 0.5; margin-right:
    vuoto, non un secondo messaggio. Su una riga sola con i punti mediani a
    separare le voci; su telefono vanno a capo da soli. */
 tr.empty-row .empty-filters {
-  max-width: 46ch;
   margin: 8px auto 0;
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
@@ -5593,7 +5602,6 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-sec-list > .ip-sec-row + .ip-sec-row { border-top: 1px solid var(--ip-border-soft); }
 .ip-sec-text,
 .ip-sec-note {
-  max-width: 68ch;
   margin: 0;
   line-height: 1.55;
 }
@@ -5835,7 +5843,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   margin: 0;
 }
 /* Il pulsante eredita da quello del login la larghezza piena: qui sta di
-   fianco al campo. */
+   fianco al campo. Ora il campo non c'è più e il pulsante sta da solo. */
 .ip-passkey-register .ip-passkey-btn { width: auto; }
 .ip-passkey-register .ip-passkey-mark { width: 16px; height: 16px; }
 /* La riga di stato vuota non deve lasciare un vuoto sotto il campo. */
@@ -6384,7 +6392,8 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   margin: 0;
   padding: var(--ip-card-body-y) var(--ip-card-pad-x) 0;
   color: var(--ip-text-muted);
-  max-width: 80ch;
+  /* Nessun limite di larghezza: il testo segue la card e va a capo solo
+     dove la card finisce, non a una misura scelta a parte. */
 }
 .ip-portal-access__list { list-style: none; margin: 0; padding: 0; }
 .ip-portal-access__row {
@@ -8021,6 +8030,10 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 .ip-vat-zero { color: var(--ip-text-muted); }
 .ip-vat-due { font-weight: 600; color: var(--ip-text-strong); }
 .ip-vat-next > td { background: color-mix(in srgb, var(--ip-primary) 8%, transparent); }
+/* Con il mouse sopra, la scadenza in arrivo prende lo stesso fondo di ogni
+   altra riga, su tutte le celle: il suo tenue accento non deve restare sul
+   lato quando le altre celle si accendono. */
+.table-hover > tbody > tr.ip-vat-next:hover > td { background: var(--ip-primary-soft); }
 .ip-vat-next > td:first-child { box-shadow: inset 3px 0 0 var(--ip-primary); }
 .ip-vat-next__tag {
   display: inline-block;
@@ -8077,6 +8090,11 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-size: var(--ip-text-md);
   font-weight: 600;
   margin: 0;
+  /* Come l'etichetta delle altre card (.ip-table-card-label): senza, l'h2
+     portava l'interlinea stretta dei titoli e la testata di una sezione
+     usciva di 4px più bassa di quella della card accanto, nella stessa
+     pagina (Liquidazione IVA, impostazioni, schede documento). */
+  line-height: inherit;
   letter-spacing: -0.01em;
 }
 .ip-doc-section__hint {
@@ -8107,8 +8125,10 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  /* 21px come l'interlinea del titolo accanto: a 22 spingeva la testata a
+     51px invece di 50. */
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   background: var(--ip-text);
   color: var(--ip-bg-card);
@@ -8231,7 +8251,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 /* L'aiuto della ripartizione spiega un caso raro in una frase lunga: a tutta
    sezione supererebbe i 160 caratteri per riga e si rileggerebbe con fatica. */
-.payment-split-help { max-width: 78ch; }
 
 /* Etichetta di campo: una sola definizione (prima la tipografia stava in una
    regola duplicata 4000 righe più avanti, insieme al resto del blocco export).
@@ -8671,24 +8690,6 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-doc-section__body > .ip-doc-note {
   margin-top: var(--ip-space-6);
 }
-/* Le note che valgono per tutta la sezione o per tutta la card — non l'aiuto
-   di un campo, che resta largo quanto il campo — tornano a una misura di
-   lettura: senza, su un monitor largo la riga arrivava a ~190 caratteri e si
-   perdeva il segno. 80ch è la misura che il foglio usa già per le note del
-   caricamento documenti: a 12px sono ~70 lettere per riga, il taglio di un
-   testo secondario. Un gradino più largo (100ch) dava 100-110 lettere per
-   riga, fuori misura per testo piccolo e diverso da ogni altra nota.
-   Stessa misura per l'aiuto di una casella di spunta: la casella è larga
-   quanto la sua etichetta, e sotto un campo a tutta larghezza l'aiuto correva
-   per tutta la scheda, con righe da 113 caratteri e l'ultima da tre parole
-   (l'incasso buono della scheda fattura elettronica). Dentro una colonna a
-   metà il limite non serve, perché la colonna è già più stretta. */
-:is(.ip-doc-section__body, .card-body) > :is(.ip-field-help, .ip-number-help),
-.ip-doc-note,
-.ip-doc-field--full > .form-check ~ :is(.ip-field-help, .ip-number-help) {
-  max-width: 80ch;
-}
-
 /* Etichetta "obsoleto" accanto al nome di un campo mantenuto per sola
    compatibilita' (es. l'IBAN nel profilo utente, superato dai Conti di saldo):
    dice che il campo non e' il posto giusto per inserire quel dato, senza
@@ -10511,7 +10512,6 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
      correva per oltre 180 caratteri, la stessa lunghezza che rende faticose
      da seguire le note delle sezioni. Stessa misura delle altre note del
      foglio (80ch, ~70 lettere per riga), non una sua. */
-  max-width: 80ch;
 }
 
 /* Sottotitolo dei gruppi di campi condizionali (es. canali SdI). */
@@ -12891,7 +12891,6 @@ html[data-theme="dark"] .ip-client-form #content .card:has(.ip-field-help.mb-3) 
    puntati e note, e per arrivare al pulsante si leggevano tre paragrafi. */
 .ip-ie-desc{
   margin: 0 0 12px;
-  max-width: 62ch;
   line-height: 1.5;
   color: var(--ip-text-muted);
 }
@@ -12933,7 +12932,7 @@ html[data-theme="dark"] .ip-client-form #content .card:has(.ip-field-help.mb-3) 
    ("Parti dal modello…", "Scegli cosa, quando e come.") ripetevano il titolo
    della pagina con un registro diverso dal resto dell'app. */
 .ip-import-intro{ margin: 0 0 var(--ip-space-6); }
-.ip-import-intro__desc{ font-size: var(--ip-text-base); line-height:1.55; color:var(--ip-text-muted); margin:0; max-width:80ch; }
+.ip-import-intro__desc{ font-size: var(--ip-text-base); line-height:1.55; color:var(--ip-text-muted); margin:0; }
 .ip-import-steps{
   display:flex; gap: var(--ip-space-6); margin-top:12px; flex-wrap:wrap;
 }
@@ -13082,7 +13081,7 @@ html[data-theme="dark"] .ip-import-badge.is-available{ background:#1c271d; color
 .ip-export-intro__title{
   font-family:var(--ip-display); font-size:1.35rem; font-weight:650; letter-spacing:-.02em; margin:0; line-height:1.2;
 }
-.ip-export-intro__desc{ font-size: var(--ip-text-base); line-height:1.6; color:var(--ip-text-muted); margin:8px 0 0; max-width:58ch; }
+.ip-export-intro__desc{ font-size: var(--ip-text-base); line-height:1.6; color:var(--ip-text-muted); margin:8px 0 0; }
 
 /* — gruppi — sottrazione: niente cornici annidate, solo titolo + griglia ariosa */
 .ip-export-groups{ display:grid; gap: var(--ip-space-9); }
@@ -13218,7 +13217,7 @@ html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2
 
 .ip-import-intro__order{
   display:flex; gap: var(--ip-space-4); align-items:flex-start;
-  margin:12px 0 0; padding:9px 11px; max-width:72ch;
+  margin:12px 0 0; padding:9px 11px;
   font-size: var(--ip-text-sm); line-height:1.5; color:var(--ip-text-muted);
   background:var(--ip-bg); border:1px dashed var(--ip-border); border-radius:var(--ip-radius);
 }
@@ -13450,7 +13449,6 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
 /* Ora che l'aiuto sta su una riga piena serve una misura di lettura: oltre
    80ch una frase da 200 caratteri diventa una riga che attraversa tutto lo
    schermo e si rilegge con fatica. */
-.ip-file-drop .ip-field-help { max-width: 80ch; }
 
 /* Due card affiancate: a sinistra il gesto (il campo, la categoria), a destra
    cosa succede al caricamento. Su una riga sola le istruzioni finivano sotto
@@ -15477,7 +15475,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   background: var(--ip-bg-card); border: 1px solid var(--ip-border); border-radius: var(--ip-radius);
 }
 .ip-first-steps__title { font-family: var(--ip-display); font-size: 1.25rem; margin: 0; }
-.ip-first-steps__lead { margin: 6px 0 0; max-width: 56ch; color: var(--ip-text-muted); line-height: 1.5; }
+.ip-first-steps__lead { margin: 6px 0 0; color: var(--ip-text-muted); line-height: 1.5; }
 .ip-first-steps__meter { min-width: 180px; flex: 0 1 220px; }
 .ip-first-steps__count { margin: 0 0 6px; font-family: var(--ip-mono); font-size: var(--ip-text-lg); text-align: right; }
 .ip-first-steps__bar { height: 8px; border-radius: 999px; background: var(--ip-border-soft); overflow: hidden; }
@@ -15844,6 +15842,23 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   font-family: var(--ip-mono);
   font-size: var(--ip-text-xs);
   opacity: 0.7;
+}
+
+/* Testate di card: stessa altezza minima per tutte le famiglie (card,
+   sezioni documento, card elenco). Chi ha filtri o pulsanti dentro cresce,
+   ma una testata col solo titolo è sempre alta uguale. */
+.card > .card-header,
+.ip-doc-section > .ip-doc-section__head {
+  min-height: var(--ip-card-head-h);
+  box-sizing: border-box;
+}
+
+/* Il primo elemento del corpo di una card parte dal rientro della card, non
+   dal rientro più il margine che il suo stile porta per stare sotto qualcosa:
+   l'aiuto della card «Comunicazione delle liquidazioni» cominciava a 22px
+   dal bordo della testata invece di 16, come il corpo delle card accanto. */
+:is(.ip-doc-section__body, .card-body) > :first-child:is(.ip-field-help, .ip-number-help, .ip-doc-note, .ip-card-empty) {
+  margin-top: 0;
 }
 /* -----------------------------------------------------------------------------
    Telefono e dito

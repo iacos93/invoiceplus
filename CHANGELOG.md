@@ -13,7 +13,17 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **L'accesso al portale clienti si dà dalla scheda del cliente.** Una nuova sezione «Accesso al portale» mostra chi di quel cliente entra nel portale e in che stato è (Invito inviato, Invito scaduto, Attivo, Disattivato). «Invita al portale» crea l'utente con l'indirizzo indicato (proposto quello del cliente), lo collega al cliente e gli manda un'email con un link per scegliersi la password, valido una settimana: nessuna password passa più per email. Un indirizzo che ha già un accesso al portale si collega anche a questo cliente senza creare un secondo utente; quello di un amministratore si rifiuta. «Reinvia invito» rinnova un link scaduto o perso, «Revoca» toglie l'accesso a quel cliente e, se all'utente non ne resta nessun altro, lo disattiva e annulla il link. Se l'email non parte l'accesso resta salvato e il messaggio lo dice, con il rimedio. Impostazioni > Account utenti resta com'era per i casi particolari.
 
+### Modificato
+
+- **Il nome di una passkey lo compone il programma.** Il campo «Nome della nuova passkey» non c'è più: la passkey si registra col solo pulsante e prende da sola «browser su sistema · data», per esempio «Safari su Mac · 07/12/2026», con un numero in coda se ne esiste già una uguale. Prima chi lasciava il campo vuoto si ritrovava più passkey col proprio nome e cognome, tutte identiche nell'elenco.
+- **Il testo nelle card non ha più un limite di larghezza.** Descrizioni, note e aiuti (sezione «Accesso al portale», Impostazioni, importazione ed esportazione, caricamento file, schede documento, passi iniziali, filtri vuoti) andavano a capo a 46–80 caratteri anche con la card larga il doppio; ora seguono la larghezza della card e vanno a capo dove finisce.
+
 ### Corretto
+
+- **Le testate delle card hanno tutte la stessa altezza.** Con il solo titolo erano alte 46, 48, 50 o 51 pixel secondo la pagina e il contenuto (un titolo, un'etichetta, il pallino del passo): in Liquidazione IVA, Utile e imposte, Controllo di gestione e Stato del sistema due card vicine non avevano la testata alla stessa altezza. Ora il minimo è un valore solo (`--ip-card-head-h`, 50px); chi ha filtri o pulsanti dentro cresce come prima.
+- **La riga dei totali sta nella colonna.** Nelle tabelle dentro una card la riga «Totale» aveva 8px di rientro laterale invece dei 12 di tutte le altre: le sue cifre uscivano 4px fuori dalla colonna che chiudono (Liquidazione IVA, Utile e imposte).
+- **Il primo testo di una card parte dal rientro della card.** L'aiuto della card «Comunicazione delle liquidazioni» cominciava a 22px dal bordo della testata invece di 16, perché portava il suo margine di stile sopra il rientro.
+- **Su Liquidazione IVA la riga della prossima scadenza si accende per intero al passaggio del mouse.** L'accento tenue della riga non resta più su una cella mentre le altre prendono il fondo dell'hover.
 
 - **Nel portale clienti, su telefono, la scadenza e il saldo hanno la loro etichetta.** Le schede delle fatture mostravano una data rossa senza dire che era la scadenza e due importi uguali senza dire che il secondo era il saldo; preventivi e pagamenti avevano lo stesso difetto sulla data. Ora si legge «Scadenza 31/05/2026» e «Saldo 305,00 €», come nelle liste dell'area riservata.
 - **Il pulsante «Logout» del portale clienti non ha più la cornice grigia del browser.** Accanto al tasto del tema, che è piatto, sembrava un controllo di un'altra applicazione; ora i due hanno la stessa forma.

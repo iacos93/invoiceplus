@@ -473,6 +473,12 @@ a:hover {
      dentro con lo stesso respiro. */
   --ip-card-pad-x:   18px;
   --ip-card-head-y:  14px;
+  /* Altezza minima di una testata col solo titolo: 14 + 21 (interlinea di
+     un titolo da 14px) + 14 + il filo. Senza, dipendeva da cosa ci stava
+     dentro: 46px con un h2, 48 con un'etichetta, 51 con il pallino del
+     passo, 50 con un titolo qualsiasi: nella stessa pagina due card vicine
+     non avevano la testata alla stessa altezza. */
+  --ip-card-head-h:  50px;
   --ip-card-body-y:  16px;
   --ip-card-foot-y:  10px;
   --ip-sidebar-width: 236px;

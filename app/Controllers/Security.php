@@ -7,6 +7,7 @@ use App\Libraries\Totp;
 use App\Libraries\WebAuthnService;
 use App\Models\PasskeyModel;
 use App\Models\UserModel;
+use App\Services\PasskeyNamer;
 use lbuchs\WebAuthn\WebAuthnException;
 
 /**
@@ -301,11 +302,13 @@ class Security extends BaseController
             $data = WebAuthnService::instance()->processCreate($clientDataJSON, $attestation, $challenge, true);
 
             $credentialId = base64_encode($data->credentialId);
-            $name         = trim((string) ($payload['passkey_name'] ?? ''));
-
-            if ($name === '') {
-                $name = $user['user_name'] ?: $user['user_email'];
-            }
+            // Il nome non lo scrive più l'utente: lo compone il programma da
+            // browser, sistema e data, e numera i doppioni (PasskeyNamer).
+            $name = PasskeyNamer::name(
+                (string) $this->request->getUserAgent(),
+                date_from_mysql(date('Y-m-d')),
+                array_column((new PasskeyModel())->where('user_id', $userId)->findAll(), 'passkey_name')
+            );
 
             $passkeyId = (new PasskeyModel())->saveCredential(
                 $userId,
