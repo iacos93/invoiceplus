@@ -53,6 +53,11 @@ globale in alto, e i totali sotto la barra seguono la selezione.
 L'approvazione e il rifiuto sono possibili solo da "inviato" o "visto"; su un
 preventivo già deciso il secondo clic non cambia nulla e lo dice.
 
+Quando il cliente decide, il titolare riceve una mail alla casella di sistema
+(preventivo, cliente, totale se approvato, cosa fare) e la decisione resta nel
+[Registro modifiche](accesso-e-integrazioni.md#registro-modifiche). Se la mail
+non può partire la decisione vale comunque e l'errore va nel log.
+
 ## Da preventivo a fattura
 
 **Crea fattura** genera una fattura in **bozza** con le stesse righe, lo stesso

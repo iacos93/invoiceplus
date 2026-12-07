@@ -12,7 +12,7 @@ $azioni = [
     'delete' => [trans('audit_action_delete', '', 'Eliminato'), 'text-bg-danger'],
 ];
 $origini = [
-    'web' => '', 'mcp' => 'MCP', 'cli' => trans('audit_source_cli', '', 'Riga di comando'),
+    'web' => '', 'mcp' => 'MCP', 'link' => trans('audit_source_link', '', 'Link pubblico'), 'cli' => trans('audit_source_cli', '', 'Riga di comando'),
     'sistema' => trans('audit_source_system', '', 'Sistema'), 'portale' => trans('audit_source_portal', '', 'Portale clienti'),
 ];
 $collegamenti = [

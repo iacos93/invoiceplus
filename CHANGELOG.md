@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Avviso al titolare quando un cliente decide su un preventivo.** Se il cliente approva o rifiuta dal portale o dal link pubblico, arriva una mail alla casella di sistema con il preventivo, il cliente, il totale (se approvato) e cosa fare; la decisione compare anche nel Registro modifiche, con origine «Portale clienti» o «Link pubblico». Se la mail non può partire (nessuna casella configurata) la decisione del cliente resta valida e l'errore va solo nel log.
+
 ## [v0.31.0] — 2026-12-07
 
 ### Aggiunto

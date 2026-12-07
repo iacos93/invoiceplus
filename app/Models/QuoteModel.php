@@ -675,12 +675,25 @@ class QuoteModel extends IpBaseModel
      */
     private function decide(array $where, int $statusId): bool
     {
+        // La riga com'era prima: serve al registro e all'avviso, e dopo
+        // l'UPDATE lo stato precedente non c'è più.
+        $prima = $this->db->table($this->table)
+            ->where($where)
+            ->whereIn('quote_status_id', \App\Services\QuoteDecision::OPEN_STATUSES)
+            ->get()->getRowArray();
+
         $this->db->table($this->table)
             ->where($where)
             ->whereIn('quote_status_id', \App\Services\QuoteDecision::OPEN_STATUSES)
             ->update(['quote_status_id' => $statusId]);
 
-        return $this->db->affectedRows() > 0;
+        $deciso = $this->db->affectedRows() > 0;
+
+        if ($deciso && is_array($prima)) {
+            \App\Libraries\QuoteDecisionAlert::afterDecision($prima, $statusId === 4);
+        }
+
+        return $deciso;
     }
 
     /**

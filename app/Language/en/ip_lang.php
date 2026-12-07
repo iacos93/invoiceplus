@@ -2082,4 +2082,5 @@ return array (
   'audit_col_changes' => 'Changes',
   'audit_unknown_user' => 'System',
   'audit_empty' => 'No changes recorded with these filters.',
+  'audit_source_link' => 'Public link',
 );

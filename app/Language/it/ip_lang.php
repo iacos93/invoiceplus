@@ -2100,4 +2100,5 @@ return array (
   'audit_col_changes' => 'Modifiche',
   'audit_unknown_user' => 'Programma',
   'audit_empty' => 'Nessuna modifica registrata con questi filtri.',
+  'audit_source_link' => 'Link pubblico',
 );
