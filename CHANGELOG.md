@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.34.0] — 2026-12-07
+
+**Da fare prima di aggiornare:** nulla; il deploy applica da solo le due migrazioni (accesso per area, solleciti). I solleciti automatici restano spenti finché non si attivano.
+
 ### Aggiunto
 
 - **Ruoli per area.** L'account di consultazione si regola ora area per area (documenti, anagrafiche, spese, fisco, banca, gestione, report): nessun accesso, sola lettura (il default) o lettura e modifica. Le aree senza accesso spariscono dal menu e dalle pagine; dove si può solo leggere, i pulsanti di scrittura («Nuovo», «Modifica», «Elimina»…) non compaiono più, mentre il rifiuto resta lato server.
