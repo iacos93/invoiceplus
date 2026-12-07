@@ -67,17 +67,19 @@ $legenda = [
 // non è un carattere che esc() tocca, quindi l'ordine è sicuro.
 $conCodice = static fn (string $testo): string => (string) preg_replace('/`([^`]+)`/', '<code>$1</code>', esc($testo));
 
-$azioni = '<a class="btn btn-sm btn-secondary" href="' . site_url('system/status') . '">'
+// L'ora del rilevamento sta nella barra del titolo, accanto a «Aggiorna» di cui
+// è l'esito: sotto il titolo allargava la barra per una riga sola.
+$rilevato = '<span class="ip-status-stamp"><i class="fa-regular fa-clock" aria-hidden="true"></i> Rilevato il '
+    . date('d/m/Y') . ' alle ' . date('H:i') . '</span>';
+
+$azioni = $rilevato . '<a class="btn btn-sm btn-secondary" href="' . site_url('system/status') . '">'
     . '<i class="fa fa-solid fa-rotate" aria-hidden="true"></i> '
     . esc(trans('refresh', '', 'Aggiorna')) . '</a>';
 
-$rilevato = '<i class="fa-regular fa-clock" aria-hidden="true"></i> Rilevato il '
-    . date('d/m/Y') . ' alle ' . date('H:i');
 ?>
 <?= $this->include('layout/headerbar', [
     'title'   => trans('system_status', '', 'Stato del sistema'),
     'actions' => $azioni,
-    'meta'    => $rilevato,
 ]) ?>
 
 <div id="content" class="table-content">

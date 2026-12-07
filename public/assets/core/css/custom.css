@@ -15883,6 +15883,14 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 :is(.ip-doc-section__body, .card-body) > :first-child:is(.ip-field-help, .ip-number-help, .ip-doc-note, .ip-card-empty) {
   margin-top: 0;
 }
+
+/* Ora del rilevamento in «Stato del sistema»: testo di contorno accanto al
+   pulsante «Aggiorna», che non va a capo e non pesa quanto un'azione. */
+#headerbar .ip-status-stamp {
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  white-space: nowrap;
+}
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

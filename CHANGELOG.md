@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- **Fattura elettronica (SdI) usa tutta la larghezza.** La pagina «Fattura elettronica (SdI)» restava in un contenitore a larghezza massima e metteva i campi in una sola colonna da mezza card, lasciando vuota la metà della pagina; ora la card occupa tutto lo spazio e i campi stanno su due colonne, come nelle altre impostazioni (una colonna su telefono).
+- **«Stato del sistema»: l'ora del rilevamento sta accanto ad «Aggiorna».** Prima era una riga sotto il titolo che ingrandiva la barra; ora è nella stessa riga del titolo, a sinistra del pulsante, e su telefono va a capo insieme a lui.
+
 ## [v0.34.0] — 2026-12-07
 
 **Da fare prima di aggiornare:** nulla; il deploy applica da solo le due migrazioni (accesso per area, solleciti). I solleciti automatici restano spenti finché non si attivano.

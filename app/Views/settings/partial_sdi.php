@@ -10,8 +10,7 @@
                             <?= trans('sdi_settings_note', '', 'La trasmissione via PEC (gratuita) richiede la firma digitale del file prima dell\'invio e NON include la conservazione a norma (serve un conservatore accreditato). Il webservice del trasmittente assorbe firma, esiti e — se previsto dal contratto — la conservazione. Le ricevute dello SdI arrivano come email con allegato RC/NS/NE/EC/MC/DT: importate dal cron o aggiornate a mano dalla pagina fattura.') ?>
                         </div>
 
-                        <div class="row">
-                            <div class="col-12 col-md-6">
+                        <div class="ip-doc-grid">
                                 <div class="ip-doc-field">
                                     <label class="ip-doc-label" for="settings[sdi_channel]">
                                         <?= trans('sdi_channel', '', 'Canale di trasmissione') ?>
@@ -25,14 +24,12 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                            </div>
                         </div>
 
                         <!-- Gruppo PEC: visibile solo col canale PEC -->
                         <div class="sdi-group" data-channels="pec">
                             <h6 class="ip-settings-subtitle"><?= trans('sdi_pec_section', '', 'Invio via PEC') ?></h6>
-                            <div class="row">
-                                <div class="col-12 col-md-6">
+                            <div class="ip-doc-grid">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_pec_recipient]">
                                             <?= trans('sdi_pec_recipient', '', 'Casella destinatario PEC SdI') ?>
@@ -50,9 +47,7 @@
                                             <?= trans('sdi_pec_recipient_hint', '', 'Usata solo per il primo invio. Dopo la prima trasmissione lo SdI comunica un indirizzo PEC-SdI dedicato: inseriscilo qui sotto.') ?>
                                         </p>
                                     </div>
-                                </div>
 
-                                <div class="col-12 col-md-6">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_pec_recipient_full]">
                                             <?= trans('sdi_pec_recipient_full', '', 'Indirizzo PEC-SdI dedicato (dopo il primo invio)') ?>
@@ -65,9 +60,7 @@
                                             <?= trans('sdi_pec_recipient_full_hint', '', 'Se compilato, ha priorita\' sulla casella sopra: e\' l\'indirizzo comunicato via PEC dallo SdI dopo la prima trasmissione.') ?>
                                         </p>
                                     </div>
-                                </div>
 
-                                <div class="col-12 col-md-6">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_pec_sender_id]">
                                             <?= trans('sdi_pec_sender_id', '', 'Casella PEC mittente (Mittenti email)') ?>
@@ -82,15 +75,13 @@
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
-                                </div>
                             </div>
                         </div>
 
                         <!-- Gruppo API: visibile solo col canale API -->
                         <div class="sdi-group" data-channels="api">
                             <h6 class="ip-settings-subtitle"><?= trans('sdi_api_section', '', 'Invio via webservice (API)') ?></h6>
-                            <div class="row">
-                                <div class="col-12 col-md-6">
+                            <div class="ip-doc-grid">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_api_endpoint]">
                                             <?= trans('sdi_api_endpoint', '', 'Endpoint API del trasmittente (URL)') ?>
@@ -118,7 +109,6 @@
                                                 class="form-control" autocomplete="new-password" value="">
                                         <input type="hidden" name="settings[sdi_api_password_field_is_password]" value="1">
                                     </div>
-                                </div>
                             </div>
                         </div>
 
@@ -129,8 +119,7 @@
                                 <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
                                 <?= trans('sdi_coop_warning', '', 'Richiede accreditamento SOGEI completato (accordo di servizio + test di interoperabilita\'), certificato TLS rilasciato dallo SdI, e questo server raggiungibile pubblicamente 24/7 sull\'endpoint /sdi-coop/{token} per ricevere le notifiche di esito. Il file XML deve inoltre arrivare gia\' firmato digitalmente (CAdES-BES): questo canale non firma per conto dell\'utente.') ?>
                             </div>
-                            <div class="row">
-                                <div class="col-12 col-md-6">
+                            <div class="ip-doc-grid">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_coop_endpoint]">
                                             <?= trans('sdi_coop_endpoint', '', 'Endpoint SdIRiceviFile (comunicato da SOGEI)') ?>
@@ -193,7 +182,6 @@
                                             <?= trans('sdi_coop_inbound_token_hint', '', 'Va comunicato a SOGEI come URL del webservice TrasmissioneFatture: ') . base_url('sdi-coop/') ?><code><?= trans('sdi_coop_inbound_token_placeholder', '', 'TOKEN') ?></code>
                                         </p>
                                     </div>
-                                </div>
                             </div>
                         </div>
 
@@ -214,8 +202,7 @@
                                 <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
                                 <?= trans('sdi_ricezione_warning', '', 'Richiede un accreditamento SOGEI specifico come canale di ricezione (distinto da quello di trasmissione) e l\'endpoint pubblico /sdi-ricezione/{token} raggiungibile 24/7 per il webservice RicezioneFatture, con TLS mutuo sul webserver (vedi la guida SDICoop). Provato in locale con uno SdI simulato, non ancora con quello vero: controlla in Spese la prima fattura che arriva. Le fatture che non corrispondono a nessuna azienda, o che non si riescono a leggere, restano in writable/uploads/expenses/incoming e si importano a mano da Spese > Importa XML.') ?>
                             </div>
-                            <div class="row">
-                                <div class="col-12 col-md-6">
+                            <div class="ip-doc-grid">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_ricezione_default_expense_category_id]">
                                             <?= trans('sdi_ricezione_default_expense_category_id', '', 'Categoria spesa predefinita per l\'import automatico') ?>
@@ -247,15 +234,13 @@
                                             <?= trans('sdi_ricezione_inbound_token_hint', '', 'Va comunicato a SOGEI come URL del webservice RicezioneFatture: ') . base_url('sdi-ricezione/') ?><code><?= trans('sdi_coop_inbound_token_placeholder', '', 'TOKEN') ?></code>
                                         </p>
                                     </div>
-                                </div>
                             </div>
                         </div>
 
                         <!-- Gruppo IMAP: visibile con PEC e API (ricezione esiti) -->
                         <div class="sdi-group" data-channels="pec,api">
                             <h6 class="ip-settings-subtitle"><?= trans('sdi_imap_section', '', 'Ricezione esiti (IMAP)') ?></h6>
-                            <div class="row">
-                                <div class="col-12 col-md-6">
+                            <div class="ip-doc-grid">
                                     <div class="ip-doc-field">
                                         <label class="ip-doc-label" for="settings[sdi_imap_host]">
                                             <?= trans('sdi_imap_host', '', 'Server IMAP della PEC (ricezione esiti)') ?>
@@ -286,7 +271,6 @@
                                                 class="form-control" autocomplete="new-password" value="">
                                         <input type="hidden" name="settings[sdi_imap_password_field_is_password]" value="1">
                                     </div>
-                                </div>
                             </div>
                         </div>
 
