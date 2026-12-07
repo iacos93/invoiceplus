@@ -11,6 +11,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
+- **L'anteprima «Invoice+» della fattura elettronica si legge uguale su ogni computer.** Il foglio chiedeva Segoe UI, che esiste solo su Windows: su Mac e Linux usciva Geneva o Verdana, più larghi, e le dimensioni del testo erano cinque diverse (da 10 a 13,3px). Ora usa il carattere di sistema, con i dati a 12px e le intestazioni a 11px; il titolo delle sezioni («Riepiloghi IVA e totali») non è più più piccolo delle colonne che introduce. Le righe degli articoli sono separate da una linea grigia come il resto della griglia, non più nera — in stampa tornano tutte nere come prima. Il totale documento è in grassetto, perché è la cifra che si cerca. Su uno schermo stretto la tabella degli articoli scorre dentro il foglio invece di essere tagliata, e il prezzo totale non sparisce più. Il foglio ministeriale dell'Agenzia delle Entrate non cambia.
+
 - **Tutti i campi si evidenziano come il filtro della barra in alto.** Il campo di ricerca nella testata, quando lo si sceglie, prende il bordo blu con un anello a contatto e si solleva dalla pagina; gli altri campi avevano invece un contorno staccato di 2px, che su un campo già bordato sembrava un secondo riquadro. Ora campi di testo, aree di testo, tendine (anche quelle della barra laterale), date, caricamento file, ricerca nelle liste e ricerca dentro le tendine usano lo stesso stile, in entrambi i temi; un campo non valido lo prende rosso, uno confermato verde. L'ombra sta in un token solo (`--ip-field-focus-lift`), così il filtro e i campi non possono tornare a divergere. Bottoni, link e voci di menu tengono il contorno staccato: su un bottone pieno un anello a contatto non si vedrebbe.
 
 ### Corretto

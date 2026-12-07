@@ -161,6 +161,44 @@ XML;
         $this->assertStringNotContainsString('------------------------', $html);
     }
 
+    public function testIlFoglioInvoicePlusUsaUnCarattereSoloEUnaGrigliaGrigia(): void
+    {
+        $result = (new FatturaPreview())->render($this->xml(), 'asso');
+
+        $this->assertTrue($result['ok'], $result['error'] ?? '');
+
+        $html = (string) $result['html'];
+
+        // Segoe UI c'è solo su Windows: senza il carattere di sistema davanti
+        // su Mac e Linux usciva Geneva o Verdana.
+        $this->assertMatchesRegularExpression('/#fattura-elettronica\.page\{font-family:system-ui/', $html);
+        // Il separatore fra le righe era nero e vinceva sui bordi grigi.
+        $this->assertStringNotContainsString('tr + tr > td{border-top:1px solid #000000', $html);
+        $this->assertStringContainsString('tr + tr > td{border-top:1px solid #c9ced6', $html);
+        // Su schermo stretto il foglio scorre invece di tagliare l'ultima colonna.
+        $this->assertStringContainsString('#fattura-elettronica.page{overflow-x:auto;}', $html);
+    }
+
+    public function testIlTotaleDocumentoEQuelloCheIlSelettoreEvidenzia(): void
+    {
+        // Il selettore cerca l'ultima cella della riga sotto l'unica
+        // intestazione che finisce con un th colspan=4: se il foglio cambia,
+        // il grassetto finirebbe su un'altra cifra senza che nessuno se ne
+        // accorga.
+        $result = (new FatturaPreview())->render($this->xmlConContratto(), 'asso');
+        $doc    = new \DOMDocument();
+        @$doc->loadHTML((string) $result['html']);
+        $xpath = new \DOMXPath($doc);
+
+        $intestazioni = $xpath->query('//table[contains(@class,"tbFoglio")]//tr[th[last()][@colspan="4"]]');
+        $this->assertSame(1, $intestazioni->length);
+
+        $this->assertStringContainsString('Totale documento', (string) $intestazioni->item(0)->textContent);
+
+        $riga = $xpath->query('following-sibling::tr[1]/td[last()]', $intestazioni->item(0));
+        $this->assertStringContainsString('122,00', (string) $riga->item(0)->textContent);
+    }
+
     public function testXmlVuotoTornaVuoto(): void
     {
         $s = (new FatturaPreview())->summary('');
