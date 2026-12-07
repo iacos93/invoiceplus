@@ -489,6 +489,13 @@ a:hover {
      non si vede. */
   --ip-focus-ring:    2px solid var(--ip-primary);
   --ip-focus-offset:  2px;
+  /* I campi non usano l'outline staccato dei bottoni: il loro focus è quello
+     del filtro della barra in alto, bordo blu con l'anello a contatto e il
+     campo che si solleva dalla pagina. Un campo ha già un bordo suo, e un
+     secondo anello a 2px di distanza lo raddoppiava invece di evidenziarlo.
+     Qui la sola ombra di sollevamento; l'anello lo scrive la regola, perché
+     un campo non valido lo vuole rosso. */
+  --ip-field-focus-lift: 0 3px 10px rgba(0, 0, 0, 0.2);
   /* Scala di elevazione: --ip-shadow-md per pannelli fluttuanti (modali,
      dropdown, IPSelect/IPDatepicker gia' usano la propria), --ip-shadow-lg per
      overlay/drag. Prima l'unica ombra era --ip-shadow-sm: aprendo più livelli
@@ -1751,14 +1758,15 @@ select.form-control:hover,
 select.form-select:hover {
   border-color: var(--ip-border-hover);
 }
-/* Focus coerente a tutta l'app: bordo primary + anello focus */
+/* Focus coerente a tutta l'app, lo stesso del filtro nella barra in alto:
+   bordo primary, anello a contatto e ombra di sollevamento (vedi
+   --ip-field-focus-lift). Sostituisce anche l'alone di Bootstrap. */
 .form-control:focus,
 select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
-  box-shadow: none;   /* alone Bootstrap sostituito dall'anello */
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */
@@ -1804,7 +1812,7 @@ select.form-select.is-invalid { border-color: var(--ip-danger); }
 select.form-control.is-invalid:focus,
 select.form-select.is-invalid:focus {
   border-color: var(--ip-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ip-danger) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
 }
 .form-control.is-valid,
 select.form-control.is-valid,
@@ -1813,7 +1821,7 @@ select.form-select.is-valid { border-color: var(--ip-success); }
 select.form-control.is-valid:focus,
 select.form-select.is-valid:focus {
   border-color: var(--ip-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ip-success) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--ip-success), var(--ip-field-focus-lift);
 }
 /* Placeholder grigio coerente con BS5 */
 .form-control::placeholder { color: var(--ip-text-muted); opacity: 1; }
@@ -2305,8 +2313,8 @@ input[type="radio"]:disabled {
 .ip-select__control:focus-visible,
 .ip-select.is-open .ip-select__control {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-select__control:disabled {
   background-color: var(--ip-bg);
@@ -2381,8 +2389,8 @@ input[type="radio"]:disabled {
 }
 .ip-select-panel__input:focus {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-select-panel__list {
   max-height: 260px;
@@ -2614,8 +2622,8 @@ input[type="radio"]:disabled {
 .ip-file__control:focus-visible,
 .ip-file.is-focused .ip-file__control {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-file__control:disabled {
   background-color: var(--ip-bg);
@@ -3689,8 +3697,8 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 }
 .ip-table-card-search.ip-live-search input.form-control:focus {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 
 /* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti
@@ -5502,8 +5510,10 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-auth-form-box .form-control.is-invalid,
 .ip-auth-form-box .form-control.is-invalid:focus {
   border-color: var(--ip-danger);
-  outline: 2px solid var(--ip-danger);
-  outline-offset: 2px;
+}
+.ip-auth-form-box .form-control.is-invalid:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
 }
 /* Campo codice di recupero: la cifra stampata in mono, come gli importi. */
 .ip-auth-form-box .form-control.is-mono {
@@ -7988,7 +7998,8 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 .ip-sidebar .ip-year-filter .ip-select__control:focus-visible {
   background-color: var(--ip-hover);
   border-color: var(--ip-primary);
-  box-shadow: none;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-sidebar .ip-company-switch .ip-select__arrow,
 .ip-sidebar .ip-year-filter .ip-select__arrow { color: currentColor; opacity: .8; }
@@ -8357,6 +8368,22 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 @media (max-width: 767.98px) {
   .ip-doc-client { grid-template-columns: minmax(0, 1fr); }
+}
+/* Nella creazione di fatture e preventivi il campo Cliente sta in questo
+   contenitore e non in .ip-doc-field, perché accanto ha l'anteprima del
+   cliente: così perdeva il gap fra etichetta e campo e l'etichetta toccava la
+   tendina, unico campo dell'app senza i 6px. Il :has() limita la regola al
+   campo vero: nella scheda documento lo stesso contenitore ospita nome e
+   indirizzo, che hanno la loro spaziatura. Il link sotto il campo resta a
+   8px dalla tendina come prima (gap + 2px). */
+.ip-doc-client__field:has(> .ip-doc-label) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ip-space-3);
+}
+.ip-doc-client__field:has(> .ip-doc-label) > .ip-doc-hint-link {
+  align-self: flex-start;
+  margin-top: 2px;
 }
 /* Il riquadro con i dati del cliente resta nascosto finché non se ne sceglie
    uno: la griglia però teneva le due colonne, quindi la tendina stava a metà
@@ -10557,13 +10584,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   /* Focus coerente col resto dell'app: bordo primary + anello, non il
      vermiglio di default di un token --ip-accent mai definito. */
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 2px var(--ip-primary), 0 3px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 /* Focus catturato sul wrapper (click sull'icona/risultati): solleva la pill
    anche quando il fuoco finisce sull'input figlio, non solo sull'input stesso. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 2px var(--ip-primary), 0 3px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché

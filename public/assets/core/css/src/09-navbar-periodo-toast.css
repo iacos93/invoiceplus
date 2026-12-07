@@ -923,7 +923,8 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 .ip-sidebar .ip-year-filter .ip-select__control:focus-visible {
   background-color: var(--ip-hover);
   border-color: var(--ip-primary);
-  box-shadow: none;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-sidebar .ip-company-switch .ip-select__arrow,
 .ip-sidebar .ip-year-filter .ip-select__arrow { color: currentColor; opacity: .8; }

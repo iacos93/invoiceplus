@@ -827,14 +827,15 @@ select.form-control:hover,
 select.form-select:hover {
   border-color: var(--ip-border-hover);
 }
-/* Focus coerente a tutta l'app: bordo primary + anello focus */
+/* Focus coerente a tutta l'app, lo stesso del filtro nella barra in alto:
+   bordo primary, anello a contatto e ombra di sollevamento (vedi
+   --ip-field-focus-lift). Sostituisce anche l'alone di Bootstrap. */
 .form-control:focus,
 select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
-  outline: var(--ip-focus-ring);
-  outline-offset: var(--ip-focus-offset);
-  box-shadow: none;   /* alone Bootstrap sostituito dall'anello */
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */
@@ -880,7 +881,7 @@ select.form-select.is-invalid { border-color: var(--ip-danger); }
 select.form-control.is-invalid:focus,
 select.form-select.is-invalid:focus {
   border-color: var(--ip-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ip-danger) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
 }
 .form-control.is-valid,
 select.form-control.is-valid,
@@ -889,7 +890,7 @@ select.form-select.is-valid { border-color: var(--ip-success); }
 select.form-control.is-valid:focus,
 select.form-select.is-valid:focus {
   border-color: var(--ip-success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ip-success) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--ip-success), var(--ip-field-focus-lift);
 }
 /* Placeholder grigio coerente con BS5 */
 .form-control::placeholder { color: var(--ip-text-muted); opacity: 1; }

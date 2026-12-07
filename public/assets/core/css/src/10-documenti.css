@@ -333,6 +333,22 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 @media (max-width: 767.98px) {
   .ip-doc-client { grid-template-columns: minmax(0, 1fr); }
 }
+/* Nella creazione di fatture e preventivi il campo Cliente sta in questo
+   contenitore e non in .ip-doc-field, perché accanto ha l'anteprima del
+   cliente: così perdeva il gap fra etichetta e campo e l'etichetta toccava la
+   tendina, unico campo dell'app senza i 6px. Il :has() limita la regola al
+   campo vero: nella scheda documento lo stesso contenitore ospita nome e
+   indirizzo, che hanno la loro spaziatura. Il link sotto il campo resta a
+   8px dalla tendina come prima (gap + 2px). */
+.ip-doc-client__field:has(> .ip-doc-label) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ip-space-3);
+}
+.ip-doc-client__field:has(> .ip-doc-label) > .ip-doc-hint-link {
+  align-self: flex-start;
+  margin-top: 2px;
+}
 /* Il riquadro con i dati del cliente resta nascosto finché non se ne sceglie
    uno: la griglia però teneva le due colonne, quindi la tendina stava a metà
    card con mezza scheda vuota accanto (creazione fattura e preventivo).

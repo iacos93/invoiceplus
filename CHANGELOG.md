@@ -9,7 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Modificato
+
+- **Tutti i campi si evidenziano come il filtro della barra in alto.** Il campo di ricerca nella testata, quando lo si sceglie, prende il bordo blu con un anello a contatto e si solleva dalla pagina; gli altri campi avevano invece un contorno staccato di 2px, che su un campo già bordato sembrava un secondo riquadro. Ora campi di testo, aree di testo, tendine (anche quelle della barra laterale), date, caricamento file, ricerca nelle liste e ricerca dentro le tendine usano lo stesso stile, in entrambi i temi; un campo non valido lo prende rosso, uno confermato verde. L'ombra sta in un token solo (`--ip-field-focus-lift`), così il filtro e i campi non possono tornare a divergere. Bottoni, link e voci di menu tengono il contorno staccato: su un bottone pieno un anello a contatto non si vedrebbe.
+
 ### Corretto
+
+- **Nella creazione di fatture e preventivi l'etichetta «Cliente» non tocca più la tendina.** Il campo stava in un contenitore suo, accanto all'anteprima del cliente, e non prendeva i 6px fra etichetta e campo che hanno tutti gli altri: misurati i campi di diciannove form, era l'unico a zero. Ora ha la stessa distanza; il link «Nuovo cliente» sotto la tendina resta dov'era.
 
 - **Un allegato che non arriva sul disco non risulta più caricato.** Il caricamento scriveva prima la riga dell'allegato e poi spostava il file, senza guardare l'esito di nessuno dei due: con il disco pieno o la cartella non scrivibile compariva «File caricato correttamente», l'allegato restava in elenco e il download rispondeva 404. Ora il file si sposta per primo e la riga si scrive solo se il file c'è; se è la riga a non passare, il file appena scritto si toglie, così non resta orfano a bloccare un nuovo caricamento con lo stesso nome. In entrambi i casi il messaggio dice che l'allegato non è stato caricato.
 
