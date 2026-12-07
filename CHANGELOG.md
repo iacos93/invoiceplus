@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.29.0] — 2026-12-07
+
 ### Modificato
 
 - **La Bacheca dice le cifre una volta sola e compare già ferma.** Ogni finestra ripeteva il suo titolo in un'etichetta sopra la cifra («Ricavi» e poi «Totale fatturato», «Fatture scadute» e poi «Totale scaduto»): ora resta il titolo. Le finestre non salgono più a scaletta all'apertura, le cifre non si «stendono» con una sfocatura, le barre non crescono dal basso e la finestra non si solleva al passaggio del mouse: mezzo secondo d'attesa a ogni apertura per numeri che non dicevano niente di più. Anche le righe delle liste compaiono tutte insieme invece che una alla volta, e i grafici della scheda cliente sono già disegnati.
