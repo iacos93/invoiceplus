@@ -394,6 +394,7 @@
                     ['custom_fields', trans('custom_fields')],
                     ['email_templates', trans('email_templates')],
                     ['email_senders', trans('email_settings_section', '', 'Email e mittenti')],
+                    ['sdi/settings', trans('sdi_settings', '', 'Fattura elettronica (SdI)')],
                     ['companies', trans('companies', '', 'Aziende')],
                     ['users', trans('user_accounts')],
                     ['security', trans('security_title', '', 'Sicurezza account')],
