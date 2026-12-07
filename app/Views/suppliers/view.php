@@ -58,7 +58,7 @@ $expense_balance = (float) $supplier['expense_balance'];
             <div class="card ip-client-masthead mb-3">
                 <div class="ip-client-masthead__body">
                     <div class="ip-client-id">
-                        <h2 class="ip-client-name"><?= esc($supplier['supplier_name']) ?></h2>
+                        <?php /* Il nome è già nella testata: come nella scheda cliente. */ ?>
                         <div class="ip-client-id__meta">
                             <?php if (!db_bool($supplier['supplier_active'])): ?>
                                 <span class="badge ip-status text-bg-secondary"><?= trans('inactive', '', 'Non attivo') ?></span>

@@ -23,6 +23,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **La pagina di accesso non fa più pubblicità.** Il pannello a sinistra apriva con «La tua fatturazione, in ordine.», un sottotitolo «Tutto sotto controllo, senza fogli sparsi» e chiudeva con «Fatturazione per chi lavora bene.»: frasi da pagina di vendita su una schermata che si apre ogni giorno per entrare nel proprio archivio. Ora c'è un titolo che dice cosa contiene il programma, «Fatture elettroniche, incassi e scadenze», sopra l'indice delle tre aree, a metà del pannello.
 
+- **Ritocchi d'aspetto.** I timbri di stato nelle liste (Inviato, Pagato, Scaduto…) e le etichette dei totali in testata non sono più in maiuscolo: il bordo colorato e il tono attenuato bastano a distinguerli. Nella scheda cliente e in quella fornitore il nome non è più ripetuto in grande sotto la testata che lo mostra già, insieme al tipo di cliente. L'iniziale dell'utente in alto a destra perde il riflesso diagonale. Il messaggio «Modello email già esistente!» diventa «Esiste già un modello email con questo nome.».
+
 ### Corretto
 
 - **Nel portale clienti il marchio non sparisce più sotto il menu.** Su schermo largo la parte sinistra della barra prendeva la larghezza fissa della barra laterale dell'amministrazione, che il portale non ha: marchio e menu non ci stavano, il marchio si riduceva a zero e «Bacheca» finiva sopra la piastrella. La larghezza fissa vale ora solo dove c'è la ricerca, cioè sopra una barra laterale.

@@ -20,9 +20,8 @@
   line-height: 1;
   text-transform: uppercase;
   letter-spacing: 0;
-  /* Leggera sheen diagonale: da' profondita' all'avatar senza introdurre
-     colore (resta sul neutro) e funziona identica in chiaro e scuro. */
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.05));
+  /* Tinta piena, senza la lucentezza diagonale di prima: su 26px non dava
+     profondità, solo un riflesso scritto a mano fuori dai token. */
   transition: background-color var(--ip-transition), color var(--ip-transition);
 }
 /* Freccia del dropdown: il caret di Bootstrap è più marcato del necessario

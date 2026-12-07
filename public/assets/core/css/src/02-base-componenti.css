@@ -199,8 +199,7 @@ body:has(.ip-topbar) {
 }
 .headerbar-total__label {
   font-size: var(--ip-text-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  /* Minuscolo: è un'etichetta, il tono attenuato la distingue già dalla cifra. */
   color: var(--ip-text-muted);
   white-space: nowrap;
 }

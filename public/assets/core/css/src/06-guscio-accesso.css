@@ -663,7 +663,6 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 .badge.text-bg-info {
   background: transparent !important;
   border: 1px solid;
-  text-transform: uppercase;
   transition: background-color var(--ip-transition), color var(--ip-transition), border-color var(--ip-transition);
 }
 /* Bordo e testo dai token *-text, non da rgba() con gli RGB del tema chiaro:
@@ -724,7 +723,9 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
    rispetto agli altri, abbastanza da non allinearsi in colonna. */
 .badge.ip-status {
   border: 1px solid;
-  text-transform: uppercase;
+  /* Maiuscola solo l'iniziale, come la scrive la traduzione: una colonna di
+     INVIATO/PAGATO/SCADUTO urlava da ogni riga, e il bordo colorato basta
+     già a farne un timbro. */
   background: transparent;
 }
 /* Tinte dei timbri: i token --ip-*-bg (la tinta chiara del tema), non un

@@ -203,9 +203,10 @@ $actions = '<div class="ip-doc-actions">'
             <div class="card ip-client-masthead mb-3">
                 <div class="ip-client-masthead__body">
                     <div class="ip-client-id">
-                        <h2 class="ip-client-name"><?= esc(format_client($client)) ?></h2>
+                        <?php /* Nome e tipo stanno già nella testata, subito sopra:
+                                 ripeterli qui in grande dava due titoli uguali a
+                                 una riga di distanza. La tessera parte dai dati. */ ?>
                         <div class="ip-client-id__meta">
-                            <?= client_type_badge($client['client_type'] ?? null) ?>
                             <?php if ($client_address !== ''): ?>
                                 <span class="ip-client-id__loc">
                                     <i class="fa fa-solid fa-location-dot" aria-hidden="true"></i> <?= esc($client_address) ?>

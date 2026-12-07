@@ -165,7 +165,7 @@ return array (
   'email_send_method_smtp' => 'SMTP',
   'email_successfully_sent' => 'Email successfully sent',
   'email_template' => 'Email Template',
-  'email_template_already_exists' => 'Email Template already exists!',
+  'email_template_already_exists' => 'An email template with this name already exists.',
   'email_template_overdue' => 'Overdue Email Template',
   'email_template_tags' => 'Email Template Tags',
   'email_template_tags_instructions' => 'Template tags can be used to add dynamic information like the client name or an invoice number to the email template. Click on the Body textfield and then select a tag from the drop down. It will be automatically inserted into the textfield.',

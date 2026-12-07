@@ -168,7 +168,7 @@ return array (
   'email_send_method_smtp' => 'SMTP',
   'email_successfully_sent' => 'Email inviata con successo',
   'email_template' => 'Modello email',
-  'email_template_already_exists' => 'Modello email già esistente!',
+  'email_template_already_exists' => 'Esiste già un modello email con questo nome.',
   'email_template_overdue' => 'Modello email - scadute',
   'email_template_tags' => 'Etichette modello email',
   'email_template_tags_instructions' => 'I Tag nei template possono essere usati per aggiungere informazioni dinamiche come il nome del cliente o il numero di fattura nel template della mail. Clicca sul corpo del testo e poi seleziona il tag dal menu a discesa. Sarà inserito automaticamente nel testo.',
