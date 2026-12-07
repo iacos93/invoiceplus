@@ -437,3 +437,47 @@
 .ip-items-table th input[type="checkbox"],
 .table td input[type="checkbox"],
 .table th input[type="checkbox"] { vertical-align: middle; }
+
+/* Accesso al portale: una riga per persona (nome e indirizzo, stato, azioni)
+   e sotto il modulo d'invito. Il corpo è no-padding e ogni riga prende il
+   rientro della card, come le liste delle altre card della scheda. */
+.ip-portal-access__intro {
+  margin: 0;
+  padding: var(--ip-card-body-y) var(--ip-card-pad-x) 0;
+  color: var(--ip-text-muted);
+  max-width: 80ch;
+}
+.ip-portal-access__list { list-style: none; margin: 0; padding: 0; }
+.ip-portal-access__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-4) var(--ip-space-6);
+  padding: 10px var(--ip-card-pad-x);
+  border-bottom: 1px solid var(--ip-border);
+}
+.ip-portal-access__who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; }
+.ip-portal-access__name { color: var(--ip-text-strong); font-weight: 500; }
+.ip-portal-access__email { color: var(--ip-text-muted); font-size: var(--ip-text-sm); overflow-wrap: anywhere; }
+.ip-portal-access__note { color: var(--ip-text-muted); font-size: var(--ip-text-sm); }
+.ip-portal-access__actions { display: flex; gap: var(--ip-space-4); margin-inline-start: auto; }
+.ip-portal-access__actions form { margin: 0; }
+.ip-portal-access__invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ip-space-6);
+  padding: var(--ip-card-body-y) var(--ip-card-pad-x);
+}
+.ip-portal-access__field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; }
+.ip-portal-access__field label { margin: 0; }
+/* Il pulsante sta sulla riga dei campi: prende la loro altezza, come
+   chiedono le regole dei pulsanti accanto a un campo. */
+#main-content .ip-portal-access__invite > .btn { height: var(--ip-control-h); }
+@media (pointer: coarse) {
+  #main-content .ip-portal-access__invite > .btn { height: 44px; }
+}
+@media (max-width: 575.98px) {
+  .ip-portal-access__actions { margin-inline-start: 0; }
+  .ip-portal-access__invite > .btn { width: 100%; justify-content: center; }
+}

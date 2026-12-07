@@ -278,6 +278,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('clients/form', 'Clients::form');
     $routes->get('clients/view/(:num)', 'Clients::view/$1');
     $routes->post('clients/delete/(:num)', 'Clients::delete/$1');
+    $routes->post('clients/portal/invite/(:num)', 'ClientPortal::invite/$1');
+    $routes->post('clients/portal/reinvite/(:num)/(:num)', 'ClientPortal::reinvite/$1/$2');
+    $routes->post('clients/portal/revoke/(:num)/(:num)', 'ClientPortal::revoke/$1/$2');
     // Export e import diretti dall'anagrafica clienti
     $routes->get('clients/export', 'Clients::export');
     $routes->get('clients/export_template', 'Clients::exportTemplate');

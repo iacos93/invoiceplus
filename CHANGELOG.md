@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **L'accesso al portale clienti si dà dalla scheda del cliente.** Una nuova sezione «Accesso al portale» mostra chi di quel cliente entra nel portale e in che stato è (Invito inviato, Invito scaduto, Attivo, Disattivato). «Invita al portale» crea l'utente con l'indirizzo indicato (proposto quello del cliente), lo collega al cliente e gli manda un'email con un link per scegliersi la password, valido una settimana: nessuna password passa più per email. Un indirizzo che ha già un accesso al portale si collega anche a questo cliente senza creare un secondo utente; quello di un amministratore si rifiuta. «Reinvia invito» rinnova un link scaduto o perso, «Revoca» toglie l'accesso a quel cliente e, se all'utente non ne resta nessun altro, lo disattiva e annulla il link. Se l'email non parte l'accesso resta salvato e il messaggio lo dice, con il rimedio. Impostazioni > Account utenti resta com'era per i casi particolari.
+
 ### Corretto
 
 - **Nel portale clienti, su telefono, la scadenza e il saldo hanno la loro etichetta.** Le schede delle fatture mostravano una data rossa senza dire che era la scadenza e due importi uguali senza dire che il secondo era il saldo; preventivi e pagamenti avevano lo stesso difetto sulla data. Ora si legge «Scadenza 31/05/2026» e «Saldo 305,00 €», come nelle liste dell'area riservata.

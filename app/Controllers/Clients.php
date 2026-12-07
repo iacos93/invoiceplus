@@ -289,6 +289,7 @@ class Clients extends BaseController
             'client_chart_series'  => $clientChartSeries,
             'client_chart_max'     => $clientChartMax,
             'custom_fields'    => (new ClientCustomModel())->getValuesByClient($clientId),
+            'portal_access'    => (new \App\Services\PortalAccess())->forClient($clientId),
             'invoice_statuses' => $this->invoiceStatuses(),
             'quote_statuses'   => $this->quoteStatuses(),
             'countries'        => country_list(),

@@ -595,6 +595,8 @@ $actions = '<div class="ip-doc-actions">'
                 </div>
             </div>
 
+<?= $this->include('clients/partial_portal_access') ?>
+
             <?php
             // Dati personali (solo persone fisiche) e campi personalizzati
             // affiancati: entrambi opzionali, restano in colonna da 6 se presenti.
