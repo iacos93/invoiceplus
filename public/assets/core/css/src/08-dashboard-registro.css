@@ -562,20 +562,9 @@
     margin: 4px 0 6px;
   }
 }
-/* Micro-interazione: la finestra si solleva e acquista ombra all'hover,
-   dando alla parete una sensazione "viva" senza alterare la gerarchia.
-   Esteso a tutte le finestre della dashboard. */
-.ip-dash-windows .ip-window {
-  transition: box-shadow var(--ip-transition), transform var(--ip-transition);
-}
-.ip-dash-windows .ip-window:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--ip-shadow-sm);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ip-dash-windows .ip-window { transition: none; }
-  .ip-dash-windows .ip-window:hover { transform: none; }
-}
+/* Le finestre non si sollevano al passaggio del mouse: una scheda che
+   si muove sotto il puntatore sembra cliccabile anche dove non lo è, e la
+   cifra che si legge non deve spostarsi. */
 
 /* Le superfici restano neutre: il filetto superiore e i grafici portano i
    colori delle metriche, così le finestre vicine non formano una parete a
@@ -584,65 +573,10 @@
   content: none;
 }
 
-/* -----------------------------------------------------------------------------
-   22e. Dashboard — animazioni di caricamento (registro che si compone):
-   - le finestre salgono e sfumano a scaletta (--i assegnato via JS), come la
-     pagina di mastro che si riempie quando la si apre.
-   - le barre dei grafici e delle sparkline "crescono" dalla baseline (scaleY).
-   - le cifre Fraunces si "stendono" dall'inchiostro (opacity + blur leggero),
-     lo stesso gesto della penna che scrive l'importo sul registro.
-   Tutto e' guidato da classi CSS: se il JS non assegnasse --i, le finestre
-   appaiono comunque (ritardo 0). Neutralizzato sotto prefers-reduced-motion.
-   -------------------------------------------------------------------------- */
-@keyframes ip-window-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes ip-bar-grow {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-}
-@keyframes ip-ink-settle {
-  from { opacity: 0; filter: blur(3px); }
-  to   { opacity: 1; filter: blur(0); }
-}
-
-/* Finestre: ingresso a scaletta. La chronologia e' data da --i (ordine DOM
-   delle .ip-window) impostato dallo script della dashboard. */
-.ip-dash-windows .ip-window {
-  animation: ip-window-rise 520ms cubic-bezier(.22, .61, .36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms);
-}
-/* Barre dei grafici e delle sparkline: crescono dalla baseline. transform-box
-   fill-box ancora l'origine alla singola barra, non al viewBox. */
-.ip-chart-bar,
-.ip-spark rect {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: ip-bar-grow 620ms cubic-bezier(.22, .61, .36, 1) both;
-  animation-delay: calc(220ms + var(--i, 0) * 55ms);
-}
-/* Grafico ad area (Indice): sfuma e sale insieme alla sua finestra. */
-.ip-area {
-  animation: ip-window-rise 600ms ease both;
-  animation-delay: calc(220ms + var(--i, 0) * 55ms);
-}
-/* Cifre KPI: si stendono dall'inchiostro, sfasate con la card. */
-.ip-window-body--kpi .card-value,
-.ip-indice .card-value {
-  animation: ip-ink-settle 600ms ease both;
-  animation-delay: calc(140ms + var(--i, 0) * 55ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ip-dash-windows .ip-window,
-  .ip-chart-bar,
-  .ip-spark rect,
-  .ip-area,
-  .ip-window-body--kpi .card-value,
-  .ip-indice .card-value {
-    animation: none !important;
-  }
-}
+/* 22e. Nessuna animazione d'ingresso: finestre che salgono a scaletta,
+   barre che crescono e cifre che si «stendono dall'inchiostro» ritardavano di
+   mezzo secondo i numeri di una pagina aperta molte volte al giorno, senza
+   dire niente in più. La Bacheca compare già ferma. */
 /* Punti della serie: rendono leggibili i 6 valori mensili e danno un bersaglio
    al <title> nativo. */
 .ip-area-dot {

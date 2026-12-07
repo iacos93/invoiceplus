@@ -225,7 +225,9 @@ $windowLabel12 = $windowYear > 0
 // qualcosa (scadute, saldo con scadute, IVA a credito, Indice negativo).
 $sparkline = static function (array $values, string $colorVar = 'var(--ip-text-muted)'): string {
     $values = array_values(array_map('floatval', $values));
-    if (count($values) === 0) {
+    // Sotto tre periodi con un valore le barre non mostrano un andamento:
+    // ripetono la cifra accanto con due tacche illeggibili.
+    if (!\App\Services\ChartThreshold::hasTrend($values)) {
         return '';
     }
     $max    = max(array_map('abs', $values)) ?: 1;
@@ -536,7 +538,6 @@ $windowsToggle .= '</div></div>';
             <?= $winHead('ricavi', trans('dashboard_ricavi', '', 'Ricavi'), site_url('invoices/status/all'), 'fa-regular fa-file-lines') ?>
             <div class="ip-window-body ip-window-body--kpi">
                 <div class="ip-window-body-kpi-main">
-                    <div class="card-label"><?= trans('dashboard_revenue_label', '', 'Totale fatturato') ?></div>
                     <a class="card-value" href="<?= site_url('invoices/status/all') ?>">
                         <?= format_currency($invoice_total) ?>
                     </a>
@@ -571,7 +572,6 @@ $windowsToggle .= '</div></div>';
             <?= $winHead('incassato', trans('dashboard_incassato', '', 'Incassato'), site_url('payments'), 'fa-solid fa-circle-check') ?>
             <div class="ip-window-body ip-window-body--kpi">
                 <div class="ip-window-body-kpi-main">
-                    <div class="card-label"><?= trans('dashboard_collected_period', '', 'Incassato nel periodo') ?></div>
                     <a class="card-value" href="<?= site_url('payments') ?>">
                         <?= format_currency($paid_current) ?>
                     </a>
@@ -591,7 +591,6 @@ $windowsToggle .= '</div></div>';
             <?= $winHead('saldo', trans('dashboard_outstanding', '', 'Saldo da incassare'), site_url('invoices'), 'fa-solid fa-hourglass-half') ?>
             <div class="ip-window-body ip-window-body--kpi">
                 <div class="ip-window-body-kpi-main">
-                    <div class="card-label"><?= trans('dashboard_open_balance', '', 'Non ancora pagate') ?></div>
                     <a class="card-value<?= $overdue_total > 0 ? ' card-value-warning' : '' ?>" href="<?= site_url('invoices') ?>">
                         <?= format_currency($outstanding_total) ?>
                     </a>
@@ -607,11 +606,10 @@ $windowsToggle .= '</div></div>';
             <?= $winHead('scadute', trans('overdue_invoices'), site_url('invoices/status/overdue'), 'fa-solid fa-triangle-exclamation') ?>
             <div class="ip-window-body ip-window-body--kpi">
                 <div class="ip-window-body-kpi-main">
-                    <?php /* Il badge a destra dice gia' "Richiede azione" / "Tutto in
-                             regola": ripeterlo qui lasciava la stessa frase due volte
-                             nella stessa card. L'etichetta dice invece a cosa si
-                             riferisce la cifra. */ ?>
-                    <div class="card-label"><?= trans('dashboard_overdue_label', '', 'Totale scaduto') ?></div>
+                    <?php /* Niente etichetta sopra la cifra, come nelle altre finestre:
+                             «Totale scaduto» sotto il titolo «Fatture scadute» diceva
+                             due volte la stessa cosa, e lo stesso valeva per Ricavi,
+                             Incassato, Saldo e Costi. Il titolo basta. */ ?>
                     <a class="card-value<?= $overdue_total > 0 ? ' card-value-danger' : '' ?>" href="<?= site_url('invoices/status/overdue') ?>">
                         <?= format_currency($overdue_total) ?>
                     </a>
@@ -632,7 +630,6 @@ $windowsToggle .= '</div></div>';
             <?= $winHead('costi', trans('dashboard_costi', '', 'Costi'), site_url('expenses'), 'fa-solid fa-credit-card') ?>
             <div class="ip-window-body ip-window-body--kpi">
                 <div class="ip-window-body-kpi-main">
-                    <div class="card-label"><?= trans('dashboard_expenses_label', '', 'Spese del periodo') ?></div>
                     <a class="card-value" href="<?= site_url('expenses') ?>">
                         <?= format_currency($expenses_total) ?>
                     </a>
@@ -822,10 +819,10 @@ $windowsToggle .= '</div></div>';
                             ], $openHint) ?>
                             <?= $monthHref(site_url('invoices/status/all'), $row['ym'] ?? null) ?>>
                             <rect class="ip-chart-col" x="<?= round($xCol, 1) ?>" y="4" width="<?= round($colW, 1) ?>" height="<?= $H - 4 ?>" rx="6" />
-                            <rect class="ip-chart-bar ip-chart-bar--invoiced" style="--i:<?= $i ?>"
+                            <rect class="ip-chart-bar ip-chart-bar--invoiced"
                                 x="<?= round($xInv, 1) ?>" y="<?= round($yInv, 1) ?>"
                                 width="<?= round($barW, 1) ?>" height="<?= round(max($hInv, $inv > 0 ? 1 : 0), 1) ?>" rx="2" />
-                            <rect class="ip-chart-bar ip-chart-bar--paid" style="--i:<?= $i ?>"
+                            <rect class="ip-chart-bar ip-chart-bar--paid"
                                 x="<?= round($xPaid, 1) ?>" y="<?= round($yPaid, 1) ?>"
                                 width="<?= round($barW, 1) ?>" height="<?= round(max($hPaid, $paid > 0 ? 1 : 0), 1) ?>" rx="2" />
                             <text class="ip-chart-label" x="<?= $cxBar ?>" y="<?= $H - 8 ?>" text-anchor="middle"><?= $label ?></text>
@@ -913,7 +910,7 @@ $windowsToggle .= '</div></div>';
                             ], $openHint) ?>
                             <?= $monthHref(site_url('expenses'), $row['ym'] ?? null) ?>>
                             <rect class="ip-chart-col" x="<?= round($padLeft + $i * $eColW, 1) ?>" y="4" width="<?= round($eColW, 1) ?>" height="<?= $H - 4 ?>" rx="6" />
-                            <rect class="ip-chart-bar ip-chart-bar--expenses" style="--i:<?= $i ?>"
+                            <rect class="ip-chart-bar ip-chart-bar--expenses"
                                 x="<?= round($xExp, 1) ?>" y="<?= round($yExp, 1) ?>"
                                 width="<?= round($eBarW, 1) ?>" height="<?= round(max($hExp, $exp > 0 ? 1 : 0), 1) ?>" rx="2" />
                             <text class="ip-chart-label" x="<?= $cxBar ?>" y="<?= $H - 8 ?>" text-anchor="middle"><?= $label ?></text>
@@ -1329,13 +1326,6 @@ $windowsToggle .= '</div></div>';
         if (!grid) { return; }
         var toggleBtn = document.getElementById('ip-windows-toggle');
         var panel = document.getElementById('ip-windows-panel');
-
-        // Indice di scala per l'ingresso a scaletta delle finestre (animazioni
-        // 22e in custom.css): --i segue l'ordine DOM così la parete di KPI si
-        // compone dall'alto, come un registro che si riempie.
-        grid.querySelectorAll('.ip-window').forEach(function (w, idx) {
-            w.style.setProperty('--i', idx);
-        });
 
         function readHidden() {
             try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; }

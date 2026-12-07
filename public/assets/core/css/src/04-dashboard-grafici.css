@@ -679,20 +679,8 @@ svg.ip-donut:hover circle[stroke-dasharray]:not(:hover) { opacity: .35; }
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(2):hover) .ip-donut-legend li:nth-child(1),
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(3):hover) .ip-donut-legend li:nth-child(2),
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(4):hover) .ip-donut-legend li:nth-child(3) { background: rgba(255,255,255,.06); }
-/* Entrata discreta: le coppie traccia/incassato "crescono" dal basso mese
-   per mese (sfasamento via --i inline) e il donut sfuma, per dare vita al
-   riepilogo senza distrarre. Tutto neutralizzato se l'utente chiede
-   reduced-motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .ip-chart-bar {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: ipBarGrow .5s cubic-bezier(.22, .61, .36, 1) both;
-  }
-  svg.ip-donut { animation: ipDonutIn .5s ease-out both; }
-}
-@keyframes ipBarGrow { from { transform: scaleY(0); } }
-@keyframes ipDonutIn { from { opacity: 0; transform: scale(.94); } }
+/* I grafici compaiono già disegnati: barre che crescono e ciambella che
+   sfuma facevano aspettare il dato. */
 .ip-chart-grid {
   stroke: var(--ip-border);
   stroke-width: 1;

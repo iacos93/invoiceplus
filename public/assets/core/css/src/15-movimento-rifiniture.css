@@ -103,51 +103,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   animation: ip-bulk-rise 180ms ease-out;
 }
 
-/* Righe delle liste. Quando il contenuto arriva da una navigazione parziale
-   (o dal primo caricamento) le righe entrano a scaletta invece di comparire
-   gia' ferme: e' la tabella che si riempie, non una pagina che si accende.
-   Nessuna classe dal JS: ip-pjax sostituisce #main-content, quindi le righe
-   sono nodi nuovi e l'animazione riparte da sola — anche cambiando pagina dal
-   pager, che e' un link GET come gli altri (layout/pager.php). La ricerca
-   istantanea dentro la lista non ne e' toccata: nasconde le righe con
-   display, non le ricrea.
-   Fill `backwards` e non `both`: durante l'attesa la riga e' gia' nella forma
-   iniziale (invisibile), a fine corsa non resta pero' nessun transform
-   appeso, che renderebbe la riga containing block dei discendenti fixed.
-   Solo le prime otto righe hanno uno scarto progressivo: su una lista da
-   cinquanta, una scaletta completa sarebbe un'attesa di oltre un secondo per
-   righe che nessuno sta guardando. */
-@keyframes ip-row-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: none; }
-}
-/* Le liste normali stanno in una .ip-table-card; quelle fuori (le opzioni di
-   un campo personalizzato, le tabelle dentro una card semplice) seguono la
-   stessa scaletta. Restano fuori le .ip-items-table — righe di documento e
-   prospetti: li' le righe si aggiungono mentre si compila, e una comparsa a
-   scaletta a ogni "Aggiungi riga" rallenterebbe il lavoro invece di
-   accompagnarlo. Restano fuori anche le tabelle della bacheca, che vivono in
-   .ip-window (non in .card) e hanno gia' la scaletta delle finestre. */
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:not(.empty-row) {
-  animation: ip-row-in 220ms ease-out backwards;
-  animation-delay: calc(var(--row-i, 8) * 22ms);
-}
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(1) { --row-i: 0; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(2) { --row-i: 1; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(3) { --row-i: 2; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(4) { --row-i: 3; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(5) { --row-i: 4; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(6) { --row-i: 5; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(7) { --row-i: 6; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(8) { --row-i: 7; }
-
-/* Stampa: su carta le righe devono esserci tutte e subito, non entrare mentre
-   il foglio esce dalla stampante. */
-@media print {
-  :is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr {
-    animation: none !important;
-  }
-}
+/* Le righe delle liste compaiono ferme, tutte insieme: la scaletta d'ingresso
+   faceva attendere ogni cambio di pagina per righe che si leggono subito. */
 
 /* -----------------------------------------------------------------------------
    Allineamenti dell'ultimo giro

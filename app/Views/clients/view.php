@@ -244,7 +244,8 @@ $actions = '<div class="ip-doc-actions">'
             </div>
 
             <!-- RIEPILOGO ECONOMICO: le quattro cifre che contano, in piastrelle.
-                 Verde incassato, arancio saldo, rosso scaduto (come le KPI). -->
+                 Verde incassato; arancio e rosso solo quando c'è davvero un
+                 saldo o uno scaduto: a zero non c'è niente da segnalare. -->
             <div class="card ip-client-summary mb-3">
                 <div class="card-header ip-table-card-header">
                     <div class="ip-table-card-title">
@@ -263,7 +264,7 @@ $actions = '<div class="ip-doc-actions">'
                         </div>
                         <div class="ip-client-stat">
                             <div class="ip-client-stat-label"><i class="fa fa-solid fa-balance-scale" aria-hidden="true"></i> <?= trans('total_balance') ?></div>
-                            <div class="ip-client-stat-value ip-client-stat-value--warning"><?= format_currency($client['client_invoice_balance']) ?></div>
+                            <div class="ip-client-stat-value<?= (float) $client['client_invoice_balance'] > 0 ? ' ip-client-stat-value--warning' : '' ?>"><?= format_currency($client['client_invoice_balance']) ?></div>
                         </div>
                         <div class="ip-client-stat">
                             <div class="ip-client-stat-label"><i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i> <?= trans('overdue_invoices') ?></div>
@@ -292,6 +293,14 @@ $actions = '<div class="ip-doc-actions">'
                  Due card invece di una: le domande sono due ("come va mese per
                  mese?" / "quanto del totale e' in cassa?") e cosi' il titolo
                  di ciascuna puo' rispondere senza ambiguita'. -->
+            <?php
+            // Grafici solo quando c'è un andamento da leggere: con una fattura
+            // sola l'istogramma era una barra su dodici mesi e la ciambella un
+            // anello pieno al 100%, che ripetevano le cifre del riepilogo qui
+            // sopra. La soglia è la stessa della Bacheca (ChartThreshold).
+            $showClientCharts = \App\Services\ChartThreshold::hasTrend(array_column($client_chart_series, 'invoiced'));
+            ?>
+            <?php if ($showClientCharts): ?>
             <div class="row g-3 mb-3">
                 <div class="col-12 col-lg-8">
                     <div class="card no-margin h-100">
@@ -393,14 +402,14 @@ $actions = '<div class="ip-doc-actions">'
                                     <rect class="ip-chart-col"
                                         x="<?= round($xCol, 1) ?>" y="4"
                                         width="<?= round($colW, 1) ?>" height="<?= $H - 4 ?>" rx="6"/>
-                                    <rect class="ip-chart-bar ip-chart-bar--track" style="--i:<?= $i ?>"
+                                    <rect class="ip-chart-bar ip-chart-bar--track"
                                         x="<?= round($xBar, 1) ?>" y="<?= round(min($yTrack, $padTop + $barH - ($track > 0 ? 2 : 0)), 1) ?>"
                                         width="<?= round($barW, 1) ?>" height="<?= round(max($hTrack, $track > 0 ? 2 : 0), 1) ?>"
                                         rx="3" />
                                     <?php // Il minimo di 2 unita' sposta in su il y del
                                           // riempimento, cosi' la barretta resta ancorata
                                           // alla baseline invece di galleggiare. ?>
-                                    <rect class="ip-chart-bar ip-chart-bar--paid" style="--i:<?= $i ?>"
+                                    <rect class="ip-chart-bar ip-chart-bar--paid"
                                         x="<?= round($xBar, 1) ?>" y="<?= round(min($yPaid, $padTop + $barH - ($paid > 0 ? 2 : 0)), 1) ?>"
                                         width="<?= round($barW, 1) ?>" height="<?= round(max($hPaid, $paid > 0 ? 2 : 0), 1) ?>"
                                         rx="3" />
@@ -486,6 +495,7 @@ $actions = '<div class="ip-doc-actions">'
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <div class="row g-3 mb-3">
                 <div class="col-12 col-md-6">
