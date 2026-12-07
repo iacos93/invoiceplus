@@ -13,8 +13,6 @@ import { login } from './helpers';
  * Chromium (protocollo DevTools): non sostituisce una prova su Touch ID, ma
  * percorre lo stesso scambio con il server.
  */
-const NOME = 'Passkey dei test automatici';
-
 /** Il codice che mostrerebbe l'app authenticator (RFC 6238, SHA-1, 30 s). */
 function totp(segreto: string): string {
     const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -32,7 +30,7 @@ function totp(segreto: string): string {
 
 const attiva = (page: Page) => page.locator('form[action$="security/totp/setup"] button');
 const disattiva = (page: Page) => page.locator('details.ip-factor-danger');
-const passkey = (page: Page) => page.locator('.ip-passkey-item', { hasText: NOME });
+const passkey = (page: Page) => page.locator('.ip-passkey-item');
 
 async function spegni(page: Page, codice: string): Promise<void> {
     await disattiva(page).locator('summary').click();
@@ -100,9 +98,9 @@ test('verifica in due passaggi e passkey: attivazione, accesso e rimozione', asy
         await page.locator('form[action$="security/backup/ack"] button').click();
         await expect(page.locator('.ip-backup-card')).toHaveCount(0);
 
-        // Invio dal campo del nome: stesso comando del pulsante.
-        await page.fill('#passkey_name', NOME);
-        await page.press('#passkey_name', 'Enter');
+        // Il nome lo compone il programma (browser, sistema, data): non c'è
+        // più un campo da riempire, basta il pulsante.
+        await page.click('[data-webauthn="register"]');
         await expect(passkey(page)).toHaveCount(1);
 
         // La passkey appena registrata fa entrare da sola, senza password.
