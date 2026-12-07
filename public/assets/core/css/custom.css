@@ -10549,6 +10549,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   color: var(--ip-text-muted);
 }
 .ip-settings-subtitle:first-child { margin-top: 0; }
+/* Il titolo di un gruppo SdI è il primo figlio del gruppo e perde il suo
+   margine sopra (regola qui sopra): senza distanza propria il gruppo
+   restava attaccato al campo o al gruppo che lo precede. Il respiro lo dà il
+   gruppo, che è il blocco che compare e scompare con il canale. */
+.sdi-group { margin-top: 24px; }
 
 /* ==========================================================================
    Ricerca globale (topbar)
