@@ -35,6 +35,7 @@ class ClientModel extends IpBaseModel
         'client_vat_id', 'client_tax_code', 'client_iban',
         'client_active', 'client_birthdate', 'client_gender',
         'client_split_payment',
+        'client_auto_reminders',
         'client_default_tax_rate_id', 'client_default_payment_method_id',
         'client_payment_days', 'client_discount_default',
         'client_sdi_code', 'client_sdi_pec',
@@ -73,6 +74,7 @@ class ClientModel extends IpBaseModel
         'client_active'        => 'permit_empty',
         'client_birthdate'     => 'permit_empty',
         'client_split_payment'             => 'permit_empty|in_list[auto,yes,no]',
+        'client_auto_reminders'            => 'permit_empty|in_list[yes,no]',
         'client_default_tax_rate_id'       => 'permit_empty|is_natural',
         'client_default_payment_method_id' => 'permit_empty|is_natural',
         'client_payment_days'              => 'permit_empty|is_natural',
@@ -350,6 +352,10 @@ class ClientModel extends IpBaseModel
         // opzione selezionata) sparirebbe da dbArray invece di salvare
         // 'auto': la colonna ha gia' quel default, ma renderlo esplicito qui
         // evita di dipendere in silenzio dal default della colonna.
+        if (empty($dbArray['client_auto_reminders'])) {
+            $dbArray['client_auto_reminders'] = 'no';
+        }
+
         if (empty($dbArray['client_split_payment'])) {
             $dbArray['client_split_payment'] = 'auto';
         }

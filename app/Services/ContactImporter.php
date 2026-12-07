@@ -116,6 +116,8 @@ class ContactImporter
             }
         }
 
+        AuditLog::recordImport('ip_clients', 'Importazione clienti da CSV', $imported, $updated);
+
         return [
             'imported' => $imported,
             'updated'  => $updated,
@@ -211,6 +213,8 @@ class ContactImporter
                 }
             }
         }
+
+        AuditLog::recordImport('ip_suppliers', 'Importazione fornitori da CSV', $imported, $updated);
 
         return [
             'imported' => $imported,

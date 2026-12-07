@@ -101,6 +101,7 @@ final class AuditLogTest extends CIUnitTestCase
         $this->assertSame('Date due', AuditLog::nomeCampo('invoice_date_due'));
         $this->assertSame('City', AuditLog::nomeCampo('client_city'));
         $this->assertSame('Family id', AuditLog::nomeCampo('family_id'));
+        $this->assertSame('Riga «Consulenza» · Price', AuditLog::nomeCampo('Riga «Consulenza»|item_price'));
         $this->assertSame('Mcp key', AuditLog::nomeCampo('mcp_key'));
     }
 }

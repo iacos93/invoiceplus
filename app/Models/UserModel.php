@@ -39,6 +39,8 @@ class UserModel extends IpBaseModel
         // update(), e il token tornerebbe a non scadere mai.
         'user_passwordreset_token_expires',
         'user_all_clients',
+        // Livelli per area degli utenti «Consultazione» (ReadOnlyPolicy).
+        'user_access',
     ];
 
     protected $validationRules = [

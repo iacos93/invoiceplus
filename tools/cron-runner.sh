@@ -161,6 +161,8 @@ WEEK=$((7 * DAY))
 run_job      sdi_poll     $((15 * 60))  120   "/cron/sdi_poll/"
 run_job      recur        $DAY          300   "/cron/recur/"
 run_job      digest       $WEEK         300   "/cron/digest/"
+# Solleciti di pagamento: esce subito se nessuna azienda li ha attivati.
+run_job      reminders    $DAY          600   "/cron/reminders/"
 run_job      backup       $DAY          900   "/cron/backup/"
 # Potatura del tracciamento email: righe più vecchie di un anno e righe di
 # documenti eliminati. Gira senza sessione, come gli altri comandi del cron.

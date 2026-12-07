@@ -5,7 +5,7 @@
    "it": con l'interfaccia in inglese la pagina si dichiarava comunque
    italiana, e sintesi vocale e traduzione automatica sbagliavano lingua. */
 ?>
-<html lang="<?= esc(service('request')->getLocale(), 'attr') ?>">
+<html lang="<?= esc(service('request')->getLocale(), 'attr') ?>"<?= (int) session('user_type') === \App\Libraries\ReadOnlyPolicy::USER_TYPE ? ' data-access="' . esc(json_encode(['base' => rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/') . '/'] + \App\Libraries\ReadOnlyPolicy::clientConfig(\App\Libraries\ReadOnlyPolicy::current())), 'attr') . '"' : '' ?>>
 <head>
     <title>
         <?php
@@ -308,6 +308,7 @@
                     ['invoices/form_create', trans('create_invoice')],
                     ['invoices/recurring', trans('view_recurring_invoices')],
                     ['invoices/archive', trans('invoice_archive')],
+                    ['reminders', trans('reminders_title', '', 'Solleciti in programma')],
                     ['invoices/import', trans('import_xml', '', 'Importa XML')],
                 ]],
                 ['payments', 'fa-solid fa-money-bill', trans('payments'), [
@@ -404,13 +405,28 @@
         ],
     ];
 
-    // Chi consulta soltanto non vede la sezione Gestione: impostazioni, utenti,
-    // chiavi e caselle di posta gli sono comunque vietati (ReadOnlyPolicy).
+    // Chi ha un account «Consultazione» non vede la sezione Gestione
+    // (impostazioni, utenti, chiavi e caselle di posta gli sono vietati) né le
+    // voci delle aree a cui non ha accesso (ReadOnlyPolicy).
     if ((int) session('user_type') === \App\Libraries\ReadOnlyPolicy::USER_TYPE) {
+        $ip_visibile = static fn (array $voce): bool => \App\Libraries\ReadOnlyPolicy::levelFor((string) $voce[0]) !== \App\Libraries\ReadOnlyPolicy::NONE;
+
         $ip_nav_sections = array_values(array_filter(
             $ip_nav_sections,
             static fn (array $sezione): bool => ($sezione['label'] ?? '') !== trans('sidebar_manage', '', 'Gestione'),
         ));
+
+        foreach ($ip_nav_sections as &$ip_sezione) {
+            $ip_sezione['items'] = array_values(array_filter($ip_sezione['items'], $ip_visibile));
+
+            foreach ($ip_sezione['items'] as &$ip_voce) {
+                if (isset($ip_voce[3]) && is_array($ip_voce[3])) {
+                    $ip_voce[3] = array_values(array_filter($ip_voce[3], $ip_visibile));
+                }
+            }
+            unset($ip_voce);
+        }
+        unset($ip_sezione);
     }
 
     $ip_nav_index = 0;

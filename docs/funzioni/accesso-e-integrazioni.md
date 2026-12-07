@@ -5,19 +5,24 @@ l'esterno.
 
 ## Utenti e ruoli
 
-Tre tipi di account:
+Tre tipi di account (il secondo si regola per area, vedi sotto):
 
 - **amministratore** (`user_type` 1): vede tutta l'area amministrativa
   dell'azienda attiva;
-- **consultazione, sola lettura** (`user_type` 3): per chi deve guardare e non
-  toccare, per esempio un commercialista. Vede fatture, preventivi, incassi,
+- **accesso limitato per area** (`user_type` 3): per chi deve guardare, e al più
+  scrivere in un solo ambito, per esempio un commercialista. Vede fatture, preventivi, incassi,
   IVA, report e registro modifiche dell'azienda attiva, scarica i PDF e può
   cambiare azienda e anno, esportare, gestire la propria sicurezza e la propria
   password. Ogni scrittura è rifiutata («Con un account di sola consultazione
   non puoi modificare i dati») e le pagine con i segreti — impostazioni, utenti,
   chiave MCP, caselle di posta, scarico dei backup — non si aprono nemmeno in
   lettura. La regola sta nel filtro d'accesso, non nelle singole pagine: una
-  pagina nuova è protetta da subito;
+  pagina nuova è protetta da subito. Nella scheda utente si sceglie, per ognuna
+  delle aree (documenti, anagrafiche, spese, fisco, banca, gestione, report),
+  tra **nessun accesso** (le pagine non si aprono e le voci spariscono dal menu), **sola
+  lettura** (il default) e **lettura e modifica**. Chi non può scrivere in
+  un'area non vede nemmeno i pulsanti «Nuovo», «Modifica», «Elimina» e simili;
+  il rifiuto resta comunque lato server;
 - **utente cliente** (`user_type` 2): entra nell'**area guest** e vede solo i
   documenti dei clienti a cui è collegato.
 
@@ -80,8 +85,11 @@ testo libero; la ricerca guarda numero documento, nome e valori cambiati.
   cambia nulla non lascia traccia.
 - **Cosa non mostra mai:** password, token, chiavi e segreti compaiono come
   «••••», sia prima sia dopo.
-- **Cosa non registra:** le righe dei documenti, le modifiche fatte con
-  importazioni in blocco e le impostazioni che il programma aggiorna da solo
+- **Righe e importazioni:** le righe di fatture, preventivi e DDT compaiono come
+  modifiche del documento («Riga «descrizione» · quantità: 1 → 2»); un'importazione
+  di clienti o fornitori lascia una sola voce di riepilogo con il numero di
+  record, non una per riga.
+- **Cosa non registra:** le impostazioni che il programma aggiorna da solo
   (contatori, orari dell'ultimo giro). La conversione da preventivo a fattura
   registra la fattura creata.
 - **Sola lettura:** dall'interfaccia non si modifica né si svuota. Le voci più
@@ -115,6 +123,7 @@ Gli endpoint di manutenzione sono pubblici ma protetti da una **cron key**
 | `GET /cron/sdi_poll/<key>` | importa le ricevute SdI dalla casella PEC |
 | `GET /cron/digest/<key>` | email settimanale con le scadenze |
 | `GET /cron/backup/<key>` | dump del database in `writable/backups` |
+| `GET /cron/reminders/<key>` | solleciti automatici delle fatture scadute (opzionali, spenti di default) |
 
 Il runner lancia anche due comandi CLI: `php spark backup:verify` prova ogni
 giorno il ripristino dell'ultimo dump e `php spark email:prune` elimina le righe di

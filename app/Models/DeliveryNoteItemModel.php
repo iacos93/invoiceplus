@@ -10,7 +10,13 @@ namespace App\Models;
  */
 class DeliveryNoteItemModel extends IpBaseModel
 {
+    use Concerns\AuditsDocumentRows;
+
     protected $table            = 'ip_delivery_note_items';
+
+    /** Le righe finiscono nel registro come modifiche del documento. */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'item_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
@@ -78,5 +84,10 @@ class DeliveryNoteItemModel extends IpBaseModel
                     : null,
             ]);
         }
+    }
+
+    protected function auditParent(): array
+    {
+        return ['table' => 'ip_delivery_notes', 'key' => 'delivery_note_id', 'number' => 'delivery_note_number', 'fk' => 'delivery_note_id'];
     }
 }

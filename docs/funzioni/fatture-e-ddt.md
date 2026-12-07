@@ -39,8 +39,16 @@ bozza; se è accesa, la bozza consuma subito la numerazione vera.
   Ricorrenti** (interrompi, elimina) e vengono generate dal cron o a mano.
   Se l'invio automatico è attivo, la nuova fattura parte anche via email.
 - **Sollecito**: sulle fatture scadute compare il pulsante che apre l'invio
-  già impostato come sollecito (template e PDF dedicati). L'invio è manuale;
-  la data dell'ultimo sollecito resta sul documento.
+  già impostato come sollecito (template e PDF dedicati). L'invio è manuale
+  per scelta; la data dell'ultimo sollecito e il loro numero restano sul documento.
+- **Solleciti automatici (opzionali)**: spenti di default. Si accendono in
+  Impostazioni (interruttore generale, giorni dopo la scadenza, intervallo tra un
+  sollecito e il successivo, massimo per fattura) **e** sulla scheda di ogni
+  cliente che li vuole: senza entrambi non parte nulla. **Fatture > Solleciti in
+  programma** mostra, prima che parta, chi riceverà cosa e quando, o perché una
+  fattura è esclusa (nessuna email, massimo raggiunto). Un sollecito mandato a
+  mano conta come il primo; ogni giro invia al più 30 email e il titolare riceve
+  un riepilogo.
 - **Azioni di gruppo** dalla lista: preferiti, segna come inviata, elimina.
 - **Ricalcola tutte** riscrive gli importi di tutte le fatture dell'azienda
   attiva: serve dopo una modifica alle aliquote, non è un'operazione da fare

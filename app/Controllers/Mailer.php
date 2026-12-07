@@ -260,7 +260,11 @@ class Mailer extends BaseController
             // Traccia del sollecito: la data compare sulla fattura e nello
             // scadenzario, cosi' si sa chi e' gia' stato sollecitato e quando.
             if ($request->getPost('is_reminder')) {
-                $invoiceModel->update($invoiceId, ['invoice_last_reminder_sent' => date('Y-m-d')]);
+                $invoiceModel->update($invoiceId, [
+                    'invoice_last_reminder_sent' => date('Y-m-d'),
+                    // Anche il sollecito a mano conta per il massimo di quelli automatici.
+                    'invoice_reminder_count'    => (int) ($invoice['invoice_reminder_count'] ?? 0) + 1,
+                ]);
                 session()->setFlashdata('alert_success', trans('reminder_sent', '', 'Sollecito inviato'));
 
                 return redirect()->to('/invoices/view/' . $invoiceId);

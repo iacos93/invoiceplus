@@ -35,9 +35,17 @@ class AuthFilter implements FilterInterface
             return redirect()->to('/sessions/login');
         }
 
-        if ($type === ReadOnlyPolicy::USER_TYPE
-            && !ReadOnlyPolicy::allows($request->getMethod(), $request->getUri()->getPath(), (int) session('user_id'))) {
-            return $this->denied($request);
+        if ($type === ReadOnlyPolicy::USER_TYPE) {
+            // Letti a ogni richiesta: se l'amministratore cambia i livelli,
+            // vale subito, senza aspettare che l'utente esca e rientri.
+            $row     = (new \App\Models\UserModel())->select('user_access')->find((int) session('user_id'));
+            $livelli = ReadOnlyPolicy::parseLevels($row['user_access'] ?? null);
+
+            ReadOnlyPolicy::setCurrent($livelli);
+
+            if (!ReadOnlyPolicy::allows($request->getMethod(), $request->getUri()->getPath(), (int) session('user_id'), $livelli)) {
+                return $this->denied($request);
+            }
         }
 
         return null;

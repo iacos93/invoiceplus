@@ -11,7 +11,13 @@ namespace App\Models;
  */
 class QuoteItemModel extends IpBaseModel
 {
+    use Concerns\AuditsDocumentRows;
+
     protected $table            = 'ip_quote_items';
+
+    /** Le righe finiscono nel registro come modifiche del documento. */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'item_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
@@ -172,5 +178,10 @@ class QuoteItemModel extends IpBaseModel
             ->getResultArray();
 
         return array_map('intval', array_column($rows, 'item_id'));
+    }
+
+    protected function auditParent(): array
+    {
+        return ['table' => 'ip_quotes', 'key' => 'quote_id', 'number' => 'quote_number', 'fk' => 'quote_id'];
     }
 }

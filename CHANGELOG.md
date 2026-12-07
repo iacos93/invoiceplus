@@ -9,6 +9,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Ruoli per area.** L'account di consultazione si regola ora area per area (documenti, anagrafiche, spese, fisco, banca, gestione, report): nessun accesso, sola lettura (il default) o lettura e modifica. Le aree senza accesso spariscono dal menu e dalle pagine; dove si può solo leggere, i pulsanti di scrittura («Nuovo», «Modifica», «Elimina»…) non compaiono più, mentre il rifiuto resta lato server.
+- **Solleciti automatici, opzionali.** Spenti di default: si attivano in Impostazioni e sulla scheda del singolo cliente. Fatture > Solleciti in programma mostra in anteprima cosa partirebbe, quando e cosa è escluso e perché; un cron (`/cron/reminders/<key>`, nel runner) li invia riusando template, PDF e tracciamento del sollecito manuale, al più 30 per giro, con riepilogo al titolare. Un sollecito mandato a mano conta nel numero.
+- **Registro modifiche più completo.** Le righe di fatture, preventivi e DDT compaiono come modifiche del documento; le importazioni di clienti e fornitori lasciano una voce di riepilogo.
+
 ## [v0.33.0] — 2026-12-07
 
 ### Aggiunto

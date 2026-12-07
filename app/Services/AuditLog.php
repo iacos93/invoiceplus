@@ -159,6 +159,23 @@ final class AuditLog
     }
 
     /**
+     * Una voce sola per un'importazione in blocco: registrare ogni riga
+     * riempirebbe il registro e nasconderebbe le modifiche vere, ma sapere che
+     * «ieri sono stati importati 400 clienti» serve a chi cerca da dove vengono.
+     */
+    public static function recordImport(string $tabella, string $etichetta, int $importati, int $aggiornati): void
+    {
+        if ($importati + $aggiornati === 0) {
+            return;
+        }
+
+        self::record('insert', $tabella, null, array_filter([
+            'importati'  => $importati > 0 ? [null, (string) $importati] : null,
+            'aggiornati' => $aggiornati > 0 ? [null, (string) $aggiornati] : null,
+        ]), $etichetta);
+    }
+
+    /**
      * Scrive una voce. Non lancia: un registro che si rompe non ferma il lavoro.
      *
      * @param array<string, array{0: ?string, 1: ?string}> $modifiche
@@ -209,7 +226,14 @@ final class AuditLog
      */
     public static function nomeCampo(string $colonna): string
     {
-        $pulito = preg_replace('/^(invoice|quote|client|supplier|expense|payment|product|tax_rate|company|user|delivery_note|f24|setting)_/', '', $colonna) ?? $colonna;
+        // «Riga «Consulenza»|item_price»: il nome della riga, poi il campo.
+        if (str_contains($colonna, '|')) {
+            [$riga, $campo] = explode('|', $colonna, 2);
+
+            return $riga . ' · ' . self::nomeCampo($campo);
+        }
+
+        $pulito = preg_replace('/^(invoice|quote|client|supplier|expense|payment|product|tax_rate|company|user|delivery_note|f24|setting|item)_/', '', $colonna) ?? $colonna;
         // `family_id` non è «Id»: se togliendo il prefisso resta solo `id`, la
         // colonna è il riferimento a un altro record e il suo nome si tiene intero.
         $pulito = trim(str_replace('_', ' ', $pulito === 'id' ? $colonna : $pulito));
@@ -261,6 +285,13 @@ final class AuditLog
 
         if ($s === 't' || $s === 'f') {
             return $s === 't' ? '1' : '0';
+        }
+
+        // Gli importi arrivano dal database come «100.00000000»: si mostrano
+        // come «100». Solo se c'è una parte decimale, così i codici (CAP,
+        // partite IVA) non si toccano.
+        if (str_contains($s, '.') && is_numeric($s) && ! preg_match('/^0\d/', $s)) {
+            return rtrim(rtrim($s, '0'), '.');
         }
 
         return mb_strlen($s) > self::LUNGHEZZA_MAX ? mb_substr($s, 0, self::LUNGHEZZA_MAX) . '…' : $s;

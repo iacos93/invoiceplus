@@ -78,6 +78,7 @@ class InvoiceModel extends IpBaseModel
         'invoice_is_favourite',
         'bank_account_id',
         'invoice_last_reminder_sent',
+        'invoice_reminder_count',
         'company_id',
         'invoice_carta_docente',
         'invoice_voucher_code',

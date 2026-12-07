@@ -360,6 +360,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('system/status/backup', 'SystemStatus::downloadBackup');
 
     // --- Modulo: integrazione MCP (chiave e perimetro fuori da Impostazioni) ---
+    // Solleciti automatici: anteprima di cosa partirebbe (sola lettura).
+    $routes->get('reminders', 'Reminders::index');
+
     // Registro delle modifiche: sola lettura.
     $routes->get('audit_log', 'AuditLogs::index');
 
@@ -590,6 +593,7 @@ $routes->group('guest', ['filter' => 'guest'], static function ($routes) {
 $routes->get('cron/recur/(:any)', 'Cron::recur/$1');
 $routes->get('cron/sdi_poll/(:any)', 'Cron::sdiPoll/$1');
 $routes->get('cron/digest/(:any)', 'Cron::deadlineDigest/$1');
+$routes->get('cron/reminders/(:any)', 'Cron::reminders/$1');
 $routes->get('cron/backup/(:any)', 'Cron::backup/$1');
 
 // --- Endpoint MCP (Streamable HTTP, bearer token) ---

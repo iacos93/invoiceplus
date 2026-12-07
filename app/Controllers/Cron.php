@@ -583,6 +583,80 @@ class Cron extends BaseController
     }
 
     /**
+     * Solleciti automatici di pagamento, per le aziende che li hanno attivati.
+     *
+     * Opzionali a due livelli (interruttore nelle impostazioni, scelta cliente
+     * per cliente) e a tetto per giro: ReminderService spiega il perché. Se ne
+     * parte qualcuno, il titolare riceve un riepilogo con i numeri delle fatture
+     * sollecitate: un invio automatico che nessuno vede è il modo di scoprire
+     * dal cliente che sta succedendo.
+     */
+    public function reminders(string $cronKey)
+    {
+        if (($wait = $this->throttleWait()) !== null) {
+            return $this->tooManyRequests($wait);
+        }
+
+        if (!cron_key_valid($this->cronKey($cronKey))) {
+            http_response_code(403);
+
+            return 'Cron key non valida';
+        }
+
+        $results = [];
+
+        foreach ((new CompanyModel())->getAllActive() as $company) {
+            session()->set('active_company_id', (int) $company['company_id']);
+
+            if (get_setting('auto_reminders_enabled', '0') !== '1') {
+                continue;
+            }
+
+            $esito = (new \App\Services\ReminderService())->run((int) $company['company_id']);
+
+            if ($esito['inviati'] + $esito['falliti'] + $esito['rimasti'] === 0) {
+                continue;
+            }
+
+            $results[] = $company['company_name'] . ': ' . $esito['inviati'] . ' inviati, ' . $esito['falliti'] . ' falliti'
+                . ($esito['rimasti'] > 0 ? ', ' . $esito['rimasti'] . ' rimandati al giro successivo' : '');
+
+            if ($esito['inviati'] > 0 || $esito['falliti'] > 0) {
+                $this->notifyReminders($company['company_name'], $esito);
+            }
+        }
+
+        return $results === [] ? 'Nessun sollecito da inviare' : implode("\n", $results);
+    }
+
+    /**
+     * Riepilogo al titolare dei solleciti partiti (o falliti) in questo giro.
+     *
+     * @param array{inviati: int, falliti: int, rimasti: int, numeri: list<string>} $esito
+     */
+    private function notifyReminders(string $azienda, array $esito): void
+    {
+        $righe = [];
+
+        if ($esito['inviati'] > 0) {
+            $righe[] = 'Solleciti inviati ai clienti: ' . $esito['inviati'] . ' (fatture ' . implode(', ', $esito['numeri']) . ').';
+        }
+
+        if ($esito['falliti'] > 0) {
+            $righe[] = 'Non partiti: ' . $esito['falliti'] . '. Riproverà il giro successivo; i motivi sono nel log (casella di invio, indirizzo del cliente, PDF).';
+        }
+
+        if ($esito['rimasti'] > 0) {
+            $righe[] = 'Rimandati al giro successivo: ' . $esito['rimasti'] . ' (tetto di ' . \App\Services\ReminderService::MAX_PER_GIRO . ' per giro).';
+        }
+
+        $this->sendNotificationEmail(
+            'Solleciti automatici — ' . $azienda,
+            implode("\n\n", $righe) . "\n\nCosa partirebbe e a chi: " . site_url('reminders') . "\nPer fermarli: Impostazioni > Generali > Solleciti automatici."
+        );
+    }
+
+    /**
      * Riepilogo settimanale delle scadenze, per il titolare.
      *
      * Aggrega le stesse fonti della pagina Calendario (fatture, F24,

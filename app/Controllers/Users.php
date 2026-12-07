@@ -60,6 +60,13 @@ class Users extends BaseController
                 // Booleano nativo: PostgreSQL rifiuta gli interi su colonne boolean.
                 $dbArray['user_active'] = !empty($post['user_active']);
 
+                // I livelli per area valgono solo per l'utente «Consultazione»;
+                // cambiando tipo si azzerano, per non lasciare permessi orfani
+                // che tornerebbero validi se l'utente tornasse di quel tipo.
+                $dbArray['user_access'] = (int) ($post['user_type'] ?? 0) === \App\Libraries\ReadOnlyPolicy::USER_TYPE
+                    ? \App\Libraries\ReadOnlyPolicy::levelsToJson((array) ($post['access'] ?? []))
+                    : null;
+
                 // Nessuna riga scritta: niente campi personalizzati, niente
                 // clienti assegnati e nessun «Utente creato». Il messaggio di
                 // successo lo mette saveFormRecord(), e distingue creazione e

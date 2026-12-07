@@ -298,6 +298,20 @@ $this->setVar('pageTitle', $formTitle);
                             </p>
                         </div>
 
+                        <?php $autoReminders = old('client_auto_reminders', $model->formValue('client_auto_reminders')) ?: 'no'; ?>
+                        <div class="ip-doc-field">
+                            <label class="ip-doc-label" for="client_auto_reminders">
+                                <?= trans('client_auto_reminders', '', 'Solleciti automatici') ?>
+                            </label>
+                            <select name="client_auto_reminders" id="client_auto_reminders" class="form-control simple-select" data-minimum-results-for-search="Infinity">
+                                <option value="no" <?= $autoReminders === 'no' ? 'selected' : '' ?>><?= trans('client_auto_reminders_no', '', 'No, solo a mano') ?></option>
+                                <option value="yes" <?= $autoReminders === 'yes' ? 'selected' : '' ?>><?= trans('client_auto_reminders_yes', '', 'Sì, quando una fattura è scaduta') ?></option>
+                            </select>
+                            <p class="ip-field-help">
+                                <?= trans('client_auto_reminders_help', '', 'Vale solo se i solleciti automatici sono attivi in Impostazioni > Generali. Scegli «Sì» per i clienti che pagano in ritardo senza accordi particolari; chi paga a 90 giorni per prassi resta meglio a «No».') ?>
+                            </p>
+                        </div>
+
                         <?php
                         // Recapito per lo SdI. Sono alternativi: se c'e' il
                         // codice la PEC non serve, e viceversa. Lasciandoli

@@ -33,6 +33,7 @@ $bundle = [
     'ip-items-reorder.js',
     'ip-doc-items.js',
     'ip-dirty-form.js',
+    'ip-readonly.js',
     'scripts.min.js',
 ];
 

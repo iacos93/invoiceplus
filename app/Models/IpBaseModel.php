@@ -143,14 +143,7 @@ class IpBaseModel extends Model
 
         if ($this->audited && $result !== false) {
             $id = (int) $this->db->insertID();
-            \App\Services\AuditLog::record(
-                'insert',
-                $this->table,
-                $id > 0 ? $id : null,
-                \App\Services\AuditLog::istantanea($row, false),
-                \App\Services\AuditLog::etichetta($this->table, $row, $id > 0 ? $id : null),
-                isset($row['company_id']) ? (int) $row['company_id'] : null,
-            );
+            $this->auditWrite('insert', $id > 0 ? $id : null, $row, \App\Services\AuditLog::istantanea($this->auditColumns($row), false));
         }
 
         return $result;
@@ -167,14 +160,7 @@ class IpBaseModel extends Model
 
         if ($ok && $prima !== []) {
             foreach ($prima as $pk => $vecchia) {
-                \App\Services\AuditLog::record(
-                    'update',
-                    $this->table,
-                    (int) $pk,
-                    \App\Services\AuditLog::diff($vecchia, $row),
-                    \App\Services\AuditLog::etichetta($this->table, $row + $vecchia, (int) $pk),
-                    isset($vecchia['company_id']) ? (int) $vecchia['company_id'] : null,
-                );
+                $this->auditWrite('update', (int) $pk, $vecchia + $row, \App\Services\AuditLog::diff($vecchia, $this->auditColumns($row)));
             }
         }
 
@@ -188,18 +174,71 @@ class IpBaseModel extends Model
 
         if ($result !== false) {
             foreach ($prima as $pk => $vecchia) {
-                \App\Services\AuditLog::record(
-                    'delete',
-                    $this->table,
-                    (int) $pk,
-                    \App\Services\AuditLog::istantanea($vecchia, true),
-                    \App\Services\AuditLog::etichetta($this->table, $vecchia, (int) $pk),
-                    isset($vecchia['company_id']) ? (int) $vecchia['company_id'] : null,
-                );
+                $this->auditWrite('delete', (int) $pk, $vecchia, \App\Services\AuditLog::istantanea($this->auditColumns($vecchia), true));
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Dove finisce la voce di registro di una riga che appartiene a un altro
+     * record (la riga di un documento), o null se la voce è del record stesso.
+     * Le righe dei documenti la ridefiniscono: una voce «riga 7 modificata» che
+     * non dice di quale fattura non serve a nessuno.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{table: string, id: int, label: string, company_id: ?int, prefix: string}|null
+     */
+    protected function auditTarget(array $row): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Colonne che entrano nel registro. Di norma tutte; le righe dei documenti
+     * tolgono i riferimenti e l'ordine, che sono rumore per chi legge.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    protected function auditColumns(array $row): array
+    {
+        return $row;
+    }
+
+    /**
+     * @param array<string, mixed>                              $row
+     * @param array<string, array{0: ?string, 1: ?string}>      $modifiche
+     */
+    private function auditWrite(string $azione, ?int $id, array $row, array $modifiche): void
+    {
+        $target = $this->auditTarget($row);
+
+        if ($target === null) {
+            \App\Services\AuditLog::record(
+                $azione,
+                $this->table,
+                $id,
+                $modifiche,
+                \App\Services\AuditLog::etichetta($this->table, $row, $id),
+                isset($row['company_id']) ? (int) $row['company_id'] : null,
+            );
+
+            return;
+        }
+
+        // La riga si registra come modifica del documento, con il nome della
+        // riga davanti a ogni campo: «Riga «Consulenza» | item_price».
+        $rinominate = [];
+
+        foreach ($modifiche as $colonna => $valori) {
+            $rinominate[$target['prefix'] . '|' . $colonna] = $valori;
+        }
+
+        \App\Services\AuditLog::record('update', $target['table'], $target['id'], $rinominate, $target['label'], $target['company_id']);
     }
 
     /**

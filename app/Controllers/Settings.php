@@ -93,6 +93,7 @@ class Settings extends BaseController
         'default_include_item_tax', 'invoice_default_payment_method',
         'invoice_pre_password', 'generate_invoice_number_for_draft',
         'enable_invoice_deletion', 'mark_invoices_sent_pdf', 'automatic_email_on_recur',
+        'auto_reminders_enabled', 'auto_reminders_days_after', 'auto_reminders_repeat_days', 'auto_reminders_max',
         // Scheda Preventivi
         'default_quote_notes', 'pdf_quote_footer', 'quotes_expire_after',
         'quote_pre_password', 'generate_quote_number_for_draft', 'mark_quotes_sent_pdf',
@@ -114,12 +115,12 @@ class Settings extends BaseController
     /** Campi sì/no: il form manda 0 o 1, qualunque altro valore è da buttare. */
     private const SETTING_BOOLEANS = [
         'monospace_amounts', 'projects_enabled', 'automatic_email_on_recur',
-        'enable_invoice_deletion', 'generate_invoice_number_for_draft',
+        'enable_invoice_deletion', 'generate_invoice_number_for_draft', 'auto_reminders_enabled',
         'generate_quote_number_for_draft', 'mark_invoices_sent_pdf', 'mark_quotes_sent_pdf',
     ];
 
     /** Contatori in giorni: interi, lo zero è ammesso (nessuna scadenza). */
-    private const SETTING_COUNTS = ['invoices_due_after', 'quotes_expire_after'];
+    private const SETTING_COUNTS = ['invoices_due_after', 'quotes_expire_after', 'auto_reminders_days_after', 'auto_reminders_repeat_days', 'auto_reminders_max'];
 
     /** Chiavi esterne scelte dalle tendine: vuoto (nessuno) oppure un id naturale. */
     private const SETTING_IDS = [

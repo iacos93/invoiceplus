@@ -11,7 +11,13 @@ namespace App\Models;
  */
 class ItemModel extends IpBaseModel
 {
+    use Concerns\AuditsDocumentRows;
+
     protected $table            = 'ip_invoice_items';
+
+    /** Le righe finiscono nel registro come modifiche del documento. */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'item_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
@@ -304,5 +310,10 @@ class ItemModel extends IpBaseModel
             ->getResultArray();
 
         return array_map('intval', array_column($rows, 'item_id'));
+    }
+
+    protected function auditParent(): array
+    {
+        return ['table' => 'ip_invoices', 'key' => 'invoice_id', 'number' => 'invoice_number', 'fk' => 'invoice_id'];
     }
 }

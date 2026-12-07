@@ -42,6 +42,10 @@ $legacyIban = trim((string) old('user_iban', $model->formValue('user_iban')));
         // con quell'id nella pagina, era codice morto.)
         function show_fields() {
             adminFields.hidden = userType.value !== '1';
+            var access = document.getElementById('access_fields');
+            if (access) {
+                access.hidden = userType.value !== '3';
+            }
         }
 
         show_fields();
@@ -199,6 +203,37 @@ $legacyIban = trim((string) old('user_iban', $model->formValue('user_iban')));
 
                     </div>
 
+                </div>
+
+                <?php
+                $livelli = \App\Libraries\ReadOnlyPolicy::parseLevels($model->formValue('user_access')) ?? [];
+                $nomiLivello = [
+                    \App\Libraries\ReadOnlyPolicy::NONE  => trans('access_level_none', '', 'Nessun accesso'),
+                    \App\Libraries\ReadOnlyPolicy::READ  => trans('access_level_read', '', 'Sola lettura'),
+                    \App\Libraries\ReadOnlyPolicy::WRITE => trans('access_level_write', '', 'Lettura e modifica'),
+                ];
+                ?>
+                <div id="access_fields" <?= (int) $userType === \App\Libraries\ReadOnlyPolicy::USER_TYPE ? '' : 'hidden' ?>>
+                    <div class="card">
+                        <div class="card-header"><?= esc(trans('access_areas', '', 'Accesso per area')) ?></div>
+                        <div class="card-body">
+                            <p class="text-muted"><?= esc(trans('access_areas_help', '', 'Per ogni area scegli cosa può fare questo utente. Impostazioni, utenti, chiavi e caselle di posta non sono mai accessibili.')) ?></p>
+                            <div class="row">
+                                <?php foreach (\App\Libraries\ReadOnlyPolicy::AREE as $area => $nome): ?>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="ip-doc-field">
+                                            <label class="ip-doc-label" for="access_<?= esc($area) ?>"><?= esc(trans('access_area_' . $area, '', $nome)) ?></label>
+                                            <select name="access[<?= esc($area) ?>]" id="access_<?= esc($area) ?>" class="form-control simple-select" data-minimum-results-for-search="Infinity">
+                                                <?php foreach ($nomiLivello as $valore => $etichetta): ?>
+                                                    <option value="<?= esc($valore) ?>" <?= ($livelli[$area] ?? \App\Libraries\ReadOnlyPolicy::READ) === $valore ? 'selected' : '' ?>><?= esc($etichetta) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="administrator_fields">

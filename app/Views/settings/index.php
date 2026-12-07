@@ -688,6 +688,53 @@
 
                 <section class="ip-doc-section">
                     <div class="ip-doc-section__head">
+                        <h2 class="ip-doc-section__title"><i class="fa fa-regular fa-bell" aria-hidden="true"></i> <?= esc(trans('auto_reminders_title', '', 'Solleciti automatici')) ?></h2>
+                    </div>
+                    <div class="ip-doc-section__body">
+                        <p class="text-muted">
+                            <?= esc(trans('auto_reminders_intro', '', 'Spenti per impostazione: un sollecito è una scelta sul cliente, non sulla fattura. Anche da accesi partono solo per i clienti che li hanno attivati nella loro scheda, con il testo e il PDF «in ritardo» scelti qui sotto. «Solleciti in programma» mostra in anticipo cosa partirebbe.')) ?>
+                        </p>
+                        <div class="row">
+                            <div class="col-12 col-md-6">
+                                <div class="ip-doc-field">
+                                    <label class="ip-doc-label" for="settings[auto_reminders_enabled]"><?= esc(trans('auto_reminders_enabled', '', 'Invia solleciti automatici')) ?></label>
+                                    <div class="form-check">
+                                        <input type="hidden" name="settings[auto_reminders_enabled]" value="0">
+                                        <input type="checkbox" class="form-check-input" name="settings[auto_reminders_enabled]" value="1"
+                                               id="settings[auto_reminders_enabled]"
+                                            <?= check_select(get_setting('auto_reminders_enabled'), '1', '==', true) ?>>
+                                        <label class="form-check-label" for="settings[auto_reminders_enabled]"><?= trans('yes') ?></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="ip-doc-field">
+                                    <label class="ip-doc-label" for="auto_reminders_days_after"><?= esc(trans('auto_reminders_days_after', '', 'Primo sollecito dopo (giorni dalla scadenza)')) ?></label>
+                                    <input type="number" min="1" name="settings[auto_reminders_days_after]" id="auto_reminders_days_after" class="form-control"
+                                           value="<?= esc(get_setting('auto_reminders_days_after', '7')) ?>">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="ip-doc-field">
+                                    <label class="ip-doc-label" for="auto_reminders_repeat_days"><?= esc(trans('auto_reminders_repeat_days', '', 'Un nuovo sollecito ogni (giorni)')) ?></label>
+                                    <input type="number" min="1" name="settings[auto_reminders_repeat_days]" id="auto_reminders_repeat_days" class="form-control"
+                                           value="<?= esc(get_setting('auto_reminders_repeat_days', '14')) ?>">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="ip-doc-field">
+                                    <label class="ip-doc-label" for="auto_reminders_max"><?= esc(trans('auto_reminders_max', '', 'Numero massimo di solleciti per fattura')) ?></label>
+                                    <input type="number" min="1" name="settings[auto_reminders_max]" id="auto_reminders_max" class="form-control"
+                                           value="<?= esc(get_setting('auto_reminders_max', '3')) ?>">
+                                </div>
+                            </div>
+                        </div>
+                        <a class="btn btn-secondary btn-sm" href="<?= site_url('reminders') ?>"><?= esc(trans('reminders_preview_link', '', 'Solleciti in programma')) ?></a>
+                    </div>
+                </section>
+
+                <section class="ip-doc-section">
+                    <div class="ip-doc-section__head">
                         <h2 class="ip-doc-section__title"><i class="fa fa-regular fa-copy" aria-hidden="true"></i> <?= trans('invoice_templates') ?></h2>
                     </div>
                     <div class="ip-doc-section__body">
