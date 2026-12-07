@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- **Un allegato che non arriva sul disco non risulta più caricato.** Il caricamento scriveva prima la riga dell'allegato e poi spostava il file, senza guardare l'esito di nessuno dei due: con il disco pieno o la cartella non scrivibile compariva «File caricato correttamente», l'allegato restava in elenco e il download rispondeva 404. Ora il file si sposta per primo e la riga si scrive solo se il file c'è; se è la riga a non passare, il file appena scritto si toglie, così non resta orfano a bloccare un nuovo caricamento con lo stesso nome. In entrambi i casi il messaggio dice che l'allegato non è stato caricato.
+
 ### Sicurezza
 
 - **Un logo SVG non può più eseguire codice quando lo si apre da solo.** Il controllo al caricamento leggeva solo i primi 256 KB del file: uno script spinto più in fondo da un commento di riempimento passava, e il logo di accesso — servito all'indirizzo pubblico `logo/login`, sullo stesso dominio dell'app — lo avrebbe eseguito con i permessi dell'app a chi apriva quell'indirizzo. Caricare un logo resta riservato agli amministratori, quindi il rischio era basso, ma il filtro non faceva quello che prometteva. Ora il controllo legge tutto il file (oltre 2 MB l'SVG si rifiuta invece di controllarlo a metà), rifiuta anche i riferimenti numerici con cui si scrive `javascript:` senza le sue lettere e i contenitori `iframe`, `embed` e `object`; e un SVG esce con `Content-Security-Policy: sandbox; default-src 'none'` e `X-Content-Type-Options: nosniff`, che tolgono l'esecuzione anche a uno script che il filtro non riconoscesse. Dentro un `<img>`, dove il logo si usa davvero, il disegno non cambia. I loghi già caricati non vengono ricontrollati: chi ha un logo SVG può ricaricarlo per farlo passare dal filtro nuovo.

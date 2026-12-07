@@ -7,6 +7,7 @@ use App\Models\ClientModel;
 use App\Models\InvoiceModel;
 use App\Models\QuoteModel;
 use App\Models\UploadModel;
+use App\Services\AttachmentStore;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -222,15 +223,24 @@ class Upload extends BaseController
             ]);
         }
 
-        $this->uploadModel->create([
-            'client_id'          => $customerId,
-            'url_key'            => $urlKey,
-            'file_name_original' => $originalName,
-            'file_name_new'      => $targetName,
-            'uploaded_date'      => date('Y-m-d'),
-        ]);
+        $errore = AttachmentStore::save(
+            static fn (): bool => $file->move($targetPath, $targetName),
+            fn (): int => $this->uploadModel->create([
+                'client_id'          => $customerId,
+                'url_key'            => $urlKey,
+                'file_name_original' => $originalName,
+                'file_name_new'      => $targetName,
+                'uploaded_date'      => date('Y-m-d'),
+            ]),
+            $targetPath . $targetName
+        );
 
-        $file->move($targetPath, $targetName);
+        if ($errore !== null) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $errore,
+            ]);
+        }
 
         return $this->response->setJSON([
             'success' => true,
