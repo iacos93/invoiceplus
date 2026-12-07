@@ -121,10 +121,41 @@ class Media extends BaseController
             return $this->response->setStatusCode(304)->setHeader('ETag', $etag);
         }
 
+        foreach (self::headersFor($extension) as $nome => $valore) {
+            $this->response->setHeader($nome, $valore);
+        }
+
         return $this->response
-            ->setHeader('Content-Type', self::MIMES[$extension] ?? 'application/octet-stream')
             ->setHeader('ETag', $etag)
             ->setHeader('Cache-Control', 'public, max-age=31536000, immutable')
             ->setBody($data);
+    }
+
+    /**
+     * Intestazioni del file servito, per estensione.
+     *
+     * Un SVG aperto da solo, all'indirizzo del logo, è un documento dello
+     * stesso dominio dell'app: se contenesse uno script girerebbe con i suoi
+     * permessi, e la politica generale lo lascerebbe passare ('unsafe-inline').
+     * Il filtro al caricamento è la prima difesa; questa è quella che non
+     * dipende dal riconoscere lo script. Il sandbox toglie l'esecuzione e
+     * l'origine, default-src 'none' ogni caricamento; dentro un <img>, dove il
+     * logo si usa davvero, nessuna delle due cambia il disegno. La politica
+     * generale si aggiunge dopo come seconda: il browser le applica entrambe.
+     *
+     * @return array<string, string>
+     */
+    public static function headersFor(string $extension): array
+    {
+        $headers = [
+            'Content-Type'           => self::MIMES[$extension] ?? 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($extension === 'svg') {
+            $headers['Content-Security-Policy'] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+        }
+
+        return $headers;
     }
 }

@@ -107,6 +107,29 @@ final class LogoUploadTest extends CIUnitTestCase
         unlink($buono);
     }
 
+    public function testLoScriptOltreLInizioDelFileVieneVisto(): void
+    {
+        // Prima si controllavano solo i primi 256 KB: un commento di
+        // riempimento bastava a spingere lo script fuori dal controllo.
+        $file = tempnam(sys_get_temp_dir(), 'svg');
+        file_put_contents($file, '<svg xmlns="http://www.w3.org/2000/svg"><!--'
+            . str_repeat('x', 300 * 1024) . '--><script>alert(1)</script></svg>');
+
+        $this->assertFalse(LogoUpload::isSafeSvg($file));
+
+        unlink($file);
+    }
+
+    public function testJavascriptScrittoConRiferimentiNumericiRifiutato(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'svg');
+        file_put_contents($file, '<svg><a href="&#106;avascript:alert(1)">x</a></svg>');
+
+        $this->assertFalse(LogoUpload::isSafeSvg($file));
+
+        unlink($file);
+    }
+
     public function testSvgSizeFollowsViewBox(): void
     {
         helper('ip');

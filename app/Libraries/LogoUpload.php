@@ -18,6 +18,9 @@ class LogoUpload
     /** Estensioni ammesse (le stesse che logo_data_uri() sa servire). */
     public const EXTENSIONS = ['gif', 'jpg', 'jpeg', 'png', 'svg'];
 
+    /** Oltre questa misura un SVG non si controlla e non si accetta. */
+    private const SVG_MAX_BYTES = 2 * 1024 * 1024;
+
     /**
      * Dimensione massima di un logo. Il valore arriva nel data URI di ogni
      * pagina che lo mostra e dentro i PDF: senza limite un file da decine di MB
@@ -83,16 +86,26 @@ class LogoUpload
      */
     public static function isSafeSvg(string $path): bool
     {
-        // Basta l'inizio del file: un SVG con contenuti attivi li ha nelle
-        // prime righe, e leggere 256 KB evita di caricare in memoria un file
-        // enorme solo per controllarlo.
-        $source = @file_get_contents($path, false, null, 0, 262144);
+        // Si legge tutto il file: con le sole prime righe bastava spingere lo
+        // script oltre la soglia (un commento di riempimento) perché il
+        // controllo non lo vedesse. Il tetto evita solo di caricare in memoria
+        // un file enorme, e oltre il tetto il logo si rifiuta invece di
+        // controllarlo a metà.
+        $size = @filesize($path);
+
+        if ($size === false || $size > self::SVG_MAX_BYTES) {
+            return false;
+        }
+
+        $source = @file_get_contents($path);
 
         if ($source === false || stripos($source, '<svg') === false) {
             return false;
         }
 
-        return preg_match('/<\s*script|<\s*foreignObject|javascript:|<!ENTITY|\son[a-z]+\s*=/i', $source) !== 1;
+        // I riferimenti numerici (&#106;avascript:) scrivono javascript: senza
+        // le sue lettere: un logo non ne ha bisogno, quindi si rifiutano.
+        return preg_match('/<\s*(script|foreignObject|iframe|embed|object)|javascript:|&#|<!ENTITY|\son[a-z]+\s*=/i', $source) !== 1;
     }
 
     /**
