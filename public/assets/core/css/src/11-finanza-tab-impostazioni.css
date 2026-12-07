@@ -911,7 +911,11 @@
    ========================================================================== */
 @media (min-width: 992px) {
   .ip-topbar-inner { padding-left: 0; gap: var(--ip-space-8); }
-  .ip-topbar-left {
+  .ip-topbar-left { padding-left: 16px; }
+  /* Solo dove c'è la ricerca, cioè sopra una sidebar: il portale clienti non
+     ha colonna da allineare, e nei 236px fissi il suo menu schiacciava il
+     marchio a larghezza zero, con «Bacheca» sopra la piastrella. */
+  .ip-topbar-left:has(+ .ip-global-search) {
     flex: 0 0 var(--ip-sidebar-width, 236px);
     width: var(--ip-sidebar-width, 236px);
     /* Il padding di 16px che prima era del contenitore ora sta qui: il

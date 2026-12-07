@@ -11,11 +11,23 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 
-- **L'anteprima «Invoice+» della fattura elettronica si legge uguale su ogni computer.** Il foglio chiedeva Segoe UI, che esiste solo su Windows: su Mac e Linux usciva Geneva o Verdana, più larghi, e le dimensioni del testo erano cinque diverse (da 10 a 13,3px). Ora usa il carattere di sistema, con i dati a 12px e le intestazioni a 11px; il titolo delle sezioni («Riepiloghi IVA e totali») non è più più piccolo delle colonne che introduce. Le righe degli articoli sono separate da una linea grigia come il resto della griglia, non più nera — in stampa tornano tutte nere come prima. Il totale documento è in grassetto, perché è la cifra che si cerca. Su uno schermo stretto la tabella degli articoli scorre dentro il foglio invece di essere tagliata, e il prezzo totale non sparisce più. Il foglio ministeriale dell'Agenzia delle Entrate non cambia.
+- **La Bacheca dice le cifre una volta sola e compare già ferma.** Ogni finestra ripeteva il suo titolo in un'etichetta sopra la cifra («Ricavi» e poi «Totale fatturato», «Fatture scadute» e poi «Totale scaduto»): ora resta il titolo. Le finestre non salgono più a scaletta all'apertura, le cifre non si «stendono» con una sfocatura, le barre non crescono dal basso e la finestra non si solleva al passaggio del mouse: mezzo secondo d'attesa a ogni apertura per numeri che non dicevano niente di più. Anche le righe delle liste compaiono tutte insieme invece che una alla volta, e i grafici della scheda cliente sono già disegnati.
+
+- **I grafici compaiono solo quando c'è un andamento da leggere.** Le mini-barre della Bacheca e i due grafici della scheda cliente (andamento mensile e ciambella) si disegnano solo con almeno tre periodi la cui barra si vede, cioè sopra il 5% del più alto. Con una fattura sola la scheda cliente mostrava dodici mesi con una barra e un anello al 100% che ripetevano le cifre del riepilogo: ora restano le cifre. La regola sta in `ChartThreshold`, una sola per Bacheca e scheda cliente.
+
+- **L'anteprima «Invoice+» della fattura elettronica è ridisegnata.** Emittente e cliente stanno in due schede affiancate su fondo tenue, con le etichette attenuate e i valori in evidenza; le righe che il foglio lasciava vuote non occupano più spazio. Le tabelle non hanno più la griglia: intestazioni piccole in maiuscoletto su un filo, righe separate da una linea sottile, cifre allineate e in colonna, e la descrizione degli articoli prende metà della larghezza. Il titolo «Riepiloghi IVA e totali» è una riga blu, e il totale documento sta in un riquadro proprio, più grande. Su telefono le due schede vanno una sotto l'altra; in stampa spariscono fondi e ombre e le linee tornano scure. Lo stile si chiama ora `invoiceplus` anche nell'indirizzo dell'anteprima e il file `Foglio_di_stile_InvoicePlus.xsl`: un vecchio link con `?style=asso` non apre più il foglio compatto e va riaperto dalla pagina. Il disegno sta in `FatturaPreview::invoicePlusSheetCss()`, il foglio ministeriale non cambia.
 
 - **Tutti i campi si evidenziano come il filtro della barra in alto.** Il campo di ricerca nella testata, quando lo si sceglie, prende il bordo blu con un anello a contatto e si solleva dalla pagina; gli altri campi avevano invece un contorno staccato di 2px, che su un campo già bordato sembrava un secondo riquadro. Ora campi di testo, aree di testo, tendine (anche quelle della barra laterale), date, caricamento file, ricerca nelle liste e ricerca dentro le tendine usano lo stesso stile, in entrambi i temi; un campo non valido lo prende rosso, uno confermato verde. L'ombra sta in un token solo (`--ip-field-focus-lift`), così il filtro e i campi non possono tornare a divergere. Bottoni, link e voci di menu tengono il contorno staccato: su un bottone pieno un anello a contatto non si vedrebbe.
 
+- **Il portale clienti si usa anche dal telefono.** Sotto i 576px il menu (Bacheca, Fatture, Preventivi, Pagamenti) spariva senza nulla al suo posto: da una fattura si tornava indietro solo col tasto del browser. Ora diventa una barra fissa in fondo allo schermo, con voci alte 44px. La Bacheca del portale non è più fatta di quattro schede uguali, ciascuna con un numero grande e un bottone: è un elenco di quattro righe, ognuna un collegamento con il conteggio a destra. Uno zero resta in grigio, e le fatture scadute sono in rosso solo se ce ne sono.
+
+- **La pagina di accesso non fa più pubblicità.** Il pannello a sinistra apriva con «La tua fatturazione, in ordine.», un sottotitolo «Tutto sotto controllo, senza fogli sparsi» e chiudeva con «Fatturazione per chi lavora bene.»: frasi da pagina di vendita su una schermata che si apre ogni giorno per entrare nel proprio archivio. Ora c'è un titolo che dice cosa contiene il programma, «Fatture elettroniche, incassi e scadenze», sopra l'indice delle tre aree, a metà del pannello.
+
 ### Corretto
+
+- **Nel portale clienti il marchio non sparisce più sotto il menu.** Su schermo largo la parte sinistra della barra prendeva la larghezza fissa della barra laterale dell'amministrazione, che il portale non ha: marchio e menu non ci stavano, il marchio si riduceva a zero e «Bacheca» finiva sopra la piastrella. La larghezza fissa vale ora solo dove c'è la ricerca, cioè sopra una barra laterale.
+
+- **Un saldo cliente a zero non è più colorato d'avviso.** Nel riepilogo della scheda cliente «Totale saldo 0,00 €» usciva in arancio come un importo da riscuotere; ora il colore compare solo quando il saldo è maggiore di zero, come già faceva la scheda fornitore.
 
 - **Nella creazione di fatture e preventivi l'etichetta «Cliente» non tocca più la tendina.** Il campo stava in un contenitore suo, accanto all'anteprima del cliente, e non prendeva i 6px fra etichetta e campo che hanno tutti gli altri: misurati i campi di diciannove form, era l'unico a zero. Ora ha la stessa distanza; il link «Nuovo cliente» sotto la tendina resta dov'era.
 
@@ -507,10 +519,8 @@ Le regole per scrivere le voci e preparare una release sono in
   alto come gli altri, e «Salva» e «Annulla» sono separati. Su schermi tattili
   restano le aree da 44 px.
 
-- Anteprima XML: il foglio di stile mostrato come «AssoSoftware» ora si chiama
-  «Invoice+» (etichetta «Compatto»), perché è modificato rispetto
-  all'originale; l'origine AssoSoftware resta indicata nel suggerimento sul
-  pulsante.
+- Anteprima XML: il foglio di stile compatto si chiama «Invoice+» (etichetta
+  «Compatto»).
 
 - Testi di pulsanti, badge e campi centrati in verticale: il carattere
   dell'interfaccia li disegnava circa un pixel sopra il centro, visibile
@@ -558,9 +568,7 @@ Le regole per scrivere le voci e preparare una release sono in
   e non prende più il colore della riga in hover, così il bordo e il testo
   restano distinguibili senza sembrare che il pulsante cambi colore con la riga.
 
-- Anteprima XML con foglio Invoice+ (basato su AssoSoftware): il file ha il
-  nome con cui lo distribuisce AssoInvoice
-  (`Foglio_di_stile_AssoSoftware.xsl`) e la tabella resta leggibile con
+- Anteprima XML con foglio Invoice+: la tabella resta leggibile con
   indirizzi lunghi e su schermi stretti.
 
 - Anteprima XML con foglio Invoice+: i riferimenti documentali (contratto,
@@ -728,13 +736,10 @@ Le regole per scrivere le voci e preparare una release sono in
   In diversi pulsanti (Crea fattura, Aggiungi nuova riga, Importa estratto
   conto, Salva, Sottoscrivi) l'icona stava circa 1,5 px sopra il centro e il
   testo sembrava più basso; ora le due parti coincidono in tutti i pulsanti.
-- Anteprima fattura elettronica (foglio AssoSoftware): le celle dell'intestazione
+- Anteprima fattura elettronica (foglio compatto): le celle dell'intestazione
   cedente/cessionario vanno a capo sui valori lunghi (indirizzo, codice fiscale,
   regime) invece di uscire dal bordo, e su schermo stretto il foglio scorre in
-  orizzontale invece di essere ritagliato. Il file del foglio è stato rinominato
-  da `FoglioStileAssoSoftware.xsl` a `Foglio_di_stile_AssoSoftware.xsl`, in linea
-  col nome del foglio ministeriale; i file salvati col vecchio nome restano
-  riconosciuti.
+  orizzontale invece di essere ritagliato.
 - Importa dati ed Esportazione: tutti i riquadri dei passi hanno lo stesso
   raggio della card che li contiene (4 px, `--ip-radius`). Le tessere dei tipi,
   le icone e le aree di trascinamento avevano un raggio di 8 px cablato, quindi
@@ -1723,7 +1728,7 @@ d'accesso di preventivi e allegati).
   fra 140 e 300 ms, senza nessuna classe aggiunta dal JS, azzerato da
   `prefers-reduced-motion` e spento anche in stampa.
 
-- **Foglio AssoSoftware più sobrio**: la griglia nera piena su ogni cella pesava
+- **Foglio compatto più sobrio**: la griglia nera piena su ogni cella pesava
   più delle cifre, ora le linee interne sono un grigio freddo e il contorno di
   cedente e committente sta su un pixel; le intestazioni usano una tinta sola
   (prima una era grigio e l'altra ciano), le etichette dei due soggetti sono in
@@ -1897,7 +1902,7 @@ d'accesso di preventivi e allegati).
   dal controllo del cliente: il destinatario del file è l'ufficio del
   Ministero, con indirizzo fisso.
 
-- **Anteprima AssoSoftware leggibile**: il foglio dichiara 800 px fissi per
+- **Anteprima del foglio compatto leggibile**: il foglio dichiara 800 px fissi per
   ogni tabella, quindi su una pagina da 1000 metà destra restava bianca e le
   colonne dei totali, larghe 50–100 px, mandavano "Data documento" e "Prezzo
   unitario" a capo su due righe. Ora le tabelle occupano la pagina, le cifre e

@@ -93,8 +93,11 @@
         </div>
 
         <div class="ip-auth-brand-copy">
-            <h1><?= esc(trans('auth_headline', '', 'La tua fatturazione, in ordine.')) ?></h1>
-            <p><?= esc(trans('auth_subline', '', 'Fatture, preventivi e incassi su un unico registro. Tutto sotto controllo, senza fogli sparsi.')) ?></p>
+            <?php /* Niente slogan («in ordine», «per chi lavora bene»): su una
+                     pagina che si apre ogni mattina per entrare nel proprio
+                     archivio sono rumore da pagina di vendita. Resta un titolo
+                     che dice cosa c'è dentro, e l'indice sotto. */ ?>
+            <h1><?= esc(trans('auth_headline', '', 'Fatture elettroniche, incassi e scadenze')) ?></h1>
             <?php /* Un indice a righe, come un registro, al posto delle tre
                      spunte generiche: nomina quello che il programma fa. */ ?>
             <ul class="ip-auth-points">
@@ -111,12 +114,6 @@
             </ul>
         </div>
 
-        <div class="ip-auth-brand-foot">
-            <svg class="ip-brand-mark ip-brand-mark--foot" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <?= $this->include('layout/brand_mark') ?>
-            </svg>
-            <?= esc(trans('auth_foot', '', 'Fatturazione per chi lavora bene.')) ?>
-        </div>
     </aside>
 
     <!-- Pannello modulo -->

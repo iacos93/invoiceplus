@@ -3363,20 +3363,8 @@ svg.ip-donut:hover circle[stroke-dasharray]:not(:hover) { opacity: .35; }
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(2):hover) .ip-donut-legend li:nth-child(1),
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(3):hover) .ip-donut-legend li:nth-child(2),
 html[data-theme="dark"] .ip-donut-wrap:has(svg.ip-donut circle[stroke-dasharray]:nth-child(4):hover) .ip-donut-legend li:nth-child(3) { background: rgba(255,255,255,.06); }
-/* Entrata discreta: le coppie traccia/incassato "crescono" dal basso mese
-   per mese (sfasamento via --i inline) e il donut sfuma, per dare vita al
-   riepilogo senza distrarre. Tutto neutralizzato se l'utente chiede
-   reduced-motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .ip-chart-bar {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: ipBarGrow .5s cubic-bezier(.22, .61, .36, 1) both;
-  }
-  svg.ip-donut { animation: ipDonutIn .5s ease-out both; }
-}
-@keyframes ipBarGrow { from { transform: scaleY(0); } }
-@keyframes ipDonutIn { from { opacity: 0; transform: scale(.94); } }
+/* I grafici compaiono già disegnati: barre che crescono e ciambella che
+   sfuma facevano aspettare il dato. */
 .ip-chart-grid {
   stroke: var(--ip-border);
   stroke-width: 1;
@@ -4600,6 +4588,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 /* Navigazione del portale guest (a fianco del brand) */
 .ip-guest-nav {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--ip-space-1);
   margin-left: 8px;
@@ -4615,9 +4604,51 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 }
 .ip-guest-link:hover { background: var(--ip-hover); color: var(--ip-text); }
 .ip-guest-link.active { background: var(--ip-primary-soft); color: var(--ip-primary); font-weight: 600; }
+/* Su telefono il menu non sta accanto al marchio: diventa una barra in fondo
+   allo schermo, dove arriva il pollice. Prima spariva e basta, e da una
+   fattura si tornava alla Bacheca solo col tasto indietro. */
 @media (max-width: 575.98px) {
-  .ip-guest-nav { display: none; }
+  .ip-guest-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--ip-z-sticky, 1020);
+    margin: 0;
+    gap: 0;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: var(--ip-bg-card);
+    border-top: 1px solid var(--ip-border);
+  }
+  .ip-guest-link {
+    flex: 1 1 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--ip-text-sm);
+  }
+  body:has(.ip-guest-nav) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 }
+
+/* Riepilogo del portale: righe-collegamento, numero a destra. */
+.ip-guest-summary { max-width: 560px; }
+.ip-guest-summary__list { list-style: none; margin: 0; padding: 0; }
+.ip-guest-summary__list li + li { border-top: 1px solid var(--ip-border); }
+.ip-guest-summary__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-6);
+  min-height: 48px;
+  padding-inline: var(--ip-card-pad-x);
+  color: var(--ip-text);
+  font-size: var(--ip-text-md);
+  text-decoration: none;
+}
+.ip-guest-summary__row:hover { background: var(--ip-hover); }
+.ip-guest-summary__row > span:first-child { flex: 1 1 auto; }
+.ip-guest-summary__count { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ip-text-strong); }
+.ip-guest-summary__count.is-zero { color: var(--ip-text-muted); font-weight: 400; }
+.ip-guest-summary__count.is-warning { color: var(--ip-danger); }
+.ip-guest-summary__row .fa { color: var(--ip-text-muted); font-size: var(--ip-text-sm); }
 /* -----------------------------------------------------------------------------
    2. Guscio — sidebar a gruppi (desktop fissa, mobile off-canvas)
    -------------------------------------------------------------------------- */
@@ -5072,25 +5103,22 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
    sul pannello scuro del login, niente override verso il bianco. */
 .ip-auth-brand-mark .ip-brand-mark { width: 36px; height: 36px; }
 .ip-auth-brand-mark .ip-brand-name { color: var(--ip-brand-panel-strong); }
-.ip-auth-brand-copy { max-width: 460px; }
+.ip-auth-brand-copy {
+  max-width: 460px;
+  /* Con il solo logo sopra, «space-between» spingerebbe l'indice in fondo:
+     il margine automatico lo tiene a metà del pannello. */
+  margin-block: auto;
+}
 .ip-auth-brand-copy h1 {
   font-family: var(--ip-display);
   font-weight: 600;
-  font-size: clamp(2rem, 3.2vw, 2.75rem);
-  line-height: 1.12;
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--ip-brand-panel-strong);
   margin: 0 0 18px;
-  /* Bilanciato: a 460px il titolo andava a capo lasciando "ordine." da solo
-     sulla seconda riga, una parola orfana proprio nella frase più grande. */
+  /* Bilanciato: niente parola orfana sulla seconda riga. */
   text-wrap: balance;
-}
-.ip-auth-brand-copy p {
-  color: var(--ip-brand-panel-muted);
-  font-size: var(--ip-text-lg);
-  line-height: 1.6;
-  margin: 0 0 28px;
-  max-width: 380px;
 }
 /* Indice del registro: righe separate da filetti, la sigla in mono a destra. */
 .ip-auth-points { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ip-brand-panel-line); }
@@ -5110,15 +5138,6 @@ tr.empty-row .empty-actions .empty-cta { margin: 0; }
   font-size: var(--ip-text-xs);
   letter-spacing: 0.04em;
   color: var(--ip-brand-panel-muted);
-}
-.ip-auth-brand-foot {
-  font-size: var(--ip-text-sm);
-  /* Il tono più spento del pannello, ma sopra 4.5:1 in entrambi i temi:
-     sono 12px. */
-  color: var(--ip-brand-panel-muted);
-  display: flex;
-  align-items: center;
-  gap: var(--ip-space-4);
 }
 .ip-auth-form {
   flex: 1 1 54%;
@@ -6916,20 +6935,9 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
     margin: 4px 0 6px;
   }
 }
-/* Micro-interazione: la finestra si solleva e acquista ombra all'hover,
-   dando alla parete una sensazione "viva" senza alterare la gerarchia.
-   Esteso a tutte le finestre della dashboard. */
-.ip-dash-windows .ip-window {
-  transition: box-shadow var(--ip-transition), transform var(--ip-transition);
-}
-.ip-dash-windows .ip-window:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--ip-shadow-sm);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ip-dash-windows .ip-window { transition: none; }
-  .ip-dash-windows .ip-window:hover { transform: none; }
-}
+/* Le finestre non si sollevano al passaggio del mouse: una scheda che
+   si muove sotto il puntatore sembra cliccabile anche dove non lo è, e la
+   cifra che si legge non deve spostarsi. */
 
 /* Le superfici restano neutre: il filetto superiore e i grafici portano i
    colori delle metriche, così le finestre vicine non formano una parete a
@@ -6938,65 +6946,10 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   content: none;
 }
 
-/* -----------------------------------------------------------------------------
-   22e. Dashboard — animazioni di caricamento (registro che si compone):
-   - le finestre salgono e sfumano a scaletta (--i assegnato via JS), come la
-     pagina di mastro che si riempie quando la si apre.
-   - le barre dei grafici e delle sparkline "crescono" dalla baseline (scaleY).
-   - le cifre Fraunces si "stendono" dall'inchiostro (opacity + blur leggero),
-     lo stesso gesto della penna che scrive l'importo sul registro.
-   Tutto e' guidato da classi CSS: se il JS non assegnasse --i, le finestre
-   appaiono comunque (ritardo 0). Neutralizzato sotto prefers-reduced-motion.
-   -------------------------------------------------------------------------- */
-@keyframes ip-window-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes ip-bar-grow {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-}
-@keyframes ip-ink-settle {
-  from { opacity: 0; filter: blur(3px); }
-  to   { opacity: 1; filter: blur(0); }
-}
-
-/* Finestre: ingresso a scaletta. La chronologia e' data da --i (ordine DOM
-   delle .ip-window) impostato dallo script della dashboard. */
-.ip-dash-windows .ip-window {
-  animation: ip-window-rise 520ms cubic-bezier(.22, .61, .36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms);
-}
-/* Barre dei grafici e delle sparkline: crescono dalla baseline. transform-box
-   fill-box ancora l'origine alla singola barra, non al viewBox. */
-.ip-chart-bar,
-.ip-spark rect {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: ip-bar-grow 620ms cubic-bezier(.22, .61, .36, 1) both;
-  animation-delay: calc(220ms + var(--i, 0) * 55ms);
-}
-/* Grafico ad area (Indice): sfuma e sale insieme alla sua finestra. */
-.ip-area {
-  animation: ip-window-rise 600ms ease both;
-  animation-delay: calc(220ms + var(--i, 0) * 55ms);
-}
-/* Cifre KPI: si stendono dall'inchiostro, sfasate con la card. */
-.ip-window-body--kpi .card-value,
-.ip-indice .card-value {
-  animation: ip-ink-settle 600ms ease both;
-  animation-delay: calc(140ms + var(--i, 0) * 55ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ip-dash-windows .ip-window,
-  .ip-chart-bar,
-  .ip-spark rect,
-  .ip-area,
-  .ip-window-body--kpi .card-value,
-  .ip-indice .card-value {
-    animation: none !important;
-  }
-}
+/* 22e. Nessuna animazione d'ingresso: finestre che salgono a scaletta,
+   barre che crescono e cifre che si «stendono dall'inchiostro» ritardavano di
+   mezzo secondo i numeri di una pagina aperta molte volte al giorno, senza
+   dire niente in più. La Bacheca compare già ferma. */
 /* Punti della serie: rendono leggibili i 6 valori mensili e danno un bersaglio
    al <title> nativo. */
 .ip-area-dot {
@@ -10537,7 +10490,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    ========================================================================== */
 @media (min-width: 992px) {
   .ip-topbar-inner { padding-left: 0; gap: var(--ip-space-8); }
-  .ip-topbar-left {
+  .ip-topbar-left { padding-left: 16px; }
+  /* Solo dove c'è la ricerca, cioè sopra una sidebar: il portale clienti non
+     ha colonna da allineare, e nei 236px fissi il suo menu schiacciava il
+     marchio a larghezza zero, con «Bacheca» sopra la piastrella. */
+  .ip-topbar-left:has(+ .ip-global-search) {
     flex: 0 0 var(--ip-sidebar-width, 236px);
     width: var(--ip-sidebar-width, 236px);
     /* Il padding di 16px che prima era del contenitore ora sta qui: il
@@ -14249,51 +14206,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   animation: ip-bulk-rise 180ms ease-out;
 }
 
-/* Righe delle liste. Quando il contenuto arriva da una navigazione parziale
-   (o dal primo caricamento) le righe entrano a scaletta invece di comparire
-   gia' ferme: e' la tabella che si riempie, non una pagina che si accende.
-   Nessuna classe dal JS: ip-pjax sostituisce #main-content, quindi le righe
-   sono nodi nuovi e l'animazione riparte da sola — anche cambiando pagina dal
-   pager, che e' un link GET come gli altri (layout/pager.php). La ricerca
-   istantanea dentro la lista non ne e' toccata: nasconde le righe con
-   display, non le ricrea.
-   Fill `backwards` e non `both`: durante l'attesa la riga e' gia' nella forma
-   iniziale (invisibile), a fine corsa non resta pero' nessun transform
-   appeso, che renderebbe la riga containing block dei discendenti fixed.
-   Solo le prime otto righe hanno uno scarto progressivo: su una lista da
-   cinquanta, una scaletta completa sarebbe un'attesa di oltre un secondo per
-   righe che nessuno sta guardando. */
-@keyframes ip-row-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: none; }
-}
-/* Le liste normali stanno in una .ip-table-card; quelle fuori (le opzioni di
-   un campo personalizzato, le tabelle dentro una card semplice) seguono la
-   stessa scaletta. Restano fuori le .ip-items-table — righe di documento e
-   prospetti: li' le righe si aggiungono mentre si compila, e una comparsa a
-   scaletta a ogni "Aggiungi riga" rallenterebbe il lavoro invece di
-   accompagnarlo. Restano fuori anche le tabelle della bacheca, che vivono in
-   .ip-window (non in .card) e hanno gia' la scaletta delle finestre. */
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:not(.empty-row) {
-  animation: ip-row-in 220ms ease-out backwards;
-  animation-delay: calc(var(--row-i, 8) * 22ms);
-}
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(1) { --row-i: 0; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(2) { --row-i: 1; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(3) { --row-i: 2; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(4) { --row-i: 3; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(5) { --row-i: 4; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(6) { --row-i: 5; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(7) { --row-i: 6; }
-:is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr:nth-child(8) { --row-i: 7; }
-
-/* Stampa: su carta le righe devono esserci tutte e subito, non entrare mentre
-   il foglio esce dalla stampante. */
-@media print {
-  :is(.ip-table-card table, .card table.table:not(.ip-items-table)) > tbody > tr {
-    animation: none !important;
-  }
-}
+/* Le righe delle liste compaiono ferme, tutte insieme: la scaletta d'ingresso
+   faceva attendere ogni cambio di pagina per righe che si leggono subito. */
 
 /* -----------------------------------------------------------------------------
    Allineamenti dell'ultimo giro
