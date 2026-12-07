@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Corretto
+
+- **Nel portale clienti, su telefono, la scadenza e il saldo hanno la loro etichetta.** Le schede delle fatture mostravano una data rossa senza dire che era la scadenza e due importi uguali senza dire che il secondo era il saldo; preventivi e pagamenti avevano lo stesso difetto sulla data. Ora si legge «Scadenza 31/05/2026» e «Saldo 305,00 €», come nelle liste dell'area riservata.
+- **Il pulsante «Logout» del portale clienti non ha più la cornice grigia del browser.** Accanto al tasto del tema, che è piatto, sembrava un controllo di un'altra applicazione; ora i due hanno la stessa forma.
+
 ## [v0.29.0] — 2026-12-07
 
 ### Modificato

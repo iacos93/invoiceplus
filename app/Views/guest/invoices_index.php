@@ -81,14 +81,14 @@ $status_label_class = [
                     </td>
                     <?php // Scheda mobile come nelle fatture dell'area riservata. ?>
                     <td class="ip-hide-on-mobile"><?= date_from_mysql($invoice['invoice_date_created']) ?></td>
-                    <td data-cell="due">
+                    <td data-cell="due" data-label="<?= esc(trans('due_date', '', 'Scadenza')) ?>">
                         <span class="<?= !empty($invoice['is_overdue']) ? 'text-danger fw-semibold' : '' ?>">
                             <?= date_from_mysql($invoice['invoice_date_due']) ?>
                         </span>
                     </td>
                     <td data-cell="client"><?= esc(format_client($invoice)) ?></td>
                     <td class="amount" data-cell="amount"><?= format_currency($invoice['invoice_total'] ?? 0) ?></td>
-                    <td class="amount" data-cell="balance"><?= format_currency($invoice['invoice_balance'] ?? 0) ?></td>
+                    <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>"><?= format_currency($invoice['invoice_balance'] ?? 0) ?></td>
                     <td data-cell="status">
                         <span class="badge ip-status <?= $status_class_label ?>"><?= esc($statusInfo['label']) ?></span>
                     </td>

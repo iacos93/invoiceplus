@@ -30,7 +30,7 @@
                 <tr>
                     <?php // Scheda mobile: fattura e importo in alto, data sotto,
                           // metodo e nota solo nella vista tabellare. ?>
-                    <td data-cell="due"><?= date_from_mysql($payment['payment_date']) ?></td>
+                    <td data-cell="due" data-label="<?= esc(trans('date', '', 'Data')) ?>"><?= date_from_mysql($payment['payment_date']) ?></td>
                     <td data-cell="number">
                         <a href="<?= site_url('guest/invoices/view/' . (int) $payment['invoice_id']) ?>">
                             <span class="ip-num"><?= esc($payment['invoice_number'] ?: ('#' . $payment['invoice_id'])) ?></span>

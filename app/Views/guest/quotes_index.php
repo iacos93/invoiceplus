@@ -77,7 +77,7 @@ $status_label_class = [
                     </td>
                     <?php // Scheda mobile come nei preventivi dell'area riservata. ?>
                     <td class="ip-hide-on-mobile"><?= date_from_mysql($quote['quote_date_created']) ?></td>
-                    <td data-cell="due"><?= date_from_mysql($quote['quote_date_expires']) ?></td>
+                    <td data-cell="due" data-label="<?= esc(trans('expires', '', 'Scadenza')) ?>"><?= date_from_mysql($quote['quote_date_expires']) ?></td>
                     <td data-cell="client"><?= esc(format_client($quote)) ?></td>
                     <td class="amount" data-cell="amount"><?= format_currency($quote['quote_total'] ?? 0) ?></td>
                     <td data-cell="status">

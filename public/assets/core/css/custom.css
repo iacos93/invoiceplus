@@ -4566,6 +4566,11 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
 .ip-auth-brand-mark .ip-brand-subtitle { color: var(--ip-brand-panel-muted); }
 .ip-topbar-link {
   display: inline-flex;
+  /* Nel portale «Esci» è un <button> (la POST di uscita): senza questo
+     prendeva cornice e fondo grigi del browser, diverso dal tasto del tema
+     che gli sta accanto. */
+  border: 0;
+  background: transparent;
   align-items: center;
   gap: var(--ip-space-4);
   height: 38px;
