@@ -772,7 +772,7 @@ class Sessions extends BaseController
 
     private function loginUrl(array $user): string
     {
-        return (int) $user['user_type'] === 1 ? '/dashboard' : '/guest';
+        return (int) $user['user_type'] === 2 ? '/guest' : '/dashboard';
     }
 
     public function logout()

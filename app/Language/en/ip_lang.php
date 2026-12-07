@@ -2083,4 +2083,7 @@ return array (
   'audit_unknown_user' => 'System',
   'audit_empty' => 'No changes recorded with these filters.',
   'audit_source_link' => 'Public link',
+  'user_type_viewer' => 'Viewer (read only)',
+  'readonly_page_denied' => 'This page is not available with a read-only account.',
+  'readonly_write_denied' => 'With a read-only account you cannot change data.',
 );

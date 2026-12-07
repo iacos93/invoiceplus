@@ -5,10 +5,19 @@ l'esterno.
 
 ## Utenti e ruoli
 
-Due tipi di account:
+Tre tipi di account:
 
 - **amministratore** (`user_type` 1): vede tutta l'area amministrativa
   dell'azienda attiva;
+- **consultazione, sola lettura** (`user_type` 3): per chi deve guardare e non
+  toccare, per esempio un commercialista. Vede fatture, preventivi, incassi,
+  IVA, report e registro modifiche dell'azienda attiva, scarica i PDF e può
+  cambiare azienda e anno, esportare, gestire la propria sicurezza e la propria
+  password. Ogni scrittura è rifiutata («Con un account di sola consultazione
+  non puoi modificare i dati») e le pagine con i segreti — impostazioni, utenti,
+  chiave MCP, caselle di posta, scarico dei backup — non si aprono nemmeno in
+  lettura. La regola sta nel filtro d'accesso, non nelle singole pagine: una
+  pagina nuova è protetta da subito;
 - **utente cliente** (`user_type` 2): entra nell'**area guest** e vede solo i
   documenti dei clienti a cui è collegato.
 

@@ -39,7 +39,7 @@ class UsersCreate extends BaseCommand
 
         $email = CLI::prompt('Email', null, 'required|valid_email');
         $nome  = CLI::prompt('Nome e cognome', null, 'required');
-        $tipo  = CLI::prompt('Tipo utente', [1, 2]);
+        $tipo  = CLI::prompt('Tipo utente (1 amministratore, 2 cliente, 3 sola consultazione)', [1, 2, 3]);
 
         // La password si legge due volte per evitare refusi: su terminale non
         // c'e' il campo "conferma" del form, e un admin chiuso fuori dalla
@@ -72,7 +72,7 @@ class UsersCreate extends BaseCommand
             return;
         }
 
-        $ruolo = ((int) $tipo === 1) ? 'amministratore' : 'guest (sola lettura)';
+        $ruolo = [1 => 'amministratore', 2 => 'cliente del portale', 3 => 'sola consultazione'][(int) $tipo];
         CLI::write("Utente #{$userId} creato ({$ruolo}): {$email}", 'green');
 
         // La migrazione delle aziende precompila la prima azienda col profilo

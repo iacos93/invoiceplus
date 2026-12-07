@@ -204,7 +204,7 @@ class UserModel extends IpBaseModel
 
     public function userTypes(): array
     {
-        return [1 => 'administrator', 2 => 'guest_read_only'];
+        return [1 => 'administrator', 2 => 'guest_read_only', 3 => 'user_type_viewer'];
     }
 
     /**

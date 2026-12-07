@@ -404,6 +404,15 @@
         ],
     ];
 
+    // Chi consulta soltanto non vede la sezione Gestione: impostazioni, utenti,
+    // chiavi e caselle di posta gli sono comunque vietati (ReadOnlyPolicy).
+    if ((int) session('user_type') === \App\Libraries\ReadOnlyPolicy::USER_TYPE) {
+        $ip_nav_sections = array_values(array_filter(
+            $ip_nav_sections,
+            static fn (array $sezione): bool => ($sezione['label'] ?? '') !== trans('sidebar_manage', '', 'Gestione'),
+        ));
+    }
+
     $ip_nav_index = 0;
     ?>
 

@@ -2101,4 +2101,7 @@ return array (
   'audit_unknown_user' => 'Programma',
   'audit_empty' => 'Nessuna modifica registrata con questi filtri.',
   'audit_source_link' => 'Link pubblico',
+  'user_type_viewer' => 'Consultazione (sola lettura)',
+  'readonly_page_denied' => 'Questa pagina non è disponibile con un account di sola consultazione.',
+  'readonly_write_denied' => 'Con un account di sola consultazione non puoi modificare i dati.',
 );

@@ -107,7 +107,7 @@ class GuestView extends BaseController
         }
 
         // Marca come vista solo per visitatori non admin
-        if (session('user_type') != 1 && (int) $invoice['invoice_status_id'] === 2) {
+        if (!in_array((int) session('user_type'), [1, 3], true) && (int) $invoice['invoice_status_id'] === 2) {
             $invoiceModel->markViewed((int) $invoice['invoice_id']);
         }
 
@@ -241,7 +241,7 @@ class GuestView extends BaseController
             ]);
         }
 
-        if (session('user_type') != 1 && (int) $quote['quote_status_id'] === 2) {
+        if (!in_array((int) session('user_type'), [1, 3], true) && (int) $quote['quote_status_id'] === 2) {
             $quoteModel->markViewed((int) $quote['quote_id']);
         }
 
