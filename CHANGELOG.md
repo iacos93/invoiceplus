@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.33.0] — 2026-12-07
+
 ### Aggiunto
 
 - **Account di sola consultazione.** Nuovo tipo di utente («Consultazione (sola lettura)», selezionabile in Impostazioni > Utenti e da `php spark users:create`) per chi deve guardare senza toccare, come un commercialista: vede i dati dell'azienda attiva e scarica i PDF, ma ogni scrittura è rifiutata e le pagine con i segreti (impostazioni, utenti, chiave MCP, caselle di posta, scarico dei backup) non si aprono; la sezione Gestione sparisce dal menu. Può cambiare azienda e anno, esportare e gestire la propria sicurezza e password. Il controllo è nel filtro d'accesso, a lista chiusa, quindi una pagina nuova è protetta senza altro lavoro.
