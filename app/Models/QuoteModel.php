@@ -10,6 +10,10 @@ class QuoteModel extends IpBaseModel
     use Concerns\HasClientSnapshot;
 
     protected $table            = 'ip_quotes';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'quote_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

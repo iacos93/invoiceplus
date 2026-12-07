@@ -140,9 +140,11 @@ class SettingModel extends Model
         $values = array_map(static fn ($value): string => (string) $value, $values);
 
         $existing = [];
+        $prima    = [];
 
-        foreach ($this->select('setting_id, setting_key')->whereIn('setting_key', array_keys($values))->findAll() as $row) {
+        foreach ($this->select('setting_id, setting_key, setting_value')->whereIn('setting_key', array_keys($values))->findAll() as $row) {
             $existing[$row['setting_key']] = (int) $row['setting_id'];
+            $prima[$row['setting_key']]    = $row['setting_value'];
         }
 
         $updates = [];
@@ -172,6 +174,8 @@ class SettingModel extends Model
 
         $db->transComplete();
 
+        $this->auditSettings($prima, $values, $db->transStatus() !== false);
+
         // Cache statica solo se era già stata caricata: se è null la prossima
         // lettura rilegge dal database, che è comunque aggiornato.
         if (self::$settingsCache !== null) {
@@ -179,6 +183,39 @@ class SettingModel extends Model
         }
 
         cache()->delete($this->cacheKey());
+    }
+
+    /**
+     * Una sola voce di registro per salvataggio, con le chiavi cambiate.
+     *
+     * Solo se a scrivere è una persona collegata: i contatori e gli orari
+     * dell'ultimo giro che il programma salva da sé (cron, numerazioni)
+     * riempirebbero il registro di righe che nessuno ha deciso.
+     *
+     * @param array<string, string> $prima
+     * @param array<string, string> $dopo
+     */
+    private function auditSettings(array $prima, array $dopo, bool $scritto): void
+    {
+        if (! $scritto) {
+            return;
+        }
+
+        $attore = \App\Services\AuditLog::attore();
+
+        if ($attore['user_id'] === null) {
+            return;
+        }
+
+        \App\Services\AuditLog::record(
+            'update',
+            $this->table,
+            null,
+            \App\Services\AuditLog::diff($prima, $dopo),
+            'Impostazioni',
+            null,
+            $attore,
+        );
     }
 
     /**

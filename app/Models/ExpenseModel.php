@@ -7,6 +7,10 @@ use App\Libraries\PeriodFilter;
 class ExpenseModel extends IpBaseModel
 {
     protected $table            = 'ip_expenses';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'expense_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

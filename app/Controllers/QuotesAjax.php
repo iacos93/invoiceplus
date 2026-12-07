@@ -626,6 +626,16 @@ class QuotesAjax extends BaseController
             $db->table('ip_invoices')->insert($dbArray);
             $invoiceId = (int) $db->insertID();
 
+            // Questa strada scrive senza passare dal modello, quindi dal
+            // registro delle modifiche: la voce si scrive qui.
+            \App\Services\AuditLog::record(
+                'insert',
+                'ip_invoices',
+                $invoiceId,
+                \App\Services\AuditLog::istantanea($dbArray, false),
+                \App\Services\AuditLog::etichetta('ip_invoices', $dbArray, $invoiceId),
+            );
+
             // Riga importi fattura
             $db->table('ip_invoice_amounts')->insert(['invoice_id' => $invoiceId]);
 

@@ -611,3 +611,26 @@
   }
 }
 /* ---- ex saas.css ---- */
+
+/* Registro modifiche: filtri in riga sopra la tabella e, nella cella, l'elenco
+   «campo: prima → dopo». Il testo prende la larghezza della cella. */
+.ip-audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ip-space-3, 12px);
+    padding: var(--ip-card-body-y) var(--ip-card-pad-x);
+    border-bottom: 1px solid var(--ip-border);
+}
+.ip-audit-filter { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+.ip-audit-filter label { font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
+.ip-audit-filter--grow { flex: 1 1 200px; }
+.ip-audit-filter--actions { flex-direction: row; gap: 8px; }
+.ip-audit-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ip-audit-field { font-weight: 600; margin-inline-end: 6px; }
+.ip-audit-old { color: var(--ip-text-muted); text-decoration: line-through; }
+.ip-audit-new { color: var(--ip-text); }
+.ip-audit-changes .fa-arrow-right { font-size: 10px; margin-inline: 4px; color: var(--ip-text-muted); }
+@media (max-width: 767.98px) {
+    .ip-audit-filter { flex: 1 1 45%; min-width: 0; }
+}

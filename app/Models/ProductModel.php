@@ -14,6 +14,10 @@ namespace App\Models;
 class ProductModel extends IpBaseModel
 {
     protected $table            = 'ip_products';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'product_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

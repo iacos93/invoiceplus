@@ -8,6 +8,10 @@ namespace App\Models;
 class ClientModel extends IpBaseModel
 {
     protected $table = 'ip_clients';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey = 'client_id';
 
     // company_id sta in $allowedFields perché senza il Model lo scarta in

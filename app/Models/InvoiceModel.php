@@ -20,6 +20,10 @@ class InvoiceModel extends IpBaseModel
     public const PAGAMENTO_PARZIALE = 'partial';
 
     protected $table            = 'ip_invoices';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'invoice_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

@@ -10,6 +10,10 @@ class DeliveryNoteModel extends IpBaseModel
     use Concerns\HasClientSnapshot;
 
     protected $table            = 'ip_delivery_notes';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'delivery_note_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

@@ -9,6 +9,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+
+- **Registro modifiche.** Nuova pagina «Impostazioni > Registro modifiche» che dice chi ha creato, modificato o eliminato fatture, preventivi, DDT, pagamenti, spese, F24, clienti, fornitori, prodotti, aliquote, aziende, utenti e impostazioni, con data, origine (interfaccia, MCP, portale, riga di comando) e, per le modifiche, i soli campi cambiati con il valore prima e dopo. Filtri per tipo, azione, utente, periodo e testo. Password, token e chiavi non compaiono mai in chiaro. È di sola lettura; `php spark audit:prune [mesi]` toglie le voci più vecchie (default 24 mesi). Le righe dei documenti e le importazioni in blocco non sono registrate.
+
 ## [v0.30.0] — 2026-12-07
 
 ### Aggiunto

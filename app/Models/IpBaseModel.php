@@ -19,6 +19,13 @@ use CodeIgniter\Model;
  */
 class IpBaseModel extends Model
 {
+    /**
+     * Se true, ogni insert/update/delete di questo modello finisce nel
+     * registro delle modifiche (App\Services\AuditLog). Si attiva nei soli
+     * modelli dei dati che qualcuno potrebbe dover ricostruire.
+     */
+    protected bool $audited = false;
+
     /** @var array valori correnti del form, popolati da prep_form() o dal POST */
     public array $formValues = [];
 
@@ -131,12 +138,96 @@ class IpBaseModel extends Model
      */
     protected function doInsert(array $row)
     {
-        return parent::doInsert($this->coerceForColumns($row));
+        $row    = $this->coerceForColumns($row);
+        $result = parent::doInsert($row);
+
+        if ($this->audited && $result !== false) {
+            $id = (int) $this->db->insertID();
+            \App\Services\AuditLog::record(
+                'insert',
+                $this->table,
+                $id > 0 ? $id : null,
+                \App\Services\AuditLog::istantanea($row, false),
+                \App\Services\AuditLog::etichetta($this->table, $row, $id > 0 ? $id : null),
+                isset($row['company_id']) ? (int) $row['company_id'] : null,
+            );
+        }
+
+        return $result;
     }
 
     protected function doUpdate($id = null, $row = null): bool
     {
-        return parent::doUpdate($id, is_array($row) ? $this->coerceForColumns($row) : $row);
+        if (is_array($row)) {
+            $row = $this->coerceForColumns($row);
+        }
+
+        $prima = $this->audited && is_array($row) ? $this->auditSnapshot($id) : [];
+        $ok    = parent::doUpdate($id, $row);
+
+        if ($ok && $prima !== []) {
+            foreach ($prima as $pk => $vecchia) {
+                \App\Services\AuditLog::record(
+                    'update',
+                    $this->table,
+                    (int) $pk,
+                    \App\Services\AuditLog::diff($vecchia, $row),
+                    \App\Services\AuditLog::etichetta($this->table, $row + $vecchia, (int) $pk),
+                    isset($vecchia['company_id']) ? (int) $vecchia['company_id'] : null,
+                );
+            }
+        }
+
+        return $ok;
+    }
+
+    protected function doDelete($id = null, bool $purge = false)
+    {
+        $prima  = $this->audited ? $this->auditSnapshot($id) : [];
+        $result = parent::doDelete($id, $purge);
+
+        if ($result !== false) {
+            foreach ($prima as $pk => $vecchia) {
+                \App\Services\AuditLog::record(
+                    'delete',
+                    $this->table,
+                    (int) $pk,
+                    \App\Services\AuditLog::istantanea($vecchia, true),
+                    \App\Services\AuditLog::etichetta($this->table, $vecchia, (int) $pk),
+                    isset($vecchia['company_id']) ? (int) $vecchia['company_id'] : null,
+                );
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Righe come sono prima di una scrittura, per chiave primaria.
+     *
+     * Solo con id espliciti (fino a 200): una modifica o cancellazione fatta
+     * con un where generico non dice quali righe tocca, e leggerle tutte per
+     * il registro costerebbe più della scrittura. Quel caso resta fuori dal
+     * registro, ed è raro: i form passano sempre dall'id.
+     *
+     * @return array<int|string, array<string, mixed>>
+     */
+    private function auditSnapshot(mixed $id): array
+    {
+        $ids = is_array($id) ? $id : ($id === null ? [] : [$id]);
+        $ids = array_slice(array_values(array_filter($ids, static fn ($v): bool => $v !== null && $v !== '')), 0, 200);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ($this->db->table($this->table)->whereIn($this->primaryKey, $ids)->get()->getResultArray() as $riga) {
+            $out[$riga[$this->primaryKey]] = $riga;
+        }
+
+        return $out;
     }
 
     /**

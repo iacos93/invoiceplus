@@ -12,6 +12,10 @@ namespace App\Models;
 class SupplierModel extends IpBaseModel
 {
     protected $table            = 'ip_suppliers';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'supplier_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

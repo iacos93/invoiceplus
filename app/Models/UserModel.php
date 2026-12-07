@@ -11,6 +11,10 @@ namespace App\Models;
 class UserModel extends IpBaseModel
 {
     protected $table            = 'ip_users';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'user_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

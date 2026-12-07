@@ -360,6 +360,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('system/status/backup', 'SystemStatus::downloadBackup');
 
     // --- Modulo: integrazione MCP (chiave e perimetro fuori da Impostazioni) ---
+    // Registro delle modifiche: sola lettura.
+    $routes->get('audit_log', 'AuditLogs::index');
+
     $routes->get('mcp/settings', 'McpSettings::index');
     $routes->post('mcp/settings', 'McpSettings::index');
     $routes->post('mcp/ajax/get_key', 'McpSettings::getKey');

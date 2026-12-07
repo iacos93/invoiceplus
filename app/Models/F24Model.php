@@ -5,6 +5,10 @@ namespace App\Models;
 class F24Model extends IpBaseModel
 {
     protected $table            = 'ip_f24';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'f24_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

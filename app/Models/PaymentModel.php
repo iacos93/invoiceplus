@@ -16,6 +16,10 @@ use App\Services\InvoiceMath;
 class PaymentModel extends IpBaseModel
 {
     protected $table            = 'ip_payments';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'payment_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

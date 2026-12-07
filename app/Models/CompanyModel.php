@@ -8,6 +8,10 @@ namespace App\Models;
 class CompanyModel extends IpBaseModel
 {
     protected $table            = 'ip_companies';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'company_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

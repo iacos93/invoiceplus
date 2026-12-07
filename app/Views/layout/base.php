@@ -396,6 +396,7 @@
                     ['companies', trans('companies', '', 'Aziende')],
                     ['users', trans('user_accounts')],
                     ['security', trans('security_title', '', 'Sicurezza account')],
+                    ['audit_log', trans('audit_log', '', 'Registro modifiche')],
                 ]],
                 ['mcp/settings', 'fa-solid fa-robot', trans('mcp_settings', '', 'Integrazione MCP'), []],
                 ['system/status', 'fa-solid fa-heart-pulse', trans('system_status', '', 'Stato del sistema'), []],

@@ -12,6 +12,10 @@ namespace App\Models;
 class TaxRateModel extends IpBaseModel
 {
     protected $table            = 'ip_tax_rates';
+
+    /** Le modifiche finiscono nel registro (App\Services\AuditLog). */
+    protected bool $audited = true;
+
     protected $primaryKey       = 'tax_rate_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

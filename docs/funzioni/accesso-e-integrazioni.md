@@ -57,6 +57,30 @@ o rifiutare. Aprire il documento lo segna come "visto" (se era ancora
 
 L'accesso con password resta sempre disponibile; MFA e passkey si aggiungono.
 
+## Registro modifiche
+
+**Impostazioni > Registro modifiche** elenca chi ha creato, modificato o eliminato
+cosa, quando e da dove (interfaccia, server MCP, portale clienti, riga di
+comando, sistema). Si può filtrare per tipo di record, azione, utente, periodo e
+testo libero; la ricerca guarda numero documento, nome e valori cambiati.
+
+- **Cosa registra:** fatture, preventivi, DDT, pagamenti, spese, F24, clienti,
+  fornitori, prodotti, aliquote IVA, aziende, utenti e salvataggi delle
+  impostazioni. Per una modifica mostra solo i campi cambiati (prima → dopo); per
+  una creazione o un'eliminazione i valori del record. Un salvataggio che non
+  cambia nulla non lascia traccia.
+- **Cosa non mostra mai:** password, token, chiavi e segreti compaiono come
+  «••••», sia prima sia dopo.
+- **Cosa non registra:** le righe dei documenti, le modifiche fatte con
+  importazioni in blocco e le impostazioni che il programma aggiorna da solo
+  (contatori, orari dell'ultimo giro). La conversione da preventivo a fattura
+  registra la fattura creata.
+- **Sola lettura:** dall'interfaccia non si modifica né si svuota. Le voci più
+  vecchie si tolgono da riga di comando con `php spark audit:prune [mesi]`
+  (default 24, minimo 6).
+- **Ogni azienda vede le sue voci;** utenti e impostazioni, che non appartengono a
+  un'azienda, compaiono come registrati nell'azienda attiva al momento.
+
 ## Integrazione MCP
 
 L'endpoint `/mcp` permette a un assistente AI di leggere e scrivere i dati
