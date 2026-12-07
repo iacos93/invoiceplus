@@ -12,11 +12,9 @@ Le regole per scrivere le voci e preparare una release sono in
 ### Corretto
 
 - **Fattura elettronica (SdI): i titoli dei gruppi non sono più attaccati ai campi.** «Invio via SDICoop», «Ricezione fatture di acquisto» e gli altri titoli di gruppo comparivano a contatto con il campo o il gruppo precedente; ora c'è la stessa distanza che separa le altre sezioni delle impostazioni.
-
-### Corretto
-
 - **Fattura elettronica (SdI) usa tutta la larghezza.** La pagina «Fattura elettronica (SdI)» restava in un contenitore a larghezza massima e metteva i campi in una sola colonna da mezza card, lasciando vuota la metà della pagina; ora la card occupa tutto lo spazio e i campi stanno su due colonne, come nelle altre impostazioni (una colonna su telefono).
 - **«Stato del sistema»: l'ora del rilevamento sta accanto ad «Aggiorna».** Prima era una riga sotto il titolo che ingrandiva la barra; ora è nella stessa riga del titolo, a sinistra del pulsante, e su telefono va a capo insieme a lui.
+- **Fattura elettronica (SdI): niente spazio doppio sopra la card.** La card partiva più in basso che nelle altre pagine perché al margine del contenuto se ne sommava un secondo; ora la distanza dalla barra del titolo è quella di tutte le altre schermate.
 
 ## [v0.34.0] — 2026-12-07
 

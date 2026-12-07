@@ -38,9 +38,7 @@
     <?= $this->include('layout/headerbar', ['title' => trans('sdi_settings', '', 'Fattura elettronica (SdI)'), 'actions' => header_actions()]) ?>
 
     <div id="content">
-        <div class="py-3">
-            <?= $this->include('settings/partial_sdi') ?>
-        </div>
+        <?= $this->include('settings/partial_sdi') ?>
     </div>
 
 </form>
