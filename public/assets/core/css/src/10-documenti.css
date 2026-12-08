@@ -914,6 +914,7 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-preview__payments li {
   display: grid;
   grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: var(--ip-space-4);
   padding: 6px 0;
   border-bottom: 1px solid var(--ip-border-soft);
@@ -923,6 +924,10 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-preview__payment-date   { color: var(--ip-text-muted); font-variant-numeric: tabular-nums; }
 .ip-preview__payment-method { color: var(--ip-text-muted); }
 .ip-preview__payment-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Con il cestino la riga ha una quarta colonna; i pagamenti senza pulsante
+   (elenco degli invii) restano a tre. */
+.ip-preview__payments li:has(.ip-preview__payment-remove) { grid-template-columns: auto 1fr auto auto; }
+.ip-preview__payment-remove { margin: 0; }
 
 /* Invii email: il destinatario è un indirizzo lungo e senza spazi, e nella
    colonna stretta dell'anteprima allargherebbe la card invece di andare a capo. */

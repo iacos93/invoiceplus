@@ -310,6 +310,65 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertSame(0.0, $this->saldo($fattura));
     }
 
+    public function testUnaFatturaGiaSaldataSiCollegaSenzaSecondoIncasso(): void
+    {
+        $fattura = $this->fattura('RIC-TEST/960', 122.0, '2026-03-01');
+        // Importata come pagata: saldo zero, nessun incasso registrato.
+        $this->testDb->table('ip_invoices')->where('invoice_id', $fattura)->update(['invoice_status_id' => 4]);
+        $this->testDb->table('ip_invoice_amounts')->where('invoice_id', $fattura)->update(['invoice_paid' => 122, 'invoice_balance' => 0]);
+        $mov     = $this->movimento(122.0, 'BONIFICO FATT RIC-TEST/960');
+        $service = new ReconciliationService();
+
+        $candidato = array_values(array_filter(
+            (new \App\Libraries\BankReconciler())->candidatesFor($mov),
+            static fn (array $c): bool => $c['type'] === 'invoice' && $c['id'] === $fattura
+        ))[0] ?? null;
+        $this->assertNotNull($candidato);
+        $this->assertStringContainsString('(già saldata)', $candidato['label']);
+        $this->assertFalse($candidato['exact'], 'Mai abbinato in automatico: il residuo è zero');
+
+        $this->assertNull($service->attach($mov, ['invoice:' . $fattura]));
+
+        $this->assertSame(0, (int) $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->countAllResults(),
+            'Nessun secondo incasso');
+        $this->assertSame(0.0, $this->saldo($fattura));
+        $this->assertTrue(db_bool($this->rilettura($mov)['is_reconciled']));
+        $this->assertCount(1, $this->collegamenti($mov));
+
+        // Già collegata: non si propone a un secondo movimento.
+        $altro = $this->movimento(122.0, 'BONIFICO FATT RIC-TEST/960 BIS');
+        $ids = array_column(array_filter(
+            (new \App\Libraries\BankReconciler())->candidatesFor($altro),
+            static fn (array $c): bool => $c['type'] === 'invoice'
+        ), 'id');
+        $this->assertNotContains($fattura, $ids);
+
+        $esito = $service->detach($this->rilettura($mov));
+        $this->assertTrue($esito['ok']);
+        $this->assertSame(0, $esito['missing'], 'Niente pagamento da ritrovare');
+        $this->assertCount(0, $this->collegamenti($mov));
+        $this->assertFalse(db_bool($this->rilettura($mov)['is_reconciled']));
+        $this->assertSame(0.0, $this->saldo($fattura), 'Il saldo non si tocca');
+    }
+
+    public function testEliminareIlPagamentoRiapreIlMovimentoBancario(): void
+    {
+        $fattura = $this->fattura('RIC-TEST/970', 100.0, '2026-03-01');
+        $mov     = $this->movimento(100.0, 'BONIFICO RIC-TEST/970');
+        $this->assertNull((new ReconciliationService())->attach($mov, ['invoice:' . $fattura]));
+
+        $pagamento = $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->get()->getRowArray();
+        $this->assertNotEmpty($pagamento);
+
+        (new \App\Models\PaymentModel())->delete((int) $pagamento['payment_id']);
+
+        $riga = $this->rilettura($mov);
+        $this->assertFalse(db_bool($riga['is_reconciled']), 'Il movimento torna da abbinare');
+        $this->assertNull($riga['invoice_id']);
+        $this->assertCount(0, $this->collegamenti($mov));
+        $this->assertSame(100.0, $this->saldo($fattura));
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([

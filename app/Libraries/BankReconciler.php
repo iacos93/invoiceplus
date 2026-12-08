@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Models\ExpenseModel;
 use App\Models\InvoiceModel;
+use App\Services\InvoiceMath;
 
 /**
  * Abbinamento fra movimenti bancari e documenti.
@@ -46,6 +47,42 @@ class BankReconciler
     private ?array $invoicesCache = null;
 
     private ?array $expensesCache = null;
+
+    /** @var array<string, true>|null documenti già collegati a un movimento («tipo:id») */
+    private ?array $linkedCache = null;
+
+    /**
+     * Documenti già collegati a un movimento. Un documento saldato si propone
+     * una volta sola: senza questo filtro lo stesso incasso importato due
+     * volte, o due bonifici dello stesso importo, si collegherebbero entrambi.
+     *
+     * @return array<string, true>
+     */
+    private function linked(): array
+    {
+        if ($this->linkedCache !== null) {
+            return $this->linkedCache;
+        }
+
+        $db   = db_connect();
+        $keys = [];
+
+        foreach ($db->table('ip_bank_transaction_links')->select('link_type, document_id')->get()->getResultArray() as $row) {
+            $keys[$row['link_type'] . ':' . $row['document_id']] = true;
+        }
+
+        foreach ($db->table('ip_bank_transactions')->select('invoice_id, expense_id')->groupStart()
+            ->where('invoice_id >', 0)->orWhere('expense_id >', 0)->groupEnd()->get()->getResultArray() as $row) {
+            if ((int) $row['invoice_id'] > 0) {
+                $keys['invoice:' . $row['invoice_id']] = true;
+            }
+            if ((int) $row['expense_id'] > 0) {
+                $keys['expense:' . $row['expense_id']] = true;
+            }
+        }
+
+        return $this->linkedCache = $keys;
+    }
 
     private function invoices(): array
     {
@@ -215,12 +252,29 @@ class BankReconciler
                 continue;
             }
 
+            // Già saldata e già collegata a un altro movimento: non si propone
+            // di nuovo.
+            $settled = abs($balance) <= 0.004;
+            if ($settled && isset($this->linked()['invoice:' . $invoice['invoice_id']])) {
+                continue;
+            }
+
+            // Quanto il cliente versa davvero: con lo split payment la PA
+            // paga l'imponibile, non il totale (un bonifico da 3.600 per una
+            // fattura da 4.392).
+            $due = InvoiceMath::amountDue(
+                $total,
+                (float) ($invoice['invoice_item_tax_total'] ?? 0) + (float) ($invoice['invoice_tax_total'] ?? 0),
+                $invoice['invoice_vat_exigibility'] ?? null,
+                (float) ($invoice['invoice_withholding_amount'] ?? 0)
+            );
+
             // Importi portati nel verso del movimento: il residuo di una nota
             // di credito (-1.049) è un rimborso di 1.049.
             $score = $this->score(
                 $transaction,
                 $amount,
-                [$balance * $sign, $total * $sign],
+                [$balance * $sign, $total * $sign, $due * $sign],
                 $number,
                 (string) $invoice['invoice_date_created'],
                 $reasons
@@ -234,7 +288,8 @@ class BankReconciler
                 'type'    => 'invoice',
                 'id'      => (int) $invoice['invoice_id'],
                 'label'   => ($sign < 0 ? 'Nota di credito ' : '')
-                    . trim(($number ?: '#' . $invoice['invoice_id']) . ' — ' . format_client($invoice)),
+                    . trim(($number ?: '#' . $invoice['invoice_id']) . ' — ' . format_client($invoice))
+                    . ($settled ? ' (già saldata)' : ''),
                 'date'    => (string) $invoice['invoice_date_created'],
                 'amount'  => $total,
                 'score'   => $score,
@@ -257,6 +312,11 @@ class BankReconciler
                 continue;
             }
 
+            $settled = abs($open) <= 0.004;
+            if ($settled && isset($this->linked()['expense:' . $expense['expense_id']])) {
+                continue;
+            }
+
             $score = $this->score(
                 $transaction,
                 $amount,
@@ -274,7 +334,8 @@ class BankReconciler
                 'type'    => 'expense',
                 'id'      => (int) $expense['expense_id'],
                 'label'   => ($sign < 0 ? 'Nota di credito ' : '')
-                    . trim(($expense['expense_number'] ?: '—') . ' — ' . $expense['supplier_name']),
+                    . trim(($expense['expense_number'] ?: '—') . ' — ' . $expense['supplier_name'])
+                    . ($settled ? ' (già saldata)' : ''),
                 'date'    => (string) $expense['expense_date'],
                 'amount'  => $total,
                 'score'   => $score,

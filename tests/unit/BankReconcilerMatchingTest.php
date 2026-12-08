@@ -55,7 +55,7 @@ final class BankReconcilerMatchingTest extends CIUnitTestCase
     {
         $r = new BankReconciler();
 
-        foreach (['invoicesCache' => $fatture, 'expensesCache' => $spese] as $proprieta => $valore) {
+        foreach (['invoicesCache' => $fatture, 'expensesCache' => $spese, 'linkedCache' => []] as $proprieta => $valore) {
             $p = new ReflectionProperty(BankReconciler::class, $proprieta);
             $p->setValue($r, $valore);
         }

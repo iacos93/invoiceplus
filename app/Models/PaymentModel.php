@@ -416,6 +416,8 @@ class PaymentModel extends IpBaseModel
         if ($result && $payment) {
             $invoiceId = (int) $payment['invoice_id'];
 
+            $this->releaseBankLinks((int) $payment['payment_id']);
+
             $remaining = $this->where('invoice_id', $invoiceId)->countAllResults();
             if ($remaining === 0) {
                 $this->db->table('ip_invoices')
@@ -434,6 +436,30 @@ class PaymentModel extends IpBaseModel
         }
 
         return $result;
+    }
+
+    /**
+     * Un pagamento nato da un movimento bancario non può sparire lasciando il
+     * movimento «abbinato» a un incasso che non c'è più: il collegamento si
+     * toglie e, se non ne restano altri, il movimento torna da abbinare.
+     */
+    private function releaseBankLinks(int $paymentId): void
+    {
+        $links = $this->db->table('ip_bank_transaction_links')->select('link_id, transaction_id')
+            ->where('payment_id', $paymentId)->get()->getResultArray();
+
+        foreach ($links as $link) {
+            $this->db->table('ip_bank_transaction_links')->where('link_id', $link['link_id'])->delete();
+
+            $remaining = $this->db->table('ip_bank_transaction_links')
+                ->where('transaction_id', $link['transaction_id'])->countAllResults();
+
+            if ($remaining === 0) {
+                $this->db->table('ip_bank_transactions')
+                    ->where('transaction_id', $link['transaction_id'])
+                    ->update(['invoice_id' => null, 'expense_id' => null, 'is_reconciled' => false, 'is_auto_matched' => false]);
+            }
+        }
     }
 
     /**

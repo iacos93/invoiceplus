@@ -294,6 +294,21 @@ $actions .= '</div>';
                                     <span class="ip-preview__payment-date"><?= esc(date_from_mysql($payment['payment_date'])) ?></span>
                                     <span class="ip-preview__payment-method"><?= esc($payment['payment_method_name'] ?? '') ?></span>
                                     <span class="ip-preview__payment-amount"><?= format_currency($payment['payment_amount']) ?></span>
+                                    <?php /* Si toglie da qui e si torna alla fattura:
+                                             prima serviva passare dall'elenco Pagamenti.
+                                             Se il pagamento veniva da un movimento
+                                             bancario, quello torna da abbinare. */ ?>
+                                    <form action="<?= site_url('payments/delete/' . (int) $payment['payment_id']) ?>" method="POST" class="ip-preview__payment-remove">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="back_invoice" value="<?= (int) $invoice_id ?>">
+                                        <button type="button" class="btn btn-sm btn-link ip-recon-undo" data-bs-toggle="confirm"
+                                                data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                                                data-confirm-body="<?= esc('Eliminare questo pagamento? Il saldo della fattura si ricalcola e un eventuale movimento bancario abbinato torna da abbinare.', 'attr') ?>"
+                                                data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
+                                                title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>">
+                                            <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i><span class="visually-hidden"><?= trans('delete', '', 'Elimina') ?></span>
+                                        </button>
+                                    </form>
                                 </li>
                             <?php endforeach; ?>
                         </ul>

@@ -494,12 +494,19 @@ class Payments extends BaseController
         // Il perimetro azienda si verifica prima di cancellare: con l'id nel
         // POST si distruggeva il record di un altro soggetto giuridico, e una
         // cancellazione non si annulla.
-        if (!$this->paymentModel->findScoped($id)) {
+        $payment = $this->paymentModel->findScoped($id);
+        if (!$payment) {
             throw PageNotFoundException::forPageNotFound();
         }
 
         $this->paymentModel->delete($id);
         session()->setFlashdata('alert_success', 'Pagamento eliminato correttamente');
+
+        // Dalla scheda fattura si torna alla fattura, non all'elenco. L'id
+        // della fattura viene dal pagamento, non dal POST.
+        if ((int) service('request')->getPost('back_invoice') > 0) {
+            return redirect()->to('/invoices/view/' . (int) $payment['invoice_id']);
+        }
 
         return redirect()->to('/payments');
     }

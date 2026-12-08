@@ -161,10 +161,38 @@ final class ReconciliationService
             return 'Documento da abbinare non trovato in questa azienda: abbinamento non eseguito.';
         }
 
-        $shares = self::allocate(abs((float) $transaction['transaction_amount']), array_column($documents, 'open'));
+        // Un documento già saldato (fattura importata come pagata, spesa
+        // chiusa) si collega senza registrare un secondo pagamento: il
+        // movimento è la prova di un incasso che il documento già riporta.
+        $settled = array_map(static fn (array $d): bool => $d['open'] <= 0.004, $documents);
+        $open    = [];
+        foreach ($documents as $i => $document) {
+            if (! $settled[$i]) {
+                $open[$i] = $document['open'];
+            }
+        }
 
-        $ok = $this->atomically(function () use ($transaction, $documents, $shares, $auto): bool {
+        $amount = abs((float) $transaction['transaction_amount']);
+        $shares = array_fill(0, count($documents), 0.0);
+        foreach (self::allocate($amount, array_values($open)) as $n => $share) {
+            $shares[array_keys($open)[$n]] = $share;
+        }
+
+        $ok = $this->atomically(function () use ($transaction, $documents, $shares, $settled, $amount, $auto): bool {
             foreach ($documents as $i => $document) {
+                if ($settled[$i]) {
+                    // Con un solo documento il collegamento porta l'importo
+                    // intero, altrimenti zero: la ripartizione resta ai
+                    // documenti ancora aperti.
+                    $linkAmount = count($documents) === 1 ? $amount : 0.0;
+
+                    if (! $this->linkSettled($transaction, $document, $linkAmount)) {
+                        return false;
+                    }
+
+                    continue;
+                }
+
                 if ($shares[$i] <= 0) {
                     continue;
                 }
@@ -191,6 +219,26 @@ final class ReconciliationService
         });
 
         return $ok ? null : 'Abbinamento non riuscito: nessuna modifica è stata salvata. Riprova.';
+    }
+
+    /**
+     * Collegamento di un movimento a un documento già saldato, senza
+     * pagamento. Il segno è quello del documento, come per un incasso.
+     *
+     * @param array{type: string, id: int, row: array<string, mixed>, open: float} $document
+     */
+    private function linkSettled(array $transaction, array $document, float $amount): bool
+    {
+        $total = (float) ($document['type'] === 'invoice' ? $document['row']['invoice_total'] : $document['row']['expense_total']);
+
+        return (bool) $this->links->insert([
+            'transaction_id' => (int) $transaction['transaction_id'],
+            'link_type'      => $document['type'],
+            'document_id'    => $document['id'],
+            'link_amount'    => round($amount * InvoiceMath::documentSign($total), 2),
+            'payment_id'     => null,
+            'link_settled'   => 1,
+        ]);
     }
 
     /**
@@ -429,6 +477,12 @@ final class ReconciliationService
 
         $ok = $this->atomically(function () use ($transaction, &$reverted, &$missing): bool {
             foreach ($this->links->forTransaction((int) $transaction['transaction_id']) as $link) {
+                // Collegato a un documento già saldato: nessun pagamento da
+                // togliere, basta cancellare il collegamento (qui sotto).
+                if ((int) ($link['link_settled'] ?? 0) === 1) {
+                    continue;
+                }
+
                 $done = $link['link_type'] === 'invoice'
                     ? $this->unpayInvoice($transaction, $link)
                     : $this->unpayExpense($link);
