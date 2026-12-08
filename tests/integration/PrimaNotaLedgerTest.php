@@ -99,6 +99,17 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         parent::tearDown();
     }
 
+    public function testDuePagamentiDellaStessaSpesaNelloStessoGiornoSonoUnaRiga(): void
+    {
+        $spesa = (int) $this->testDb->table('ip_expenses')->where('bank_account_id', $this->conto)->get()->getRowArray()['expense_id'];
+        $this->testDb->table('ip_expense_payments')->insert(['expense_id' => $spesa, 'payment_date' => '2199-03-10', 'payment_amount' => 0.01]);
+
+        $righe = array_values(array_filter((new BankAccountModel())->ledgerEntries($this->conto), static fn (array $r): bool => $r['kind'] === 'expense'));
+
+        $this->assertCount(1, $righe, 'Un arrotondamento da 0,01 € non è un movimento a sé');
+        $this->assertEqualsWithDelta(-120.01, $righe[0]['amount'], 0.001);
+    }
+
     public function testLaPrimaNotaChiudeAlSaldoDelConto(): void
     {
         $model   = new BankAccountModel();

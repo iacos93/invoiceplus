@@ -549,12 +549,16 @@ class BankAccountModel extends IpBaseModel
 
         $spese = $this->perimetro(
             $this->db->table('ip_expense_payments ep')
-                     ->select('e.expense_id, ep.payment_date AS expense_date, ep.payment_amount AS expense_amount, e.expense_number, e.supplier_name, e.expense_note')
+                     // Più pagamenti della stessa spesa nello stesso giorno sono
+                     // una riga sola: un arrotondamento da 0,01 € compariva
+                     // come movimento a sé.
+                     ->select('e.expense_id, ep.payment_date AS expense_date, SUM(ep.payment_amount) AS expense_amount, MIN(ep.expense_payment_id) AS first_payment, e.expense_number, e.supplier_name, e.expense_note')
                      ->join('ip_expenses e', 'e.expense_id = ep.expense_id', 'inner')
-                     ->where('e.bank_account_id', $accountId),
+                     ->where('e.bank_account_id', $accountId)
+                     ->groupBy('e.expense_id, ep.payment_date, e.expense_number, e.supplier_name, e.expense_note'),
             'e',
             $companyId
-        )->orderBy('ep.payment_date', 'ASC')->orderBy('ep.expense_payment_id', 'ASC')->get()->getResultArray();
+        )->orderBy('ep.payment_date', 'ASC')->orderBy('first_payment', 'ASC')->get()->getResultArray();
 
         $righe = [];
 

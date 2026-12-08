@@ -105,7 +105,7 @@ $totale = isset($pager) ? $pager->getTotal($group) : 0;
                             <td data-label="<?= esc(trans('date', '', 'Data')) ?>" class="ip-num"><?= esc(date_from_mysql($row['date'])) ?></td>
                             <td data-label="<?= esc(trans('description', '', 'Descrizione')) ?>">
                                 <?php if (!empty($row['url']) && ($row['kind'] ?? '') !== 'movement'): ?>
-                                    <a href="<?= site_url($row['url']) ?>"><i class="fa fa-solid <?= ($row['kind'] ?? '') === 'payment' ? 'fa-file-invoice' : 'fa-cart-shopping' ?> fa-margin" aria-hidden="true"></i><?= esc($row['description']) ?></a>
+                                    <a class="ip-ledger-doc" href="<?= site_url($row['url']) ?>"><i class="fa fa-solid <?= ($row['kind'] ?? '') === 'payment' ? 'fa-file-invoice' : 'fa-cart-shopping' ?>" aria-hidden="true"></i><?= esc($row['description']) ?></a>
                                 <?php else: ?>
                                     <?= esc($row['description']) ?>
                                 <?php endif; ?>

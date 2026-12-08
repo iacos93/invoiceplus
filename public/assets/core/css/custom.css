@@ -4227,6 +4227,21 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-audit-filter--actions { flex-direction: row; gap: 8px; }
 /* Prima nota: nota sotto la tabella, allineata al bordo della card. */
 .ip-prima-nota-note { margin: 0; padding: var(--ip-space-4) var(--ip-card-pad-x); }
+
+/* Prima nota: riga di una fattura o di una spesa. L'icona stava attaccata al
+   testo, e il padding del link (bersaglio di 24px) rendeva queste righe più
+   alte di quelle dei movimenti. Il bersaglio resta, disegnato da un ::after
+   trasparente che non sposta nulla. */
+#prima-nota-table td > a.ip-ledger-doc {
+  position: relative;
+  padding-block: 0;
+}
+#prima-nota-table td > a.ip-ledger-doc::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+#prima-nota-table .ip-ledger-doc > .fa { margin-inline-end: var(--ip-space-3); }
 .ip-audit-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ip-audit-field { font-weight: 600; margin-inline-end: 6px; }
 .ip-audit-old { color: var(--ip-text-muted); text-decoration: line-through; }
