@@ -24,7 +24,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **Riconciliazione più compatta e leggibile.** «Classifica» è ora un pulsante con l'icona accanto ad «Abbina», che apre il modulo sotto il movimento; prima ogni movimento aperto aveva una riga in più. Le proposte basate sul solo importo sono attenuate, marcate «Solo importo» e con il pulsante secondario, così si distinguono da quelle con il numero del documento in causale. La colonna dell'abbinamento è più larga e la proposta non è più troncata; i moduli di classificazione e delle regole stanno su una riga.
 - **Bordo dei campi a fuoco più sottile.** L'anello attorno al campo attivo (ricerca in alto, campi dei moduli, ricerca negli elenchi e nelle tendine) passa da 2 a 1 pixel oltre al bordo blu: resta visibile ma pesa meno.
-- **Scheda azienda nella barra laterale, anno in alto.** In cima alla barra laterale c'è ora la scheda dell'azienda attiva: nome intero (va a capo invece di troncarsi), codice SDI e partita IVA, ciascuno con il pulsante per copiarlo; con più aziende la freccia accanto al nome apre il menu per cambiarla. L'anno è passato nella barra in alto, a sinistra del profilo, ed è raggiungibile anche su telefono senza aprire il menu.
+- **Scheda azienda nella barra laterale, anno in alto.** In cima alla barra laterale c'è ora la scheda dell'azienda attiva: nome su una riga (intero passando sopra con il mouse), codice SDI (o, se manca, partita IVA) con il pulsante per copiarlo; la scheda è alta quanto la fascia del titolo; con più aziende la freccia accanto al nome apre il menu per cambiarla. L'anno è passato nella barra in alto, a sinistra del profilo, ed è raggiungibile anche su telefono senza aprire il menu.
 
 ### Corretto
 

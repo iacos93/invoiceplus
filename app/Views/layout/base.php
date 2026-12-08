@@ -482,8 +482,8 @@
             $ip_company_sdi = trim((string) (active_company()['company_sdi_code'] ?? ''));
             ?>
             <div class="ip-sidebar-context">
-                <?php /* Scheda dell'azienda attiva: nome intero (va a capo, non si
-                         tronca) e i due codici che si dettano più spesso, con
+                <?php /* Scheda dell'azienda attiva: nome su una riga (intero nel
+                         title) e i due codici che si dettano più spesso, con
                          il pulsante per copiarli. Se le aziende sono più di
                          una la scheda è anche il comando per cambiarla: un
                          menu di pulsanti POST, senza tendina nativa. */ ?>
@@ -496,7 +496,7 @@
                 <div class="ip-company-card<?= $ip_many_companies ? ' dropdown' : '' ?>">
                     <div class="ip-company-card__head">
                         <span class="ip-company-card__icon" aria-hidden="true"><i class="fa fa-solid fa-building"></i></span>
-                        <span class="ip-company-card__name"><?= esc((string) ($ip_active_company['company_name'] ?? '')) ?></span>
+                        <span class="ip-company-card__name" title="<?= esc((string) ($ip_active_company['company_name'] ?? ''), 'attr') ?>"><?= esc((string) ($ip_active_company['company_name'] ?? '')) ?></span>
                         <?php if ($ip_many_companies): ?>
                             <button type="button" class="ip-company-card__switch" data-bs-toggle="dropdown" aria-expanded="false"
                                     title="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>"
@@ -517,7 +517,10 @@
                             </form>
                         <?php endif; ?>
                     </div>
-                    <?php foreach ([['SDI', $ip_company_sdi, trans('sdi_code', '', 'Codice destinatario SdI')], ['P.IVA', $ip_company_vat, trans('vat_id', '', 'Partita IVA')]] as [$ip_code_label, $ip_code_value, $ip_code_name]): ?>
+                    <?php /* Un codice solo, per stare nell'altezza della fascia del titolo
+                             accanto: il codice SDI se c'è (è quello che si detta
+                             per farsi mandare le fatture), altrimenti la partita IVA. */ ?>
+                    <?php foreach (array_slice(array_values(array_filter([['SDI', $ip_company_sdi, trans('sdi_code', '', 'Codice destinatario SdI')], ['P.IVA', $ip_company_vat, trans('vat_id', '', 'Partita IVA')]], static fn ($c) => $c[1] !== '')), 0, 1) as [$ip_code_label, $ip_code_value, $ip_code_name]): ?>
                         <?php if ($ip_code_value !== ''): ?>
                             <p class="ip-company-card__code">
                                 <span class="ip-company-card__label" title="<?= esc($ip_code_name, 'attr') ?>"><?= esc($ip_code_label) ?>:</span>
