@@ -1258,7 +1258,7 @@ return array (
   'sdi_ricezione_category_hint' => 'Le fatture importate in automatico non passano dal form: senza una categoria qui, restano non categorizzate.',
   'sdi_ricezione_inbound_token' => 'Token endpoint fatture in ingresso',
   'sdi_ricezione_inbound_token_hint' => 'Va comunicato a SOGEI come URL del webservice RicezioneFatture: ',
-  'sdi_code' => 'Codice destinatario',
+  'sdi_code' => 'Codice destinatario SDI',
   'sdi_esito' => 'Esito',
   'sdi_esito_manual' => 'Esito ricevuto dallo SdI (assente il polling automatico)',
   'sdi_file' => 'File',

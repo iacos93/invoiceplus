@@ -904,7 +904,7 @@ span.ip-status-bar-seg { cursor: default; }
   .ip-topbar-pair .ip-context__arrow,
   .ip-topbar-pair .ip-user-button__arrow { display: none; }
   .ip-topbar-pair .ip-context__toggle { padding-inline: 10px; }
-  .ip-topbar .ip-topbar-pair .ip-user-button { padding: 0 6px; }
+  .ip-topbar .ip-topbar-pair .ip-user-button { padding: 0 10px; }
 }
 
 /* Fascia della scheda azienda in cima alla barra laterale: resta in vista

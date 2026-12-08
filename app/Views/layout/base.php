@@ -201,19 +201,6 @@
 
             <?php
             $user_name = htmlsc((string) session('user_name'));
-            // Due iniziali (nome e cognome) nell'avatar: con una sola lettera il
-            // cerchio da 22px sembrava sbilanciato e non si capiva di chi fosse.
-            $nameParts = preg_split('/\s+/u', trim($user_name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            $user_initials = '';
-            if ($nameParts !== []) {
-                $user_initials = mb_strtoupper(mb_substr($nameParts[0], 0, 1));
-                if (count($nameParts) > 1) {
-                    $user_initials .= mb_strtoupper(mb_substr($nameParts[count($nameParts) - 1], 0, 1));
-                } else {
-                    $user_initials .= mb_strtoupper(mb_substr($nameParts[0], 1, 1));
-                }
-            }
-            $user_initials = $user_initials !== '' ? $user_initials : 'U';
             ?>
             <?php
             // L'anno sta in topbar accanto all'utente, visibile anche su
@@ -265,7 +252,9 @@
             <div class="dropdown ip-user-menu">
                 <button type="button" class="ip-user-button" data-bs-toggle="dropdown" aria-expanded="false"
                         title="<?= $user_name ?>">
-                    <span class="ip-nav-avatar" aria-hidden="true"><?= esc($user_initials) ?></span>
+                    <?php /* Solo il nome: le iniziali ripetevano il nome accanto.
+                             Sotto i 768px il nome sparisce e resta l'icona. */ ?>
+                    <i class="fa fa-solid fa-user ip-user-button__icon d-md-none" aria-hidden="true"></i>
                     <span class="ip-topbar-user d-none d-md-inline"><?= $user_name ?></span>
                     <span class="ip-user-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                 </button>
@@ -480,7 +469,6 @@
                      e, con più aziende, la freccia che apre il menu per
                      cambiarla. */ ?>
             <div class="ip-sidebar-context">
-                <?php $ip_card_code = $ip_codes[0] ?? null; ?>
                 <div class="ip-company-card<?= count($ip_companies) > 1 ? ' dropdown' : '' ?>">
                     <span class="ip-company-card__icon" aria-hidden="true"><i class="fa fa-solid fa-building"></i></span>
                     <div class="ip-company-card__head">
@@ -506,7 +494,7 @@
                     </div>
                     <?php /* Un codice solo, per stare nell'altezza della fascia del
                              titolo: il codice SDI se c'è, altrimenti la partita IVA. */ ?>
-                    <?php if ($ip_card_code !== null): ?>
+                    <?php if (($ip_card_code = $ip_codes[0] ?? null) !== null): ?>
                         <p class="ip-company-card__code">
                             <span class="ip-company-card__label" title="<?= esc($ip_card_code[2], 'attr') ?>"><?= esc($ip_card_code[0]) ?>:</span>
                             <span class="ip-company-card__value"><?= esc($ip_card_code[1]) ?></span>

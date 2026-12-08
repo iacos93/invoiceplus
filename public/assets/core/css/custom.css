@@ -8010,7 +8010,7 @@ span.ip-status-bar-seg { cursor: default; }
   .ip-topbar-pair .ip-context__arrow,
   .ip-topbar-pair .ip-user-button__arrow { display: none; }
   .ip-topbar-pair .ip-context__toggle { padding-inline: 10px; }
-  .ip-topbar .ip-topbar-pair .ip-user-button { padding: 0 6px; }
+  .ip-topbar .ip-topbar-pair .ip-user-button { padding: 0 10px; }
 }
 
 /* Fascia della scheda azienda in cima alla barra laterale: resta in vista
@@ -9443,10 +9443,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    comandi. Il cerchio che galleggiava nel padding sembrava appoggiato per
    caso. Blu del marchio pieno in entrambi i temi: il bianco sopra regge il
    contrasto. */
-.ip-topbar .ip-user-button {
-  gap: var(--ip-space-4);
-  padding-left: 3px;
-}
+.ip-topbar .ip-user-button { gap: 6px; }
 .ip-user-button .ip-nav-avatar {
   width: 24px;
   height: 24px;
@@ -9462,7 +9459,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 }
 /* Sotto i 768px il nome sparisce e restano tassello e freccia. */
 @media (max-width: 767.98px) {
-  .ip-topbar .ip-user-button { padding-right: 8px; }
+  .ip-topbar .ip-user-button { padding-inline: 10px 8px; }
 }
 .ip-user-button__arrow {
   display: inline-flex;
