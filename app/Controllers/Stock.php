@@ -4,6 +4,9 @@ namespace App\Controllers;
 
 use App\Models\ProductModel;
 use App\Models\StockMovementModel;
+use App\Models\SupplierProductLinkModel;
+use App\Services\PurchaseStockLoader;
+use App\Services\StockReceiving;
 use App\Services\StockService;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -98,8 +101,10 @@ class Stock extends BaseController
     }
 
     /**
-     * Carico dagli acquisti: le righe della fattura ricevuta (se c'è l'XML) da
-     * abbinare ai prodotti del catalogo.
+     * Carico dagli acquisti: le righe della fattura ricevuta (se c'è l'XML)
+     * con il prodotto già ricordato per quel fornitore, o da scegliere, o da
+     * creare. Ogni abbinamento si ricorda: la prossima fattura dello stesso
+     * fornitore si carica da sola all'arrivo.
      */
     public function receive(int $expenseId)
     {
@@ -109,57 +114,92 @@ class Stock extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $model    = new StockMovementModel();
-        $products = (new ProductModel())->scopeToCompany()->orderBy('product_name', 'ASC')->findAll();
-        $byId     = array_column($products, null, 'product_id');
-        $loaded   = $model->scopeToCompany()->where('expense_id', $expenseId)->countAllResults();
-        $request  = service('request');
-
-        if ($request->getMethod() === 'POST') {
-            $quantities = (array) $request->getPost('quantity');
-            $date       = (string) date_to_mysql((string) $request->getPost('movement_date'));
-            $saved      = 0;
-
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-                $date = substr((string) $expense['expense_date'], 0, 10);
-            }
-
-            foreach ((array) $request->getPost('product_id') as $i => $productId) {
-                $raw = trim((string) ($quantities[$i] ?? ''));
-
-                if (!isset($byId[(int) $productId]) || $raw === '' || (float) standardize_amount($raw) <= 0) {
-                    continue;
-                }
-
-                $model->insert([
-                    'company_id'    => (int) $expense['company_id'],
-                    'product_id'    => (int) $productId,
-                    'movement_date' => $date,
-                    'movement_type' => StockService::LOAD,
-                    'quantity'      => number_format((float) standardize_amount($raw), 4, '.', ''),
-                    'movement_note' => mb_substr(trim($expense['supplier_name'] . ' ' . $expense['expense_number']), 0, 190),
-                    'expense_id'    => $expenseId,
-                ]);
-                $saved++;
-            }
-
-            session()->setFlashdata(
-                $saved ? 'alert_success' : 'alert_error',
-                $saved ? trans('stock_saved', '', 'Movimento registrato.') : trans('stock_receive_nothing', '', 'Abbina almeno una riga a un prodotto e indica la quantità.')
-            );
-
-            return redirect()->to($saved ? '/stock' : '/stock/receive/' . $expenseId);
-        }
-
+        $loader = new PurchaseStockLoader();
         $xml    = (new \App\Libraries\FatturaXmlStore())->get($expenseId);
-        $parsed = $xml === null ? null : (new \App\Libraries\FatturaXml())->parseIssued($xml);
+        $lines  = $xml === null ? [] : ((new \App\Libraries\FatturaXml())->parseIssued($xml)['lines'] ?? []);
+        $plan   = StockReceiving::plan($lines, (new SupplierProductLinkModel())->forSupplier((int) ($expense['supplier_id'] ?? 0)), $loader->loadedLines($expenseId));
+
+        if (service('request')->getMethod() === 'POST') {
+            return $this->saveReceive($expense, $lines, $plan, $loader);
+        }
 
         return view('stock/receive', [
             'expense'  => $expense,
-            'products' => $products,
-            'loaded'   => $loaded,
-            'lines'    => $parsed['lines'] ?? [],
+            'products' => (new ProductModel())->scopeToCompany()->orderBy('product_name', 'ASC')->findAll(),
+            'loaded'   => (new StockMovementModel())->scopeToCompany()->where('expense_id', $expenseId)->countAllResults(),
+            'lines'    => $lines,
+            'plan'     => $plan,
         ]);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $lines
+     * @param list<array<string, mixed>> $plan
+     */
+    private function saveReceive(array $expense, array $lines, array $plan, PurchaseStockLoader $loader)
+    {
+        $request    = service('request');
+        $expenseId  = (int) $expense['expense_id'];
+        $choices    = (array) $request->getPost('product_id');
+        $quantities = (array) $request->getPost('quantity');
+        $date       = (string) date_to_mysql((string) $request->getPost('movement_date'));
+        $products   = new ProductModel();
+        $known      = array_flip(array_map('intval', $products->scopeToCompany()->findColumn('product_id') ?? []));
+        $saved      = 0;
+        $created    = 0;
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $date = substr((string) $expense['expense_date'], 0, 10);
+        }
+
+        $ok = $this->saveInTransaction(function () use ($expense, $lines, $plan, $choices, $quantities, $date, $products, $known, $loader, &$saved, &$created): void {
+            foreach ($choices as $i => $choice) {
+                $i    = (int) $i;
+                $raw  = trim((string) ($quantities[$i] ?? ''));
+                $qty  = $raw === '' ? 0.0 : (float) standardize_amount($raw);
+                $row  = $plan[$i] ?? null;
+
+                if ($choice === '' || $qty <= 0 || ($row !== null && $row['status'] === StockReceiving::STATUS_LOADED)) {
+                    continue;
+                }
+
+                if ($choice === 'new' && isset($lines[$i])) {
+                    $productId = (int) $products->saveRecord(null, StockReceiving::productFromLine($lines[$i], (string) $expense['supplier_name']));
+                    $this->requireRowSaved($productId, $products, $i + 1);
+                    $created++;
+                } elseif (isset($known[(int) $choice])) {
+                    $productId = (int) $choice;
+                } else {
+                    continue;
+                }
+
+                $loader->insertLoad($expense, $productId, $qty, $date, $row !== null ? $i : null);
+                if ($row !== null) {
+                    $loader->remember($expense, $row['key'], $productId);
+                }
+                $saved++;
+            }
+        });
+
+        if (!$ok) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/stock/receive/' . $expenseId);
+        }
+
+        if ($saved === 0) {
+            session()->setFlashdata('alert_error', trans('stock_receive_nothing', '', 'Abbina almeno una riga a un prodotto e indica la quantità.'));
+
+            return redirect()->to('/stock/receive/' . $expenseId);
+        }
+
+        $msg = sprintf(trans('stock_received', '', 'Righe caricate: %d.'), $saved);
+        if ($created > 0) {
+            $msg .= ' ' . sprintf(trans('stock_products_created', '', 'Prodotti nuovi in catalogo: %d.'), $created);
+        }
+        session()->setFlashdata('alert_success', $msg);
+
+        return redirect()->to('/stock');
     }
 
     public function minimum(int $productId)

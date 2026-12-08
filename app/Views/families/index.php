@@ -3,7 +3,9 @@
 
 <?php
 $this->setVar('pageTitle', trans('families'));
-$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('families/form') . '">'
+$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('families/mepa') . '">'
+         . '<i class="fa fa-solid fa-square-check" aria-hidden="true"></i> ' . esc(trans('mepa_categories', '', 'Categorie MePA')) . '</a> '
+         . '<a class="btn btn-sm btn-primary" href="' . site_url('families/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('families'), 'actions' => $actions]) ?>

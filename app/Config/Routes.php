@@ -89,6 +89,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('families/form/(:num)', 'Families::form/$1');
     $routes->post('families/form', 'Families::form');
     $routes->post('families/delete/(:num)', 'Families::delete/$1');
+    $routes->get('families/mepa', 'Families::mepa');
+    $routes->post('families/mepa', 'Families::mepa');
+    $routes->post('families/mepa/check', 'Families::mepaCheck');
 
     // --- Modulo: payment_methods (porting da CI3) ---
     $routes->get('payment_methods', 'PaymentMethods::index');

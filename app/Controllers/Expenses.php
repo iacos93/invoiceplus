@@ -549,6 +549,7 @@ class Expenses extends BaseController
             $imported         += $outcome['imported'];
             $skipped          += $outcome['skipped'];
             $createdSuppliers += $outcome['created_suppliers'];
+            $stockLoaded       = ($stockLoaded ?? 0) + $outcome['stock_loaded'];
             $failed            = array_merge($failed, $outcome['failed']);
             $rejected          = array_merge($rejected, $outcome['rejected']);
             $warnings          = array_merge($warnings, $outcome['warnings']);
@@ -562,6 +563,10 @@ class Expenses extends BaseController
 
         if ($createdSuppliers) {
             $message .= ', ' . $createdSuppliers . ' nuovi fornitori in anagrafica';
+        }
+
+        if (!empty($stockLoaded)) {
+            $message .= ', ' . $stockLoaded . ' righe caricate a magazzino';
         }
 
         session()->setFlashdata($imported ? 'alert_success' : 'alert_error', $message);

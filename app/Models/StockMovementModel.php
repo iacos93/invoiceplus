@@ -16,7 +16,7 @@ class StockMovementModel extends IpBaseModel
     protected $useTimestamps    = false;
 
     protected $allowedFields = [
-        'company_id', 'product_id', 'movement_date', 'movement_type', 'quantity', 'movement_note', 'expense_id',
+        'company_id', 'product_id', 'movement_date', 'movement_type', 'quantity', 'movement_note', 'expense_id', 'expense_line',
     ];
 
     /**

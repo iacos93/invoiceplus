@@ -167,6 +167,9 @@ run_job      backup       $DAY          900   "/cron/backup/"
 # Potatura del tracciamento email: righe più vecchie di un anno e righe di
 # documenti eliminati. Gira senza sessione, come gli altri comandi del cron.
 run_cli      email_tracks $WEEK         600   "$PHP_BIN" spark email:prune
+# Categorie MePA: legge la pagina di riferimento e aggiorna elenco e famiglie
+# rinominate da Consip. Se la fonte non risponde riprova al giro successivo.
+run_cli      mepa_check   $WEEK         120   "$PHP_BIN" spark mepa:check
 # Dopo il backup, ogni giorno: il dump appena creato viene ripristinato in un
 # database temporaneo e confrontato. Una prova a settimana lasciava sei dump su
 # sette mai provati. Fallisce se serve un utente senza permesso di

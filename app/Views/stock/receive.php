@@ -6,24 +6,30 @@ $title     = trans('stock_receive', '', 'Carica a magazzino');
 $this->setVar('pageTitle', $title);
 $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('expenses/form/' . $expenseId) . '"><i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i> ' . trans('expense', '', 'Spesa') . '</a>';
 
-if ($products !== []) {
+if ($products !== [] || $lines !== []) {
     $actions .= '<button type="submit" form="receive_form" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> ' . trans('stock_register', '', 'Registra') . '</button>';
 }
 
 // Senza XML restano tre righe vuote da compilare.
 $rows = $lines !== [] ? $lines : array_fill(0, 3, ['description' => '', 'quantity' => null]);
+$statusLabel = [
+    \App\Services\StockReceiving::STATUS_LOADED => trans('stock_line_loaded', '', 'già caricata'),
+    \App\Services\StockReceiving::STATUS_LINKED => trans('stock_line_linked', '', 'riconosciuta'),
+    \App\Services\StockReceiving::STATUS_SKIP   => trans('stock_line_skip', '', 'non è merce'),
+];
 ?>
 <?= $this->include('layout/headerbar', ['title' => $title, 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form">
+    <p class="ip-receive-help" data-no-info-tip><?= esc(trans('stock_receive_help', '', 'Gli abbinamenti si ricordano per fornitore: dalla prossima fattura le righe riconosciute si caricano da sole all\'arrivo. «Nuovo prodotto» crea la voce in catalogo dalla riga, con il prezzo d\'acquisto.')) ?></p>
     <?php if ($loaded > 0): ?>
         <div class="alert alert-warning small">
             <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
-            <?= esc(sprintf(trans('stock_already_loaded', '', 'Da questa spesa risultano già %d carichi: registrandone altri si sommano.'), $loaded)) ?>
+            <?= esc(sprintf(trans('stock_already_loaded', '', 'Da questa spesa risultano già %d carichi: le righe della fattura già caricate non si ricaricano, quelle scritte a mano si sommano.'), $loaded)) ?>
         </div>
     <?php endif; ?>
 
-    <?php if ($products === []): ?>
+    <?php if ($products === [] && $lines === []): ?>
         <div class="empty-state card">
             <div class="card-body empty-body">
                 <i class="fa fa-solid fa-cubes empty-state-icon" aria-hidden="true"></i>
@@ -53,23 +59,33 @@ $rows = $lines !== [] ? $lines : array_fill(0, 3, ['description' => '', 'quantit
                             <th scope="col"><?= trans('quantity', '', 'Quantità') ?></th>
                         </tr></thead>
                         <tbody>
-                        <?php foreach ($rows as $i => $line): ?>
-                            <tr>
-                                <td data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"><?= esc($line['description'] !== '' ? $line['description'] : '—') ?></td>
+                        <?php foreach ($rows as $i => $line):
+                            $p      = $plan[$i] ?? null;
+                            $status = $p['status'] ?? null;
+                            $done   = $status === \App\Services\StockReceiving::STATUS_LOADED;
+                            $pick   = $p['product_id'] ?? null;
+                            $qty    = $status === \App\Services\StockReceiving::STATUS_SKIP ? null : $line['quantity'];
+                        ?>
+                            <tr<?= $done ? ' class="ip-receive-done"' : '' ?>>
+                                <td data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"><?= esc($line['description'] !== '' ? $line['description'] : '—') ?>
+                                    <?php if (isset($statusLabel[$status])): ?> <span class="badge text-bg-<?= $status === \App\Services\StockReceiving::STATUS_LINKED ? 'success' : 'secondary' ?>"><?= esc($statusLabel[$status]) ?></span><?php endif; ?></td>
                                 <td data-label="<?= esc(trans('product', '', 'Prodotto'), 'attr') ?>">
-                                    <select name="product_id[]" class="form-control simple-select" data-allow-clear
+                                    <select name="product_id[<?= $i ?>]" class="form-control simple-select" data-allow-clear<?= $done ? ' disabled' : '' ?>
                                             data-placeholder="<?= esc(trans('stock_skip', '', 'Non caricare'), 'attr') ?>"
                                             aria-label="<?= esc(trans('product', '', 'Prodotto') . ' ' . ($i + 1), 'attr') ?>">
                                         <option value=""></option>
+                                        <?php if ($p !== null && $status !== \App\Services\StockReceiving::STATUS_SKIP): ?>
+                                            <option value="new"><?= esc(trans('stock_new_product', '', '+ Nuovo prodotto da questa riga')) ?></option>
+                                        <?php endif; ?>
                                         <?php foreach ($products as $product): ?>
-                                            <option value="<?= (int) $product['product_id'] ?>"><?= esc(trim($product['product_sku'] . ' ' . $product['product_name'])) ?></option>
+                                            <option value="<?= (int) $product['product_id'] ?>"<?= (int) $product['product_id'] === (int) $pick ? ' selected' : '' ?>><?= esc(trim($product['product_sku'] . ' ' . $product['product_name'])) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
                                 <td data-label="<?= esc(trans('quantity', '', 'Quantità'), 'attr') ?>">
-                                    <input type="text" inputmode="decimal" name="quantity[]" class="form-control"
+                                    <input type="text" inputmode="decimal" name="quantity[<?= $i ?>]" class="form-control"<?= $done ? ' disabled' : '' ?>
                                            aria-label="<?= esc(trans('quantity', '', 'Quantità') . ' ' . ($i + 1), 'attr') ?>"
-                                           value="<?= $line['quantity'] === null ? '' : esc(format_amount((float) $line['quantity'])) ?>">
+                                           value="<?= $qty === null ? '' : esc(format_amount((float) $qty)) ?>">
                                 </td>
                             </tr>
                         <?php endforeach; ?>

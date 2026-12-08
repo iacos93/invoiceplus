@@ -47,11 +47,11 @@ class PurchaseInvoiceImporter
      * verificabile o certificato del firmatario scaduto. Il documento viene
      * importato lo stesso (vedi P7mSignature).
      *
-     * @return array{imported: int, skipped: int, created_suppliers: int, failed: list<string>, rejected: list<string>, warnings: list<string>}
+     * @return array{imported: int, skipped: int, created_suppliers: int, stock_loaded: int, failed: list<string>, rejected: list<string>, warnings: list<string>}
      */
     public function importFromPath(string $path, string $originalName, ?int $categoryId = null, bool $categoryIsDefault = false): array
     {
-        $result = ['imported' => 0, 'skipped' => 0, 'created_suppliers' => 0, 'failed' => [], 'rejected' => [], 'warnings' => []];
+        $result = ['imported' => 0, 'skipped' => 0, 'created_suppliers' => 0, 'stock_loaded' => 0, 'failed' => [], 'rejected' => [], 'warnings' => []];
 
         $documents = $this->reader->extract($path, $originalName);
 
@@ -121,6 +121,7 @@ class PurchaseInvoiceImporter
             }
 
             $result['imported']++;
+            $result['stock_loaded'] += $outcome['stock_loaded'] ?? 0;
 
             if ($outcome['created_supplier']) {
                 $result['created_suppliers']++;
@@ -141,7 +142,7 @@ class PurchaseInvoiceImporter
      * sempre) da quella predefinita del canale SdI, che vale solo se il
      * fornitore non ne ha una sua (SupplierExpenseCategory).
      *
-     * @return array{skipped: bool, created_supplier: bool, expense_id: int, rejected?: string, error?: string}|null null se l'XML non è una fattura leggibile
+     * @return array{skipped: bool, created_supplier: bool, expense_id: int, stock_loaded?: int, rejected?: string, error?: string}|null null se l'XML non è una fattura leggibile
      */
     public function importDocument(string $xml, ?int $categoryId, string $fileName = '', bool $categoryIsDefault = false): ?array
     {
@@ -277,7 +278,28 @@ class PurchaseInvoiceImporter
 
         (new FatturaXmlStore())->save((int) $expenseId, $xml);
 
-        return ['skipped' => false, 'created_supplier' => $createdSupplier, 'expense_id' => (int) $expenseId];
+        return ['skipped' => false, 'created_supplier' => $createdSupplier, 'expense_id' => (int) $expenseId,
+            'stock_loaded' => $this->loadStock((int) $expenseId, $xml, $fileName)];
+    }
+
+    /**
+     * Carico automatico delle righe che lo stesso fornitore ha già mandato e
+     * che sono state abbinate a un prodotto. Fuori dalla transazione della
+     * spesa, apposta: la spesa è il documento e resta registrata anche se il
+     * carico fallisce; l'errore resta nel log e la riga si carica a mano.
+     */
+    private function loadStock(int $expenseId, string $xml, string $fileName): int
+    {
+        try {
+            $expense = $this->expenseModel->find($expenseId);
+            $lines   = (new FatturaXml())->parseIssued($xml)['lines'] ?? [];
+
+            return $expense ? (new \App\Services\PurchaseStockLoader())->autoLoad((array) $expense, $lines) : 0;
+        } catch (\Throwable $e) {
+            log_message('error', 'Import fattura passiva ' . $fileName . ': carico a magazzino non riuscito (' . $e->getMessage() . ')');
+
+            return 0;
+        }
     }
 
     /**
