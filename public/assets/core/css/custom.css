@@ -7966,7 +7966,16 @@ span.ip-status-bar-seg { cursor: default; }
    80). Senza, i riquadri partivano dalla stessa quota ma i testi restavano
    sfalsati di 4px, che è quello che l'occhio vede. */
 body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
-.ip-company-card { position: relative; padding-left: 40px; }
+/* Centrata nella fascia: con un'azienda senza codici resta la sola riga
+   del nome, che altrimenti si appoggerebbe in alto. */
+.ip-company-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 36px;
+  padding-left: 40px;
+}
 .ip-company-card__head {
   display: flex;
   align-items: center;
