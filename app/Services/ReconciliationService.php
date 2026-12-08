@@ -180,6 +180,12 @@ final class ReconciliationService
             }
         }
 
+        foreach ($documents as $i => $document) {
+            if ($settled[$i] && $this->alreadyCovered($document)) {
+                return 'Il documento è già collegato a un altro movimento per l\'intero importo: un secondo addebito (doppio addebito, storno) va classificato con un\'etichetta, non collegato, oppure annulla prima l\'altro abbinamento.';
+            }
+        }
+
         $amount = abs((float) $transaction['transaction_amount']);
         $shares = array_fill(0, count($documents), 0.0);
         foreach (self::allocate($amount, array_values($open)) as $n => $share) {
@@ -237,16 +243,80 @@ final class ReconciliationService
      */
     private function linkSettled(array $transaction, array $document, float $amount): bool
     {
-        $total = (float) ($document['type'] === 'invoice' ? $document['row']['invoice_total'] : $document['row']['expense_total']);
+        $total     = (float) ($document['type'] === 'invoice' ? $document['row']['invoice_total'] : $document['row']['expense_total']);
+        $signed    = round($amount * InvoiceMath::documentSign($total), 2);
+        [$paymentId, $accountSet] = $this->giveSettledAccount($transaction, $document, $signed);
 
         return (bool) $this->links->insert([
-            'transaction_id' => (int) $transaction['transaction_id'],
-            'link_type'      => $document['type'],
-            'document_id'    => $document['id'],
-            'link_amount'    => round($amount * InvoiceMath::documentSign($total), 2),
-            'payment_id'     => null,
-            'link_settled'   => 1,
+            'transaction_id'   => (int) $transaction['transaction_id'],
+            'link_type'        => $document['type'],
+            'document_id'      => $document['id'],
+            'link_amount'      => $signed,
+            'payment_id'       => $paymentId,
+            'link_settled'     => 1,
+            'link_account_set' => $accountSet ? 1 : 0,
         ]);
+    }
+
+    /**
+     * Il movimento collegato a un documento saldato non conta più da solo in
+     * Prima nota: conta il pagamento del documento. Se quel pagamento non ha
+     * un conto non conterebbe nessuno dei due, quindi gli si dà quello del
+     * movimento. Per una fattura solo se c'è un unico incasso senza conto con
+     * lo stesso importo (altrimenti non si sa quale sia); un conto già scelto
+     * non si cambia.
+     *
+     * @return array{0: int|null, 1: bool} pagamento toccato, conto assegnato
+     */
+    private function giveSettledAccount(array $transaction, array $document, float $signed): array
+    {
+        $accountId = (int) ($transaction['bank_account_id'] ?? 0);
+
+        if ($accountId <= 0) {
+            return [null, false];
+        }
+
+        if ($document['type'] === 'expense') {
+            if ((int) ($document['row']['bank_account_id'] ?? 0) > 0) {
+                return [null, false];
+            }
+
+            return [null, (bool) db_connect()->table('ip_expenses')
+                ->where('expense_id', $document['id'])->update(['bank_account_id' => $accountId])];
+        }
+
+        $match = array_values(array_filter(
+            db_connect()->table('ip_payments')->select('payment_id, payment_amount')
+                ->where('invoice_id', $document['id'])
+                ->groupStart()->where('bank_account_id', null)->orWhere('bank_account_id', 0)->groupEnd()
+                ->get()->getResultArray(),
+            static fn (array $p): bool => abs((float) $p['payment_amount'] - $signed) < 0.005
+        ));
+
+        if (count($match) !== 1) {
+            return [null, false];
+        }
+
+        $paymentId = (int) $match[0]['payment_id'];
+        db_connect()->table('ip_payments')->where('payment_id', $paymentId)->update(['bank_account_id' => $accountId]);
+
+        return [$paymentId, true];
+    }
+
+    /**
+     * Un documento saldato già collegato a movimenti per tutto il suo totale:
+     * un altro movimento collegato lì sparirebbe dalla Prima nota senza che
+     * nulla lo rappresenti (è successo con un ordine addebitato tre volte).
+     */
+    private function alreadyCovered(array $document): bool
+    {
+        $total   = (float) ($document['type'] === 'invoice' ? $document['row']['invoice_total'] : $document['row']['expense_total']);
+        $covered = (float) (db_connect()->table('ip_bank_transaction_links')
+            ->selectSum('link_amount', 'covered')
+            ->where('link_type', $document['type'])->where('document_id', $document['id'])
+            ->get()->getRowArray()['covered'] ?? 0);
+
+        return abs($total) > 0.004 && abs($covered) + 0.004 >= abs($total);
     }
 
     /**
@@ -500,6 +570,14 @@ final class ReconciliationService
                 // Collegato a un documento già saldato: nessun pagamento da
                 // togliere, basta cancellare il collegamento (qui sotto).
                 if ((int) ($link['link_settled'] ?? 0) === 1) {
+                    // Il conto messo dall'abbinamento si toglie: altrimenti il
+                    // pagamento e il movimento tornato da abbinare si sommerebbero.
+                    if ((int) ($link['link_account_set'] ?? 0) === 1) {
+                        $link['link_type'] === 'invoice'
+                            ? db_connect()->table('ip_payments')->where('payment_id', (int) $link['payment_id'])->update(['bank_account_id' => null])
+                            : db_connect()->table('ip_expenses')->where('expense_id', (int) $link['document_id'])->update(['bank_account_id' => null]);
+                    }
+
                     continue;
                 }
 

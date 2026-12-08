@@ -309,6 +309,46 @@ final class ReconciliationServiceTest extends CIUnitTestCase
             'Senza il conto l\'incasso abbinato non entrava in Prima nota');
     }
 
+    public function testCollegareUnaFatturaSaldataDaAlSuoIncassoIlContoEAnnullareLoToglie(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto prova saldata', 'company_id' => 1]);
+        $conto   = (int) $this->testDb->insertID();
+        $fattura = $this->fattura('RIC-TEST/970', 61.0, '2026-03-01');
+        // Incasso registrato a mano senza conto: la fattura è saldata.
+        $this->testDb->table('ip_payments')->insert(['invoice_id' => $fattura, 'payment_date' => '2026-03-20', 'payment_amount' => 61, 'payment_method_id' => 0]);
+        $incasso = (int) $this->testDb->insertID();
+        $this->testDb->table('ip_invoice_amounts')->where('invoice_id', $fattura)->update(['invoice_paid' => 61, 'invoice_balance' => 0]);
+        $mov = $this->movimento(61.0, 'BONIFICO RIC-TEST/970');
+        $this->testDb->table('ip_bank_transactions')->where('transaction_id', $mov['transaction_id'])->update(['bank_account_id' => $conto]);
+        $service = new ReconciliationService();
+
+        $this->assertNull($service->attach($this->rilettura($mov), ['invoice:' . $fattura]));
+        $this->assertSame($conto, (int) $this->testDb->table('ip_payments')->where('payment_id', $incasso)->get()->getRowArray()['bank_account_id'],
+            'Senza conto né l\'incasso né il movimento entravano in Prima nota');
+        $this->assertSame(1, $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->countAllResults(), 'Nessun secondo incasso');
+
+        $this->assertTrue($service->detach($this->rilettura($mov))['ok']);
+        $this->assertNull($this->testDb->table('ip_payments')->where('payment_id', $incasso)->get()->getRowArray()['bank_account_id'],
+            'Annullando, il conto messo dall\'abbinamento si toglie');
+    }
+
+    public function testUnSecondoAddebitoNonSiCollegaAUnaSpesaGiaCoperta(): void
+    {
+        $this->testDb->table('ip_expenses')->insert([
+            'expense_date' => '2026-03-02', 'expense_amount' => 100, 'expense_tax' => 22, 'expense_total' => 122, 'expense_paid' => 0,
+            'supplier_name' => 'Fornitore Prova', 'company_id' => 1, 'expense_date_created' => '2026-03-02 00:00:00',
+        ]);
+        $spesa   = (int) $this->testDb->insertID();
+        $service = new ReconciliationService();
+
+        $this->assertNull($service->attach($this->movimento(-122.0, 'ORDINE PROVA 1'), ['expense:' . $spesa]));
+        $doppio = $this->movimento(-122.0, 'ORDINE PROVA 1 BIS');
+
+        $this->assertNotNull($service->attach($doppio, ['expense:' . $spesa]),
+            'Un doppio addebito collegato alla spesa già pagata sparirebbe dalla Prima nota');
+        $this->assertFalse(db_bool($this->rilettura($doppio)['is_reconciled']));
+    }
+
     public function testSiEliminanoSoloIMovimentiApertiDellAzienda(): void
     {
         $fattura  = $this->fattura('RIC-TEST/950', 50.0, '2026-03-01');

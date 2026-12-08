@@ -18,7 +18,7 @@ class BankTransactionLinkModel extends IpBaseModel
     protected $returnType       = 'array';
     protected $useTimestamps    = false;
 
-    protected $allowedFields = ['transaction_id', 'link_type', 'document_id', 'link_amount', 'payment_id', 'link_settled'];
+    protected $allowedFields = ['transaction_id', 'link_type', 'document_id', 'link_amount', 'payment_id', 'link_settled', 'link_account_set'];
 
     protected $validationRules = [
         'transaction_id' => 'required|is_natural_no_zero',
