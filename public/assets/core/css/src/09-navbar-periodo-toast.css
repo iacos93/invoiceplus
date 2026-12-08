@@ -890,6 +890,9 @@ span.ip-status-bar-seg { cursor: default; }
 .ip-topbar-pair > .ip-context .ip-context__toggle { border-radius: var(--ip-radius) 0 0 var(--ip-radius); }
 .ip-topbar-pair > .ip-user-menu { display: flex; border-left: 1px solid var(--ip-navbar-line); }
 .ip-topbar .ip-topbar-pair .ip-user-button { height: 100%; border: 0; border-radius: 0 var(--ip-radius) var(--ip-radius) 0; }
+/* Alta quanto il campo di ricerca accanto: 36px dove il campo è a 36,
+   32px sotto i 992px, dove il campo scende a 32 (06-guscio-accesso.css). */
+@media (min-width: 992px) { .ip-topbar-pair { height: var(--ip-control-h); } }
 @media (pointer: coarse) { .ip-topbar-pair { height: 44px; } }
 /* Telefono: la barra aveva menu, marchio, ricerca, anno e utente in fila e
    la ricerca restava una «C…». Via il marchio (il menu basta a orientarsi e
@@ -1004,6 +1007,15 @@ span.ip-status-bar-seg { cursor: default; }
 .ip-company-card__value { font-family: var(--ip-mono); letter-spacing: .02em; color: var(--ip-text-strong); }
 .ip-context__menu { min-width: 16rem; max-width: min(24rem, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; }
 .ip-context__menu .dropdown-item { white-space: normal; font-variant-numeric: tabular-nums; }
+/* Il menu dell'anno contiene solo anni: largo quanto basta a «Tutti gli
+   anni», righe compatte come quelle del menu utente. */
+.ip-topbar-pair .ip-context__menu { min-width: 0; width: max-content; padding: 4px; }
+.ip-topbar-pair .ip-context__menu .dropdown-item {
+  padding: 6px 10px;
+  border-radius: var(--ip-radius-sm);
+  font-size: var(--ip-text-base);
+  white-space: nowrap;
+}
 /* Codici dell'azienda: si leggono e si copiano, non si scelgono. */
 .ip-context__code {
   display: flex;
