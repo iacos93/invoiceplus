@@ -39,6 +39,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
 
 ### Modificato
+- **Prima nota più leggibile.** Le entrate sono in verde e le uscite in rosso (anche nel riepilogo in alto); solo le righe di una fattura o di una spesa sono un collegamento, con l'icona del documento, mentre un movimento ancora da abbinare resta testo semplice.
 - **Un solo calendario per le date.** I campi data che usavano il calendario del browser (riferimenti della fattura elettronica, Prima nota, Registro modifiche) aprono ora lo stesso calendario del resto dell'app, nel formato gg/mm/aaaa; il calendario non si allarga più quanto il campo, nei campi a tutta riga era enorme.
 - **Stessa distanza fra le card in tutte le pagine.** Le card sono ora a 12px l'una dall'altra, in orizzontale e in verticale, come in bacheca. Prima ogni pagina aveva il suo passo: 16px nelle liste e nei documenti, 24 fra le colonne dei moduli, appena 4 fra le righe di card di fornitori e clienti (che su telefono si toccavano), 36 nello scadenzario.
 - **Barra di caricamento più sottile.** La striscia blu che corre sotto la barra in alto mentre la pagina si carica passa da 3 a 2 pixel.

@@ -30,7 +30,7 @@ $totale = isset($pager) ? $pager->getTotal($group) : 0;
     <?php if ($ledger !== null): ?>
         <?= view('layout/summary_strip', ['items' => [
             ['label' => trans('prima_nota_opening', '', 'Saldo iniziale'), 'value' => $euro($ledger['opening'])],
-            ['label' => trans('prima_nota_in', '', 'Entrate'), 'value' => $euro($ledger['in'])],
+            ['label' => trans('prima_nota_in', '', 'Entrate'), 'value' => $euro($ledger['in']), 'tone' => $ledger['in'] > 0 ? 'success' : 'default'],
             ['label' => trans('prima_nota_out', '', 'Uscite'), 'value' => $euro(-$ledger['out']), 'tone' => $ledger['out'] > 0 ? 'danger' : 'default'],
             ['label' => trans('prima_nota_closing', '', 'Saldo finale'), 'value' => $euro($ledger['closing']), 'tone' => $ledger['closing'] < 0 ? 'danger' : 'default'],
         ]]) ?>
@@ -104,14 +104,14 @@ $totale = isset($pager) ? $pager->getTotal($group) : 0;
                         <tr>
                             <td data-label="<?= esc(trans('date', '', 'Data')) ?>" class="ip-num"><?= esc(date_from_mysql($row['date'])) ?></td>
                             <td data-label="<?= esc(trans('description', '', 'Descrizione')) ?>">
-                                <?php if (!empty($row['url'])): ?>
-                                    <a href="<?= site_url($row['url']) ?>"><?= esc($row['description']) ?></a>
+                                <?php if (!empty($row['url']) && ($row['kind'] ?? '') !== 'movement'): ?>
+                                    <a href="<?= site_url($row['url']) ?>"><i class="fa fa-solid <?= ($row['kind'] ?? '') === 'payment' ? 'fa-file-invoice' : 'fa-cart-shopping' ?> fa-margin" aria-hidden="true"></i><?= esc($row['description']) ?></a>
                                 <?php else: ?>
                                     <?= esc($row['description']) ?>
                                 <?php endif; ?>
                             </td>
-                            <td data-label="<?= esc(trans('prima_nota_in', '', 'Entrate')) ?>" class="amount"><?= $row['amount'] >= 0 ? esc($euro($row['amount'])) : '' ?></td>
-                            <td data-label="<?= esc(trans('prima_nota_out', '', 'Uscite')) ?>" class="amount"><?= $row['amount'] < 0 ? esc($euro(-$row['amount'])) : '' ?></td>
+                            <td data-label="<?= esc(trans('prima_nota_in', '', 'Entrate')) ?>" class="amount<?= $row['amount'] >= 0 ? ' text-success' : '' ?>"><?= $row['amount'] >= 0 ? esc($euro($row['amount'])) : '' ?></td>
+                            <td data-label="<?= esc(trans('prima_nota_out', '', 'Uscite')) ?>" class="amount<?= $row['amount'] < 0 ? ' text-danger' : '' ?>"><?= $row['amount'] < 0 ? esc($euro(-$row['amount'])) : '' ?></td>
                             <td data-label="<?= esc(trans('balance', '', 'Saldo')) ?>" class="amount"><strong><?= esc($euro($row['balance'])) ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
