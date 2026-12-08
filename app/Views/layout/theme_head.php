@@ -76,5 +76,28 @@
             }
         };
         transition.finished.then(done, done);
+        // Una transizione saltata o interrotta rifiuta «ready»: è normale (cambio
+        // ravvicinato, pagina che se ne va) e non va in console come errore.
+        transition.ready.catch(function () {});
     };
+
+    /* Navigazione fra pagine con le view transition (@view-transition in
+       15-movimento-rifiniture.css): se il browser la interrompe — redirect,
+       pagina che non si è ancora dichiarata, scheda in background — rifiuta le
+       promesse della transizione, e senza un gestore la console riportava
+       un errore «Transition was aborted» su una promessa non gestita. La
+       pagina si apre lo stesso: è solo la dissolvenza che manca. Gli ascoltatori
+       stanno qui, nell'head di tutte le layout, perché pagereveal scatta prima
+       del primo disegno. */
+    (function () {
+        var quiet = function (e) {
+            var t = e.viewTransition;
+            if (!t) { return; }
+            t.ready.catch(function () {});
+            t.finished.catch(function () {});
+            if (t.updateCallbackDone) { t.updateCallbackDone.catch(function () {}); }
+        };
+        window.addEventListener('pageswap', quiet);
+        window.addEventListener('pagereveal', quiet);
+    })();
 </script>

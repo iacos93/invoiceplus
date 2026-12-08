@@ -60,6 +60,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Movimenti come righe della card.** In Riconciliazione ogni movimento era un riquadro con bordo e angoli suoi dentro la card: ora le righe sono divise da un filo, e la proposta di abbinamento ha un bordo pieno invece che tratteggiato.
 
 ### Corretto
+- **Errori in console sulle transizioni di pagina.** Quando il browser interrompeva la dissolvenza fra due pagine o fra tema chiaro e scuro (cambio rapido del tema, redirect al login) la console registrava «Uncaught (in promise) InvalidStateError: Transition was aborted»: la pagina funzionava, ma l'errore sembrava un guasto. Ora l'interruzione è gestita in silenzio.
 - **Riquadri di riepilogo alla distanza delle card.** In Prima nota, IVA, report e riconciliazione i riquadri erano a 24px fra loro e a 32px dalla card sotto: ora 12px, come le card di tutte le pagine.
 - **Lettere tagliate nei campi.** In Safari le discendenti (la «g» di «gg/mm/aaaa») apparivano tagliate a metà nei campi di una riga: ora si vedono intere, senza cambiare l'altezza del campo.
 - **Movimento collegato a una fattura o spesa già saldata.** Il collegamento non registra un secondo pagamento, ma se il pagamento esistente non aveva un conto né lui né il movimento comparivano in Prima nota. Ora il pagamento prende il conto del movimento (per una fattura, solo se c'è un unico incasso senza conto di quell'importo); annullando l'abbinamento il conto aggiunto si toglie.
