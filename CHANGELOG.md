@@ -23,7 +23,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Modificato
 - **Barra in alto più leggera su telefono.** Sotto i 576px restano menu, ricerca e il riquadro anno · utente, senza marchio, icona del calendario e frecce: la ricerca non è più ridotta a una lettera.
-- **Spiegazioni dei campi dietro la «i».** Nei moduli i testi d'aiuto lunghi sotto i campi non occupano più spazio: accanto all'etichetta c'è una «i» che li mostra in un fumetto al passaggio del mouse, con la tastiera o al tocco. Le note brevi e i messaggi di stato restano visibili.
+- **Spiegazioni dei campi dietro la «i».** Nei moduli i testi d'aiuto lunghi sotto i campi non occupano più spazio: accanto all'etichetta c'è una «i» che li mostra in un fumetto al passaggio del mouse, con la tastiera o al tocco. Le note brevi e i messaggi di stato restano visibili. Il fumetto non viene tagliato dai bordi della card: si apre sotto la «i», o sopra se sotto non c'è posto.
 - **«Installa app» nel menu utente.** Il pulsante lascia la barra in alto e diventa una voce del menu del profilo a ogni larghezza, come già succedeva su telefono.
 
 - **Riconciliazione più compatta e leggibile.** «Classifica» è ora un pulsante con l'icona accanto ad «Abbina», che apre il modulo sotto il movimento; prima ogni movimento aperto aveva una riga in più. Le proposte basate sul solo importo sono attenuate, marcate «Solo importo» e con il pulsante secondario, così si distinguono da quelle con il numero del documento in causale. La colonna dell'abbinamento è più larga e la proposta non è più troncata; i moduli di classificazione e delle regole stanno su una riga.
@@ -31,6 +31,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Azienda nella barra laterale, anno e utente uniti in alto.** In cima alla barra laterale la scheda dell'azienda attiva: nome su una riga, codice SDI (o partita IVA) da copiare e, con più aziende, la freccia per cambiarla; la scheda è alta quanto la fascia del titolo, e su telefono resta compatta (l'area di tocco dei pulsantini è più grande del disegno). Nella barra in alto anno e profilo stanno in un riquadro solo, a destra, alto quanto il campo di ricerca.
 
 ### Corretto
+- **Angoli di «Salva» e «Annulla».** I due pulsanti della testata dei moduli avevano gli angoli interni squadrati, come se fossero uniti: ora sono due comandi separati con tutti gli angoli arrotondati.
 
 - **«Fattura elettronica (SdI)» nel menu.** La pagina non aveva una voce nella barra laterale e si raggiungeva solo da un link interno; ora è in Impostazioni, dopo «Email e mittenti».
 - **Fattura elettronica (SdI): i titoli dei gruppi non sono più attaccati ai campi.** «Invio via SDICoop», «Ricezione fatture di acquisto» e gli altri titoli di gruppo comparivano a contatto con il campo o il gruppo precedente; ora c'è la stessa distanza che separa le altre sezioni delle impostazioni.

@@ -694,6 +694,34 @@
             });
         }
 
+        // Il fumetto è fixed e si posiziona qui: dentro una card con
+        // overflow nascosto un fumetto assoluto veniva tagliato. Si apre sotto
+        // la «i», sopra se sotto non c'è posto, e resta dentro lo schermo.
+        function place(tip) {
+            var text = tip.querySelector('.ip-info-tip__text');
+            var btn = tip.querySelector('.ip-info-tip__btn');
+            if (!text || !btn) { return; }
+            text.style.visibility = 'hidden';
+            text.style.display = 'block';
+            var b = btn.getBoundingClientRect();
+            var w = text.offsetWidth, h = text.offsetHeight;
+            var left = Math.min(Math.max(8, b.left - 8), window.innerWidth - w - 8);
+            var top = b.bottom + 6;
+            if (top + h > window.innerHeight - 8 && b.top - 6 - h > 8) { top = b.top - 6 - h; }
+            text.style.left = left + 'px';
+            text.style.top = top + 'px';
+            text.style.display = '';
+            text.style.visibility = '';
+        }
+        ['mouseover', 'focusin'].forEach(function (type) {
+            document.addEventListener(type, function (e) {
+                var tip = e.target.closest ? e.target.closest('.ip-info-tip') : null;
+                if (tip) { place(tip); }
+            });
+        });
+        // Allo scorrimento il fumetto aperto resterebbe staccato dalla «i».
+        window.addEventListener('scroll', function () { closeAll(null); }, true);
+
         document.addEventListener('click', function (e) {
             var tip = e.target.closest ? e.target.closest('.ip-info-tip') : null;
             if (!tip) { closeAll(null); return; }
@@ -702,6 +730,7 @@
             if (e.target.closest('.ip-info-tip__btn')) {
                 var open = !tip.classList.contains('is-open');
                 closeAll(tip);
+                if (open) { place(tip); }
                 tip.classList.toggle('is-open', open);
                 tip.querySelector('.ip-info-tip__btn').setAttribute('aria-expanded', open ? 'true' : 'false');
             }

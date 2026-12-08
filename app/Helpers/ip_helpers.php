@@ -662,7 +662,9 @@ if (!function_exists('header_actions')) {
         // form hanno altri form propri, che non possono stargli dentro.
         $formAttr = !empty($opts['form']) ? ' form="' . esc((string) $opts['form'], 'attr') . '"' : '';
 
-        $html = '<div class="btn-group btn-group-sm">';
+        // Non un btn-group: «Salva» e «Annulla» sono comandi distinti, e il
+        // gruppo di Bootstrap ne squadrava gli angoli interni anche separati.
+        $html = '<div class="ip-header-actions">';
         // 'preview_url' => url: pulsante che invia lo stesso form a un altro
         // indirizzo, in una scheda nuova. Serve alle anteprime che devono
         // vedere i valori ancora non salvati (es. modelli email).

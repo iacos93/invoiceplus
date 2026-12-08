@@ -15913,13 +15913,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Dentro un gruppo i pezzi restano uniti: si arrotondano solo le estremita'. */
 :is(#main-content, .modal) .btn-group:not(.index-options) > .btn:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; }
 :is(#main-content, .modal) .btn-group:not(.index-options) > .btn:has(~ .btn) { border-start-end-radius: 0; border-end-end-radius: 0; }
-/* «Salva» e «Annulla» invece sono due comandi distinti: separati come tutti
-   gli altri pulsanti della testata. */
-#headerbar .btn-group:has(> [name="btn_cancel"]) { gap: 6px; }
-#headerbar .btn-group:has(> [name="btn_cancel"]) > .btn {
-  margin-left: 0;
-  border-radius: var(--ip-radius-sm);
-}
+/* «Salva» e «Annulla» (header_actions()) sono due comandi distinti: in fila
+   con lo spazio di tutti gli altri, ciascuno con i suoi angoli. */
+.ip-header-actions { display: inline-flex; align-items: center; gap: 6px; }
 /* Il pulsante delle righe e' di sola icona (i tre puntini): un quadrato. */
 #main-content .ip-table-card .options.btn-group > .btn.dropdown-toggle {
   width: var(--ip-control-h-sm);
@@ -16135,9 +16131,10 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 }
 .ip-info-tip__text {
   display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: -8px;
+  /* fixed: top e left li scrive lo script, così nessuna card lo taglia. */
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: var(--ip-z-popover);
   width: max-content;
   max-width: min(360px, calc(100vw - 32px));
