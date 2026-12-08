@@ -165,6 +165,10 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('reconciliation/rules/save', 'Reconciliation::saveRule');
     $routes->post('reconciliation/rules/delete/(:num)', 'Reconciliation::deleteRule/$1');
 
+    // --- Modulo: prima nota (incassi e spese per conto, con saldo) ---
+    $routes->get('prima_nota', 'PrimaNota::index');
+    $routes->get('prima_nota/export', 'PrimaNota::export');
+
     // --- Modulo: expenses (ciclo passivo) ---
     $routes->get('expenses', 'Expenses::index');
     $routes->get('expenses/form/(:num)', 'Expenses::form/$1');

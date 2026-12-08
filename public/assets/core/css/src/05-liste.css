@@ -626,6 +626,8 @@
 .ip-audit-filter label { font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
 .ip-audit-filter--grow { flex: 1 1 200px; }
 .ip-audit-filter--actions { flex-direction: row; gap: 8px; }
+/* Prima nota: nota sotto la tabella, allineata al bordo della card. */
+.ip-prima-nota-note { margin: 0; padding: var(--ip-space-4) var(--ip-card-pad-x); }
 .ip-audit-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ip-audit-field { font-weight: 600; margin-inline-end: 6px; }
 .ip-audit-old { color: var(--ip-text-muted); text-decoration: line-through; }

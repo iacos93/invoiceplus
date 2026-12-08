@@ -343,7 +343,7 @@ class BankAccountModel extends IpBaseModel
             }
         }
 
-        $companyId = active_company_id();
+        $companyId = (int) active_company_id();
         $saldo     = [];
 
         $accounts = $this->scopeToCompany()->orderBy('bank_account_id', 'ASC');
@@ -369,16 +369,7 @@ class BankAccountModel extends IpBaseModel
             return [];
         }
 
-        $perimetro = static function ($builder, string $alias) use ($companyId) {
-            if ($companyId > 0) {
-                $builder->groupStart()
-                        ->where($alias . '.company_id', $companyId)
-                        ->orWhere($alias . '.company_id', null)
-                        ->groupEnd();
-            }
-
-            return $builder;
-        };
+        $perimetro = fn ($builder, string $alias) => $this->perimetro($builder, $alias, $companyId);
 
         // Incassi: le note di credito rimborsate sono già negative, quindi la
         // somma le toglie senza doverle distinguere.
@@ -448,6 +439,92 @@ class BankAccountModel extends IpBaseModel
         }
 
         return $saldo;
+    }
+
+    /**
+     * Perimetro azienda dei saldi e della prima nota: le righe senza azienda
+     * (archivio precedente al multi-azienda) restano visibili, come spiegato
+     * in balances(). Per questo non scope_builder_to_company(), che le
+     * escluderebbe e farebbe divergere la prima nota dal saldo del conto.
+     *
+     * @template T of \CodeIgniter\Database\BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    private function perimetro($builder, string $alias, int $companyId)
+    {
+        if ($companyId > 0) {
+            $builder->groupStart()
+                    ->where($alias . '.company_id', $companyId)
+                    ->orWhere($alias . '.company_id', null)
+                    ->groupEnd();
+        }
+
+        return $builder;
+    }
+
+    /**
+     * Righe della prima nota di un conto: gli incassi e le spese che
+     * balances() somma, una per una, con il segno (positivo entra). Il conto
+     * deve essere dell'azienda attiva: lo verifica il chiamante con
+     * findScoped(). Il periodo lo applica PrimaNota::build(), che deve vedere
+     * anche le righe precedenti per il saldo di partenza.
+     *
+     * @return list<array{date: string, amount: float, description: string, kind: string, url: string}>
+     */
+    public function ledgerEntries(int $accountId): array
+    {
+        $companyId = (int) active_company_id();
+
+        $incassi = $this->perimetro(
+            $this->db->table('ip_payments p')
+                     ->select('p.payment_id, p.payment_date, p.payment_amount, p.payment_note, i.invoice_id, i.invoice_number, c.client_name')
+                     ->join('ip_invoices i', 'i.invoice_id = p.invoice_id', 'inner')
+                     ->join('ip_clients c', 'c.client_id = i.client_id', 'left')
+                     ->where('p.bank_account_id', $accountId),
+            'i',
+            $companyId
+        )->orderBy('p.payment_date', 'ASC')->orderBy('p.payment_id', 'ASC')->get()->getResultArray();
+
+        $spese = $this->perimetro(
+            $this->db->table('ip_expenses e')
+                     ->select('e.expense_id, e.expense_date, e.expense_amount, e.expense_number, e.supplier_name, e.expense_note')
+                     ->where('e.bank_account_id', $accountId),
+            'e',
+            $companyId
+        )->orderBy('e.expense_date', 'ASC')->orderBy('e.expense_id', 'ASC')->get()->getResultArray();
+
+        $righe = [];
+
+        foreach ($incassi as $p) {
+            $numero  = trim((string) ($p['invoice_number'] ?? ''));
+            $righe[] = [
+                'date'        => substr((string) $p['payment_date'], 0, 10),
+                'amount'      => (float) $p['payment_amount'],
+                'description' => trim('Incasso fattura ' . ($numero !== '' ? $numero : '#' . $p['invoice_id'])
+                                 . (empty($p['client_name']) ? '' : ' · ' . $p['client_name'])),
+                'kind'        => 'payment',
+                'url'         => 'invoices/view/' . (int) $p['invoice_id'],
+            ];
+        }
+
+        foreach ($spese as $e) {
+            $chi     = trim((string) ($e['supplier_name'] ?? ''));
+            $numero  = trim((string) ($e['expense_number'] ?? ''));
+            $nota    = trim((string) ($e['expense_note'] ?? ''));
+            $righe[] = [
+                'date'        => substr((string) $e['expense_date'], 0, 10),
+                'amount'      => -(float) $e['expense_amount'],
+                'description' => 'Spesa' . ($numero !== '' ? ' ' . $numero : '')
+                                 . ($chi !== '' ? ' · ' . $chi : ($nota !== '' ? ' · ' . mb_strimwidth($nota, 0, 60, '…') : '')),
+                'kind'        => 'expense',
+                'url'         => 'expenses/form/' . (int) $e['expense_id'],
+            ];
+        }
+
+        return $righe;
     }
 
     /**

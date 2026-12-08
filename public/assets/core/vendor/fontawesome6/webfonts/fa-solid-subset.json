@@ -3,8 +3,8 @@
     "famiglia": "solid",
     "font": "fa-solid-subset.woff2",
     "sorgente": "fa-solid-900.ttf",
-    "byte": 11004,
-    "sha256": "60d6dc8e5971b05fb5096eeecf39de1736234b9330bf8081b393021a7915a4b3",
+    "byte": 11100,
+    "sha256": "d94fc1f472ab3736b7731b85fe7cfb8f5e04ea8fbdef7df6c951dc769614f3e7",
     "code_point": [
         "e0e3",
         "f002",
@@ -21,6 +21,7 @@
         "f021",
         "f023",
         "f02c",
+        "f02d",
         "f02f",
         "f03a",
         "f044",

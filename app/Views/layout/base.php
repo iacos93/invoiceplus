@@ -385,6 +385,7 @@
                 // e la griglia del mese come due viste.
                 ['calendar', 'fa-solid fa-hourglass-half', trans('deadlines', '', 'Scadenze'), []],
                 ['reconciliation', 'fa-solid fa-right-left', trans('reconciliation', '', 'Riconciliazione'), []],
+                ['prima_nota', 'fa-solid fa-book', trans('prima_nota', '', 'Prima nota'), []],
                 ['vat', 'fa-solid fa-percent', trans('vat', '', 'IVA'), []],
                 ['finance', 'fa-solid fa-scale-balanced', trans('finance', '', 'Utile e imposte'), []],
                 ['management', 'fa-solid fa-chart-line', trans('management', '', 'Controllo di gestione'), [

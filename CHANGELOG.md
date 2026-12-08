@@ -12,6 +12,7 @@ Le regole per scrivere le voci e preparare una release sono in
 **Da fare prima di aggiornare:** nulla; il deploy applica le migrazioni della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili.
 
 ### Aggiunto
+- **Prima nota.** Nuova voce in Analisi: per un conto e un periodo (di serie l'anno scelto in alto) elenca incassi delle fatture e spese in ordine di data, con saldo iniziale, saldo progressivo riga per riga e saldo finale, ed esporta il tutto in CSV per il commercialista. Usa le stesse cifre del saldo in Conti di saldo, quindi le due pagine non possono dare risultati diversi; i movimenti precedenti alla data di apertura del conto restano nel saldo iniziale, e la pagina lo dice.
 - **Spesa da movimento bancario.** Un'uscita senza fattura (carta, farmacia, pedaggio) si registra come spesa dal pannello del movimento in Riconciliazione: fornitore proposto dalla causale, categoria facoltativa. La spesa nasce già pagata alla data e sul conto del movimento, quindi entra nel saldo del conto e nei costi; l'IVA resta a zero perché dalla carta non si ricava. Annullando l'abbinamento la spesa creata così viene eliminata.
 - **Spese automatiche dalle regole.** Una regola dei movimenti può ora registrare una spesa invece della sola etichetta: con «Registra come spesa» ogni uscita che contiene la parola (pedaggi, farmacia, abbonamenti) diventa una spesa pagata, con l'etichetta come fornitore e la categoria scelta, all'import e subito su quelli aperti. Le entrate con la stessa parola restano da guardare a mano.
 
@@ -34,8 +35,10 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - Riconciliazione: la spiegazione delle regole sta dietro la «i» accanto al titolo della sezione, e l'elenco vuoto dei movimenti non è più un riquadro tratteggiato dentro la card.
 - Su telefono le cifre di riepilogo in testa alle pagine stanno in due colonne uguali invece di andare a capo con larghezze diverse.
+- **Movimenti come righe della card.** In Riconciliazione ogni movimento era un riquadro con bordo e angoli suoi dentro la card: ora le righe sono divise da un filo, e la proposta di abbinamento ha un bordo pieno invece che tratteggiato.
 
 ### Corretto
+- **Segno degli importi negativi.** Con il simbolo della valuta davanti, le uscite si leggevano «€-0,99»: ora «-€0,99».
 - **Nota sbagliata sulla sincronizzazione bancaria.** Sotto l'import dell'estratto conto la Riconciliazione rimandava a Impostazioni → Conti di saldo per collegare la banca via PSD2, ma quel collegamento non esiste: i movimenti si caricano solo da file. La nota è stata tolta.
 - **Angoli di «Salva» e «Annulla».** I due pulsanti della testata dei moduli avevano gli angoli interni squadrati, come se fossero uniti: ora sono due comandi separati con tutti gli angoli arrotondati.
 
