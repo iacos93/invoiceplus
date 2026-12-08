@@ -114,6 +114,11 @@ foreach ($doc_initial_items === null ? $items : [] as $item) {
     ];
 }
 
+// Catalogo per il selettore della riga: una query per pagina, qui e non nei
+// tre punti che includono la tabella. Il prodotto scelto è il collegamento
+// che fa scaricare il magazzino, qualunque nome si dia poi alla riga.
+$pickerProducts = (new \App\Models\ProductModel())->forItemPicker();
+
 // Aliquota di partenza delle righe nuove, come nel form di creazione.
 $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
 ?>
@@ -226,7 +231,27 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
                      diretti del <tr>: un <input> fuori da una cella e' HTML non
                      valido e il parser lo sposterebbe fuori dalla riga, dove
                      data-field non lo troverebbe piu'. */ ?>
-            <input type="hidden" data-field="item_product_id">
+            <?php if ($pickerProducts !== []): ?>
+                <?php /* Il selettore è anche il segno del collegamento: mostra il
+                         prodotto a cui la riga scarica, e vuoto vuol dire riga
+                         scritta a mano, che il magazzino non vede. */ ?>
+                <select class="form-control input-sm simple-select ip-item-row__product" data-field="item_product_id" data-allow-clear
+                        data-placeholder="<?= esc(trans('item_product_none', '', 'Nessun prodotto: non scarica il magazzino'), 'attr') ?>"
+                        aria-label="<?= esc(trans('product', '', 'Prodotto'), 'attr') ?>">
+                    <option value=""></option>
+                    <?php foreach ($pickerProducts as $product): ?>
+                        <option value="<?= (int) $product['product_id'] ?>"
+                                data-sku="<?= esc((string) $product['product_sku'], 'attr') ?>"
+                                data-name="<?= esc((string) $product['product_name'], 'attr') ?>"
+                                data-description="<?= esc((string) $product['product_description'], 'attr') ?>"
+                                data-price="<?= esc(format_amount((float) $product['product_price']), 'attr') ?>"
+                                data-tax="<?= (int) $product['tax_rate_id'] ?>"
+                                data-unit="<?= (int) $product['unit_id'] ?>"><?= esc(trim($product['product_sku'] . ' ' . $product['product_name'])) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php else: ?>
+                <input type="hidden" data-field="item_product_id">
+            <?php endif; ?>
             <?php if ($doc_has_tasks): ?>
                 <input type="hidden" data-field="item_task_id">
             <?php endif; ?>

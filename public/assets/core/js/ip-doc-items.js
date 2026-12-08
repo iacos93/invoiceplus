@@ -414,6 +414,34 @@
             markDirty();
         });
 
+        // Scelto un prodotto dal catalogo, la riga prende codice, nome,
+        // descrizione, prezzo, IVA e unità — ma solo nei campi ancora vuoti:
+        // il nome scritto per il cliente resta com'è, il collegamento al
+        // prodotto (che scarica il magazzino) si aggiunge sotto.
+        body.addEventListener("change", function (e) {
+            var sel = e.target;
+            if (!sel.dataset || sel.dataset.field !== "item_product_id" || !sel.value || !sel.options) { return; }
+            var opt = sel.options[sel.selectedIndex];
+            var f   = fieldsOf(sel.closest(".ip-item-row"));
+            var fill = function (key, value, emptyWhen) {
+                var el = f[key];
+                if (!el || value === undefined || value === "" || value === "0") { return; }
+                if (el.value === "" || el.value === emptyWhen) {
+                    el.value = value;
+                    if (el.tagName === "SELECT") { el.dispatchEvent(new Event("change", { bubbles: true })); }
+                }
+            };
+            fill("item_code", opt.dataset.sku);
+            fill("item_name", opt.dataset.name);
+            fill("item_description", opt.dataset.description);
+            fill("item_price", opt.dataset.price, formatAmountZero());
+            fill("item_tax_rate_id", opt.dataset.tax, "0");
+            fill("item_product_unit_id", opt.dataset.unit, "0");
+            if (!f.item_quantity || f.item_quantity.value === "") { fill("item_quantity", "1"); }
+        });
+
+        function formatAmountZero() { return "0" + (DEC || ",") + "00"; }
+
         // 'input' copre digitazione e incolla; 'change' serve per il select IVA,
         // che IPSelect aggiorna scrivendo sul select nativo.
         body.addEventListener("input", recalculate);

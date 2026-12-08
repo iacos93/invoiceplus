@@ -190,6 +190,8 @@ class InvoicesAjax extends BaseController
             // di lavorare al documento, quindi si torna in modifica con il
             // cursore ancora sulle righe. Il pulsante Salva, che invece chiude
             // il lavoro, continua ad andare sulla vista.
+            $this->warnUnlinkedStockItems($invoiceId);
+
             if (!empty($post['stay'])) {
                 return redirect()->to('/invoices/edit/' . $invoiceId . '#doc-items');
             }
@@ -295,6 +297,7 @@ class InvoicesAjax extends BaseController
         }
 
         session()->setFlashdata('alert_success', 'Fattura creata correttamente');
+        $this->warnUnlinkedStockItems($invoiceId);
 
         return redirect()->to('/invoices/view/' . $invoiceId);
     }
@@ -1057,4 +1060,24 @@ class InvoicesAjax extends BaseController
         }
     }
 
+
+    /**
+     * Dopo un salvataggio riuscito: righe senza prodotto che portano il nome
+     * di uno a magazzino. Un avviso, non un errore; se il controllo fallisce
+     * il salvataggio resta valido e l'errore va nel log.
+     */
+    private function warnUnlinkedStockItems(int $invoiceId): void
+    {
+        try {
+            $warning = \App\Services\UnlinkedStockItems::warning((new \App\Services\UnlinkedStockItems())->forInvoice($invoiceId));
+        } catch (\Throwable $e) {
+            log_message('error', 'Controllo righe non collegate, fattura ' . $invoiceId . ': ' . $e->getMessage());
+
+            return;
+        }
+
+        if ($warning !== null) {
+            session()->setFlashdata('alert_warning', $warning);
+        }
+    }
 }

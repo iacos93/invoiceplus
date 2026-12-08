@@ -40,6 +40,7 @@ class ProductModel extends IpBaseModel
         'company_id',
         // Si imposta dal magazzino, non dal form prodotto.
         'product_min_stock',
+        'product_low_since',
     ];
 
     protected $validationRules = [
@@ -217,5 +218,19 @@ class ProductModel extends IpBaseModel
         $dbArray['tax_rate_id'] = empty($dbArray['tax_rate_id'] ?? null) ? null : $dbArray['tax_rate_id'];
 
         return $dbArray;
+    }
+
+    /**
+     * Catalogo dell'azienda attiva per il selettore delle righe di fattura e
+     * preventivo: solo i campi che servono a compilare la riga.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forItemPicker(): array
+    {
+        return $this->scopeToCompany()
+            ->select('product_id, product_sku, product_name, product_description, product_price, tax_rate_id, unit_id')
+            ->orderBy('product_name', 'ASC')
+            ->findAll();
     }
 }

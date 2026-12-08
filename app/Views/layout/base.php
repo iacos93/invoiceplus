@@ -364,7 +364,9 @@
                 ['riba', 'fa-solid fa-credit-card', trans('riba', '', 'RiBa'), []],
                 ['products', 'fa-solid fa-cubes', trans('products'), [
                     ['products/form', trans('create_product')],
-                    ['stock', trans('stock', '', 'Magazzino')],
+                    // Quanti prodotti sono sotto scorta minima: lo stato è salvato
+                    // dal cron e dalla pagina Magazzino, qui è un solo conteggio.
+                    ['stock', trans('stock', '', 'Magazzino') . (($lowStock = \App\Services\StockAlert::count()) > 0 ? ' (' . $lowStock . ')' : '')],
                     ['families', trans('view_product_families')],
                     ['units', trans('view_product_units')],
                 ]],

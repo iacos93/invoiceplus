@@ -46,6 +46,7 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
             $this->testDb->query('SELECT expense_line FROM ip_stock_movements LIMIT 1');
             $this->testDb->query('SELECT factor FROM ip_supplier_product_links LIMIT 1');
             $this->testDb->query('SELECT expense_stock_pending FROM ip_expenses LIMIT 1');
+            $this->testDb->query('SELECT product_low_since FROM ip_products LIMIT 1');
         } catch (\Throwable $e) {
             $this->restoreConnections();
 
@@ -137,6 +138,29 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $mov = $this->testDb->table('ip_stock_movements')->where('expense_id', $nota['expense_id'])->get()->getRowArray();
         $this->assertSame('scarico', $mov['movement_type']);
         $this->assertEqualsWithDelta(-60.0, (float) $mov['quantity'], 0.0001, '5 confezioni da 12 tornano al fornitore');
+    }
+
+    public function testScortaMinimaAvvisaUnaVoltaPerDiscesa(): void
+    {
+        $azienda = $_SESSION['active_company_id'];
+        $this->testDb->table('ip_products')->insert([
+            'product_name' => 'Carta di prova', 'product_price' => 0, 'company_id' => $azienda, 'product_min_stock' => 5,
+        ]);
+        $prodotto = (int) $this->testDb->insertID();
+        $carico   = fn(float $q) => $this->testDb->table('ip_stock_movements')->insert([
+            'company_id' => $azienda, 'product_id' => $prodotto, 'movement_date' => '2026-12-01',
+            'movement_type' => $q > 0 ? 'carico' : 'scarico', 'quantity' => $q,
+        ]);
+        $alert = new \App\Services\StockAlert();
+
+        $carico(3);
+        $this->assertSame([$prodotto], array_map('intval', array_column($alert->refresh()['new'], 'product_id')));
+        $this->assertSame(1, \App\Services\StockAlert::count());
+        $this->assertSame([], $alert->refresh()['new'], 'resta sotto: nessun secondo avviso');
+
+        $carico(10);
+        $this->assertSame([$prodotto], $alert->refresh()['recovered']);
+        $this->assertSame(0, \App\Services\StockAlert::count());
     }
 
     private function pendenti(int $expenseId): ?int

@@ -753,6 +753,63 @@ class Cron extends BaseController
     }
 
     /**
+     * Avviso scorta minima (cron giornaliero): per ogni azienda ricalcola i
+     * prodotti sotto scorta e scrive al titolare solo se qualcuno ci è appena
+     * sceso. Un invio fallito non segna nulla come avvisato: al giro dopo si
+     * riprova.
+     */
+    public function stockAlert(string $cronKey)
+    {
+        if (($wait = $this->throttleWait()) !== null) {
+            return $this->tooManyRequests($wait);
+        }
+
+        if (!cron_key_valid($this->cronKey($cronKey))) {
+            http_response_code(403);
+
+            return 'Cron key non valida';
+        }
+
+        $results = [];
+
+        foreach ((new CompanyModel())->getAllActive() as $company) {
+            session()->set('active_company_id', (int) $company['company_id']);
+            $results[] = $company['company_name'] . ': ' . $this->stockAlertForActiveCompany();
+        }
+
+        return $results === [] ? 'Nessuna azienda attiva' : implode("\n", $results);
+    }
+
+    private function stockAlertForActiveCompany(): string
+    {
+        $db      = db_connect();
+        $db->transBegin();
+        $result  = (new \App\Services\StockAlert())->refresh();
+
+        if ($result['new'] === []) {
+            $db->transCommit();
+
+            return count($result['low']) . ' sotto scorta, nessuno nuovo';
+        }
+
+        $sent = $this->sendNotificationEmail(
+            'Scorta minima: ' . count($result['new']) . ' prodotti da riordinare — ' . $this->companyName(),
+            \App\Services\StockAlert::emailBody($result, $this->companyName(), site_url('stock'))
+        );
+
+        if (!$sent) {
+            // Senza invio le date non si salvano: l'avviso resta da fare.
+            $db->transRollback();
+
+            return 'avviso pronto ma non inviato: nessuna casella di invio, nessun destinatario o invio fallito';
+        }
+
+        $db->transCommit();
+
+        return 'avviso inviato (' . count($result['new']) . ' nuovi, ' . count($result['low']) . ' sotto scorta)';
+    }
+
+    /**
      * Backup del database PostgreSQL su disco (writable/backups) con rotazione.
      *
      * Richiede il binario pg_dump sul server. Il dump è in formato custom

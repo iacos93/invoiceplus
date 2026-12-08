@@ -608,6 +608,7 @@ $routes->get('cron/sdi_poll/(:any)', 'Cron::sdiPoll/$1');
 $routes->get('cron/digest/(:any)', 'Cron::deadlineDigest/$1');
 $routes->get('cron/reminders/(:any)', 'Cron::reminders/$1');
 $routes->get('cron/backup/(:any)', 'Cron::backup/$1');
+$routes->get('cron/stock_alert/(:any)', 'Cron::stockAlert/$1');
 
 // --- Endpoint MCP (Streamable HTTP, bearer token) ---
 $routes->post('mcp', 'Mcp::handle');

@@ -17,6 +17,11 @@ class Stock extends BaseController
 {
     public function index()
     {
+        // Aperta la pagina, lo stato «sotto scorta» si allinea subito ai
+        // movimenti appena fatti: il conteggio in menu non aspetta il cron.
+        // L'email resta al cron, che avvisa una volta per discesa.
+        $alert = (new \App\Services\StockAlert())->refresh();
+
         $model     = new StockMovementModel();
         $movements = $model->byProduct();
         $products  = (new ProductModel())->scopeToCompany()->orderBy('product_name', 'ASC')->findAll();
@@ -46,7 +51,7 @@ class Stock extends BaseController
             ->orderBy('expense_date', 'DESC')
             ->findAll(20);
 
-        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending]);
+        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending, 'lowStock' => $alert['low']]);
     }
 
     public function view(int $productId)

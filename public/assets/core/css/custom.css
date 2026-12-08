@@ -9778,6 +9778,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
     border: 0;
   }
 }
+
+/* Selettore del prodotto sopra il nome della riga: stesso passo verticale
+   dei campi che lo seguono nella cella. */
+.ip-items-table__desc .ip-item-row__product + .ip-select,
+.ip-items-table__desc .ip-item-row__product { margin-bottom: var(--ip-space-2); }
 /* -----------------------------------------------------------------------------
    35. Esportazioni
    --------------------------------------------------------------------------

@@ -9,6 +9,17 @@
         <?= trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo si scalano da sole le quantità fatturate (bozze escluse) e quelle dei DDT di vendita, omaggio e campionatura non ancora fatturati.') ?>
     </div>
 
+    <?php if ($lowStock !== []): ?>
+        <div class="alert alert-warning small" role="status">
+            <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
+            <?= esc(sprintf(trans('stock_low_banner', '', 'Sotto la scorta minima: %s.'), implode(', ', array_map(
+                static fn(array $p): string => trim($p['product_sku'] . ' ' . $p['product_name']) . ' (' . format_amount((float) $p['level']) . ')',
+                $lowStock
+            )))) ?>
+            <?= esc(trans('stock_low_email', '', 'Quando un prodotto ci scende arriva anche un\'email al titolare.')) ?>
+        </div>
+    <?php endif; ?>
+
     <?php if ($pending !== []): ?>
         <div class="card ip-table-card">
             <div class="card-header ip-table-card-header">
