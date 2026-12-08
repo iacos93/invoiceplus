@@ -498,9 +498,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                             </span>
                         </td>
 
-                        <td data-cell="client" data-label="<?= esc(trans('client_name', '', 'Cliente')) ?>">
+                        <td class="ip-col-client" data-cell="client" data-label="<?= esc(trans('client_name', '', 'Cliente')) ?>">
                             <a href="<?= site_url('clients/view/' . (int) $invoice['client_id']) ?>"
-                               title="<?= trans('view_client', '', 'Vedi cliente') ?>">
+                               title="<?= esc(format_client($invoice), 'attr') ?>">
                                 <?= esc(format_client($invoice)) ?>
                             </a>
                         </td>

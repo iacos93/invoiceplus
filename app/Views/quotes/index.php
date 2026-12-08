@@ -255,8 +255,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                     </td>
                     <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('created')) ?>"><?= esc(date_from_mysql($quote['quote_date_created'])) ?></td>
                     <td data-cell="due" data-label="<?= esc(trans('expires')) ?>"><?= esc(date_from_mysql($quote['quote_date_expires'])) ?></td>
-                    <td data-cell="client" data-label="<?= esc(trans('client_name')) ?>">
-                        <a href="<?= site_url('clients/view/' . $quote['client_id']) ?>">
+                    <td class="ip-col-client" data-cell="client" data-label="<?= esc(trans('client_name')) ?>">
+                        <a href="<?= site_url('clients/view/' . $quote['client_id']) ?>"
+                           title="<?= esc(trim($quote['client_name'] . ' ' . ($quote['client_surname'] ?? '')), 'attr') ?>">
                             <?= esc(trim($quote['client_name'] . ' ' . ($quote['client_surname'] ?? ''))) ?>
                         </a>
                     </td>
