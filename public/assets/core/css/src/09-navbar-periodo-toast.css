@@ -819,19 +819,10 @@ span.ip-status-bar-seg { cursor: default; }
    è già gestita da .ip-select-panel__list nella sezione 12a.
    -------------------------------------------------------------------------- */
 
-.ip-year-filter,
-.ip-company-switch { display: flex; align-items: center; }
-
-/* Contesto (azienda + anno) in testa alla sidebar, vedi layout/base.php:
-   sono i due filtri che riscrivono ogni cifra della pagina e stanno sotto
-   un'unica etichetta, con lo stesso trattamento visivo delle voci di menu.
-   Su mobile la sidebar è off-canvas, quindi restano entrambi raggiungibili —
-   il filtro anno in topbar spariva del tutto sotto i 576px. */
-/* Azienda e anno restano in cima alla colonna mentre il menu scorre: sono i
-   due comandi che riscrivono ogni cifra della pagina, e prima sparivano
-   appena si scorreva fino in fondo alle sezioni. `top` negativo compensa il
-   padding del contenitore che scorre, così la piastra si appoggia al bordo
-   invece di lasciare una striscia da cui si vedono passare le voci. */
+/* Scheda dell'azienda attiva in cima alla sidebar (layout/base.php). Resta
+   in cima mentre il menu scorre: `top` negativo compensa il padding del
+   contenitore che scorre, così la piastra si appoggia al bordo invece di
+   lasciare una striscia da cui si vedono passare le voci. */
 .ip-sidebar-context {
   position: sticky;
   top: -14px;
@@ -866,24 +857,75 @@ span.ip-status-bar-seg { cursor: default; }
    80). Senza, i riquadri partivano dalla stessa quota ma i testi restavano
    sfalsati di 4px, che è quello che l'occhio vede. */
 body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
-.ip-sidebar-context form + form { margin-top: 6px; }
-/* Codice destinatario dell'azienda: riga sola, il codice in mono come i
-   codici fiscali della scheda cliente. */
-.ip-sidebar-sdi {
+.ip-company-card { position: relative; }
+.ip-company-card__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.ip-company-card__icon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ip-border-field);
+  border-radius: 50%;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-base);
+}
+/* Il nome va a capo invece di troncarsi: è l'unico posto in cui si legge
+   intero quale azienda sta guardando la pagina. */
+.ip-company-card__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--ip-text-md);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ip-text-strong);
+  overflow-wrap: anywhere;
+}
+.ip-company-card__switch,
+.ip-company-card__copy {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ip-radius-sm);
+  background: transparent;
+  color: var(--ip-text-muted);
+  cursor: pointer;
+  transition: background var(--ip-transition), color var(--ip-transition);
+}
+.ip-company-card__switch { width: 28px; height: 28px; font-size: var(--ip-text-sm); }
+.ip-company-card__copy { width: 24px; height: 24px; font-size: var(--ip-text-sm); }
+.ip-company-card__switch:hover,
+.ip-company-card__switch[aria-expanded="true"],
+.ip-company-card__copy:hover { background: var(--ip-hover); color: var(--ip-text-strong); }
+.ip-company-card__copy.is-copied { color: var(--ip-success); }
+.ip-company-card__switch:focus-visible,
+.ip-company-card__copy:focus-visible { outline: var(--ip-focus-ring); outline-offset: var(--ip-focus-offset); }
+@media (pointer: coarse) {
+  .ip-company-card__switch,
+  .ip-company-card__copy { width: 44px; height: 44px; }
+}
+.ip-company-card__menu { width: 100%; max-height: 60vh; overflow-y: auto; }
+.ip-company-card__menu .dropdown-item { white-space: normal; }
+/* I codici allineati sotto il nome, non sotto l'icona: si leggono come
+   dati dell'azienda. */
+.ip-company-card__code {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  margin: 8px 2px 0;
+  margin: 2px 0 0 42px;
+  font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
-.ip-sidebar-sdi__label {
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  letter-spacing: .06em;
-}
-.ip-sidebar-sdi__value {
+.ip-company-card__code + .ip-company-card__code { margin-top: 0; }
+.ip-company-card__head + .ip-company-card__code { margin-top: 6px; }
+.ip-company-card__value {
   font-family: var(--ip-mono);
-  font-size: var(--ip-text-sm);
   letter-spacing: .02em;
   color: var(--ip-text-strong);
 }
@@ -892,43 +934,19 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
 @media (max-width: 991.98px) {
   /* Off-canvas: la colonna non scorre sotto di sé e non c'è una headerbar
      accanto da seguire, quindi il blocco torna alto quanto il suo contenuto. */
-  .ip-sidebar-context { position: static; margin: 0 0 4px; padding: 0; min-height: 0; display: block; box-shadow: none; }
+  .ip-sidebar-context { position: static; margin: 0 0 4px; padding: 4px 8px 6px; min-height: 0; display: block; box-shadow: none; }
 }
-.ip-sidebar .ip-company-switch,
-.ip-sidebar .ip-year-filter { display: block; }
-.ip-sidebar .ip-company-switch .ip-select,
-.ip-sidebar .ip-year-filter .ip-select { width: 100%; }
-.ip-sidebar .ip-company-switch .ip-select__control,
-.ip-sidebar .ip-year-filter .ip-select__control {
-  height: 36px;
-  padding: 0 10px;
-  /* È un controllo, non un riquadro: il perimetro dei contenitori (1.31:1 sul
-     canvas) non basta a riconoscerlo come selettore. Stesso bordo dei campi,
-     3.24:1 sul canvas e 3.50:1 sulla card. */
-  border-color: var(--ip-border-field);
-  background-color: var(--ip-hover);
-  color: var(--ip-text);
-  font-size: var(--ip-text-base);
-  font-weight: 500;
+/* Anno in topbar: stessa sagoma del pulsante utente (sta accanto), cifre
+   incolonnate come tutte le altre dell'app. */
+.ip-year-button { font-variant-numeric: tabular-nums; }
+/* Il pulsante utente ha il padding sinistro di 3px per il tassello delle
+   iniziali: l'anno non ha tassello e torna al padding normale. */
+.ip-topbar .ip-user-button.ip-year-button { gap: 6px; padding-left: 12px; padding-right: 10px; }
+@media (max-width: 575.98px) {
+  .ip-year-button > .fa-calendar { display: none; }
+  .ip-topbar .ip-user-button.ip-year-button { padding-left: 8px; padding-right: 8px; }
 }
-.ip-sidebar .ip-company-switch .ip-select__control:hover,
-.ip-sidebar .ip-year-filter .ip-select__control:hover {
-  background-color: var(--ip-hover);
-  border-color: var(--ip-border-hover);
-}
-.ip-sidebar .ip-company-switch .ip-select.is-open .ip-select__control,
-.ip-sidebar .ip-company-switch .ip-select__control:focus-visible,
-.ip-sidebar .ip-year-filter .ip-select.is-open .ip-select__control,
-.ip-sidebar .ip-year-filter .ip-select__control:focus-visible {
-  background-color: var(--ip-hover);
-  border-color: var(--ip-primary);
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
-}
-.ip-sidebar .ip-company-switch .ip-select__arrow,
-.ip-sidebar .ip-year-filter .ip-select__arrow { color: currentColor; opacity: .8; }
-/* L'anno è una cifra: incolonnata come tutte le altre dell'app. */
-.ip-sidebar .ip-year-filter .ip-select__value { font-variant-numeric: tabular-nums; }
+.ip-year-menu__list { min-width: 10rem; max-height: 60vh; overflow-y: auto; }
 
 /* -----------------------------------------------------------------------------
    29. Liquidazione IVA — tabella dei periodi

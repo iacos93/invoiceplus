@@ -234,7 +234,10 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 .ip-recon-row {
   display: grid;
-  grid-template-columns: 52px 32px minmax(0, 1fr) auto minmax(220px, 34%);
+  /* L'abbinamento prende fino al 42%: la proposta (numero, cliente,
+     importo, motivo) si leggeva troncata, mentre la causale lasciava spazio
+     vuoto prima dell'importo. */
+  grid-template-columns: 52px 32px minmax(0, 1fr) auto minmax(260px, 42%);
   align-items: center;
   gap: var(--ip-space-6);
   padding: var(--ip-space-6) var(--ip-space-7);
@@ -336,19 +339,52 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   letter-spacing: .04em;
 }
 .ip-recon-matched { flex-wrap: wrap; }
-/* Classificazione: occupa la riga intera sotto il movimento, chiusa finché
-   non serve, per non far concorrere un'azione secondaria con l'abbinamento. */
-.ip-recon-classify { grid-column: 1 / -1; font-size: var(--ip-text-sm); }
-.ip-recon-classify > summary { cursor: pointer; color: var(--ip-text-muted); width: max-content; max-width: 100%; }
-.ip-recon-classify > summary:hover { color: var(--ip-text); }
-.ip-recon-classify[open] > summary { margin-bottom: var(--ip-space-4); }
+/* Classificazione: un pulsante quadrato accanto all'abbinamento apre il
+   modulo sotto la riga. Prima era una riga di testo fissa sotto ogni
+   movimento aperto, che raddoppiava la lista per un'azione secondaria.
+   Il testo resta nel markup come nome accessibile (stessa soluzione del
+   pulsante «Opzioni» delle righe). Selettore rinforzato: la regola comune
+   dei pulsanti (:is(#main-content, .modal) .btn:not(...)) pesa due classi in
+   più e, senza, rimetteva il testo a 12px fuori dal quadrato. */
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn {
+  flex: 0 0 auto;
+  width: var(--ip-control-h-sm);
+  padding-inline: 0;
+  justify-content: center;
+  gap: 0;
+  font-size: 0;
+}
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn .fa { font-size: var(--ip-text-sm); }
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn[aria-expanded="true"] {
+  background: var(--ip-primary-soft);
+  border-color: var(--ip-primary);
+  color: var(--ip-primary);
+}
+@media (pointer: coarse) {
+  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn { width: 44px; }
+}
+.ip-recon-classify {
+  grid-column: 1 / -1;
+  padding-top: var(--ip-space-5);
+  border-top: 1px solid var(--ip-border-soft);
+  font-size: var(--ip-text-sm);
+}
+/* Proposta sostenuta dal solo importo: un indizio, non un riscontro. */
+.ip-recon-suggest.is-weak { background: transparent; border-color: var(--ip-border); }
+.ip-recon-suggest.is-weak .ip-recon-suggest__label { font-weight: 500; color: var(--ip-text-muted); }
+.ip-recon-suggest.is-weak .ip-recon-suggest__why strong { color: var(--ip-warning-text); font-weight: 600; }
 .ip-recon-classify__form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto;
+  /* Non repeat(auto-fit, …) con una traccia auto: la combinazione non è
+     valida e il browser scartava la regola, impilando tutto in colonna. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--ip-space-4);
 }
 .ip-recon-classify__form > div { min-width: 0; }
+/* Il modulo delle regole ha un campo in più (il verso). */
+.ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr) auto; }
+.ip-recon-rules-help { margin: 0 0 var(--ip-space-5); }
 .ip-recon-rules { list-style: none; margin: 0 0 var(--ip-space-6); padding: 0; }
 .ip-recon-rules > li {
   display: flex;
@@ -388,7 +424,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-recon-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--ip-space-5); padding: var(--ip-space-5); }
   .ip-recon-dir { display: none; }
   .ip-recon-amount { font-size: var(--ip-text-md); }
-  .ip-recon-classify__form { grid-template-columns: minmax(0, 1fr); }
+  .ip-recon-classify__form,
+  .ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* -----------------------------------------------------------------------------

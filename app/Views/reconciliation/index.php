@@ -85,7 +85,8 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                              il movimento resta segnato come automatico. */ ?>
                     <div class="form-check ip-statement-auto">
                         <input type="checkbox" class="form-check-input" name="auto_match" id="auto_match" value="1" checked>
-                        <label class="form-check-label" for="auto_match"><?= trans('auto_match', '', 'Abbina in automatico i movimenti certi') ?></label>
+                        <label class="form-check-label" for="auto_match"
+                               title="<?= esc(trans('auto_match', '', 'Abbina in automatico i movimenti certi'), 'attr') ?>"><?= trans('auto_match_short', '', 'Abbinamento automatico') ?></label>
                     </div>
 
                     <button type="submit" class="btn btn-sm btn-primary w-100">
@@ -135,6 +136,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 $done   = db_bool($t['is_reconciled']);
                 $ts     = strtotime((string) $t['transaction_date']);
                 ?>
+                <?php $panel = 'recon-classify-' . (int) $t['transaction_id']; ?>
                 <li class="ip-recon-row<?= $done ? ' is-done' : '' ?>">
                     <span class="ip-recon-date" aria-label="<?= esc(date_from_mysql($t['transaction_date']), 'attr') ?>">
                         <span class="ip-recon-date__day"><?= $ts ? date('d', $ts) : '' ?></span>
@@ -197,7 +199,15 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 <?= trans('no_candidates', '', 'Nessun documento corrispondente') ?>
                             </span>
                         <?php else: ?>
-                            <?php $best = $t['candidates'][0]; ?>
+                            <?php
+                            // Una proposta che regge solo sull'importo è un
+                            // indizio, non un riscontro: un pieno di metano da
+                            // 28,87 coincide per caso con una fattura Amazon.
+                            // Si mostra attenuata e con il pulsante secondario,
+                            // così l'occhio va prima ai riscontri veri.
+                            $best   = $t['candidates'][0];
+                            $strong = !empty($best['mentioned']);
+                            ?>
                             <form method="POST" action="<?= site_url('reconciliation/match') ?>" class="ip-recon-match">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="transaction_id" value="<?= (int) $t['transaction_id'] ?>">
@@ -206,9 +216,9 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                              una voce sola è rumore, la proposta
                                              si mostra come testo leggibile. */ ?>
                                     <input type="hidden" name="target" value="<?= esc($best['target'], 'attr') ?>">
-                                    <span class="ip-recon-suggest">
+                                    <span class="ip-recon-suggest<?= $strong ? '' : ' is-weak' ?>">
                                         <span class="ip-recon-suggest__label"><?= esc($best['label']) ?> · <?= format_currency($best['amount']) ?></span>
-                                        <span class="ip-recon-suggest__why"><?= esc(implode(', ', $best['reasons'])) ?></span>
+                                        <span class="ip-recon-suggest__why"><?= $strong ? '' : '<strong>' . trans('amount_only', '', 'Solo importo') . '</strong> · ' ?><?= esc(implode(', ', $best['reasons'])) ?></span>
                                     </span>
                                 <?php else: ?>
                                     <select name="target" class="form-control input-sm simple-select"
@@ -221,19 +231,34 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                         <?php endforeach; ?>
                                     </select>
                                 <?php endif; ?>
-                                <button type="submit" class="btn btn-sm btn-primary">
+                                <button type="submit" class="btn btn-sm <?= $strong ? 'btn-primary' : 'btn-secondary' ?>">
                                     <i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('match', '', 'Abbina') ?>
                                 </button>
                             </form>
                         <?php endif; ?>
+                        <?php if (!$done): ?>
+                            <?php /* Prima ogni movimento aperto aveva una riga
+                                     in più, «Non è un documento? Classifica»,
+                                     che raddoppiava l'altezza della lista per
+                                     un'azione secondaria. Ora è un pulsante
+                                     accanto all'abbinamento che apre il modulo
+                                     sotto la riga. */ ?>
+                            <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn"
+                                    aria-expanded="false" aria-controls="<?= $panel ?>"
+                                    title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
+                                <i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?>
+                            </button>
+                        <?php endif; ?>
                     </div>
 
                     <?php if (!$done): ?>
-                        <?php /* Un movimento che non è un documento (commissione,
-                                 F24, stipendio) si chiude con un'etichetta; la
-                                 regola facoltativa lo fa da sé la prossima volta. */ ?>
-                        <details class="ip-recon-classify">
-                            <summary><?= trans('not_a_document', '', 'Non è un documento? Classifica') ?></summary>
+                        <?php
+                        // Parola proposta per la regola: la prima della causale
+                        // che non è un numero, come esempio nel segnaposto (mai
+                        // come valore, che creerebbe regole non volute).
+                        preg_match('/[A-Za-zÀ-ÿ][\w.\/-]{2,}/u', (string) $t['transaction_description'], $word);
+                        ?>
+                        <div class="ip-recon-classify" id="<?= $panel ?>" hidden>
                             <form method="POST" action="<?= site_url('reconciliation/classify') ?>" class="ip-recon-classify__form ip-field-row">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="transaction_id" value="<?= (int) $t['transaction_id'] ?>">
@@ -246,11 +271,11 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 <div>
                                     <label class="ip-doc-label" for="<?= $fid ?>_pattern"><?= trans('rule_pattern', '', 'Crea una regola per la parola (facoltativo)') ?></label>
                                     <input type="text" class="form-control" id="<?= $fid ?>_pattern" name="rule_pattern" maxlength="150"
-                                           placeholder="<?= esc('COMMISSIONI', 'attr') ?>">
+                                           placeholder="<?= esc(mb_strtoupper($word[0] ?? 'COMMISSIONI'), 'attr') ?>">
                                 </div>
-                                <button type="submit" class="btn btn-secondary"><?= trans('classify', '', 'Classifica') ?></button>
+                                <button type="submit" class="btn btn-primary"><?= trans('classify', '', 'Classifica') ?></button>
                             </form>
-                        </details>
+                        </div>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
@@ -270,7 +295,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             <span class="ip-doc-section__hint"><?= count($rules) ?></span>
         </div>
         <div class="ip-doc-section__body">
-            <p class="ip-number-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
+            <p class="ip-number-help ip-recon-rules-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
 
             <?php if ($rules): ?>
                 <ul class="ip-recon-rules">
@@ -288,7 +313,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 </ul>
             <?php endif; ?>
 
-            <form method="POST" action="<?= site_url('reconciliation/rules/save') ?>" class="ip-recon-classify__form ip-field-row">
+            <form method="POST" action="<?= site_url('reconciliation/rules/save') ?>" class="ip-recon-classify__form is-rule ip-field-row">
                 <?= csrf_field() ?>
                 <div>
                     <label class="ip-doc-label" for="rule_pattern"><?= trans('rule_word', '', 'Parola nella causale') ?></label>
@@ -317,6 +342,28 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
          lo mostri. Lo script sta dentro il contenuto sostituito da pjax, così
          viene rieseguito a ogni navigazione. */ ?>
 <script>
+(function () {
+    "use strict";
+    // Apre e chiude il modulo di classificazione della riga. Delegato sul
+    // documento con ipOn, che lo stacca al cambio di pagina: lo script gira
+    // a ogni navigazione parziale e non si accumulano ascoltatori.
+    if (typeof ipOn === 'function') {
+        ipOn(document, 'click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.ip-recon-classify-btn') : null;
+            if (!btn) { return; }
+            var panel = document.getElementById(btn.getAttribute('aria-controls'));
+            if (!panel) { return; }
+            var open = panel.hidden;
+            panel.hidden = !open;
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) {
+                var first = panel.querySelector('input[type="text"]');
+                if (first) { first.focus(); }
+            }
+        });
+    }
+})();
+
 (function () {
     "use strict";
     var form = document.getElementById('statement-upload');

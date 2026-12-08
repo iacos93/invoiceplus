@@ -817,6 +817,8 @@ return array (
   'all_year' => 'Full year',
   'all_months' => 'All months',
   'all_years' => 'All years',
+  'switch_company' => 'Switch company',
+  'all_years_short' => 'All',
   'payments_none_in_period' => 'No payments in %s.',
   'payments_clear_period' => 'Clear the period',
   'amounts' => 'Amounts',
@@ -2138,4 +2140,7 @@ return array (
   'direction' => 'Direction',
   'add_rule' => 'Add rule',
   'matched' => 'Matched',
+  'auto_match_short' => 'Automatic matching',
+  'amount_only' => 'Amount only',
+  'classify_hint' => 'Not a document: classify',
 );

@@ -224,6 +224,40 @@
             }
             $user_initials = $user_initials !== '' ? $user_initials : 'U';
             ?>
+            <?php /* Filtro anno globale: persiste in sessione e in un cookie
+                     (selected_year()/remember_selected_year()), non nella query
+                     string. Accanto all'utente, con la sua stessa sagoma: è
+                     visibile anche su mobile, dove la barra laterale è chiusa.
+                     */ ?>
+            <?php
+            // L'anno della pagina vince su quello di sessione quando è
+            // nell'URL: la barra periodo delle liste porta con sé l'anno dei
+            // mesi, e con «Tutti gli anni» sono i mesi dell'anno in corso. Il
+            // selettore deve dire l'anno che si sta guardando, non quello
+            // salvato, o dopo quel clic mostrerebbe «Tutti gli anni» sopra
+            // una lista di un anno solo.
+            $ip_year_in_url = service('request')->getGet('year');
+            $currentYear    = is_scalar($ip_year_in_url) && $ip_year_in_url !== ''
+                ? (int) $ip_year_in_url
+                : selected_year();
+            ?>
+            <form method="POST" action="<?= site_url('year_filter/set') ?>" class="dropdown ip-year-menu">
+                <?= csrf_field() ?>
+                <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
+                <button type="button" class="ip-user-button ip-year-button" data-bs-toggle="dropdown" aria-expanded="false"
+                        aria-label="<?= esc(trans('year', '', 'Anno'), 'attr') ?>: <?= $currentYear === 0 ? esc(trans('all_years', '', 'Tutti gli anni'), 'attr') : (int) $currentYear ?>">
+                    <i class="fa fa-solid fa-calendar" aria-hidden="true"></i>
+                    <span><?= $currentYear === 0 ? esc(trans('all_years_short', '', 'Tutti')) : (int) $currentYear ?></span>
+                    <span class="ip-user-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end ip-year-menu__list">
+                    <button type="submit" name="year" value="0" class="dropdown-item<?= $currentYear === 0 ? ' active' : '' ?>"><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></button>
+                    <?php foreach (available_years() as $y): ?>
+                        <button type="submit" name="year" value="<?= (int) $y ?>" class="dropdown-item<?= $currentYear === (int) $y ? ' active' : '' ?>"><?= (int) $y ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </form>
+
             <div class="dropdown ip-user-menu">
                 <button type="button" class="ip-user-button" data-bs-toggle="dropdown" aria-expanded="false"
                         title="<?= $user_name ?>">
@@ -436,88 +470,66 @@
     <nav class="ip-sidebar" id="ip-sidebar" aria-label="<?= esc(trans('menu')) ?>">
         <div class="ip-sidebar-scroll">
             <?php
-            // Contesto della navigazione — azienda e anno — in testa alla
-            // sidebar, sopra le sezioni del menu.
-            //
-            // Erano separati: l'azienda qui, l'anno in topbar. Sono i due
-            // filtri che riscrivono ogni cifra della pagina, e chi leggeva un
-            // totale inatteso doveva cercarne la causa in due punti diversi
-            // dello schermo. Stanno insieme perché si leggono insieme.
-            //
-            // Perché qui e non in topbar: su mobile la sidebar è off-canvas e
-            // il selettore azienda resta comunque raggiungibile, mentre dalla
-            // topbar spariva del tutto (era la ragione per cui era stato
-            // spostato qui la prima volta). Spostare l'anno di sotto tiene
-            // insieme la coppia senza rimettere in piedi quel problema.
-            //
-            // L'azienda compare solo se ce n'è più di una: altrimenti sarebbe
-            // un comando con una sola scelta possibile.
+            // In testa alla sidebar la scheda dell'azienda attiva; l'anno sta
+            // in topbar accanto all'utente. Prima erano insieme qui, ma la
+            // coppia di tendine troncava il nome dell'azienda e il codice SDI
+            // finiva schiacciato fra le due. La scheda mostra il nome intero
+            // e i codici da copiare; l'anno in topbar resta raggiungibile
+            // anche su mobile, dove la sidebar è chiusa (era il motivo per
+            // cui un tempo l'anno era stato spostato qui: il menu azienda,
+            // non l'anno, spariva dalla topbar).
             $ip_companies = available_companies();
-
-            // L'anno della pagina vince su quello di sessione quando è
-            // nell'URL: la barra periodo delle liste porta con sé l'anno dei
-            // mesi, e con «Tutti gli anni» sono i mesi dell'anno in corso. Il
-            // selettore deve dire l'anno che si sta guardando, non quello
-            // salvato, o dopo quel clic mostrerebbe «Tutti gli anni» sopra
-            // una lista di un anno solo.
-            $ip_year_in_url = service('request')->getGet('year');
-            $currentYear    = is_scalar($ip_year_in_url) && $ip_year_in_url !== ''
-                ? (int) $ip_year_in_url
-                : selected_year();
-            // Codice destinatario SdI dell'azienda attiva. Sta sotto il
-            // selettore perché è un dato dell'azienda e non un filtro: serve
-            // a farsi mandare le fatture, e averlo sempre in vista evita di
-            // riaprirlo ogni volta nella scheda azienda.
             $ip_company_sdi = trim((string) (active_company()['company_sdi_code'] ?? ''));
             ?>
             <div class="ip-sidebar-context">
-                <?php if (count($ip_companies) > 1): ?>
-                    <form method="POST" action="<?= site_url('companies/switch') ?>" class="ip-company-switch">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
-                        <label class="visually-hidden" for="ip-context-company"><?= esc(trans('company', '', 'Azienda')) ?></label>
-                        <select name="company_id" id="ip-context-company" class="simple-select" onchange="this.form.submit()">
-                            <?php $ip_active_company = active_company_id(); ?>
-                            <?php foreach ($ip_companies as $ip_company): ?>
-                                <option value="<?= (int) $ip_company['company_id'] ?>"
-                                    <?= $ip_active_company === (int) $ip_company['company_id'] ? 'selected' : '' ?>>
-                                    <?= esc($ip_company['company_name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php endif; ?>
-
-                <?php if ($ip_company_sdi !== ''): ?>
-                    <?php /* «SDI» e non «codice destinatario»: nella colonna larga
-                             236px l'etichetta estesa non ci sta accanto al
-                             codice, e l'acronimo è lo stesso in entrambe le
-                             lingue. Il lettore di schermo sente comunque il
-                             nome completo in aria-label. */ ?>
-                    <p class="ip-sidebar-sdi" aria-label="<?= esc(trans('sdi_code', '', 'Codice destinatario SdI'), 'attr') ?>">
-                        <span class="ip-sidebar-sdi__label">SDI</span>
-                        <span class="ip-sidebar-sdi__value"><?= esc($ip_company_sdi) ?></span>
-                    </p>
-                <?php endif; ?>
-
-                <?php /* Filtro anno globale: persiste in sessione e in un cookie
-                         di un anno (selected_year()/remember_selected_year(),
-                         in ip_helpers.php), non nella query string — segue
-                         l'utente da una pagina all'altra e ritorna anche dopo
-                         logout o chiusura del browser. "back" riporta alla
-                         pagina corrente dopo il cambio, che sia bacheca,
-                         fatture o scadenzario. */ ?>
-                <form method="POST" action="<?= site_url('year_filter/set') ?>" class="ip-year-filter">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
-                    <label class="visually-hidden" for="ip-context-year"><?= esc(trans('year', '', 'Anno')) ?></label>
-                    <select name="year" id="ip-context-year" class="ip-year-filter-select simple-select" onchange="this.form.submit()">
-                        <option value="0" <?= $currentYear === 0 ? 'selected' : '' ?>><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></option>
-                        <?php foreach (available_years() as $y): ?>
-                            <option value="<?= (int) $y ?>" <?= $currentYear === (int) $y ? 'selected' : '' ?>><?= (int) $y ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </form>
+                <?php /* Scheda dell'azienda attiva: nome intero (va a capo, non si
+                         tronca) e i due codici che si dettano più spesso, con
+                         il pulsante per copiarli. Se le aziende sono più di
+                         una la scheda è anche il comando per cambiarla: un
+                         menu di pulsanti POST, senza tendina nativa. */ ?>
+                <?php
+                $ip_active_company = active_company();
+                $ip_company_vat    = trim((string) ($ip_active_company['company_vat_id'] ?? ''));
+                $ip_many_companies = count($ip_companies) > 1;
+                $ip_copy_label     = esc(trans('copy', '', 'Copia'), 'attr');
+                ?>
+                <div class="ip-company-card<?= $ip_many_companies ? ' dropdown' : '' ?>">
+                    <div class="ip-company-card__head">
+                        <span class="ip-company-card__icon" aria-hidden="true"><i class="fa fa-solid fa-building"></i></span>
+                        <span class="ip-company-card__name"><?= esc((string) ($ip_active_company['company_name'] ?? '')) ?></span>
+                        <?php if ($ip_many_companies): ?>
+                            <button type="button" class="ip-company-card__switch" data-bs-toggle="dropdown" aria-expanded="false"
+                                    title="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>"
+                                    aria-label="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>">
+                                <i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+                            <form method="POST" action="<?= site_url('companies/switch') ?>" class="dropdown-menu ip-company-card__menu">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
+                                <?php foreach ($ip_companies as $ip_company): ?>
+                                    <?php $ip_is_current = active_company_id() === (int) $ip_company['company_id']; ?>
+                                    <button type="submit" name="company_id" value="<?= (int) $ip_company['company_id'] ?>"
+                                            class="dropdown-item<?= $ip_is_current ? ' active' : '' ?>"
+                                            <?= $ip_is_current ? 'aria-current="true"' : '' ?>>
+                                        <?= esc($ip_company['company_name']) ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                    <?php foreach ([['SDI', $ip_company_sdi, trans('sdi_code', '', 'Codice destinatario SdI')], ['P.IVA', $ip_company_vat, trans('vat_id', '', 'Partita IVA')]] as [$ip_code_label, $ip_code_value, $ip_code_name]): ?>
+                        <?php if ($ip_code_value !== ''): ?>
+                            <p class="ip-company-card__code">
+                                <span class="ip-company-card__label" title="<?= esc($ip_code_name, 'attr') ?>"><?= esc($ip_code_label) ?>:</span>
+                                <span class="ip-company-card__value"><?= esc($ip_code_value) ?></span>
+                                <button type="button" class="ip-company-card__copy" data-company-copy="<?= esc($ip_code_value, 'attr') ?>"
+                                        title="<?= $ip_copy_label ?>" aria-label="<?= $ip_copy_label ?> <?= esc($ip_code_name, 'attr') ?>">
+                                    <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
+                                </button>
+                            </p>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
             </div>
 
             <?php foreach ($ip_nav_sections as $section): ?>
@@ -642,6 +654,23 @@
 </script>
 
 <script>
+    // Copia dei codici della scheda azienda. Delegato e non legato ai
+    // pulsanti: la sidebar non viene sostituita dalla navigazione parziale,
+    // e copy_code_script.php (schede cliente e fornitore) lega solo i suoi
+    // .ip-fisc-code__copy, così i due non si sommano sullo stesso pulsante.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-company-copy]') : null;
+        if (!btn || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(btn.getAttribute('data-company-copy')).then(function () {
+            var icon = btn.querySelector('i');
+            if (!icon || btn.classList.contains('is-copied')) { return; }
+            var prev = icon.className;
+            icon.className = 'fa fa-solid fa-check';
+            btn.classList.add('is-copied');
+            setTimeout(function () { icon.className = prev; btn.classList.remove('is-copied'); }, 1200);
+        });
+    });
+
     // Misura l'altezza REALE della topbar (font caricato in ritardo, wrap su
     // viewport strette) e la espone come --ip-navbar-height. body.padding-top,
     // .ip-sidebar e #headerbar la usano per non finire sotto la topbar fixed.

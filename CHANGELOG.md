@@ -20,6 +20,12 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riconciliazione: fatture con numero di una o due cifre.** «Fattura n.93» o «FT.9» ora trovano la fattura 93 o 9; prima un numero sotto le tre cifre non veniva mai riconosciuto. Un numero breve vale solo subito dopo la parola fattura, per non confonderlo con giorni e quantità.
 - **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
 
+### Modificato
+
+- **Riconciliazione più compatta e leggibile.** «Classifica» è ora un pulsante con l'icona accanto ad «Abbina», che apre il modulo sotto il movimento; prima ogni movimento aperto aveva una riga in più. Le proposte basate sul solo importo sono attenuate, marcate «Solo importo» e con il pulsante secondario, così si distinguono da quelle con il numero del documento in causale. La colonna dell'abbinamento è più larga e la proposta non è più troncata; i moduli di classificazione e delle regole stanno su una riga.
+- **Bordo dei campi a fuoco più sottile.** L'anello attorno al campo attivo (ricerca in alto, campi dei moduli, ricerca negli elenchi e nelle tendine) passa da 2 a 1 pixel oltre al bordo blu: resta visibile ma pesa meno.
+- **Scheda azienda nella barra laterale, anno in alto.** In cima alla barra laterale c'è ora la scheda dell'azienda attiva: nome intero (va a capo invece di troncarsi), codice SDI e partita IVA, ciascuno con il pulsante per copiarlo; con più aziende la freccia accanto al nome apre il menu per cambiarla. L'anno è passato nella barra in alto, a sinistra del profilo, ed è raggiungibile anche su telefono senza aprire il menu.
+
 ### Corretto
 
 - **«Fattura elettronica (SdI)» nel menu.** La pagina non aveva una voce nella barra laterale e si raggiungeva solo da un link interno; ora è in Impostazioni, dopo «Email e mittenti».

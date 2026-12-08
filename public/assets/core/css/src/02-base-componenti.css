@@ -834,7 +834,7 @@ select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */

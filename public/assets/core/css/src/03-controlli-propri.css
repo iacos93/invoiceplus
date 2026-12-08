@@ -52,7 +52,7 @@
 .ip-select.is-open .ip-select__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-select__control:disabled {
   background-color: var(--ip-bg);
@@ -128,7 +128,7 @@
 .ip-select-panel__input:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-select-panel__list {
   max-height: 260px;
@@ -361,7 +361,7 @@
 .ip-file.is-focused .ip-file__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
 }
 .ip-file__control:disabled {
   background-color: var(--ip-bg);

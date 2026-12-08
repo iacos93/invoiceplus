@@ -840,6 +840,8 @@ return array (
   'all_year' => 'Anno intero',
   'all_months' => 'Tutti i mesi',
   'all_years' => 'Tutti gli anni',
+  'switch_company' => 'Cambia azienda',
+  'all_years_short' => 'Tutti',
   'payments_none_in_period' => 'Nessun incasso in %s.',
   'payments_clear_period' => 'Togli il periodo',
   'amounts' => 'Importi',
@@ -2156,4 +2158,7 @@ return array (
   'direction' => 'Verso',
   'add_rule' => 'Aggiungi regola',
   'matched' => 'Abbinato',
+  'auto_match_short' => 'Abbinamento automatico',
+  'amount_only' => 'Solo importo',
+  'classify_hint' => 'Non è un documento: classifica',
 );

@@ -180,21 +180,21 @@ final class YearFilterTest extends CIUnitTestCase
     // Aiuti
     // -----------------------------------------------------------------
 
-    /** Anni segnati come `selected` nella tendina dell'anno in sidebar. */
+    /** Anni segnati come attivi nel menu dell'anno in topbar. */
     private function anniSelezionati(string $html): array
     {
         $this->assertSame(
             1,
-            preg_match('/<select name="year" id="ip-context-year".*?<\/select>/s', $html, $trovato),
-            'Tendina dell\'anno non trovata nella barra laterale'
+            preg_match('/<div class="dropdown-menu dropdown-menu-end ip-year-menu__list">.*?<\/div>/s', $html, $trovato),
+            'Menu dell\'anno non trovato nella barra in alto'
         );
 
-        preg_match_all('/<option value="(\d+)"\s*(selected)?/', $trovato[0], $opzioni, PREG_SET_ORDER);
+        preg_match_all('/name="year" value="(\d+)" class="dropdown-item( active)?"/', $trovato[0], $opzioni, PREG_SET_ORDER);
 
         $selezionati = [];
 
         foreach ($opzioni as $opzione) {
-            if (($opzione[2] ?? '') === 'selected') {
+            if (($opzione[2] ?? '') === ' active') {
                 $selezionati[] = (int) $opzione[1];
             }
         }
