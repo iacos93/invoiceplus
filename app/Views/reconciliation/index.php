@@ -71,7 +71,10 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             data-placeholder="<?= esc(trans('no_account_selected', '', 'Nessun conto specifico'), 'attr') ?>">
                         <option value=""><?= trans('no_account_selected', '', 'Nessun conto specifico') ?></option>
                         <?php foreach ($accounts as $account): ?>
-                            <option value="<?= (int) $account['bank_account_id'] ?>"><?= esc($account['bank_account_name']) ?></option>
+                            <?php /* Il conto predefinito è già scelto: un movimento
+                                     senza conto non compare in Prima nota né nel
+                                     saldo, e dimenticarlo costava un reimport. */ ?>
+                            <option value="<?= (int) $account['bank_account_id'] ?>"<?= db_bool($account['bank_account_is_default'] ?? false) ? ' selected' : '' ?>><?= esc($account['bank_account_name']) ?></option>
                         <?php endforeach; ?>
                     </select>
 
