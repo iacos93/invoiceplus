@@ -43,6 +43,13 @@ class UploadGuard
      */
     public const KIND_STATEMENT = 'statement';
 
+    /**
+     * Archivio completo esportato da un altro gestionale (InvoiceArchiveImporter):
+     * PDF e fogli di calcolo insieme alle fatture, quindi molto più grande di
+     * un lotto. Solo gli XML vengono decompressi, con limiti propri.
+     */
+    public const KIND_ARCHIVE = 'archive';
+
     /* --------------------------------------------------------- limiti */
 
     /**
@@ -62,6 +69,7 @@ class UploadGuard
         self::KIND_PDF        => 10 * 1024 * 1024,
         self::KIND_ATTACHMENT => 10 * 1024 * 1024,
         self::KIND_STATEMENT  => 10 * 1024 * 1024,
+        self::KIND_ARCHIVE    => 200 * 1024 * 1024,
     ];
 
     /* ----------------------------------------------------- estensioni */
@@ -78,6 +86,7 @@ class UploadGuard
         self::KIND_PDF        => ['pdf'],
         self::KIND_ATTACHMENT => ['gif', 'jpg', 'jpeg', 'png', 'pdf', 'txt', 'xml'],
         self::KIND_STATEMENT  => ['csv', 'txt', 'cbi', 'dat', 'xlsx'],
+        self::KIND_ARCHIVE    => ['zip', 'xml', 'p7m'],
     ];
 
     /* --------------------------------------------------------- MIME */

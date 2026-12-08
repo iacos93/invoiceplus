@@ -562,6 +562,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
 
     // --- Modulo: import (porting da CI3) ---
     $routes->get('import', 'Import::index');
+    $routes->get('import/archive', 'ImportArchive::index');
+    $routes->post('import/archive', 'ImportArchive::run');
     $routes->get('import/form', 'Import::form');
     $routes->post('import/form', 'Import::form');
     $routes->get('import/template/(:segment)', 'Import::template/$1');

@@ -396,6 +396,7 @@
                     ['management/assign', trans('management_assign', '', 'Assegna voci')],
                 ]],
                 ['imports_exports', 'fa-solid fa-right-left', trans('imports_exports', '', 'Importa / Esporta'), [
+                    ['import/archive', trans('import_archive', '', 'Importa archivio fatture')],
                     ['import', trans('import_data', '', 'Importa CSV')],
                     ['exports', trans('exports', '', 'Esporta')],
                 ]],
