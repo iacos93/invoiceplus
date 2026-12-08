@@ -4266,7 +4266,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 3px;
+  height: 2px;
   background: linear-gradient(90deg, #2181CE, #429AE1);
   transform: scaleX(0);
   transform-origin: left;

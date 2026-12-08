@@ -24,6 +24,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
 
 ### Modificato
+- **Barra di caricamento più sottile.** La striscia blu che corre sotto la barra in alto mentre la pagina si carica passa da 3 a 2 pixel.
 - **«Codice destinatario SDI».** Il campo del codice destinatario nei dati dell'azienda, del cliente e del fornitore si chiama ora «Codice destinatario SDI».
 - **Barra in alto più leggera su telefono.** Sotto i 576px restano menu, ricerca e il riquadro anno · utente, senza marchio, icona del calendario e frecce: la ricerca non è più ridotta a una lettera.
 - **Spiegazioni dei campi dietro la «i».** Nei moduli i testi d'aiuto lunghi sotto i campi non occupano più spazio: accanto all'etichetta c'è una «i» che li mostra in un fumetto al passaggio del mouse, con la tastiera o al tocco. Le note brevi e i messaggi di stato restano visibili. Il fumetto non viene tagliato dai bordi della card: si apre sotto la «i», o sopra se sotto non c'è posto.
