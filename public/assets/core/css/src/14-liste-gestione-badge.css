@@ -49,7 +49,6 @@
      base della riga: senza recuperarli l'icona resta appesa sotto il centro
      delle cifre. */
   vertical-align: 4px;
-  cursor: help;
 }
 
 /* Scissione dei pagamenti accanto al saldo: su una fattura PA l'IVA la versa
@@ -71,14 +70,17 @@
   color: var(--ip-text-muted);
   vertical-align: 1px;
   white-space: nowrap;
-  cursor: help;
 }
+
+/* Icona importata, SP e NC: nessun cursore «?». Sono segni da leggere, non
+   comandi, e il punto interrogativo faceva pensare a un aiuto da aprire;
+   il suggerimento (title) compare lo stesso al passaggio del mouse. */
 
 /* Tipo «Nota di credito» accanto al numero: stesso disegno del tag SP, nel
    tono del pericolo perché importi e saldo della riga sono negativi. */
 .ip-credit-tag {
   display: inline-block;
-  margin-left: var(--ip-space-3);
+  margin-left: var(--ip-space-2);
   padding: 0 4px;
   border: 1px solid var(--ip-danger-text);
   font-family: var(--ip-mono);
@@ -89,7 +91,6 @@
   color: var(--ip-danger-text);
   vertical-align: 1px;
   white-space: nowrap;
-  cursor: help;
 }
 
 /* Tracciamento email nella lista: sotto il numero, così l'icona non allarga
@@ -934,6 +935,22 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
    diventava più alta delle altre. */
 @media (min-width: 576px) {
   .ip-table-card tbody td[data-cell="number"] { white-space: nowrap; }
+}
+
+/* Stessa distanza fra numero, sigla NC e icona SdI. La larghezza minima di
+   24px del link allungava i numeri corti come «1» con uno spazio vuoto dopo
+   la cifra. Il bersaglio di 24px resta, ma disegnato da un ::after
+   trasparente centrato sul numero (regola «Touch size without layout
+   shift»): con un numero più largo di 24px l'::after coincide col link. */
+.ip-table-card tbody td[data-cell="number"] > a {
+  position: relative;
+  min-width: 0;
+}
+.ip-table-card tbody td[data-cell="number"] > a::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: min(0px, calc(50% - 12px));
 }
 
 /* Il link del numero documento ha già il suo padding verticale (bersaglio di
