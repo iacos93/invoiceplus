@@ -1,0 +1,256 @@
+<?php
+
+use App\Models\InvoiceAmountModel;
+use App\Models\ItemAmountModel;
+use App\Services\ReconciliationService;
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Test\CIUnitTestCase;
+
+/**
+ * Le scritture della riconciliazione sul database vero: pagamenti creati,
+ * saldi ricalcolati, collegamenti, annullamento che toglie esattamente quello
+ * che era stato messo, regole e abbinamento automatico all'import.
+ *
+ * Ogni test gira in una transazione chiusa con rollback; i dati sono creati
+ * qui, fittizi.
+ *
+ * @internal
+ */
+final class ReconciliationServiceTest extends CIUnitTestCase
+{
+    private const DB_COPY = 'invoiceplane_posttest';
+
+    private ?BaseConnection $testDb = null;
+
+    /** @var array<string, mixed> */
+    private array $originalTests = [];
+
+    private int $cliente = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $config = config('Database');
+
+        $this->originalTests       = $config->tests;
+        $config->tests             = $config->default;
+        $config->tests['database'] = getenv('IP_PDF_TEST_DB') ?: self::DB_COPY;
+
+        $this->resetConnections();
+
+        try {
+            $this->testDb = \Config\Database::connect();
+            $this->testDb->query('SELECT link_id FROM ip_bank_transaction_links LIMIT 1');
+        } catch (\Throwable $e) {
+            $this->restoreConnections();
+
+            $this->markTestSkipped('Copia del database non aggiornata: ' . $config->tests['database']);
+        }
+
+        $_SESSION['active_company_id'] = 1;
+        helper(['ip_helpers', 'setting']);
+
+        $this->testDb->transBegin();
+
+        $this->testDb->table('ip_bank_rules')->where('company_id', 1)->delete();
+        $this->testDb->table('ip_clients')->insert([
+            'client_name' => 'Cliente Riconciliazione Esempio', 'client_active' => 1, 'company_id' => 1,
+        ]);
+        $this->cliente = (int) $this->testDb->insertID();
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->testDb !== null && $this->testDb->transDepth > 0) {
+            $this->testDb->transRollback();
+        }
+
+        $this->restoreConnections();
+
+        parent::tearDown();
+    }
+
+    public function testUnBonificoSaldaDueFattureEAnnullareLeRiapre(): void
+    {
+        $prima   = $this->fattura('RIC-TEST/901', 122.0, '2026-03-01');
+        $seconda = $this->fattura('RIC-TEST/902', 244.0, '2026-03-05');
+        $mov     = $this->movimento(366.0, 'SALDO FATT RIC-TEST/901 RIC-TEST/902');
+        $service = new ReconciliationService();
+
+        $this->assertNull($service->attach($mov, ['invoice:' . $prima, 'invoice:' . $seconda]));
+
+        $this->assertSame(0.0, $this->saldo($prima));
+        $this->assertSame(0.0, $this->saldo($seconda));
+        $this->assertCount(2, $this->collegamenti($mov));
+
+        $riga = $this->rilettura($mov);
+        $this->assertTrue(db_bool($riga['is_reconciled']));
+        $this->assertSame($prima, (int) $riga['invoice_id'], 'Il primo documento resta su invoice_id');
+
+        $esito = $service->detach($riga);
+
+        $this->assertTrue($esito['ok']);
+        $this->assertSame(2, $esito['reverted']);
+        $this->assertSame(122.0, $this->saldo($prima));
+        $this->assertSame(244.0, $this->saldo($seconda));
+        $this->assertCount(0, $this->collegamenti($mov));
+        $this->assertFalse(db_bool($this->rilettura($mov)['is_reconciled']));
+    }
+
+    public function testUnDocumentoDiUnAltraAziendaNonSiAbbinaENienteSiScrive(): void
+    {
+        $mia   = $this->fattura('RIC-TEST/903', 100.0, '2026-03-01');
+        $altra = $this->fattura('RIC-TEST/904', 100.0, '2026-03-01');
+        $this->testDb->table('ip_invoices')->where('invoice_id', $altra)->update(['company_id' => 999999]);
+        $mov = $this->movimento(200.0, 'BONIFICO');
+
+        $errore = (new ReconciliationService())->attach($mov, ['invoice:' . $mia, 'invoice:' . $altra]);
+
+        $this->assertNotNull($errore);
+        $this->assertSame(100.0, $this->saldo($mia), 'Nessun pagamento a metà sulla fattura buona');
+        $this->assertCount(0, $this->collegamenti($mov));
+    }
+
+    public function testImportAbbinaInAutomaticoSoloIlMovimentoCerto(): void
+    {
+        $fattura = $this->fattura('RIC-TEST/905', 122.0, '2026-03-01');
+
+        $esito = (new ReconciliationService())->import([
+            ['date' => '2026-03-20', 'amount' => 122.0, 'description' => 'BONIFICO SALDO FATT RIC-TEST/905'],
+            ['date' => '2026-03-21', 'amount' => 122.0, 'description' => 'BONIFICO CLIENTE SENZA RIFERIMENTI 7Q'],
+        ], null, true);
+
+        $this->assertSame(2, $esito['imported']);
+        $this->assertSame(1, $esito['auto']);
+        $this->assertSame(0, $esito['auto_failed']);
+        $this->assertSame(0.0, $this->saldo($fattura));
+
+        $auto = $this->testDb->table('ip_bank_transactions')
+            ->where('invoice_id', $fattura)->get()->getRowArray();
+        $this->assertTrue(db_bool($auto['is_auto_matched']), 'Segnato come automatico, da controllare');
+    }
+
+    public function testSenzaAbbinamentoAutomaticoNonSiTocca(): void
+    {
+        $fattura = $this->fattura('RIC-TEST/906', 122.0, '2026-03-01');
+
+        $esito = (new ReconciliationService())->import([
+            ['date' => '2026-03-20', 'amount' => 122.0, 'description' => 'BONIFICO SALDO FATT RIC-TEST/906'],
+        ], null, false);
+
+        $this->assertSame(0, $esito['auto']);
+        $this->assertSame(122.0, $this->saldo($fattura));
+    }
+
+    public function testLeRegoleClassificanoMaNonUnIncassoCitato(): void
+    {
+        $this->fattura('RIC-TEST/907', 50.0, '2026-03-01');
+        $this->testDb->table('ip_bank_rules')->insert([
+            'rule_pattern' => 'COMMISSIONI', 'rule_direction' => 'any', 'rule_label' => 'Commissioni bancarie', 'company_id' => 1,
+        ]);
+
+        $esito = (new ReconciliationService())->import([
+            ['date' => '2026-03-20', 'amount' => -3.5, 'description' => 'COMMISSIONI BONIFICO 7Q'],
+            ['date' => '2026-03-20', 'amount' => 48.0, 'description' => 'FATT RIC-TEST/907 COMMISSIONI DEDOTTE'],
+        ], null, false);
+
+        $this->assertSame(1, $esito['classified']);
+
+        $classificato = $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_description', 'COMMISSIONI BONIFICO 7Q')->get()->getRowArray();
+        $this->assertSame('Commissioni bancarie', $classificato['transaction_label']);
+        $this->assertTrue(db_bool($classificato['is_reconciled']));
+
+        $incasso = $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_description', 'FATT RIC-TEST/907 COMMISSIONI DEDOTTE')->get()->getRowArray();
+        $this->assertFalse(db_bool($incasso['is_reconciled']), 'Cita una fattura: resta da abbinare');
+
+        $annullato = (new ReconciliationService())->detach($classificato);
+        $this->assertTrue($annullato['ok']);
+        $this->assertNull($this->rilettura($classificato)['transaction_label']);
+    }
+
+    // -----------------------------------------------------------------
+    // Aiuti
+    // -----------------------------------------------------------------
+
+    private function fattura(string $numero, float $importo, string $data): int
+    {
+        $this->testDb->table('ip_invoices')->insert([
+            'user_id'              => 1,
+            'client_id'            => $this->cliente,
+            'invoice_group_id'     => 1,
+            'invoice_status_id'    => 2,
+            'invoice_date_created' => $data,
+            'invoice_date_due'     => $data,
+            'invoice_number'       => $numero,
+            'invoice_url_key'      => md5($numero),
+            'company_id'           => 1,
+        ]);
+        $id = (int) $this->testDb->insertID();
+
+        $this->testDb->table('ip_invoice_items')->insert([
+            'invoice_id' => $id, 'item_name' => 'Servizio di prova', 'item_quantity' => 1,
+            'item_price' => $importo, 'item_order' => 1,
+        ]);
+
+        (new ItemAmountModel())->calculate((int) $this->testDb->insertID());
+        (new InvoiceAmountModel())->calculate($id);
+
+        return $id;
+    }
+
+    private function movimento(float $importo, string $causale): array
+    {
+        $this->testDb->table('ip_bank_transactions')->insert([
+            'transaction_date'        => '2026-03-20',
+            'transaction_amount'      => $importo,
+            'transaction_description' => $causale,
+            'transaction_hash'        => hash('sha256', $causale . microtime()),
+            'is_reconciled'           => false,
+            'company_id'              => 1,
+        ]);
+
+        return $this->rilettura(['transaction_id' => (int) $this->testDb->insertID()]);
+    }
+
+    private function rilettura(array $movimento): array
+    {
+        return $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_id', (int) $movimento['transaction_id'])->get()->getRowArray();
+    }
+
+    private function collegamenti(array $movimento): array
+    {
+        return $this->testDb->table('ip_bank_transaction_links')
+            ->where('transaction_id', (int) $movimento['transaction_id'])->get()->getResultArray();
+    }
+
+    private function saldo(int $fattura): float
+    {
+        return round((float) $this->testDb->table('ip_invoice_amounts')
+            ->where('invoice_id', $fattura)->get()->getRow('invoice_balance'), 2);
+    }
+
+    private function resetConnections(): void
+    {
+        $ref = new ReflectionClass(\CodeIgniter\Database\Config::class);
+
+        // Chiuse prima di dimenticarle: aperte resterebbero vive fino alla
+        // fine della suite ed esaurirebbero le connessioni di MariaDB.
+        foreach ($ref->getProperty('instances')->getValue() as $connection) {
+            $connection->close();
+        }
+
+        $ref->getProperty('instances')->setValue(null, []);
+        $ref->getProperty('factory')->setValue(null, null);
+    }
+
+    private function restoreConnections(): void
+    {
+        config('Database')->tests = $this->originalTests;
+
+        $this->resetConnections();
+    }
+}

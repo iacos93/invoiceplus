@@ -5,10 +5,15 @@ namespace App\Libraries;
 /**
  * Lettura di un estratto conto.
  *
- * Due formati, che coprono quasi tutte le banche italiane:
+ * Tre formati, che coprono quasi tutte le banche italiane:
  *   - CSV      quello che si scarica dall'home banking; le colonne cambiano da
  *              banca a banca, quindi si riconoscono dall'intestazione
  *   - CAMT.053 lo standard ISO 20022, uguale ovunque
+ *   - CBI      la rendicontazione "RH" a record fissi del remote banking
+ *              (CbiStatementParser)
+ *   - XLSX     il foglio Excel delle banche che esportano solo così; le
+ *              righe passano per lo stesso riconoscimento delle colonne del
+ *              CSV (XlsxReader)
  *
  * Ritorna sempre movimenti normalizzati: importo positivo in entrata, negativo
  * in uscita, così a valle non serve sapere da dove arrivano.
@@ -35,9 +40,24 @@ class StatementImporter
     /** Intestazioni riconosciute, in minuscolo e senza accenti. */
     private const DATE_HEADERS = ['data', 'data operazione', 'data contabile', 'date', 'booking date', 'data valuta'];
     private const DESC_HEADERS = ['descrizione', 'causale', 'descrizione operazione', 'description', 'dettagli', 'note'];
-    private const AMOUNT_HEADERS = ['importo', 'amount', 'importo (eur)', 'valore'];
-    private const DEBIT_HEADERS = ['uscite', 'dare', 'addebiti', 'debit'];
-    private const CREDIT_HEADERS = ['entrate', 'avere', 'accrediti', 'credit'];
+    private const AMOUNT_HEADERS = ['importo', 'amount', 'importo (eur)', 'valore', 'importo totale eur', 'importo totale', 'importo eur'];
+    private const DEBIT_HEADERS = ['uscite', 'dare', 'addebiti', 'debit', 'debito', 'debito eur'];
+    private const CREDIT_HEADERS = ['entrate', 'avere', 'accrediti', 'credit', 'credito', 'credito eur'];
+
+    /**
+     * Controparte in una colonna a sé (ordinante, beneficiario, esercente):
+     * finisce nella descrizione, perché spesso è l'unica cosa che dice di chi
+     * è il movimento — negli estratti della carta la descrizione è vuota e
+     * l'esercente sta solo qui — ed è su quel testo che lavorano le regole.
+     */
+    /**
+     * Seconda colonna di descrizione: le banche mettono il riferimento del
+     * bonifico (numero di fattura compreso) qui e non nella descrizione
+     * breve, che dice solo "BONIFICO A VOSTRO FAVORE".
+     */
+    private const EXTRA_DESC_HEADERS = ['descrizione estesa', 'causale estesa', 'informazioni aggiuntive', 'dettaglio operazione'];
+
+    private const COUNTERPARTY_HEADERS = ['controparte', 'beneficiario', 'ordinante', 'counterparty', 'esercente'];
 
     /**
      * @return list<array{date: string, amount: float, description: string}>
@@ -60,6 +80,10 @@ class StatementImporter
             return [];
         }
 
+        if (XlsxReader::looks($path)) {
+            return $this->rowsToMovements((new XlsxReader())->rows($path));
+        }
+
         $raw = (string) @file_get_contents($path);
 
         if (trim($raw) === '') {
@@ -68,6 +92,10 @@ class StatementImporter
 
         if (stripos($raw, '<Document') !== false || stripos($raw, 'BkToCstmrStmt') !== false) {
             return $this->parseCamt($raw);
+        }
+
+        if (CbiStatementParser::looks($raw)) {
+            return (new CbiStatementParser())->parse($raw);
         }
 
         return $this->parseCsv($raw);
@@ -148,23 +176,35 @@ class StatementImporter
         fwrite($handle, $raw);
         rewind($handle);
 
+        $rows = [];
+
+        while (($row = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
+            if ($row !== [null]) {
+                $rows[] = $row;
+            }
+        }
+
+        fclose($handle);
+
+        return $this->rowsToMovements($rows);
+    }
+
+    /**
+     * Righe di tabella (da CSV o da foglio Excel) → movimenti. Molte banche
+     * mettono righe decorative (intestatario, saldi, filtri) prima
+     * dell'intestazione vera: si cerca finché non la si trova.
+     *
+     * @param iterable<array<int, mixed>> $rows
+     * @return list<array{date: string, amount: float, description: string}>
+     */
+    private function rowsToMovements(iterable $rows): array
+    {
         $map       = null;
         $movements = [];
 
-        while (($row = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
-            if ($row === [null]) {
-                continue;
-            }
-
+        foreach ($rows as $row) {
             if ($map === null) {
                 $map = $this->mapColumns($row);
-
-                // Molte banche mettono righe di intestazione decorative prima
-                // di quella vera: si continua a cercare finché non si trova.
-                if ($map === null) {
-                    continue;
-                }
-
                 continue;
             }
 
@@ -175,13 +215,11 @@ class StatementImporter
             }
         }
 
-        fclose($handle);
-
         return $movements;
     }
 
     /**
-     * @return array{date: int, description: int, amount: int|null, debit: int|null, credit: int|null}|null
+     * @return array{date: int, description: int, counterparty: int|null, extra: int|null, amount: int|null, debit: int|null, credit: int|null}|null
      */
     private function mapColumns(array $header): ?array
     {
@@ -218,8 +256,10 @@ class StatementImporter
 
         return [
             'date'        => $date,
-            'description' => $find(self::DESC_HEADERS) ?? $date,
-            'amount'      => $amount,
+            'description'  => $find(self::DESC_HEADERS) ?? $date,
+            'counterparty' => $find(self::COUNTERPARTY_HEADERS),
+            'extra'        => $find(self::EXTRA_DESC_HEADERS),
+            'amount'       => $amount,
             'debit'       => $debit,
             'credit'      => $credit,
         ];
@@ -250,10 +290,20 @@ class StatementImporter
             return null;
         }
 
+        $description = trim((string) ($row[$map['description']] ?? ''));
+
+        foreach (['extra', 'counterparty'] as $column) {
+            $more = $map[$column] !== null ? trim((string) ($row[$map[$column]] ?? '')) : '';
+
+            if ($more !== '' && stripos($description, $more) === false) {
+                $description = $description === '' ? $more : $description . ' — ' . $more;
+            }
+        }
+
         return [
             'date'        => $date,
             'amount'      => round($amount, 2),
-            'description' => trim((string) ($row[$map['description']] ?? '')),
+            'description' => $description,
         ];
     }
 
@@ -261,6 +311,13 @@ class StatementImporter
     private function normalizeDate(string $value): ?string
     {
         $value = trim($value);
+
+        // Numero seriale di Excel (giorni dal 30/12/1899, ore nei decimali):
+        // così arrivano le date lette da un .xlsx. L'intervallo tiene fuori
+        // gli importi e i numeri di conto.
+        if (preg_match('/^(\d{5})(\.\d+)?$/', $value, $m) && (int) $m[1] >= 30000 && (int) $m[1] <= 80000) {
+            return gmdate('Y-m-d', (int) gmmktime(0, 0, 0, 12, 30 + (int) $m[1], 1899));
+        }
 
         if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $value, $m)) {
             return checkdate((int) $m[2], (int) $m[3], (int) $m[1])

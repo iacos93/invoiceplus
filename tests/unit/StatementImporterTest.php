@@ -165,4 +165,31 @@ XML;
         $this->assertSame([], $this->leggi("Colonna uno;Colonna due\n1;2\n"), 'Senza intestazione riconoscibile non si inventa nulla');
         $this->assertSame([], (new StatementImporter())->parse('/percorso/che/non/esiste.csv', 'x.csv'));
     }
+
+    /**
+     * Esportazione con colonne Debito/Credito, importo totale firmato,
+     * controparte a parte e righe di saldo senza data (dati fittizi).
+     */
+    public function testColonneDebitoCreditoEControparte(): void
+    {
+        $csv = "ABI Code,Metodo,Data operazione,Data valuta,Descrizione,Controparte,Divisa,Debito,Credito,Importo totale EUR,Note\n"
+            . ",,,,Saldo al 01/11/2026,,,,,1000.00,\n"
+            . "48,Bonifico in ingresso,12/11/2026,12/11/2026,\"Pagamento Fattura n.44 del 09/11/2026\",Istituto Comprensivo Esempio,EUR,,966,966,\n"
+            . ",SDD,13/11/2026,13/11/2026,ADD.DIRETTO SEPA,,EUR,23.67,,-23.67,\n"
+            . ",,,,Saldo al 30/11/2026,,,,,1942.33,\n";
+
+        $this->assertSame([
+            ['date' => '2026-11-12', 'amount' => 966.0, 'description' => 'Pagamento Fattura n.44 del 09/11/2026 — Istituto Comprensivo Esempio'],
+            ['date' => '2026-11-13', 'amount' => -23.67, 'description' => 'ADD.DIRETTO SEPA'],
+        ], $this->leggi($csv));
+    }
+
+    /** Estratto della carta: descrizione vuota, l'esercente è solo nella controparte. */
+    public function testDescrizioneVuotaPrendeLaControparte(): void
+    {
+        $csv = "Metodo,Data operazione,Data valuta,Controparte,Descrizione,Divisa,Debito EUR,Credito EUR,Importo totale EUR\n"
+            . "Spesa carta,02/11/2026,02/11/2026,NEGOZIO ESEMPIO - MILANO,,,167,,-167\n";
+
+        $this->assertSame([['date' => '2026-11-02', 'amount' => -167.0, 'description' => 'NEGOZIO ESEMPIO - MILANO']], $this->leggi($csv));
+    }
 }

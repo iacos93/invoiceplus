@@ -36,6 +36,13 @@ class UploadGuard
     /** Allegati generici ai documenti (immagini, PDF, testo, XML). */
     public const KIND_ATTACHMENT = 'attachment';
 
+    /**
+     * Estratti conto: CSV, rendicontazione CBI (.cbi, .dat o .txt) e il
+     * foglio Excel che alcune banche danno come unica esportazione. Il
+     * CAMT.053 resta un KIND_XML.
+     */
+    public const KIND_STATEMENT = 'statement';
+
     /* --------------------------------------------------------- limiti */
 
     /**
@@ -54,6 +61,7 @@ class UploadGuard
         self::KIND_XML        => 10 * 1024 * 1024,
         self::KIND_PDF        => 10 * 1024 * 1024,
         self::KIND_ATTACHMENT => 10 * 1024 * 1024,
+        self::KIND_STATEMENT  => 10 * 1024 * 1024,
     ];
 
     /* ----------------------------------------------------- estensioni */
@@ -69,6 +77,7 @@ class UploadGuard
         self::KIND_XML        => ['xml', 'zip', 'p7m'],
         self::KIND_PDF        => ['pdf'],
         self::KIND_ATTACHMENT => ['gif', 'jpg', 'jpeg', 'png', 'pdf', 'txt', 'xml'],
+        self::KIND_STATEMENT  => ['csv', 'txt', 'cbi', 'dat', 'xlsx'],
     ];
 
     /* --------------------------------------------------------- MIME */
@@ -109,6 +118,13 @@ class UploadGuard
         // semplice testo: il parser XML resta comunque l'ultima parola.
         'xml' => ['text/xml', 'application/xml', 'text/plain'],
         'zip' => ['application/zip', 'application/x-zip-compressed'],
+        // Rendicontazione CBI: testo a record fissi.
+        'cbi' => ['text/plain', 'application/octet-stream'],
+        'dat' => ['text/plain', 'application/octet-stream'],
+        // Un .xlsx è uno zip: finfo lo riconosce come foglio Excel o, sulle
+        // versioni vecchie della libreria, come zip generico. Il lettore
+        // controlla poi che dentro ci sia davvero un foglio.
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
         // I .p7m arrivano sia come CMS binari sia in base64 (alcuni
         // intermediari li consegnano così): in quest'ultimo caso finfo vede
         // solo testo. Il parser distingue comunque una busta vera da un .txt
@@ -122,7 +138,7 @@ class UploadGuard
     ];
 
     /** Estensioni per cui un MIME non riconosciuto si può ancora accettare. */
-    private const TEXT_EXTENSIONS = ['csv', 'txt'];
+    private const TEXT_EXTENSIONS = ['csv', 'txt', 'cbi', 'dat'];
 
     /**
      * Dimensione massima per tipo, in byte.

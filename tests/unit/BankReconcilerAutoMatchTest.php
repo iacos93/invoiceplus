@@ -1,0 +1,133 @@
+<?php
+
+use App\Libraries\BankReconciler;
+use CodeIgniter\Test\CIUnitTestCase;
+
+/**
+ * Abbinamento senza conferma e bonifici su più fatture.
+ *
+ * L'abbinamento automatico registra un incasso che nessuno ha guardato: deve
+ * scattare solo quando numero in causale e importo dicono la stessa cosa e
+ * nessun altro documento li contende. Ogni test qui sotto che si aspetta null
+ * è un caso in cui un abbinamento sbagliato sarebbe stato possibile.
+ *
+ * @internal
+ */
+final class BankReconcilerAutoMatchTest extends CIUnitTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        helper('ip_helpers');
+    }
+
+    private function fattura(int $id, string $numero, float $totale, float $saldo, string $data = '2026-03-01'): array
+    {
+        return [
+            'invoice_id'           => $id,
+            'invoice_number'       => $numero,
+            'invoice_total'        => $totale,
+            'invoice_balance'      => $saldo,
+            'invoice_date_created' => $data,
+            'invoice_status_id'    => 2,
+            'client_name'          => 'Cliente' . $id,
+            'client_surname'       => '',
+        ];
+    }
+
+    private function riconciliatore(array $fatture, array $spese = []): BankReconciler
+    {
+        $r = new BankReconciler();
+
+        foreach (['invoicesCache' => $fatture, 'expensesCache' => $spese] as $proprieta => $valore) {
+            (new ReflectionProperty(BankReconciler::class, $proprieta))->setValue($r, $valore);
+        }
+
+        return $r;
+    }
+
+    private function movimento(float $importo, string $causale, string $data = '2026-03-20'): array
+    {
+        return [
+            'transaction_amount'      => $importo,
+            'transaction_date'        => $data,
+            'transaction_description' => $causale,
+        ];
+    }
+
+    public function testNumeroEImportoCoincidonoSenzaAlternative(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(1, '2026/A/447', 122.0, 122.0),
+            $this->fattura(2, '2026/A/448', 122.0, 122.0),
+        ]);
+
+        $this->assertSame(['invoice:1'], $r->autoTargetsFor($this->movimento(122.0, 'BONIFICO SALDO FATT 2026/A/447')));
+    }
+
+    public function testSoloImportoNonBasta(): void
+    {
+        $r = $this->riconciliatore([$this->fattura(1, '2026/A/447', 122.0, 122.0)]);
+
+        $this->assertNull($r->autoTargetsFor($this->movimento(122.0, 'BONIFICO ROSSI')));
+    }
+
+    public function testSoloNumeroNonBasta(): void
+    {
+        $r = $this->riconciliatore([$this->fattura(1, '2026/A/447', 122.0, 122.0)]);
+
+        $this->assertNull($r->autoTargetsFor($this->movimento(100.0, 'ACCONTO FATT 447')), 'Un acconto va confermato a mano');
+    }
+
+    /** Il totale coincide ma il residuo no (c'era già un acconto): non è certo. */
+    public function testDeveChiudereIlResiduoNonIlTotale(): void
+    {
+        $r = $this->riconciliatore([$this->fattura(1, '2026/A/447', 122.0, 22.0)]);
+
+        $this->assertNull($r->autoTargetsFor($this->movimento(122.0, 'FATT 447')));
+    }
+
+    /** Due documenti citati, la somma non torna con nessuno dei due da solo esatto: resta all'utente. */
+    public function testDueDocumentiCitatiEUnoSoloEsattoNonDecide(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(1, '2026/A/447', 122.0, 122.0),
+            $this->fattura(2, '2026/A/448', 50.0, 50.0),
+        ]);
+
+        $this->assertNull($r->autoTargetsFor($this->movimento(122.0, 'FATT 447 E 448')));
+    }
+
+    public function testBonificoCheSaldaDueFatture(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(2, '2026/A/448', 244.0, 244.0, '2026-03-05'),
+            $this->fattura(1, '2026/A/447', 122.0, 122.0, '2026-03-01'),
+            $this->fattura(3, '2026/A/449', 366.0, 366.0),
+        ]);
+
+        $movimento = $this->movimento(366.0, 'SALDO FATTURE 447 E 448');
+        $primo     = $r->candidatesFor($movimento)[0];
+
+        $this->assertSame('multi', $primo['type'], 'La combinazione esatta passa davanti');
+        $this->assertSame(['invoice:1', 'invoice:2'], $primo['targets'], 'In ordine di data, la più vecchia per prima');
+        $this->assertSame(366.0, $primo['amount']);
+        $this->assertSame(['invoice:1', 'invoice:2'], $r->autoTargetsFor($movimento));
+    }
+
+    public function testCombinazioneCheNonTornaResta(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(1, '2026/A/447', 122.0, 122.0),
+            $this->fattura(2, '2026/A/448', 244.0, 244.0),
+        ]);
+
+        $candidati = $r->candidatesFor($this->movimento(300.0, 'FATT 447 448'));
+        $multi     = array_values(array_filter($candidati, static fn ($c) => $c['type'] === 'multi'));
+
+        $this->assertCount(1, $multi, 'Proposta come alternativa');
+        $this->assertFalse($multi[0]['exact']);
+        $this->assertNull($r->autoTargetsFor($this->movimento(300.0, 'FATT 447 448')));
+    }
+}

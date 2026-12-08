@@ -9,6 +9,17 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+**Da fare prima di aggiornare:** nulla; il deploy applica la migrazione della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili.
+
+### Aggiunto
+
+- **Riconciliazione: rendicontazione CBI.** Oltre a CSV e CAMT.053 si importa il file a record fissi «RH» del remote banking; la causale completa del record 63 (ordinante, riferimento della fattura) finisce nella descrizione del movimento.
+- **Riconciliazione: abbinamento automatico dei movimenti certi.** All'import (casella accesa di serie) un movimento si abbina da solo solo quando cita il numero del documento e ne chiude esattamente il residuo, senza altri documenti citati; resta segnato «automatico» fra gli abbinati e si annulla come gli altri.
+- **Riconciliazione: un bonifico su più fatture.** Se la causale cita due o più documenti, la proposta li raggruppa e ripartisce l'importo sui residui nell'ordine di data; con la somma esatta passa in cima. Annullare toglie tutti i pagamenti creati.
+- **Riconciliazione: estratti in Excel e più esportazioni CSV riconosciute.** Si importa direttamente il file .xlsx delle banche che esportano solo in Excel (come Intesa Sanpaolo), saltando le righe di intestatario e saldi e le operazioni non ancora contabilizzate. Si leggono le colonne «Debito», «Credito» e «Importo totale EUR»; «Descrizione estesa» e «Controparte» si aggiungono alla descrizione (negli estratti della carta, dove la descrizione è vuota, l'esercente diventa la descrizione). I file CBI con estensione .cbi o .dat ora vengono accettati.
+- **Riconciliazione: fatture con numero di una o due cifre.** «Fattura n.93» o «FT.9» ora trovano la fattura 93 o 9; prima un numero sotto le tre cifre non veniva mai riconosciuto. Un numero breve vale solo subito dopo la parola fattura, per non confonderlo con giorni e quantità.
+- **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
+
 ### Corretto
 
 - **«Fattura elettronica (SdI)» nel menu.** La pagina non aveva una voce nella barra laterale e si raggiungeva solo da un link interno; ora è in Impostazioni, dopo «Email e mittenti».

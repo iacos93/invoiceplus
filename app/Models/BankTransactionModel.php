@@ -17,6 +17,7 @@ class BankTransactionModel extends IpBaseModel
     protected $allowedFields = [
         'bank_account_id', 'transaction_date', 'transaction_amount', 'transaction_description',
         'transaction_hash', 'invoice_id', 'expense_id', 'is_reconciled',
+        'transaction_label', 'rule_id', 'is_auto_matched',
         'company_id',
     ];
 

@@ -160,6 +160,9 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('reconciliation/import', 'Reconciliation::import');
     $routes->post('reconciliation/match', 'Reconciliation::match');
     $routes->post('reconciliation/unmatch/(:num)', 'Reconciliation::unmatch/$1');
+    $routes->post('reconciliation/classify', 'Reconciliation::classify');
+    $routes->post('reconciliation/rules/save', 'Reconciliation::saveRule');
+    $routes->post('reconciliation/rules/delete/(:num)', 'Reconciliation::deleteRule/$1');
 
     // --- Modulo: expenses (ciclo passivo) ---
     $routes->get('expenses', 'Expenses::index');

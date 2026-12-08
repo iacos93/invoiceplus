@@ -69,7 +69,7 @@ class BankReconciler
      * l'importo (il confronto era solo su importi positivi) e una nota emessa
      * citata in causale veniva proposta per un incasso.
      *
-     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>}>
+     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>, open: float, mentioned: bool, exact: bool, targets?: list<string>}>
      */
     public function candidatesFor(array $transaction): array
     {
@@ -79,7 +79,111 @@ class BankReconciler
             ? array_merge($this->matchInvoices($transaction, $amount, 1), $this->matchExpenses($transaction, $amount, -1))
             : array_merge($this->matchExpenses($transaction, abs($amount), 1), $this->matchInvoices($transaction, abs($amount), -1));
 
-        return $this->best($candidates);
+        return $this->best(array_merge($candidates, $this->combinations($candidates, abs($amount))));
+    }
+
+    /**
+     * Dati che servono a valle oltre al punteggio: il residuo nel verso del
+     * movimento (per ripartire un bonifico su più documenti), se il numero è
+     * citato e se il movimento chiude esattamente il residuo.
+     *
+     * @param list<string> $reasons
+     * @return array{open: float, mentioned: bool, exact: bool}
+     */
+    private static function signals(array $reasons, float $open, float $amount): array
+    {
+        return [
+            'open'      => round($open, 2),
+            'mentioned' => in_array('numero documento nella causale', $reasons, true),
+            'exact'     => abs($open - $amount) <= self::AMOUNT_TOLERANCE,
+        ];
+    }
+
+    /**
+     * Un bonifico che salda più documenti: la causale ne cita due o più dello
+     * stesso tipo ("saldo fatt. 447 e 448"). Si propongono insieme, con i
+     * residui ripartiti nell'ordine; se la somma dei residui è l'importo del
+     * movimento la proposta passa davanti a quelle singole, altrimenti resta
+     * un'alternativa da valutare.
+     *
+     * Solo i documenti citati: combinare documenti per sola somma di importi
+     * troverebbe coincidenze fra fatture di clienti diversi.
+     *
+     * @param list<array<string, mixed>> $candidates
+     * @return list<array<string, mixed>>
+     */
+    private function combinations(array $candidates, float $amount): array
+    {
+        $combined = [];
+
+        foreach (['invoice', 'expense'] as $type) {
+            $mentioned = array_values(array_filter($candidates,
+                static fn ($c) => $c['type'] === $type && $c['mentioned'] && $c['open'] > 0));
+
+            if (count($mentioned) < 2) {
+                continue;
+            }
+
+            usort($mentioned, static fn ($a, $b) => strcmp((string) $a['date'], (string) $b['date']));
+
+            $open  = array_sum(array_column($mentioned, 'open'));
+            $exact = abs($open - $amount) <= self::AMOUNT_TOLERANCE;
+
+            $combined[] = [
+                'type'      => 'multi',
+                'id'        => 0,
+                'targets'   => array_map(static fn ($c) => $c['type'] . ':' . $c['id'], $mentioned),
+                'label'     => ($type === 'invoice' ? 'Fatture ' : 'Spese ')
+                    . implode(' + ', array_map(static fn ($c) => strtok((string) $c['label'], ' '), $mentioned)),
+                'date'      => (string) $mentioned[0]['date'],
+                'amount'    => round($open, 2),
+                // Sopra a ogni candidato singolo (al massimo 60+30+10) quando
+                // la somma torna, sotto quando non torna.
+                'score'     => $exact ? 110 : 65,
+                'reasons'   => $exact
+                    ? ['numeri dei documenti nella causale', 'somma dei residui corrispondente']
+                    : ['numeri dei documenti nella causale'],
+                'open'      => round($open, 2),
+                'mentioned' => true,
+                'exact'     => $exact,
+            ];
+        }
+
+        return $combined;
+    }
+
+    /**
+     * I documenti da abbinare senza chiedere, oppure null.
+     *
+     * Solo quando i due segnali forti dicono la stessa cosa e nessun altro
+     * documento li contende: il numero è citato in causale e il movimento
+     * chiude esattamente il residuo (di un documento o della combinazione
+     * citata), e nessun altro candidato è citato. Un dubbio qualsiasi lascia
+     * il movimento alla scelta dell'utente, perché un incasso sulla fattura
+     * sbagliata si scopre solo in quadratura.
+     *
+     * @return list<string>|null obiettivi "tipo:id"
+     */
+    public function autoTargetsFor(array $transaction): ?array
+    {
+        $candidates = $this->candidatesFor($transaction);
+        $best       = $candidates[0] ?? null;
+
+        if ($best === null || ! $best['mentioned'] || ! $best['exact']) {
+            return null;
+        }
+
+        $targets = $best['type'] === 'multi' ? $best['targets'] : [$best['type'] . ':' . $best['id']];
+
+        foreach (array_slice($candidates, 1) as $other) {
+            $otherTargets = $other['type'] === 'multi' ? $other['targets'] : [$other['type'] . ':' . $other['id']];
+
+            if ($other['mentioned'] && array_diff($otherTargets, $targets) !== []) {
+                return null;
+            }
+        }
+
+        return $targets;
     }
 
     /**
@@ -135,7 +239,7 @@ class BankReconciler
                 'amount'  => $total,
                 'score'   => $score,
                 'reasons' => $reasons,
-            ];
+            ] + self::signals($reasons, $balance * $sign, $amount);
         }
 
         return $candidates;
@@ -175,7 +279,7 @@ class BankReconciler
                 'amount'  => $total,
                 'score'   => $score,
                 'reasons' => $reasons,
-            ];
+            ] + self::signals($reasons, $open * $sign, $amount);
         }
 
         return $candidates;
@@ -255,8 +359,15 @@ class BankReconciler
         $parts  = self::words($number);
         $joined = implode('', $parts);
 
-        if ($parts === [] || strlen($joined) < 3) {
+        if ($parts === []) {
             return false;
+        }
+
+        // Numeri brevi ("93"): da soli coinciderebbero con giorni, mesi,
+        // quantità. Valgono solo subito dopo la parola fattura, con o senza
+        // "n."/"nr." in mezzo: "Fattura n.93", "FT.93", "FATT 7".
+        if (strlen($joined) < 3) {
+            return count($parts) === 1 && ctype_digit($parts[0]) && self::afterInvoiceWord($words, $parts[0]);
         }
 
         if (in_array($joined, $words, true)) {
@@ -281,6 +392,32 @@ class BankReconciler
             && count($progressives) === 1
             && strlen($progressives[0]) >= 3
             && in_array($progressives[0], $words, true);
+    }
+
+    private const INVOICE_WORDS = ['FATTURA', 'FATTURE', 'FATT', 'FT', 'FAT', 'INVOICE'];
+
+    private const NUMBER_WORDS = ['N', 'NR', 'NUM', 'NUMERO', 'NO'];
+
+    /** @param list<string> $words */
+    private static function afterInvoiceWord(array $words, string $number): bool
+    {
+        foreach ($words as $i => $word) {
+            if ($word !== $number || $i === 0) {
+                continue;
+            }
+
+            $before = $words[$i - 1];
+
+            if (in_array($before, self::NUMBER_WORDS, true) && $i >= 2) {
+                $before = $words[$i - 2];
+            }
+
+            if (in_array($before, self::INVOICE_WORDS, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

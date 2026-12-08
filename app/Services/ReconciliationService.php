@@ -1,0 +1,526 @@
+<?php
+
+namespace App\Services;
+
+use App\Libraries\BankReconciler;
+use App\Models\BankRuleModel;
+use App\Models\BankTransactionLinkModel;
+use App\Models\BankTransactionModel;
+use App\Models\ExpenseModel;
+use App\Models\InvoiceModel;
+use App\Models\PaymentModel;
+
+/**
+ * Le scritture della riconciliazione: importare i movimenti, abbinarli a uno
+ * o più documenti, classificarli con le regole, annullare.
+ *
+ * Ogni operazione su un movimento è atomica: il pagamento sulla fattura, il
+ * pagato della spesa, i collegamenti e lo stato del movimento vanno insieme o
+ * non vanno affatto. Una fattura "incassata" da un movimento rimasto aperto
+ * (o il contrario) è l'errore che la riconciliazione deve impedire, non
+ * produrre.
+ */
+final class ReconciliationService
+{
+    private BankTransactionModel $transactions;
+
+    private BankTransactionLinkModel $links;
+
+    public function __construct()
+    {
+        $this->transactions = new BankTransactionModel();
+        $this->links        = new BankTransactionLinkModel();
+    }
+
+    /* ------------------------------------------------------------ import */
+
+    /**
+     * Salva i movimenti nuovi, applica le regole e, se richiesto, abbina in
+     * automatico quelli certi (BankReconciler::autoTargetsFor()).
+     *
+     * L'inserimento è tutto o niente; ogni abbinamento automatico è invece una
+     * transazione a sé: se uno fallisce il movimento resta da abbinare e lo si
+     * conta, senza perdere l'import.
+     *
+     * @param list<array{date: string, amount: float, description: string}> $movements
+     * @return array{imported: int, skipped: int, classified: int, auto: int, auto_failed: int}|null null se l'inserimento è fallito
+     */
+    public function import(array $movements, ?int $accountId, bool $autoMatch): ?array
+    {
+        $result = ['imported' => 0, 'skipped' => 0, 'classified' => 0, 'auto' => 0, 'auto_failed' => 0];
+        $newIds = [];
+
+        $saved = $this->atomically(function () use ($movements, $accountId, &$result, &$newIds): bool {
+            foreach ($movements as $movement) {
+                $hash = $this->transactions->hashFor(
+                    $movement['date'], $movement['amount'], $movement['description'], $accountId);
+
+                // Estratti conto che si sovrappongono nel periodo sono la
+                // norma: senza l'impronta ogni reimport duplicherebbe i
+                // movimenti.
+                if ($this->transactions->existsByHash($hash)) {
+                    $result['skipped']++;
+                    continue;
+                }
+
+                $id = $this->transactions->insert([
+                    'bank_account_id'         => $accountId,
+                    'transaction_date'        => $movement['date'],
+                    'transaction_amount'      => $movement['amount'],
+                    'transaction_description' => $movement['description'],
+                    'transaction_hash'        => $hash,
+                    'is_reconciled'           => false,
+                    'is_auto_matched'         => false,
+                    // insert() non passa da saveRecord(), che assegnerebbe
+                    // l'azienda: senza, il movimento comparirebbe in tutte.
+                    'company_id'              => active_company_id(),
+                ], true);
+
+                if (! $id) {
+                    return false;
+                }
+
+                $newIds[] = (int) $id;
+                $result['imported']++;
+            }
+
+            return true;
+        });
+
+        if (! $saved) {
+            return null;
+        }
+
+        $result['classified'] = $this->applyRules($newIds);
+
+        if ($autoMatch) {
+            [$result['auto'], $result['auto_failed']] = $this->autoMatch($newIds);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<int> $ids movimenti appena importati
+     * @return array{0: int, 1: int} abbinati, falliti
+     */
+    private function autoMatch(array $ids): array
+    {
+        $reconciler = new BankReconciler();
+        $done       = 0;
+        $failed     = 0;
+
+        foreach ($ids as $id) {
+            $transaction = $this->transactions->findScoped($id);
+
+            if (! $transaction || db_bool($transaction['is_reconciled'])) {
+                continue;
+            }
+
+            $targets = $reconciler->autoTargetsFor($transaction);
+
+            if ($targets === null) {
+                continue;
+            }
+
+            if ($this->attach($transaction, $targets, true) === null) {
+                $done++;
+                // Residui e pagato sono cambiati: il movimento successivo deve
+                // vedere i documenti aggiornati, non quelli letti all'inizio.
+                $reconciler = new BankReconciler();
+            } else {
+                $failed++;
+            }
+        }
+
+        return [$done, $failed];
+    }
+
+    /* -------------------------------------------------------- abbinamento */
+
+    /**
+     * Abbina un movimento a uno o più documenti ("invoice:12", "expense:7").
+     *
+     * Con un solo documento l'intero importo va su quello, come sempre. Con
+     * più documenti l'importo si ripartisce nell'ordine dato sui residui
+     * (allocate()), e l'ultimo riceve quello che avanza.
+     *
+     * @param list<string> $targets
+     * @return string|null il motivo del rifiuto, null se abbinato
+     */
+    public function attach(array $transaction, array $targets, bool $auto = false): ?string
+    {
+        if (db_bool($transaction['is_reconciled'])) {
+            return 'Movimento già abbinato: annulla l\'abbinamento prima di collegarlo a un altro documento.';
+        }
+
+        $documents = $this->resolve($targets);
+
+        if ($documents === null) {
+            return 'Documento da abbinare non trovato in questa azienda: abbinamento non eseguito.';
+        }
+
+        $shares = self::allocate(abs((float) $transaction['transaction_amount']), array_column($documents, 'open'));
+
+        $ok = $this->atomically(function () use ($transaction, $documents, $shares, $auto): bool {
+            foreach ($documents as $i => $document) {
+                if ($shares[$i] <= 0) {
+                    continue;
+                }
+
+                $saved = $document['type'] === 'invoice'
+                    ? $this->payInvoice($transaction, $document['row'], $shares[$i])
+                    : $this->payExpense($transaction, $document['row'], $shares[$i]);
+
+                if (! $saved) {
+                    return false;
+                }
+            }
+
+            $first = $documents[0];
+
+            return $this->transactions->update((int) $transaction['transaction_id'], [
+                'invoice_id'        => $first['type'] === 'invoice' ? $first['id'] : null,
+                'expense_id'        => $first['type'] === 'expense' ? $first['id'] : null,
+                'transaction_label' => null,
+                'rule_id'           => null,
+                'is_reconciled'     => true,
+                'is_auto_matched'   => $auto,
+            ]);
+        });
+
+        return $ok ? null : 'Abbinamento non riuscito: nessuna modifica è stata salvata. Riprova.';
+    }
+
+    /**
+     * Ripartizione di un importo sui residui, nell'ordine: ognuno riceve al
+     * massimo il proprio residuo, l'ultimo tutto quello che resta (anche
+     * oltre, come accade con un solo documento). Un residuo già a zero non
+     * riceve niente finché c'è un documento dopo di lui.
+     *
+     * @param list<float> $opens
+     * @return list<float>
+     */
+    public static function allocate(float $amount, array $opens): array
+    {
+        $shares    = [];
+        $remaining = round($amount, 2);
+        $last      = count($opens) - 1;
+
+        foreach ($opens as $i => $open) {
+            $share     = $i === $last ? $remaining : min(max(round((float) $open, 2), 0.0), $remaining);
+            $shares[]  = round($share, 2);
+            $remaining = round($remaining - $share, 2);
+        }
+
+        return $shares;
+    }
+
+    /**
+     * Documenti nel perimetro dell'azienda, con il residuo nel verso del
+     * documento portato in positivo. Null se anche uno solo manca: un
+     * abbinamento a metà non si fa.
+     *
+     * @param list<string> $targets
+     * @return list<array{type: string, id: int, row: array<string, mixed>, open: float}>|null
+     */
+    private function resolve(array $targets): ?array
+    {
+        $documents = [];
+        $seen      = [];
+
+        foreach ($targets as $target) {
+            [$type, $id] = array_pad(explode(':', $target, 2), 2, '');
+            $id          = (int) $id;
+
+            if ($id <= 0 || isset($seen[$type . $id])) {
+                return null;
+            }
+            $seen[$type . $id] = true;
+
+            if ($type === 'invoice') {
+                $row = (new InvoiceModel())->getByIdScoped($id);
+                $open = $row ? abs((float) ($row['invoice_balance'] ?? 0)) : 0.0;
+            } elseif ($type === 'expense') {
+                $row = (new ExpenseModel())->findScoped($id);
+                $open = $row ? abs((float) $row['expense_total'] - (float) $row['expense_paid']) : 0.0;
+            } else {
+                return null;
+            }
+
+            if (! $row) {
+                return null;
+            }
+
+            $documents[] = ['type' => $type, 'id' => $id, 'row' => (array) $row, 'open' => $open];
+        }
+
+        return $documents === [] ? null : $documents;
+    }
+
+    /**
+     * Incasso: un pagamento sulla fattura, così saldo e report restano quelli
+     * di sempre. saveRecord() e non insert(), perché è lì che si ricalcolano
+     * gli importi della fattura.
+     */
+    private function payInvoice(array $transaction, array $invoice, float $share): bool
+    {
+        // Col segno del documento: una nota di credito si salda con un
+        // pagamento negativo, come fa il form pagamenti.
+        $amount    = round($share * InvoiceMath::documentSign((float) $invoice['invoice_total']), 2);
+        $paymentId = (int) (new PaymentModel())->saveRecord(null, [
+            'invoice_id'        => (int) $invoice['invoice_id'],
+            'payment_date'      => $transaction['transaction_date'],
+            'payment_amount'    => $amount,
+            'payment_note'      => 'Riconciliazione bancaria: ' . mb_substr((string) $transaction['transaction_description'], 0, 180),
+            'payment_method_id' => (int) ($invoice['payment_method'] ?? 0),
+        ]);
+
+        if ($paymentId <= 0) {
+            return false;
+        }
+
+        return (bool) $this->links->insert([
+            'transaction_id' => (int) $transaction['transaction_id'],
+            'link_type'      => 'invoice',
+            'document_id'    => (int) $invoice['invoice_id'],
+            'link_amount'    => $amount,
+            'payment_id'     => $paymentId,
+        ]);
+    }
+
+    /**
+     * Pagamento di una spesa: il pagato si muove verso il totale senza
+     * superarlo. Il collegamento registra lo spostamento effettivo, così
+     * l'annullamento toglie esattamente quello.
+     */
+    private function payExpense(array $transaction, array $expense, float $share): bool
+    {
+        $model = new ExpenseModel();
+        $total = (float) $expense['expense_total'];
+        $sign  = InvoiceMath::documentSign($total);
+        $paid  = (float) $expense['expense_paid'];
+        $new   = $paid + $share * $sign;
+        $new   = $sign < 0 ? max($new, $total) : min($new, $total);
+
+        // Il pagamento porta la data del movimento, non quella dell'abbinamento.
+        $model->paymentDate = substr((string) $transaction['transaction_date'], 0, 10);
+
+        if (! $model->update((int) $expense['expense_id'], ['expense_paid' => $new])) {
+            return false;
+        }
+
+        return (bool) $this->links->insert([
+            'transaction_id' => (int) $transaction['transaction_id'],
+            'link_type'      => 'expense',
+            'document_id'    => (int) $expense['expense_id'],
+            'link_amount'    => round($new - $paid, 2),
+            'payment_id'     => null,
+        ]);
+    }
+
+    /* ------------------------------------------------------- annullamento */
+
+    /**
+     * Disfa quello che l'abbinamento (o la classificazione) aveva fatto.
+     *
+     * @return array{ok: bool, reverted: int, missing: int} reverted: registrazioni tolte;
+     *         missing: abbinamenti precedenti all'introduzione dei collegamenti
+     *         il cui pagamento non si è ritrovato
+     */
+    public function detach(array $transaction): array
+    {
+        $reverted = 0;
+        $missing  = 0;
+
+        $ok = $this->atomically(function () use ($transaction, &$reverted, &$missing): bool {
+            foreach ($this->links->forTransaction((int) $transaction['transaction_id']) as $link) {
+                $done = $link['link_type'] === 'invoice'
+                    ? $this->unpayInvoice($transaction, $link)
+                    : $this->unpayExpense($link);
+
+                $done ? $reverted++ : $missing++;
+            }
+
+            $this->links->where('transaction_id', (int) $transaction['transaction_id'])->delete();
+
+            return $this->transactions->update((int) $transaction['transaction_id'], [
+                'invoice_id'        => null,
+                'expense_id'        => null,
+                'transaction_label' => null,
+                'rule_id'           => null,
+                'is_reconciled'     => false,
+                'is_auto_matched'   => false,
+            ]);
+        });
+
+        return ['ok' => $ok, 'reverted' => $ok ? $reverted : 0, 'missing' => $ok ? $missing : 0];
+    }
+
+    /**
+     * Il pagamento annotato nel collegamento, oppure, per gli abbinamenti
+     * fatti prima che si annotasse, quello che porta fattura, data, importo e
+     * la nota automatica: un incasso inserito a mano non ha quella nota e non
+     * viene mai toccato. delete() ricalcola il saldo della fattura.
+     */
+    private function unpayInvoice(array $transaction, array $link): bool
+    {
+        $payments = new PaymentModel();
+
+        if (! empty($link['payment_id'])) {
+            $payment = $payments->where('invoice_id', (int) $link['document_id'])
+                ->find((int) $link['payment_id']);
+        } else {
+            $payment = null;
+            $amount  = abs((float) $link['link_amount']);
+
+            foreach ($payments
+                ->where('invoice_id', (int) $link['document_id'])
+                ->where('payment_date', $transaction['transaction_date'])
+                ->like('payment_note', 'Riconciliazione bancaria:', 'after')
+                ->orderBy('payment_id', 'DESC')
+                ->findAll() as $candidate) {
+                if (abs(abs((float) $candidate['payment_amount']) - $amount) < 0.005) {
+                    $payment = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if (! $payment) {
+            return false;
+        }
+
+        return (bool) $payments->delete((int) $payment['payment_id']);
+    }
+
+    /** Il pagato torna indietro di quanto l'abbinamento lo aveva spostato, mai oltre lo zero. */
+    private function unpayExpense(array $link): bool
+    {
+        $model   = new ExpenseModel();
+        $expense = $model->findScoped((int) $link['document_id']);
+
+        if (! $expense) {
+            return false;
+        }
+
+        $sign = InvoiceMath::documentSign((float) $expense['expense_total']);
+        $paid = (float) $expense['expense_paid'] - (float) $link['link_amount'];
+
+        $model->update((int) $expense['expense_id'], [
+            'expense_paid' => $sign < 0 ? min($paid, 0) : max($paid, 0),
+        ]);
+
+        if (function_exists('invalidate_finance_cache')) {
+            invalidate_finance_cache();
+        }
+
+        return true;
+    }
+
+    /* ------------------------------------------------------------ regole */
+
+    /**
+     * Chiude un movimento che non è un documento, con un'etichetta.
+     */
+    public function classify(array $transaction, string $label, ?int $ruleId = null): bool
+    {
+        $label = trim($label);
+
+        if ($label === '' || db_bool($transaction['is_reconciled'])) {
+            return false;
+        }
+
+        return $this->transactions->update((int) $transaction['transaction_id'], [
+            'transaction_label' => mb_substr($label, 0, 100),
+            'rule_id'           => $ruleId,
+            'invoice_id'        => null,
+            'expense_id'        => null,
+            'is_reconciled'     => true,
+            'is_auto_matched'   => $ruleId !== null,
+        ]);
+    }
+
+    /**
+     * Applica le regole dell'azienda ai movimenti aperti: quelli indicati,
+     * oppure tutti (dopo che si è creata una regola).
+     *
+     * Un movimento che ha un documento candidato citato in causale non si
+     * classifica: "BONIFICO FATT 447 COMMISSIONI INCLUSE" è un incasso, non
+     * una commissione.
+     *
+     * @param list<int>|null $ids
+     * @return int movimenti classificati
+     */
+    public function applyRules(?array $ids = null): int
+    {
+        $rules = (new BankRuleModel())->getAllOrdered();
+
+        if ($rules === [] || $ids === []) {
+            return 0;
+        }
+
+        $query = $this->transactions->scopeToCompany()->where('is_reconciled', false);
+
+        if ($ids !== null) {
+            $query->whereIn('transaction_id', $ids);
+        }
+
+        $reconciler = new BankReconciler();
+        $count      = 0;
+
+        foreach ($query->findAll() as $transaction) {
+            $rule = BankRuleMatcher::match($rules, $transaction);
+
+            if ($rule === null) {
+                continue;
+            }
+
+            $mentioned = array_filter($reconciler->candidatesFor($transaction), static fn ($c) => $c['mentioned']);
+
+            if ($mentioned === []
+                && $this->classify($transaction, (string) $rule['rule_label'], (int) $rule['rule_id'])) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /* -------------------------------------------------------- transazioni */
+
+    /**
+     * Esegue $write in una transazione: commit solo se torna true e nessuna
+     * query è stata rifiutata, rollback su false, su eccezione e su
+     * transStatus() falso (una query respinta dentro una transazione non
+     * lancia).
+     */
+    private function atomically(callable $write): bool
+    {
+        $db    = db_connect();
+        $depth = $db->transDepth;
+
+        try {
+            if (! $db->transBegin()) {
+                return false;
+            }
+
+            if ($write() !== true || $db->transStatus() === false) {
+                throw new \RuntimeException('Scrittura di riconciliazione rifiutata');
+            }
+
+            return $db->transCommit();
+        } catch (\Throwable $e) {
+            while ($db->transDepth > $depth && $db->transRollback()) {
+            }
+
+            if ($depth === 0) {
+                $db->resetTransStatus();
+            }
+
+            log_message('error', 'Riconciliazione annullata: ' . $e->getMessage());
+
+            return false;
+        }
+    }
+}

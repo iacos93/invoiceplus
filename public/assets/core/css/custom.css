@@ -14500,6 +14500,54 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-recon-undo { color: var(--ip-text-muted); font-size: var(--ip-text-sm); text-decoration: none; padding: 0 var(--ip-space-3); }
 .ip-recon-undo:hover { color: var(--ip-danger-text); }
 .ip-recon-none { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin-right: auto; }
+/* Abbinamento fatto da Invoice+ (import o regola): si vede a colpo d'occhio
+   cosa l'utente non ha confermato di persona. */
+.ip-recon-auto {
+  font-size: var(--ip-text-xs);
+  font-weight: 600;
+  color: var(--ip-text-muted);
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius-sm);
+  padding: 0 var(--ip-space-2);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.ip-recon-matched { flex-wrap: wrap; }
+/* Classificazione: occupa la riga intera sotto il movimento, chiusa finché
+   non serve, per non far concorrere un'azione secondaria con l'abbinamento. */
+.ip-recon-classify { grid-column: 1 / -1; font-size: var(--ip-text-sm); }
+.ip-recon-classify > summary { cursor: pointer; color: var(--ip-text-muted); width: max-content; max-width: 100%; }
+.ip-recon-classify > summary:hover { color: var(--ip-text); }
+.ip-recon-classify[open] > summary { margin-bottom: var(--ip-space-4); }
+.ip-recon-classify__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto;
+  align-items: end;
+  gap: var(--ip-space-4);
+}
+.ip-recon-classify__form > div { min-width: 0; }
+.ip-recon-rules { list-style: none; margin: 0 0 var(--ip-space-6); padding: 0; }
+.ip-recon-rules > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ip-space-4);
+  padding: var(--ip-space-3) 0;
+  border-bottom: 1px solid var(--ip-border-soft);
+  overflow-wrap: anywhere;
+}
+.ip-statement-auto {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ip-space-3);
+  min-height: 0;
+  margin: 0;
+  padding-left: 0;
+  font-size: var(--ip-text-sm);
+}
+.ip-statement-auto .form-check-input { float: none; flex: 0 0 auto; margin: 0; }
+.ip-statement-auto .form-check-label { min-width: 0; }
 .ip-recon-empty {
   padding: var(--ip-space-9);
   text-align: center;
@@ -14517,6 +14565,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-recon-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--ip-space-5); padding: var(--ip-space-5); }
   .ip-recon-dir { display: none; }
   .ip-recon-amount { font-size: var(--ip-text-md); }
+  .ip-recon-classify__form { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* -----------------------------------------------------------------------------

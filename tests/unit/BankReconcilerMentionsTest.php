@@ -49,6 +49,25 @@ final class BankReconcilerMentionsTest extends CIUnitTestCase
     public function testNumeroSemplice(): void
     {
         $this->assertTrue($this->mentions('FATTURA N. 0447', '447'));
-        $this->assertFalse($this->mentions('FATTURA N. 44', '44'));
+    }
+
+    /**
+     * Le numerazioni semplici partono da 1: escludere i numeri sotto le tre
+     * cifre rendeva impossibile abbinare le prime 99 fatture dell'anno. Un
+     * numero breve vale però solo subito dopo la parola fattura, perché da
+     * solo coincide con giorni, mesi e quantità.
+     */
+    public function testNumeroBreveSoloDopoLaParolaFattura(): void
+    {
+        foreach (['FATTURA N. 44', 'Pagamento Fattura n.44 del 20/10/2026', 'SALDO FT.44', 'FATT 44', 'fattura nr 44'] as $causale) {
+            $this->assertTrue($this->mentions($causale, '44'), $causale);
+        }
+
+        foreach (['BONIFICO DEL 12/03/2026 44', 'QUANTITA 44 PEZZI', 'MAND. N. 44 CIG 01234', 'FATTURA N. 144', 'FATTURA 2026/44'] as $causale) {
+            $this->assertFalse($this->mentions($causale, '44'), $causale);
+        }
+
+        $this->assertTrue($this->mentions('Saldo fattura n. 9 del 19-11-2026', '9'));
+        $this->assertFalse($this->mentions('Fattura n. 9 del 19-11-2026', '19'), 'Il giorno della data non è il numero');
     }
 }

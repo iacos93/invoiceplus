@@ -43,7 +43,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         <div class="ip-doc-section__head">
             <span class="ip-doc-step"><i class="fa fa-solid fa-upload" aria-hidden="true"></i></span>
             <h2 class="ip-doc-section__title"><?= trans('import_statement', '', 'Importa estratto conto') ?></h2>
-            <span class="ip-doc-section__hint"><?= trans('statement_formats', '', 'CSV con intestazione oppure CAMT.053') ?></span>
+            <span class="ip-doc-section__hint"><?= trans('statement_formats', '', 'CSV o Excel, CAMT.053 o CBI') ?></span>
         </div>
         <div class="ip-doc-section__body">
             <?php /* Il caricamento non è una riga da aggiungere a una tabella:
@@ -59,10 +59,10 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                     <span class="ip-import-drop__icon"><i class="fa fa-solid fa-cloud-upload" aria-hidden="true"></i></span>
                     <span class="ip-import-drop__text">
                         <span class="ip-import-drop__title">Trascina qui l’estratto conto o <u>sfoglia</u></span>
-                        <span class="ip-import-drop__sub">CSV con intestazione oppure CAMT.053 (.xml) · un file per volta</span>
+                        <span class="ip-import-drop__sub">CSV o Excel con intestazione, CAMT.053 (.xml) o rendicontazione CBI · un file per volta</span>
                     </span>
                     <input type="file" name="statement" id="statement_file"
-                           accept=".csv,.xml,.txt,text/csv,application/xml" required>
+                           accept=".csv,.xlsx,.xml,.txt,.cbi,.dat" required>
                 </label>
 
                 <div class="ip-statement-upload__side">
@@ -79,6 +79,14 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                         <i class="fa fa-regular fa-file-lines" aria-hidden="true"></i>
                         <span></span>
                     </p>
+
+                    <?php /* Acceso di serie: abbina solo quando numero in
+                             causale e importo coincidono senza alternative, e
+                             il movimento resta segnato come automatico. */ ?>
+                    <div class="form-check ip-statement-auto">
+                        <input type="checkbox" class="form-check-input" name="auto_match" id="auto_match" value="1" checked>
+                        <label class="form-check-label" for="auto_match"><?= trans('auto_match', '', 'Abbina in automatico i movimenti certi') ?></label>
+                    </div>
 
                     <button type="submit" class="btn btn-sm btn-primary w-100">
                         <i class="fa fa-solid fa-upload" aria-hidden="true"></i> <?= trans('import_statement', '', 'Importa estratto conto') ?>
@@ -149,14 +157,31 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
 
                     <div class="ip-recon-action">
                         <?php if ($done): ?>
+                            <?php $rowLinks = $links[(int) $t['transaction_id']] ?? []; ?>
                             <span class="ip-recon-matched">
-                                <i class="fa fa-solid fa-circle-check" aria-hidden="true"></i>
-                                <?php if (!empty($t['invoice_id'])): ?>
+                                <i class="fa fa-solid <?= !empty($t['transaction_label']) ? 'fa-tags' : 'fa-circle-check' ?>" aria-hidden="true"></i>
+                                <?php if (!empty($t['transaction_label'])): ?>
+                                    <?= esc($t['transaction_label']) ?>
+                                <?php elseif ($rowLinks): ?>
+                                    <?php foreach ($rowLinks as $i => $link): ?>
+                                        <?= $i ? '·' : '' ?>
+                                        <?php if ($link['link_type'] === 'invoice'): ?>
+                                            <a href="<?= site_url('invoices/view/' . (int) $link['document_id']) ?>"><?= trans('invoice', '', 'Fattura') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
+                                        <?php else: ?>
+                                            <a href="<?= site_url('expenses/form/' . (int) $link['document_id']) ?>"><?= trans('expense', '', 'Spesa') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                <?php elseif (!empty($t['invoice_id'])): ?>
                                     <a href="<?= site_url('invoices/view/' . (int) $t['invoice_id']) ?>"><?= trans('invoice', '', 'Fattura') ?></a>
                                 <?php elseif (!empty($t['expense_id'])): ?>
                                     <a href="<?= site_url('expenses/form/' . (int) $t['expense_id']) ?>"><?= trans('expense', '', 'Spesa') ?></a>
                                 <?php else: ?>
-                                    <?= trans('reconciled', '', 'Abbinato') ?>
+                                    <?= trans('matched', '', 'Abbinato') ?>
+                                <?php endif; ?>
+                                <?php if (db_bool($t['is_auto_matched'] ?? false)): ?>
+                                    <span class="ip-recon-auto" title="<?= esc(!empty($t['rule_id']) ? 'Classificato da una regola' : 'Abbinato in automatico all\'import: controllalo', 'attr') ?>">
+                                        <?= !empty($t['rule_id']) ? trans('by_rule', '', 'regola') : trans('automatic', '', 'automatico') ?>
+                                    </span>
                                 <?php endif; ?>
                             </span>
                             <form method="POST" action="<?= site_url('reconciliation/unmatch/' . (int) $t['transaction_id']) ?>">
@@ -180,7 +205,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     <?php /* Un solo candidato: una tendina con
                                              una voce sola è rumore, la proposta
                                              si mostra come testo leggibile. */ ?>
-                                    <input type="hidden" name="target" value="<?= esc($best['type'] . ':' . $best['id'], 'attr') ?>">
+                                    <input type="hidden" name="target" value="<?= esc($best['target'], 'attr') ?>">
                                     <span class="ip-recon-suggest">
                                         <span class="ip-recon-suggest__label"><?= esc($best['label']) ?> · <?= format_currency($best['amount']) ?></span>
                                         <span class="ip-recon-suggest__why"><?= esc(implode(', ', $best['reasons'])) ?></span>
@@ -189,7 +214,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     <select name="target" class="form-control input-sm simple-select"
                                             aria-label="<?= esc(trans('match_target', '', 'Documento da abbinare'), 'attr') ?>">
                                         <?php foreach ($t['candidates'] as $c): ?>
-                                            <option value="<?= esc($c['type'] . ':' . $c['id'], 'attr') ?>">
+                                            <option value="<?= esc($c['target'], 'attr') ?>">
                                                 <?= esc($c['label']) ?> — <?= format_currency($c['amount']) ?>
                                                 (<?= esc(implode(', ', $c['reasons'])) ?>)
                                             </option>
@@ -202,6 +227,31 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             </form>
                         <?php endif; ?>
                     </div>
+
+                    <?php if (!$done): ?>
+                        <?php /* Un movimento che non è un documento (commissione,
+                                 F24, stipendio) si chiude con un'etichetta; la
+                                 regola facoltativa lo fa da sé la prossima volta. */ ?>
+                        <details class="ip-recon-classify">
+                            <summary><?= trans('not_a_document', '', 'Non è un documento? Classifica') ?></summary>
+                            <form method="POST" action="<?= site_url('reconciliation/classify') ?>" class="ip-recon-classify__form ip-field-row">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="transaction_id" value="<?= (int) $t['transaction_id'] ?>">
+                                <?php $fid = 'cl' . (int) $t['transaction_id']; ?>
+                                <div>
+                                    <label class="ip-doc-label" for="<?= $fid ?>_label"><?= trans('label', '', 'Etichetta') ?></label>
+                                    <input type="text" class="form-control" id="<?= $fid ?>_label" name="label" maxlength="100" required
+                                           placeholder="<?= esc('Commissioni bancarie', 'attr') ?>">
+                                </div>
+                                <div>
+                                    <label class="ip-doc-label" for="<?= $fid ?>_pattern"><?= trans('rule_pattern', '', 'Crea una regola per la parola (facoltativo)') ?></label>
+                                    <input type="text" class="form-control" id="<?= $fid ?>_pattern" name="rule_pattern" maxlength="150"
+                                           placeholder="<?= esc('COMMISSIONI', 'attr') ?>">
+                                </div>
+                                <button type="submit" class="btn btn-secondary"><?= trans('classify', '', 'Classifica') ?></button>
+                            </form>
+                        </details>
+                    <?php endif; ?>
                 </li>
             <?php endforeach; ?>
             <?php if (empty($transactions)): ?>
@@ -211,6 +261,54 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 </li>
             <?php endif; ?>
         </ul>
+    </section>
+
+    <section class="ip-doc-section">
+        <div class="ip-doc-section__head">
+            <span class="ip-doc-step"><i class="fa fa-solid fa-tags" aria-hidden="true"></i></span>
+            <h2 class="ip-doc-section__title"><?= trans('bank_rules', '', 'Regole per i movimenti senza documento') ?></h2>
+            <span class="ip-doc-section__hint"><?= count($rules) ?></span>
+        </div>
+        <div class="ip-doc-section__body">
+            <p class="ip-number-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
+
+            <?php if ($rules): ?>
+                <ul class="ip-recon-rules">
+                    <?php $versi = ['in' => 'entrate', 'out' => 'uscite', 'any' => 'entrate e uscite']; ?>
+                    <?php foreach ($rules as $rule): ?>
+                        <li>
+                            <span><code><?= esc($rule['rule_pattern']) ?></code> → <strong><?= esc($rule['rule_label']) ?></strong>
+                                <span class="ip-recon-desc__meta">(<?= esc($versi[$rule['rule_direction']] ?? $rule['rule_direction']) ?>)</span></span>
+                            <form method="POST" action="<?= site_url('reconciliation/rules/delete/' . (int) $rule['rule_id']) ?>">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="btn btn-sm btn-link ip-recon-undo"><?= trans('delete', '', 'Elimina') ?></button>
+                            </form>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+
+            <form method="POST" action="<?= site_url('reconciliation/rules/save') ?>" class="ip-recon-classify__form ip-field-row">
+                <?= csrf_field() ?>
+                <div>
+                    <label class="ip-doc-label" for="rule_pattern"><?= trans('rule_word', '', 'Parola nella causale') ?></label>
+                    <input type="text" class="form-control" id="rule_pattern" name="rule_pattern" maxlength="150" required placeholder="F24">
+                </div>
+                <div>
+                    <label class="ip-doc-label" for="rule_direction"><?= trans('direction', '', 'Verso') ?></label>
+                    <select class="form-control simple-select" id="rule_direction" name="rule_direction" data-minimum-results-for-search="Infinity">
+                        <option value="out">Uscite</option>
+                        <option value="in">Entrate</option>
+                        <option value="any">Entrate e uscite</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="ip-doc-label" for="rule_label"><?= trans('label', '', 'Etichetta') ?></label>
+                    <input type="text" class="form-control" id="rule_label" name="rule_label" maxlength="100" required placeholder="Imposte e contributi">
+                </div>
+                <button type="submit" class="btn btn-primary"><?= trans('add_rule', '', 'Aggiungi regola') ?></button>
+            </form>
+        </div>
     </section>
 </div>
 
