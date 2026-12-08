@@ -180,7 +180,7 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                                     <option value="<?= (int) $category['expense_category_id'] ?>" <?= $ip_cat === (int) $category['expense_category_id'] ? 'selected' : '' ?>><?= esc($category['expense_category_name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <p class="ip-field-help"><?= trans('supplier_expense_category_help', '', 'Le spese di questo fornitore che arrivano senza categoria (fatture dallo SdI, import XML, movimenti bancari, spese salvate senza sceglierla) prendono questa. Vuota, prendono l\'ultima categoria usata per il fornitore.') ?></p>
+                            <p class="ip-field-help"><?= trans('supplier_expense_category_help', '', 'Le spese di questo fornitore che arrivano senza categoria (fatture dallo SdI, import XML, movimenti bancari) prendono questa. Vuota, prendono l\'ultima categoria usata per il fornitore.') ?></p>
                         </div>
                     </div>
                 </div>

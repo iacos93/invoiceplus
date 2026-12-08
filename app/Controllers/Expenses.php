@@ -269,17 +269,12 @@ class Expenses extends BaseController
                     $dbArray['supplier_id'] = $this->resolveSupplier($dbArray);
                 }
 
-                // Categoria lasciata vuota: quella del fornitore (abituale o
-                // ultima usata), segnata come automatica. Una scelta a mano,
-                // anche la conferma di quella proposta, toglie il segno.
-                if (array_key_exists('expense_category_id', $dbArray)) {
-                    $category = (new \App\Services\SupplierExpenseCategory())->resolve(
-                        empty($dbArray['expense_category_id']) ? null : (int) $dbArray['expense_category_id'],
-                        empty($dbArray['supplier_id']) ? null : (int) $dbArray['supplier_id']
-                    );
-                    $dbArray['expense_category_id']   = $category['id'];
-                    $dbArray['expense_category_auto'] = $category['auto'];
-                }
+                // Dal form la categoria la sceglie una persona, anche quando
+                // sceglie «Nessuna»: la categoria del fornitore vale solo per
+                // le spese che arrivano senza nessuno davanti (SdI, import,
+                // movimenti bancari). Salvare conferma quella eventualmente
+                // messa dall'app, quindi il segno «auto» si toglie.
+                $dbArray['expense_category_auto'] = false;
 
                 $savedId = $this->saveFormRecord($this->expenseModel, $id, $dbArray, [
                     'errore'     => 'Spesa non salvata',
