@@ -79,8 +79,9 @@
 .ip-credit-tag {
   display: inline-block;
   margin-left: var(--ip-space-3);
-  padding: 0 5px;
+  padding: 0 4px;
   border: 1px solid var(--ip-danger-text);
+  font-family: var(--ip-mono);
   border-radius: var(--ip-radius-sm);
   font-size: var(--ip-text-2xs);
   font-weight: 600;
@@ -88,6 +89,7 @@
   color: var(--ip-danger-text);
   vertical-align: 1px;
   white-space: nowrap;
+  cursor: help;
 }
 
 /* Tracciamento email nella lista: sotto il numero, così l'icona non allarga

@@ -450,9 +450,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                             </a>
                             <?php if ($invoice['invoice_sign'] == '-1'): ?>
                                 <?php /* Prima era un «−» dentro il badge dello stato: non si capiva
-                                         che cosa fosse. Ora il tipo di documento è scritto accanto
-                                         al numero. */ ?>
-                                <span class="ip-credit-tag"><?= esc(trans('credit_invoice', '', 'Nota di credito')) ?></span>
+                                         che cosa fosse. Ora la sigla NC sta accanto al numero (il
+                                         testo intero, «Nota di credito», allargava la colonna a
+                                         tutte le righe) e il nome completo è nel suggerimento. */ ?>
+                                <span class="ip-credit-tag" role="img" title="<?= esc(trans('credit_invoice', '', 'Nota di credito'), 'attr') ?>"
+                                      aria-label="<?= esc(trans('credit_invoice', '', 'Nota di credito'), 'attr') ?>"><?= esc(trans('credit_invoice_short', '', 'NC')) ?></span>
                             <?php endif; ?>
                             <?php if (isset($sdi_map[$invoice['invoice_id']])): ?>
                                 <?php $sdi = $sdi_map[$invoice['invoice_id']]; ?>
