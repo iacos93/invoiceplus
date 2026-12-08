@@ -14,11 +14,10 @@ use App\Services\ReconciliationService;
 /**
  * Reconciliation controller — movimenti bancari e loro abbinamento.
  *
- * I movimenti entrano in due modi:
- *   - import dell'estratto conto (CSV, CAMT.053 o CBI), che funziona con
- *     qualunque banca senza accordi
- *   - sincronizzazione automatica tramite aggregatore PSD2, quando il conto è
- *     collegato (vedi BankSync)
+ * I movimenti entrano solo dall'import dell'estratto conto (CSV, CAMT.053 o
+ * CBI), che funziona con qualunque banca senza accordi. Le colonne sync_* di
+ * ip_bank_accounts preparano un collegamento PSD2 che non è stato realizzato:
+ * finché non c'è, la pagina non deve farlo intendere.
  *
  * L'abbinamento propone e decide da solo soltanto quando i segnali forti
  * concordano senza alternative (BankReconciler::autoTargetsFor()), segnando

@@ -146,7 +146,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   color: var(--ip-text-muted);
 }
 .ip-statement-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ip-statement-note { margin-top: var(--ip-space-5); }
 @media (max-width: 767.98px) {
   .ip-statement-upload { grid-template-columns: minmax(0, 1fr); }
   .ip-statement-upload__side .btn { width: 100%; }

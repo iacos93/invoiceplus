@@ -36,6 +36,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - Su telefono le cifre di riepilogo in testa alle pagine stanno in due colonne uguali invece di andare a capo con larghezze diverse.
 
 ### Corretto
+- **Nota sbagliata sulla sincronizzazione bancaria.** Sotto l'import dell'estratto conto la Riconciliazione rimandava a Impostazioni → Conti di saldo per collegare la banca via PSD2, ma quel collegamento non esiste: i movimenti si caricano solo da file. La nota è stata tolta.
 - **Angoli di «Salva» e «Annulla».** I due pulsanti della testata dei moduli avevano gli angoli interni squadrati, come se fossero uniti: ora sono due comandi separati con tutti gli angoli arrotondati.
 
 - **«Fattura elettronica (SdI)» nel menu.** La pagina non aveva una voce nella barra laterale e si raggiungeva solo da un link interno; ora è in Impostazioni, dopo «Email e mittenti».

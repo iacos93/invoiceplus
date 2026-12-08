@@ -95,21 +95,6 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 </div>
             </form>
 
-            <?php
-            // Stato del collegamento automatico: se nessun conto è collegato lo
-            // si dice apertamente, invece di lasciare intendere che i movimenti
-            // arrivino da soli.
-            $linked = array_filter($accounts, static fn($a) => !empty($a['sync_provider']));
-            ?>
-            <p class="ip-number-help ip-statement-note">
-                <?php if ($linked): ?>
-                    <i class="fa fa-solid fa-link" aria-hidden="true"></i>
-                    <?= count($linked) ?> <?= trans('accounts_linked', '', 'conti collegati alla banca.') ?>
-                <?php else: ?>
-                    <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-                    <?= trans('no_sync_hint', '', 'Nessun conto collegato alla banca: i movimenti si caricano da file. La sincronizzazione automatica richiede un aggregatore PSD2 — vedi Impostazioni → Conti di saldo.') ?>
-                <?php endif; ?>
-            </p>
         </div>
     </section>
 
