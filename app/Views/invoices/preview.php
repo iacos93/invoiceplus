@@ -330,9 +330,14 @@ $actions .= '</div>';
                             <dt><?= trans('sdi_sent_at', '', 'Inviata il') ?></dt>
                             <dd><?= esc($sdi_transmission['sent_at'] ? datetime_from_mysql($sdi_transmission['sent_at']) : '—') ?></dd>
                             <dt><?= trans('sdi_esito', '', 'Esito') ?></dt>
-                            <dd>
+                            <?php $ip_esito_label = \App\Libraries\Sdi\SdiSender::esitoLabel($sdi_transmission['esito']); ?>
+                            <?php /* Un esito lungo («Trasmessa da altro gestionale»)
+                                     nella colonna del valore andava a capo dentro il
+                                     timbro e lo allargava a tutta la colonna: va su
+                                     una riga sua, sotto l'etichetta. */ ?>
+                            <dd<?= mb_strlen((string) $ip_esito_label) > 14 ? ' class="is-badge-row"' : '' ?>>
                                 <span class="badge ip-status text-bg-<?= esc(\App\Libraries\Sdi\SdiSender::esitoClass($sdi_transmission['esito'])) ?>">
-                                    <?= esc(\App\Libraries\Sdi\SdiSender::esitoLabel($sdi_transmission['esito'])) ?>
+                                    <?= esc($ip_esito_label) ?>
                                 </span>
                             </dd>
                             <?php if (!empty($sdi_transmission['messaggio'])): ?>

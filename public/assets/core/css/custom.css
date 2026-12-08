@@ -9087,6 +9087,14 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   white-space: normal;
   max-width: 100%;
 }
+/* Timbro lungo: riga intera sotto l'etichetta, su una riga sola, a destra
+   come gli altri valori. */
+.ip-preview__totals dd.is-badge-row {
+  grid-column: 1 / -1;
+  margin-top: calc(var(--ip-space-4) * -1);
+  text-align: right;
+}
+.ip-preview__totals dd.is-badge-row .badge { white-space: nowrap; }
 .ip-preview__totals dt.is-total,
 .ip-preview__totals dd.is-total {
   padding-top: 6px;
