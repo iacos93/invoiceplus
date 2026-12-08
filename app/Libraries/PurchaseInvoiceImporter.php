@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Services\SupplierExpenseCategory;
 use App\Libraries\Sdi\P7mSignature;
 use App\Models\ExpenseModel;
 use App\Models\SupplierModel;
@@ -48,7 +49,7 @@ class PurchaseInvoiceImporter
      *
      * @return array{imported: int, skipped: int, created_suppliers: int, failed: list<string>, rejected: list<string>, warnings: list<string>}
      */
-    public function importFromPath(string $path, string $originalName, ?int $categoryId = null): array
+    public function importFromPath(string $path, string $originalName, ?int $categoryId = null, bool $categoryIsDefault = false): array
     {
         $result = ['imported' => 0, 'skipped' => 0, 'created_suppliers' => 0, 'failed' => [], 'rejected' => [], 'warnings' => []];
 
@@ -93,7 +94,7 @@ class PurchaseInvoiceImporter
         }
 
         foreach ($pieces as $document) {
-            $outcome = $this->importDocument($document['xml'], $categoryId, $document['name']);
+            $outcome = $this->importDocument($document['xml'], $categoryId, $document['name'], $categoryIsDefault);
 
             if ($outcome === null) {
                 $result['failed'][] = $document['name'] . ': XML non leggibile o non è una fattura FatturaPA valida';
@@ -136,9 +137,13 @@ class PurchaseInvoiceImporter
      * lotto: chi lo chiama da lì passi prima da FatturaXml::splitBodies(),
      * come fa importFromPath(), perché qui si legge un body solo.
      *
+     * $categoryIsDefault distingue la categoria scelta da chi importa (vince
+     * sempre) da quella predefinita del canale SdI, che vale solo se il
+     * fornitore non ne ha una sua (SupplierExpenseCategory).
+     *
      * @return array{skipped: bool, created_supplier: bool, expense_id: int, rejected?: string, error?: string}|null null se l'XML non è una fattura leggibile
      */
-    public function importDocument(string $xml, ?int $categoryId, string $fileName = ''): ?array
+    public function importDocument(string $xml, ?int $categoryId, string $fileName = '', bool $categoryIsDefault = false): ?array
     {
         $parsed = $this->reader->parse($xml);
 
@@ -231,6 +236,12 @@ class PurchaseInvoiceImporter
             // 'xml' e non un'altra etichetta: la lista spese e il form leggono
             // esattamente questo valore per mostrare il badge "XML" e la voce
             // "Anteprima fattura elettronica" (vedi expenses/index.php).
+            $category = (new SupplierExpenseCategory())->resolve(
+                $categoryIsDefault ? null : $categoryId,
+                $supplierId,
+                $categoryIsDefault ? $categoryId : null
+            );
+
             $expenseId = $this->expenseModel->saveRecord(null, [
                 'expense_date'         => $parsed['date'],
                 'expense_number'       => $parsed['number'],
@@ -238,7 +249,8 @@ class PurchaseInvoiceImporter
                 'supplier_vat'         => $parsed['supplier_vat'],
                 'supplier_tax_code'    => $parsed['supplier_tax_code'],
                 'supplier_id'          => $supplierId,
-                'expense_category_id'  => $categoryId,
+                'expense_category_id'  => $category['id'],
+                'expense_category_auto' => $category['auto'],
                 'expense_amount'       => $parsed['amount'],
                 'expense_tax'          => $parsed['tax'],
                 'expense_total'        => $parsed['total'],

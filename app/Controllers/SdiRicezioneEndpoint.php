@@ -153,7 +153,7 @@ class SdiRicezioneEndpoint extends BaseController
         try {
             // importFromPath, non importDocument: gestisce anche il .p7m
             // firmato e il file lotto con piu' fatture sotto una testata.
-            $result = (new PurchaseInvoiceImporter())->importFromPath($path, $name, $this->defaultCategoryId());
+            $result = (new PurchaseInvoiceImporter())->importFromPath($path, $name, $this->defaultCategoryId(), true);
         } catch (\Throwable $e) {
             log_message('error', 'SDIRicezione: import di ' . $name . ' fallito: ' . $e->getMessage());
 

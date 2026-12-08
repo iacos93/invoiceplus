@@ -33,6 +33,8 @@ class ExpenseModel extends IpBaseModel
         'supplier_tax_code',
         'supplier_id',
         'expense_category_id',
+        // Fuori da validationRulesLegacy(): lo scrive l'app, non il POST.
+        'expense_category_auto',
         'expense_amount',
         'expense_tax',
         'expense_total',

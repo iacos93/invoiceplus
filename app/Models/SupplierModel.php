@@ -29,6 +29,7 @@ class SupplierModel extends IpBaseModel
         'supplier_iban', 'supplier_sdi_code', 'supplier_sdi_pec',
         'supplier_note', 'supplier_active', 'company_id',
         'supplier_date_created', 'supplier_date_modified',
+        'supplier_expense_category_id',
     ];
 
     protected $validationRules = [
@@ -52,6 +53,7 @@ class SupplierModel extends IpBaseModel
         'supplier_iban'      => 'permit_empty|max_length[34]',
         'supplier_note'      => 'permit_empty',
         'supplier_active'    => 'permit_empty',
+        'supplier_expense_category_id' => 'permit_empty|is_natural_no_zero',
     ];
 
     protected $validationMessages = [

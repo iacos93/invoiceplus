@@ -242,6 +242,47 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertFalse(db_bool($this->rilettura($entrata)['is_reconciled']), 'Un\'entrata non diventa una spesa');
     }
 
+    public function testLaSpesaDaMovimentoPrendeLaCategoriaDelFornitore(): void
+    {
+        $this->testDb->table('ip_expense_categories')->insertBatch([
+            ['expense_category_name' => 'Categoria Prova Abituale'],
+            ['expense_category_name' => 'Categoria Prova Scelta'],
+        ]);
+        $abituale = (int) $this->testDb->table('ip_expense_categories')->where('expense_category_name', 'Categoria Prova Abituale')->get()->getRow()->expense_category_id;
+        $scelta   = (int) $this->testDb->table('ip_expense_categories')->where('expense_category_name', 'Categoria Prova Scelta')->get()->getRow()->expense_category_id;
+
+        $this->testDb->table('ip_suppliers')->insert([
+            'supplier_name' => 'Fornitore Categoria Esempio', 'supplier_active' => true, 'company_id' => 1,
+            'supplier_expense_category_id' => $abituale,
+        ]);
+        $fornitore = (int) $this->testDb->insertID();
+        $servizio  = new ReconciliationService();
+
+        $senza = $this->movimento(-12.00, 'FORNITORE CATEGORIA ESEMPIO');
+        $this->assertNull($servizio->recordExpense($senza, 'Fornitore Categoria Esempio'));
+        $spesa = $this->testDb->table('ip_expenses')->where('expense_id', (int) $this->rilettura($senza)['expense_id'])->get()->getRowArray();
+
+        $this->assertSame($abituale, (int) $spesa['expense_category_id']);
+        $this->assertTrue(db_bool($spesa['expense_category_auto']), 'Messa dall\'app: resta da confermare');
+        $this->assertSame($fornitore, (int) $spesa['supplier_id'], 'La spesa si collega al fornitore trovato per nome');
+
+        $con = $this->movimento(-13.00, 'FORNITORE CATEGORIA ESEMPIO BIS');
+        $this->assertNull($servizio->recordExpense($con, 'Fornitore Categoria Esempio', $scelta));
+        $spesa = $this->testDb->table('ip_expenses')->where('expense_id', (int) $this->rilettura($con)['expense_id'])->get()->getRowArray();
+
+        $this->assertSame($scelta, (int) $spesa['expense_category_id'], 'La scelta esplicita vince sulla categoria abituale');
+        $this->assertFalse(db_bool($spesa['expense_category_auto']));
+
+        // Senza categoria abituale vale l'ultima usata per lo stesso fornitore.
+        $this->testDb->table('ip_suppliers')->where('supplier_id', $fornitore)->update(['supplier_expense_category_id' => null]);
+        $terza = $this->movimento(-14.00, 'FORNITORE CATEGORIA ESEMPIO TER');
+        $this->assertNull($servizio->recordExpense($terza, 'Fornitore Categoria Esempio'));
+        $spesa = $this->testDb->table('ip_expenses')->where('expense_id', (int) $this->rilettura($terza)['expense_id'])->get()->getRowArray();
+
+        $this->assertSame($scelta, (int) $spesa['expense_category_id']);
+        $this->assertTrue(db_bool($spesa['expense_category_auto']));
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([

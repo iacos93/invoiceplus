@@ -170,6 +170,18 @@ $field = function (string $name, string $label, array $opts = []) use ($model, $
                             <span class="ip-field-error"><?= esc($errors['supplier_sdi_pec']) ?></span>
                         <?php endif; ?>
                         <?= $field('supplier_iban', trans('iban', '', 'IBAN'), ['nospell' => true]) ?>
+                        <?php $ip_cat = (int) old('supplier_expense_category_id', $model->formValue('supplier_expense_category_id')); ?>
+                        <div class="ip-doc-field">
+                            <label class="ip-doc-label" for="supplier_expense_category_id"><?= trans('supplier_expense_category', '', 'Categoria abituale delle spese') ?></label>
+                            <select name="supplier_expense_category_id" id="supplier_expense_category_id" class="form-control simple-select" data-allow-clear="true"
+                                    data-placeholder="<?= esc(trans('no_category', '', 'Nessuna categoria'), 'attr') ?>">
+                                <option value=""><?= trans('no_category', '', 'Nessuna categoria') ?></option>
+                                <?php foreach ($categories ?? [] as $category): ?>
+                                    <option value="<?= (int) $category['expense_category_id'] ?>" <?= $ip_cat === (int) $category['expense_category_id'] ? 'selected' : '' ?>><?= esc($category['expense_category_name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="ip-field-help"><?= trans('supplier_expense_category_help', '', 'Le spese di questo fornitore che arrivano senza categoria (fatture dallo SdI, import XML, movimenti bancari, spese salvate senza sceglierla) prendono questa. Vuota, prendono l\'ultima categoria usata per il fornitore.') ?></p>
+                        </div>
                     </div>
                 </div>
             </div>

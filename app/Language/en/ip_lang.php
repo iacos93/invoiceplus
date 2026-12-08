@@ -2166,4 +2166,7 @@ return array (
   'prima_nota_no_accounts' => 'The cash book needs at least one bank account.',
   'prima_nota_empty' => 'No payments or expenses on this account in the period.',
   'prima_nota_before_opening' => 'entries dated before the account opening balance are already included in the opening balance and are not listed.',
+  'supplier_expense_category' => 'Usual expense category',
+  'supplier_expense_category_help' => 'Expenses from this supplier that arrive without a category (SdI invoices, XML import, bank transactions, expenses saved without one) get this one. Empty, they get the last category used for the supplier.',
+  'expense_category_auto' => 'Category assigned automatically: save the expense to confirm it',
 );

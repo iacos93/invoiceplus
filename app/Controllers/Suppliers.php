@@ -86,6 +86,11 @@ class Suppliers extends BaseController
                 $dbArray = $this->supplierModel->dbArrayFromPost($post);
                 // Booleano nativo: PostgreSQL rifiuta gli interi su colonne boolean.
                 $dbArray['supplier_active'] = !empty($post['supplier_active']);
+                // «Nessuna» arriva come stringa vuota, che PostgreSQL rifiuta
+                // in una colonna intera.
+                if (array_key_exists('supplier_expense_category_id', $dbArray) && $dbArray['supplier_expense_category_id'] === '') {
+                    $dbArray['supplier_expense_category_id'] = null;
+                }
 
                 // Il modello può rifiutare la scrittura (validazione o
                 // database): il form resta aperto con i dati inseriti e
@@ -126,6 +131,7 @@ class Suppliers extends BaseController
             'model'     => $this->supplierModel,
             'errors'    => [],
             'countries' => country_list(),
+            'categories' => (new \App\Models\ExpenseCategoryModel())->getAllOrdered(),
         ]);
     }
 
@@ -141,6 +147,7 @@ class Suppliers extends BaseController
             'supplier'  => $supplier,
             'expenses'  => (new ExpenseModel())->forSupplier($id),
             'countries' => country_list(),
+            'categories' => (new \App\Models\ExpenseCategoryModel())->getAllOrdered(),
         ]);
     }
 

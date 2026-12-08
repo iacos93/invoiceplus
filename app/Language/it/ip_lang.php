@@ -2184,4 +2184,7 @@ return array (
   'prima_nota_no_accounts' => 'Per tenere la prima nota serve almeno un conto di saldo.',
   'prima_nota_empty' => 'Nessun incasso o spesa su questo conto nel periodo.',
   'prima_nota_before_opening' => 'movimenti precedenti alla data del saldo di apertura del conto sono già compresi nel saldo iniziale e non sono elencati.',
+  'supplier_expense_category' => 'Categoria abituale delle spese',
+  'supplier_expense_category_help' => 'Le spese di questo fornitore che arrivano senza categoria (fatture dallo SdI, import XML, movimenti bancari, spese salvate senza sceglierla) prendono questa. Vuota, prendono l\'ultima categoria usata per il fornitore.',
+  'expense_category_auto' => 'Categoria assegnata in automatico: salva la spesa per confermarla',
 );

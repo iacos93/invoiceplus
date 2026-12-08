@@ -258,7 +258,10 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                                 <br><small class="text-muted"><?= esc($expense['supplier_vat']) ?></small>
                             <?php endif; ?>
                         </td>
-                        <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($expense['expense_category_name'] ?? '—') ?></td>
+                        <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($expense['expense_category_name'] ?? '—') ?><?php if (!empty($expense['expense_category_name']) && db_bool($expense['expense_category_auto'] ?? false)): ?>
+                            <?php /* Messa dall'app (fornitore o ultima usata): resta segnata finché qualcuno non salva la spesa. */ ?>
+                            <span class="badge text-bg-secondary" title="<?= esc(trans('expense_category_auto', '', 'Categoria assegnata in automatico: salva la spesa per confermarla'), 'attr') ?>">auto</span>
+                        <?php endif; ?></td>
                         <td class="amount ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('subtotal', '', 'Imponibile')) ?>"><?= format_currency($expense['expense_amount']) ?></td>
                         <td class="amount d-none d-xxl-table-cell" data-label="<?= esc(trans('vat', '', 'IVA')) ?>"><?= format_currency($expense['expense_tax']) ?></td>
                         <td class="amount" data-cell="amount" data-label="<?= esc(trans('total', '', 'Totale')) ?>"><?= format_currency($expense['expense_total']) ?></td>

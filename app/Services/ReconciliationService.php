@@ -362,14 +362,23 @@ final class ReconciliationService
         $date  = substr((string) $transaction['transaction_date'], 0, 10);
         $error = null;
 
-        $ok = $this->atomically(function () use ($transaction, $supplier, $categoryId, $ruleId, $total, $date, &$error): bool {
+        // Il fornitore si cerca per nome, senza crearlo: la causale bancaria
+        // non basta per un'anagrafica. Se c'è, la spesa gli si collega e,
+        // senza categoria scelta, prende la sua (SupplierExpenseCategory).
+        $known      = (new \App\Models\SupplierModel())->findExisting(null, $supplier);
+        $supplierId = $known === null ? null : (int) $known['supplier_id'];
+        $category   = (new SupplierExpenseCategory())->resolve($categoryId, $supplierId);
+
+        $ok = $this->atomically(function () use ($transaction, $supplier, $supplierId, $category, $ruleId, $total, $date, &$error): bool {
             $expenses = new ExpenseModel();
             $expenses->paymentDate = $date;
 
             $id = $expenses->saveRecord(null, [
                 'expense_date'        => $date,
                 'supplier_name'       => $supplier,
-                'expense_category_id' => $categoryId ?: null,
+                'supplier_id'         => $supplierId,
+                'expense_category_id' => $category['id'],
+                'expense_category_auto' => $category['auto'],
                 'expense_amount'      => $total,
                 'expense_tax'         => '0.00',
                 'expense_total'       => $total,
