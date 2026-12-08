@@ -9137,8 +9137,17 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-preview__payment-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Con il cestino la riga ha una quarta colonna; i pagamenti senza pulsante
    (elenco degli invii) restano a tre. */
-.ip-preview__payments li:has(.ip-preview__payment-remove) { grid-template-columns: auto 1fr auto auto; }
-.ip-preview__payment-remove { margin: 0; }
+.ip-preview__payments li:has(.ip-preview__payment-remove) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "date   amount remove"
+    "method method method";
+  row-gap: 0;
+}
+.ip-preview__payments li:has(.ip-preview__payment-remove) .ip-preview__payment-date   { grid-area: date; color: var(--ip-text); }
+.ip-preview__payments li:has(.ip-preview__payment-remove) .ip-preview__payment-amount { grid-area: amount; }
+.ip-preview__payments li:has(.ip-preview__payment-remove) .ip-preview__payment-method { grid-area: method; font-size: var(--ip-text-sm); }
+.ip-preview__payment-remove { grid-area: remove; margin: 0; }
 
 /* Invii email: il destinatario è un indirizzo lungo e senza spazi, e nella
    colonna stretta dell'anteprima allargherebbe la card invece di andare a capo. */
