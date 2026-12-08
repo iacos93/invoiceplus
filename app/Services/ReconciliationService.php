@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Libraries\BankReconciler;
+use App\Models\BankAccountModel;
 use App\Models\BankRuleModel;
 use App\Models\BankTransactionLinkModel;
 use App\Models\BankTransactionModel;
@@ -51,7 +52,12 @@ final class ReconciliationService
         $result = ['imported' => 0, 'skipped' => 0, 'classified' => 0, 'auto' => 0, 'auto_failed' => 0];
         $newIds = [];
 
-        $saved = $this->atomically(function () use ($movements, $accountId, &$result, &$newIds): bool {
+        $companyAccounts = array_map(
+            static fn (array $a): int => (int) $a['bank_account_id'],
+            (new BankAccountModel())->getAllOrdered()
+        );
+
+        $saved = $this->atomically(function () use ($movements, $accountId, $companyAccounts, &$result, &$newIds): bool {
             foreach ($movements as $movement) {
                 $hash = $this->transactions->hashFor(
                     $movement['date'], $movement['amount'], $movement['description'], $accountId);
@@ -59,7 +65,9 @@ final class ReconciliationService
                 // Estratti conto che si sovrappongono nel periodo sono la
                 // norma: senza l'impronta ogni reimport duplicherebbe i
                 // movimenti.
-                if ($this->transactions->existsByHash($hash)) {
+                if ($this->transactions->existsByHash($hash)
+                    || $this->transactions->claimExisting(
+                        $movement['date'], $movement['amount'], $movement['description'], $accountId, $hash, $companyAccounts)) {
                     $result['skipped']++;
                     continue;
                 }

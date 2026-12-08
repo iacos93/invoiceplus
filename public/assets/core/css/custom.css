@@ -16257,6 +16257,15 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 .ip-info-tip:hover .ip-info-tip__text,
 .ip-info-tip:focus-within .ip-info-tip__text,
 .ip-info-tip.is-open .ip-info-tip__text { display: block; }
+
+/* Solleciti in programma: la nota sotto l'intestazione segue l'inset della card (prima toccava il bordo) */
+.ip-reminders-intro {
+    margin: 0;
+    padding: var(--ip-card-body-y) var(--ip-card-pad-x);
+    font-size: var(--ip-text-base);
+    line-height: 1.55;
+    border-bottom: 1px solid var(--ip-border);
+}
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

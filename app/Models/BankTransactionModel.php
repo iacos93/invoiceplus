@@ -124,4 +124,46 @@ class BankTransactionModel extends IpBaseModel
     {
         return $this->scopeToCompany()->where('transaction_hash', $hash)->countAllResults() > 0;
     }
+
+    /**
+     * Lo stesso movimento importato una volta senza conto e una con il conto
+     * (o viceversa) ha due impronte diverse, perché il conto ne fa parte: il
+     * secondo import creava una copia di ogni riga, con pagamenti doppi sulle
+     * fatture abbinate. Qui si riconosce quel caso.
+     *
+     * Importando CON un conto, il movimento già presente SENZA conto è lo
+     * stesso: gli si assegna il conto (e la nuova impronta) invece di
+     * duplicarlo. Importando SENZA conto, basta che esista già su uno dei
+     * conti dell'azienda. Lo stesso importo su un altro conto resta un
+     * movimento diverso, come prima.
+     *
+     * @param list<int> $companyAccountIds i conti dell'azienda attiva
+     *
+     * @return bool true se il movimento c'era già (e quindi va saltato)
+     */
+    public function claimExisting(string $date, float $amount, string $description, ?int $accountId, string $newHash, array $companyAccountIds): bool
+    {
+        if ($accountId !== null) {
+            $unassigned = $this->scopeToCompany()
+                ->where('transaction_hash', $this->hashFor($date, $amount, $description, null))
+                ->where('bank_account_id', null)
+                ->first();
+
+            if ($unassigned === null) {
+                return false;
+            }
+
+            $this->update((int) $unassigned['transaction_id'], [
+                'bank_account_id'  => $accountId,
+                'transaction_hash' => $newHash,
+            ]);
+
+            return true;
+        }
+
+        $hashes = array_map(fn (int $id): string => $this->hashFor($date, $amount, $description, $id), $companyAccountIds);
+
+        return $hashes !== []
+            && $this->scopeToCompany()->whereIn('transaction_hash', $hashes)->countAllResults() > 0;
+    }
 }

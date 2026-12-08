@@ -369,6 +369,32 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertSame(100.0, $this->saldo($fattura));
     }
 
+    public function testReimportareLoStessoEstrattoConOSenzaContoNonDuplica(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto Dedup Prova', 'company_id' => 1]);
+        $conto = (int) $this->testDb->insertID();
+        $righe = [
+            ['date' => '2026-03-20', 'amount' => 61.0, 'description' => 'BONIFICO DEDUP PROVA UNO'],
+            ['date' => '2026-03-21', 'amount' => -9.0, 'description' => 'COMMISSIONE DEDUP PROVA'],
+        ];
+        $service = new ReconciliationService();
+
+        // Prima senza conto, poi con: le righe sono le stesse.
+        $this->assertSame(2, $service->import($righe, null, false)['imported']);
+        $esito = $service->import($righe, $conto, false);
+        $this->assertSame(0, $esito['imported']);
+        $this->assertSame(2, $esito['skipped']);
+
+        $righeDb = $this->testDb->table('ip_bank_transactions')->whereIn('transaction_description', array_column($righe, 'description'))->get()->getResultArray();
+        $this->assertCount(2, $righeDb, 'Nessuna copia');
+        $this->assertSame([$conto, $conto], array_map(static fn (array $r): int => (int) $r['bank_account_id'], $righeDb),
+            'Al movimento già presente si assegna il conto');
+
+        // E nell'altro verso: senza conto un movimento già presente su un conto si salta.
+        $this->assertSame(0, $service->import($righe, null, false)['imported']);
+        $this->assertCount(2, $this->testDb->table('ip_bank_transactions')->whereIn('transaction_description', array_column($righe, 'description'))->get()->getResultArray());
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([
