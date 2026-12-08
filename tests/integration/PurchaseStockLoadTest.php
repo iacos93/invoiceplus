@@ -121,6 +121,24 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $this->assertSame(0, $this->pendenti($seconda['expense_id']), 'la riga segnata non si ripropone sulla fattura dopo');
     }
 
+    public function testLaNotaDiCreditoScaricaLaMerceResa(): void
+    {
+        $fattura = $this->importa('ACQ-5');
+        $spesa   = (array) $this->testDb->table('ip_expenses')->where('expense_id', $fattura['expense_id'])->get()->getRowArray();
+        $this->testDb->table('ip_products')->insert([
+            'product_name' => 'Toner di prova', 'product_price' => 0, 'company_id' => $_SESSION['active_company_id'],
+        ]);
+        $prodotto = (int) $this->testDb->insertID();
+        (new PurchaseStockLoader())->remember($spesa, StockReceiving::lineKey(['codes' => ['SKU' => 'TN-1']]), $prodotto, 12.0);
+
+        $nota = $this->importa('NC-1', 'TD04');
+        $this->assertSame(1, $nota['stock_loaded']);
+
+        $mov = $this->testDb->table('ip_stock_movements')->where('expense_id', $nota['expense_id'])->get()->getRowArray();
+        $this->assertSame('scarico', $mov['movement_type']);
+        $this->assertEqualsWithDelta(-60.0, (float) $mov['quantity'], 0.0001, '5 confezioni da 12 tornano al fornitore');
+    }
+
     private function pendenti(int $expenseId): ?int
     {
         $v = $this->testDb->table('ip_expenses')->select('expense_stock_pending')->where('expense_id', $expenseId)->get()->getRow()->expense_stock_pending;
@@ -129,9 +147,9 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
     }
 
     /** @return array<string, mixed> */
-    private function importa(string $numero): array
+    private function importa(string $numero, string $tipo = 'TD01'): array
     {
-        $esito = (new PurchaseInvoiceImporter())->importDocument($this->xml($numero), null, $numero . '.xml');
+        $esito = (new PurchaseInvoiceImporter())->importDocument($this->xml($numero, $tipo), null, $numero . '.xml');
 
         $this->assertNotNull($esito);
         $this->assertArrayNotHasKey('rejected', $esito, $esito['rejected'] ?? '');
@@ -141,7 +159,7 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         return $esito;
     }
 
-    private function xml(string $numero): string
+    private function xml(string $numero, string $tipo = 'TD01'): string
     {
         $anagrafica = static fn (string $partita, string $nome): string => '<DatiAnagrafici><IdFiscaleIVA>'
             . '<IdPaese>IT</IdPaese><IdCodice>' . $partita . '</IdCodice></IdFiscaleIVA>'
@@ -154,7 +172,7 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
             . '<CedentePrestatore>' . $anagrafica(self::FORNITORE, 'Fornitore Magazzino Esempio') . '</CedentePrestatore>'
             . '<CessionarioCommittente>' . $anagrafica(self::AZIENDA, 'Azienda di prova') . '</CessionarioCommittente>'
             . '</FatturaElettronicaHeader>'
-            . '<FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento>'
+            . '<FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>' . $tipo . '</TipoDocumento>'
             . '<Divisa>EUR</Divisa><Data>2026-11-10</Data><Numero>' . $numero . '</Numero>'
             . '<ImportoTotaleDocumento>48.80</ImportoTotaleDocumento></DatiGeneraliDocumento></DatiGenerali>'
             . '<DatiBeniServizi>'

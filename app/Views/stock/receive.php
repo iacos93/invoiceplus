@@ -2,7 +2,7 @@
 <?= $this->section('content') ?>
 <?php
 $expenseId = (int) $expense['expense_id'];
-$title     = trans('stock_receive', '', 'Carica a magazzino');
+$title     = !empty($credit) ? trans('stock_return', '', 'Scarica reso a magazzino') : trans('stock_receive', '', 'Carica a magazzino');
 $this->setVar('pageTitle', $title);
 $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('expenses/form/' . $expenseId) . '"><i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i> ' . trans('expense', '', 'Spesa') . '</a>';
 
@@ -23,6 +23,12 @@ $statusLabel = [
 <?= $this->include('layout/headerbar', ['title' => $title, 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form">
+    <?php if (!empty($credit)): ?>
+        <div class="alert alert-info small">
+            <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
+            <?= esc(trans('stock_return_help', '', 'Nota di credito del fornitore: le righe abbinate escono dal magazzino come reso. Se la nota è solo uno sconto sul prezzo e non torna merce, lascia le righe su «Non caricare».')) ?>
+        </div>
+    <?php endif; ?>
     <p class="ip-receive-help" data-no-info-tip><?= esc(trans('stock_receive_help', '', 'Gli abbinamenti si ricordano per fornitore: dalla prossima fattura le righe riconosciute si caricano da sole all\'arrivo. «Nuovo prodotto» crea la voce in catalogo dalla riga, con il prezzo d\'acquisto. Una riga lasciata su «Non caricare» non viene più proposta. «Pezzi per unità» converte le confezioni del fornitore: 2 scatole da 12 caricano 24 pezzi.')) ?></p>
     <?php if ($loaded > 0): ?>
         <div class="alert alert-warning small">
@@ -77,7 +83,7 @@ $statusLabel = [
                                             data-placeholder="<?= esc(trans('stock_skip', '', 'Non caricare'), 'attr') ?>"
                                             aria-label="<?= esc(trans('product', '', 'Prodotto') . ' ' . ($i + 1), 'attr') ?>">
                                         <option value=""></option>
-                                        <?php if ($p !== null && $status !== \App\Services\StockReceiving::STATUS_SKIP): ?>
+                                        <?php if ($p !== null && $status !== \App\Services\StockReceiving::STATUS_SKIP && empty($credit)): ?>
                                             <option value="new"><?= esc(trans('stock_new_product', '', '+ Nuovo prodotto da questa riga')) ?></option>
                                         <?php endif; ?>
                                         <?php foreach ($products as $product): ?>

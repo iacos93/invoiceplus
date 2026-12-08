@@ -40,7 +40,7 @@ class StockReceiving
     public static function isGoods(array $line): bool
     {
         return empty($line['type'])
-            && (float) ($line['quantity'] ?? 0) > 0
+            && abs((float) ($line['quantity'] ?? 0)) > 0
             && self::lineKey($line) !== '';
     }
 
@@ -67,7 +67,9 @@ class StockReceiving
                 default                     => self::STATUS_LINKED,
             };
             $factor   = $link !== null && $link['factor'] > 0 ? $link['factor'] : 1.0;
-            $quantity = round((float) ($line['quantity'] ?? 0), 4);
+            // Alcuni emittenti scrivono la nota di credito in negativo: il
+            // verso lo decide il documento, qui conta solo quanto.
+            $quantity = round(abs((float) ($line['quantity'] ?? 0)), 4);
 
             $out[] = [
                 'index'      => $i,

@@ -21,7 +21,12 @@ if (!empty($expense_id)) {
 
     // Acquisti in inversione contabile: autofattura TD16–TD19.
     $more .= $item(site_url('self_invoices/form/' . (int) $expense_id), 'fa-regular fa-file-code', trans('self_invoice', '', 'Autofattura'));
-    $more .= $item(site_url('stock/receive/' . (int) $expense_id), 'fa-solid fa-cubes', trans('stock_receive', '', 'Carica a magazzino'));
+    $isCredit = \App\Services\PurchaseStockLoader::isCreditNote([
+        'expense_total' => $model->formValue('expense_total'), 'expense_amount' => $model->formValue('expense_amount'),
+    ]);
+    $more .= $item(site_url('stock/receive/' . (int) $expense_id), 'fa-solid fa-cubes', $isCredit
+        ? trans('stock_return', '', 'Scarica reso a magazzino')
+        : trans('stock_receive', '', 'Carica a magazzino'));
 
     $expense_actions .= '<div class="dropdown">'
         . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('more_actions', '', 'Altre azioni')) . '">'

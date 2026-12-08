@@ -135,6 +135,7 @@ class Stock extends BaseController
             'loaded'   => (new StockMovementModel())->scopeToCompany()->where('expense_id', $expenseId)->countAllResults(),
             'lines'    => $lines,
             'plan'     => $plan,
+            'credit'   => PurchaseStockLoader::isCreditNote($expense),
         ]);
     }
 
@@ -177,7 +178,9 @@ class Stock extends BaseController
             return redirect()->to('/stock/receive/' . $expenseId);
         }
 
-        $msg = sprintf(trans('stock_received', '', 'Righe caricate: %d.'), $count['saved']);
+        $msg = PurchaseStockLoader::isCreditNote($expense)
+            ? sprintf(trans('stock_returned', '', 'Righe scaricate per reso al fornitore: %d.'), $count['saved'])
+            : sprintf(trans('stock_received', '', 'Righe caricate: %d.'), $count['saved']);
         if ($count['created'] > 0) {
             $msg .= ' ' . sprintf(trans('stock_products_created', '', 'Prodotti nuovi in catalogo: %d.'), $count['created']);
         }
@@ -223,7 +226,9 @@ class Stock extends BaseController
                 continue;
             }
 
-            if ($choice === 'new' && isset($lines[$i])) {
+            // Un reso riguarda merce già a catalogo: niente prodotti nuovi da
+            // una nota di credito.
+            if ($choice === 'new' && isset($lines[$i]) && !PurchaseStockLoader::isCreditNote($expense)) {
                 $productId = (int) $products->saveRecord(null, StockReceiving::productFromLine($lines[$i], (string) $expense['supplier_name'], $factor));
                 $this->requireRowSaved($productId, $products, $i + 1);
                 $count['created']++;

@@ -59,6 +59,15 @@ final class StockReceivingTest extends CIUnitTestCase
         $this->assertSame(1, StockReceiving::pending($piano), 'solo la riga sconosciuta resta da segnalare');
     }
 
+    public function testUnaRigaInNegativoContaPerQuanto(): void
+    {
+        $riga  = $this->riga('Toner', -3, ['SKU' => 'T1']);
+        $piano = StockReceiving::plan([$riga], [StockReceiving::lineKey($riga) => ['product_id' => 8, 'factor' => 1.0]], []);
+
+        $this->assertSame(StockReceiving::STATUS_LINKED, $piano[0]['status']);
+        $this->assertSame(3.0, $piano[0]['load']);
+    }
+
     public function testProdottoDallaRigaHaIlCostoScontato(): void
     {
         $riga = ['description' => 'Toner nero', 'price' => 50.0, 'discount_percent' => 10.0, 'discount_amount' => 5.0, 'codes' => ['SKU' => 'T1']];

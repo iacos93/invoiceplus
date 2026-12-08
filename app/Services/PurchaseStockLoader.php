@@ -77,16 +77,32 @@ class PurchaseStockLoader
         return count($rows);
     }
 
-    /** Un carico dalla spesa; lancia se la scrittura viene rifiutata. */
+    /**
+     * Una nota di credito del fornitore (TD04, TD08: importo registrato in
+     * negativo dall'importatore) restituisce merce: le sue righe escono dal
+     * magazzino invece di entrare.
+     *
+     * @param array<string, mixed> $expense
+     */
+    public static function isCreditNote(array $expense): bool
+    {
+        return (float) ($expense['expense_total'] ?? 0) < 0 || (float) ($expense['expense_amount'] ?? 0) < 0;
+    }
+
+    /**
+     * Un movimento dalla spesa: carico per una fattura, scarico per una nota
+     * di credito. Lancia se la scrittura viene rifiutata.
+     */
     public function insertLoad(array $expense, int $productId, float $quantity, string $date, ?int $line): void
     {
-        $ok = $this->movements->insert([
+        $credit = self::isCreditNote($expense);
+        $ok     = $this->movements->insert([
             'company_id'    => (int) $expense['company_id'],
             'product_id'    => $productId,
             'movement_date' => $date,
-            'movement_type' => StockService::LOAD,
-            'quantity'      => number_format($quantity, 4, '.', ''),
-            'movement_note' => mb_substr(trim($expense['supplier_name'] . ' ' . $expense['expense_number']), 0, 190),
+            'movement_type' => $credit ? StockService::UNLOAD : StockService::LOAD,
+            'quantity'      => number_format($credit ? -abs($quantity) : abs($quantity), 4, '.', ''),
+            'movement_note' => mb_substr(trim(($credit ? 'Reso: ' : '') . $expense['supplier_name'] . ' ' . $expense['expense_number']), 0, 190),
             'expense_id'    => (int) $expense['expense_id'],
             'expense_line'  => $line,
         ]);
