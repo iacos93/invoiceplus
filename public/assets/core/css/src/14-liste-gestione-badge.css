@@ -123,6 +123,16 @@
   margin-top: 3px;
 }
 
+/* Più segni sotto lo stesso numero (XML, «da caricare»): affiancati su una
+   riga sola, con la stessa distanza fra loro. */
+.ip-num-tags {
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  margin-top: 3px;
+}
+.ip-num-tags > .badge.ip-badge-tag { margin-left: 0; }
+
 /* KPI positivo (IVA a credito). Testo con la variante -text, come le sorelle
    danger e warning: la tinta piena #468847 su carta bianca misura 4.31:1
    (4.06:1 sul canvas), sotto la soglia del testo; #3d7a3e sale a 5.18:1 sulla
@@ -150,6 +160,11 @@
   }
   .ip-table-card table.ip-table-card-collapse tbody td[data-cell="number"] .ip-num-tag {
     display: inline-block;
+    margin: 0 0 0 6px;
+    vertical-align: 1px;
+  }
+  .ip-table-card table.ip-table-card-collapse tbody td[data-cell="number"] .ip-num-tags {
+    display: inline-flex;
     margin: 0 0 0 6px;
     vertical-align: 1px;
   }
@@ -912,7 +927,8 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
 .ip-receive-done td { color: var(--ip-text-muted); }
 .ip-stock-pending-help { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; padding: var(--ip-space-4) var(--ip-card-pad-x) 0; }
 
-/* Liste fatture e preventivi: il nome del cliente occupa lo spazio che
+/* Liste fatture, preventivi e spese: il nome del cliente (o del fornitore,
+   con la partita IVA sotto) occupa lo spazio che
    avanza e resta su una riga, con «…» e il nome intero nel suggerimento.
    Prima andava a capo solo su alcune righe (i nomi lunghi degli enti), che
    diventavano più alte delle altre e rompevano il ritmo della tabella. Sotto
@@ -922,7 +938,8 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
     width: 100%;
     max-width: 0;
   }
-  .ip-table-card tbody td.ip-col-client > a {
+  .ip-table-card tbody td.ip-col-client > a,
+  .ip-table-card tbody td.ip-col-client > .ip-cell-line {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;

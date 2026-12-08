@@ -243,25 +243,33 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                         <td data-cell="due" data-label="<?= esc(trans('date', '', 'Data')) ?>"><?= esc(date_from_mysql($expense['expense_date'])) ?></td>
                         <td data-cell="number" data-label="<?= esc(trans('number', '', 'Numero')) ?>">
                             <span class="ip-num"><?= esc($expense['expense_number'] ?: '—') ?></span>
-                            <?php if (($expense['expense_source'] ?? '') === 'xml'): ?>
+                            <?php $isXml = ($expense['expense_source'] ?? '') === 'xml'; $pending = (int) ($expense['expense_stock_pending'] ?? 0) > 0; ?>
+                            <?php if ($isXml || $pending): ?>
+                            <?php /* I segni della spesa stanno su una riga sola sotto il
+                                     numero: uno sotto l'altro portavano la riga a tre
+                                     righe di testo, il doppio delle altre. */ ?>
+                            <span class="ip-num-tags">
+                                <?php if ($isXml): ?>
                                 <?php /* Da fattura elettronica: utile sapere che i dati
                                          non sono stati digitati a mano. */ ?>
-                                <span class="badge ip-status text-bg-info ip-num-tag ip-badge-tag" title="<?= esc($expense['expense_file'] ?? '', 'attr') ?>">XML</span>
-                            <?php endif; ?>
-                            <?php if ((int) ($expense['expense_stock_pending'] ?? 0) > 0): ?>
+                                    <span class="badge ip-status text-bg-info ip-badge-tag" title="<?= esc($expense['expense_file'] ?? '', 'attr') ?>">XML</span>
+                                <?php endif; ?>
+                                <?php if ($pending): ?>
                                 <?php /* Righe nuove che nessun abbinamento riconosce: senza
                                          questo segno il carico si fermerebbe in silenzio. */ ?>
-                                <a class="badge ip-status text-bg-warning ip-num-tag ip-badge-tag" href="<?= site_url('stock/receive/' . (int) $expense['expense_id']) ?>"
-                                   title="<?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $expense['expense_stock_pending']), 'attr') ?>"><?= esc(trans('stock_pending_badge', '', 'da caricare')) ?></a>
+                                    <a class="badge ip-status text-bg-warning ip-badge-tag" href="<?= site_url('stock/receive/' . (int) $expense['expense_id']) ?>"
+                                       title="<?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $expense['expense_stock_pending']), 'attr') ?>"><?= esc(trans('stock_pending_badge', '', 'da caricare')) ?></a>
+                                <?php endif; ?>
+                            </span>
                             <?php endif; ?>
                         </td>
                         <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
                             <span class="badge ip-status <?= esc($expenseStatus['class'], 'attr') ?>"><?= esc($expenseStatus['label']) ?></span>
                         </td>
-                        <td data-cell="client" data-label="<?= esc(trans('supplier', '', 'Fornitore')) ?>">
-                            <?= esc($expense['supplier_name']) ?>
+                        <td class="ip-col-client" data-cell="client" data-label="<?= esc(trans('supplier', '', 'Fornitore')) ?>">
+                            <span class="ip-cell-line" title="<?= esc($expense['supplier_name'], 'attr') ?>"><?= esc($expense['supplier_name']) ?></span>
                             <?php if (!empty($expense['supplier_vat'])): ?>
-                                <br><small class="text-muted"><?= esc($expense['supplier_vat']) ?></small>
+                                <small class="ip-cell-line text-muted"><?= esc($expense['supplier_vat']) ?></small>
                             <?php endif; ?>
                         </td>
                         <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($expense['expense_category_name'] ?? '—') ?><?php if (!empty($expense['expense_category_name']) && db_bool($expense['expense_category_auto'] ?? false)): ?>
