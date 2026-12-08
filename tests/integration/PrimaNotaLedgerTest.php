@@ -81,6 +81,7 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
     protected function tearDown(): void
     {
         if ($this->testDb !== null) {
+            $this->testDb->table('ip_bank_transactions')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_payments')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_expenses')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_invoices')->where('invoice_id', $this->fattura)->delete();
@@ -110,6 +111,38 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         $this->assertSame($model->balances([$this->conto])[$this->conto]['balance'], $nota['closing']);
         $this->assertSame(1, $nota['before_opening']);
         $this->assertSame(['Incasso fattura PN-1 · Cliente Prova', 'Spesa · Fornitore Prova'], array_column($nota['rows'], 'description'));
+    }
+
+    public function testIMovimentiSenzaDocumentoEntranoESiTolgonoQuandoSiAbbinano(): void
+    {
+        $model = new BankAccountModel();
+        $this->testDb->table('ip_bank_transactions')->insertBatch([
+            ['bank_account_id' => $this->conto, 'transaction_date' => '2199-03-12', 'transaction_amount' => -30,
+             'transaction_description' => 'COMMISSIONE PROVA', 'transaction_hash' => 'pn-t1', 'is_reconciled' => false, 'transaction_label' => null, 'invoice_id' => null, 'company_id' => 1],
+            ['bank_account_id' => $this->conto, 'transaction_date' => '2199-03-13', 'transaction_amount' => -8,
+             'transaction_description' => 'F24 PROVA', 'transaction_hash' => 'pn-t2', 'is_reconciled' => true,
+             'transaction_label' => 'Imposte', 'invoice_id' => null, 'company_id' => 1],
+            // Abbinato a una fattura: il suo effetto è già nel pagamento.
+            ['bank_account_id' => $this->conto, 'transaction_date' => '2199-03-14', 'transaction_amount' => 500,
+             'transaction_description' => 'BONIFICO PROVA', 'transaction_hash' => 'pn-t3', 'is_reconciled' => true,
+             'transaction_label' => null, 'invoice_id' => $this->fattura, 'company_id' => 1],
+            // Prima dell'apertura: nel saldo iniziale.
+            ['bank_account_id' => $this->conto, 'transaction_date' => '2198-12-01', 'transaction_amount' => -99,
+             'transaction_description' => 'VECCHIO PROVA', 'transaction_hash' => 'pn-t4', 'is_reconciled' => false, 'transaction_label' => null, 'invoice_id' => null, 'company_id' => 1],
+        ]);
+
+        $account = $model->findScoped($this->conto);
+        $nota    = PrimaNota::build(
+            (float) $account['bank_account_opening_balance'],
+            $account['bank_account_opening_date'],
+            $model->ledgerEntries($this->conto)
+        );
+
+        $this->assertSame(1342.0, $nota['closing']);
+        $this->assertSame($model->balances([$this->conto])[$this->conto]['balance'], $nota['closing']);
+        $this->assertContains('COMMISSIONE PROVA · da abbinare', array_column($nota['rows'], 'description'));
+        $this->assertContains('F24 PROVA · Imposte', array_column($nota['rows'], 'description'));
+        $this->assertNotContains('BONIFICO PROVA', array_column($nota['rows'], 'description'));
     }
 
     private function dropConnections(): void

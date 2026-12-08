@@ -434,11 +434,65 @@ class BankAccountModel extends IpBaseModel
             }
         }
 
+        // Movimenti dell'estratto conto non ancora diventati un documento:
+        // contano nel saldo come gli incassi e le spese, e smettono di
+        // contare quando vengono abbinati (allora c'è il pagamento).
+        foreach ($this->undocumentedMovements($accountIds, $companyId) as $m) {
+            $id = (int) $m['bank_account_id'];
+
+            if (!isset($saldo[$id]) || !$this->afterOpening($m['transaction_date'], $saldo[$id]['date'])) {
+                continue;
+            }
+
+            $importo = (float) $m['transaction_amount'];
+            $saldo[$id][$importo >= 0 ? 'in' : 'out'] += abs($importo);
+        }
+
         foreach ($saldo as $id => $conto) {
             $saldo[$id]['balance'] = $conto['opening'] + $conto['in'] - $conto['out'];
         }
 
         return $saldo;
+    }
+
+    /**
+     * Movimenti importati che non hanno (ancora) un documento: quelli da
+     * abbinare e quelli chiusi con un'etichetta (commissioni, F24, stipendi).
+     * Un movimento abbinato a una fattura o a una spesa non c'è: il suo
+     * effetto sul conto è già nel pagamento o nella spesa.
+     *
+     * @param list<int>|null $accountIds
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function undocumentedMovements(?array $accountIds, int $companyId): array
+    {
+        $builder = $this->db->table('ip_bank_transactions t')
+            ->select('t.bank_account_id, t.transaction_date, t.transaction_amount, t.transaction_description, t.transaction_label')
+            ->where('t.bank_account_id >', 0)
+            ->groupStart()
+                ->where('t.is_reconciled', false)
+                ->orGroupStart()
+                    ->where('t.is_reconciled', true)
+                    ->where('t.invoice_id', null)
+                    ->where('t.expense_id', null)
+                    ->where('t.transaction_label IS NOT NULL', null, false)
+                ->groupEnd()
+            ->groupEnd();
+
+        if ($accountIds !== null) {
+            $builder->whereIn('t.bank_account_id', $accountIds);
+        }
+
+        return $this->perimetro($builder, 't', $companyId)
+                    ->orderBy('t.transaction_date', 'ASC')->orderBy('t.transaction_id', 'ASC')
+                    ->get()->getResultArray();
+    }
+
+    /** I movimenti precedenti alla data di apertura sono già nel saldo iniziale. */
+    private function afterOpening(?string $date, ?string $opening): bool
+    {
+        return $opening === null || $opening === '' || substr((string) $date, 0, 10) >= substr($opening, 0, 10);
     }
 
     /**
@@ -466,8 +520,9 @@ class BankAccountModel extends IpBaseModel
     }
 
     /**
-     * Righe della prima nota di un conto: gli incassi e le spese che
-     * balances() somma, una per una, con il segno (positivo entra). Il conto
+     * Righe della prima nota di un conto: gli incassi, le spese e i movimenti
+     * dell'estratto senza documento che balances() somma, una per una, con il
+     * segno (positivo entra). Il conto
      * deve essere dell'azienda attiva: lo verifica il chiamante con
      * findScoped(). Il periodo lo applica PrimaNota::build(), che deve vedere
      * anche le righe precedenti per il saldo di partenza.
@@ -521,6 +576,21 @@ class BankAccountModel extends IpBaseModel
                                  . ($chi !== '' ? ' · ' . $chi : ($nota !== '' ? ' · ' . mb_strimwidth($nota, 0, 60, '…') : '')),
                 'kind'        => 'expense',
                 'url'         => 'expenses/form/' . (int) $e['expense_id'],
+            ];
+        }
+
+        foreach ($this->undocumentedMovements([$accountId], $companyId) as $m) {
+            // Il periodo e la data di apertura li applica PrimaNota::build().
+            $righe[] = [
+                'date'        => substr((string) $m['transaction_date'], 0, 10),
+                'amount'      => (float) $m['transaction_amount'],
+                'description' => trim((string) $m['transaction_description']) . (
+                    $m['transaction_label'] !== null && $m['transaction_label'] !== ''
+                        ? ' · ' . $m['transaction_label']
+                        : ' · da abbinare'
+                ),
+                'kind'        => 'movement',
+                'url'         => 'reconciliation',
             ];
         }
 

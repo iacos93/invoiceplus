@@ -113,22 +113,24 @@ final class BankAccountBalanceTest extends CIUnitTestCase
     }
 
     /**
-     * Il movimento di estratto conto non entra nella somma: è la stessa banca
-     * fotografata, non soldi in più. Contarlo due volte gonfierebbe il saldo.
+     * Un movimento di estratto conto già abbinato a un documento non si
+     * somma: il suo effetto è nel pagamento, e contarlo due volte gonfierebbe
+     * il saldo. Uno ancora da abbinare invece conta, perché è denaro che
+     * sul conto c'è davvero; smette di contare quando lo si abbina.
      */
-    public function testIMovimentiBancariNonSiSommano(): void
+    public function testIMovimentiBancariContanoSoloSeNonHannoUnDocumento(): void
     {
         $conto = $this->conto('Conto banca', 100.0, null);
 
         $this->incasso($conto, 50.0);
 
-        $this->testDb->query(
-            'INSERT INTO ip_bank_transactions (bank_account_id, transaction_date, transaction_amount, transaction_description, transaction_hash, is_reconciled, company_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$conto, '2026-02-01', 50.0, 'Bonifico cliente', 'prova-' . $conto, false, 1]
-        );
+        $insert = 'INSERT INTO ip_bank_transactions (bank_account_id, transaction_date, transaction_amount, transaction_description, transaction_hash, is_reconciled, company_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)';
+        $this->testDb->query($insert, [$conto, '2026-02-01', -20.0, 'Commissione', 'prova-a-' . $conto, false, 1]);
+        $this->testDb->query($insert, [$conto, '2026-02-02', 50.0, 'Bonifico cliente', 'prova-b-' . $conto, true, 1]);
+        $this->testDb->query('UPDATE ip_bank_transactions SET invoice_id = 1 WHERE transaction_hash = ?', ['prova-b-' . $conto]);
 
-        $this->assertSame(150.0, $this->saldo($conto)['balance'], 'Il saldo può restare 150');
+        $this->assertSame(130.0, $this->saldo($conto)['balance'], '100 + 50 incassati - 20 da abbinare; il bonifico abbinato non si ripete');
     }
 
     /**

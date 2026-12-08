@@ -1016,6 +1016,15 @@ span.ip-status-bar-seg { cursor: default; }
   font-size: var(--ip-text-base);
   white-space: nowrap;
 }
+/* Anno selezionato: prima era il blu pieno di Bootstrap con testo chiaro,
+   l'unica tinta satura della barra, che stonava con il resto. Ora è la
+   tinta soft del primario con testo primario, come le altre selezioni. */
+.ip-topbar-pair .ip-context__menu .dropdown-item.active,
+.ip-topbar-pair .ip-context__menu .dropdown-item.active:hover {
+  background: color-mix(in srgb, var(--ip-primary) 16%, transparent);
+  color: var(--ip-primary);
+  font-weight: 600;
+}
 /* Codici dell'azienda: si leggono e si copiano, non si scelgono. */
 .ip-context__code {
   display: flex;
