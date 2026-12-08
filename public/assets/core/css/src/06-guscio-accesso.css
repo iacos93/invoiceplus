@@ -26,9 +26,10 @@
   background: var(--ip-navbar-bg);
   /* Un filo pieno a tutta larghezza garantisce lo stacco dal contenuto anche
      sui monitor larghi; sopra, durante la navigazione, scorre la barra di
-     caricamento (::after). */
+     caricamento (::after). Nessuna ombra: sulla barra chiara un'ombra nera
+     al 22% lasciava sotto una sfumatura grigia che sporcava la testata della
+     pagina, e sul tema scuro non si vedeva; il filo basta in entrambi. */
   border-bottom: 1px solid var(--ip-navbar-border);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   display: flex;
   align-items: center;
 }
