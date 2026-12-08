@@ -229,8 +229,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--ip-space-4);
 }
+/* Righe divise da un filo dentro la card, non card dentro la card: con un
+   bordo e un raggio per riga la sezione diventava una pila di riquadri. */
 .ip-recon-row {
   display: grid;
   /* L'abbinamento prende fino al 42%: la proposta (numero, cliente,
@@ -239,13 +240,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   grid-template-columns: 52px 32px minmax(0, 1fr) auto minmax(260px, 42%);
   align-items: center;
   gap: var(--ip-space-6);
-  padding: var(--ip-space-6) var(--ip-space-7);
+  padding: var(--ip-space-6) var(--ip-card-pad-x);
   background: var(--ip-bg-card);
-  border: 1px solid var(--ip-border);
-  border-radius: 10px;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  border-bottom: 1px solid var(--ip-border-soft);
+  transition: background-color .15s ease;
 }
-.ip-recon-row:hover { border-color: var(--ip-border-strong); box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.ip-recon-row:last-child { border-bottom: 0; }
+.ip-recon-row:hover { background: color-mix(in srgb, var(--ip-bg-card) 96%, var(--ip-text)); }
 .ip-recon-row.is-done { background: var(--ip-bg); }
 .ip-recon-row.is-done .ip-recon-desc__text,
 .ip-recon-row.is-done .ip-recon-amount { color: var(--ip-text-muted); }
@@ -314,8 +315,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   display: flex;
   flex-direction: column;
   padding: var(--ip-space-3) var(--ip-space-5);
-  border: 1px dashed var(--ip-border-strong);
-  border-radius: 8px;
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius);
   background: var(--ip-primary-soft);
 }
 .ip-recon-suggest__label { font-size: var(--ip-text-base); font-weight: 600; color: var(--ip-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

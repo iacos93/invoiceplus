@@ -744,7 +744,9 @@ if (!function_exists('format_currency')) {
 
         if ($currency_symbol_placement == 'before' || $currency_symbol_placement == 'beforespace') {
             $sep = $currency_symbol_placement == 'beforespace' ? "\u{00A0}" : '';
-            return $currency_symbol . $sep . $formatted;
+            // Il segno resta in testa: «€-0,99» si legge come un refuso.
+            $sign = str_starts_with($formatted, '-') ? '-' : '';
+            return $sign . $currency_symbol . $sep . ltrim($formatted, '-');
         }
         if ($currency_symbol_placement == 'afterspace') {
             return $formatted . "\u{00A0}" . $currency_symbol;
