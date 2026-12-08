@@ -22,10 +22,13 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
 
 ### Modificato
+- **Barra in alto più leggera su telefono.** Sotto i 576px restano menu, ricerca e il riquadro anno · utente, senza marchio, icona del calendario e frecce: la ricerca non è più ridotta a una lettera.
+- **Spiegazioni dei campi dietro la «i».** Nei moduli i testi d'aiuto lunghi sotto i campi non occupano più spazio: accanto all'etichetta c'è una «i» che li mostra in un fumetto al passaggio del mouse, con la tastiera o al tocco. Le note brevi e i messaggi di stato restano visibili.
+- **«Installa app» nel menu utente.** Il pulsante lascia la barra in alto e diventa una voce del menu del profilo a ogni larghezza, come già succedeva su telefono.
 
 - **Riconciliazione più compatta e leggibile.** «Classifica» è ora un pulsante con l'icona accanto ad «Abbina», che apre il modulo sotto il movimento; prima ogni movimento aperto aveva una riga in più. Le proposte basate sul solo importo sono attenuate, marcate «Solo importo» e con il pulsante secondario, così si distinguono da quelle con il numero del documento in causale. La colonna dell'abbinamento è più larga e la proposta non è più troncata; i moduli di classificazione e delle regole stanno su una riga.
-- **Bordo dei campi a fuoco più sottile.** L'anello attorno al campo attivo (ricerca in alto, campi dei moduli, ricerca negli elenchi e nelle tendine) passa da 2 a 1 pixel oltre al bordo blu: resta visibile ma pesa meno.
-- **Scheda azienda nella barra laterale, anno in alto.** In cima alla barra laterale c'è ora la scheda dell'azienda attiva: nome su una riga (intero passando sopra con il mouse), codice SDI (o, se manca, partita IVA) con il pulsante per copiarlo; la scheda è alta quanto la fascia del titolo; con più aziende la freccia accanto al nome apre il menu per cambiarla. L'anno è passato nella barra in alto, a sinistra del profilo, ed è raggiungibile anche su telefono senza aprire il menu.
+- **Bordo dei campi a fuoco più sottile.** L'anello attorno al campo attivo (ricerca in alto, campi dei moduli, ricerca negli elenchi e nelle tendine) non c'è più: resta il solo bordo blu di 1 pixel, con l'ombra leggera. Lo stesso filo sottile vale ora per pulsanti, link e controlli a fuoco da tastiera.
+- **Azienda nella barra laterale, anno e utente uniti in alto.** In cima alla barra laterale la scheda dell'azienda attiva: nome su una riga, codice SDI (o partita IVA) da copiare e, con più aziende, la freccia per cambiarla; la scheda è alta quanto la fascia del titolo, e su telefono resta compatta (l'area di tocco dei pulsantini è più grande del disegno). Nella barra in alto anno e profilo stanno in un riquadro solo, a destra.
 
 ### Corretto
 

@@ -630,6 +630,9 @@ a:focus-visible,
      indicatori sovrapposti, uno dei quali chiaro sui fondi scuri. */
   box-shadow: none;
 }
+/* I pulsanti a fuoco da tastiera come i campi: filo di 1px e la stessa
+   ombra leggera di sollevamento. */
+.btn:focus-visible { box-shadow: var(--ip-field-focus-lift); }
 /* Alias BS5: .btn-secondary e' il sostituto di .btn-default.
    Bordo un gradino più marcato di --ip-border: su fondo card (bianco su bianco)
    il bordo dei campi risulterebbe troppo debole per leggere come pulsante. */
@@ -834,7 +837,7 @@ select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */

@@ -966,13 +966,13 @@
   /* Focus coerente col resto dell'app: bordo primary + anello, non il
      vermiglio di default di un token --ip-accent mai definito. */
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 /* Focus catturato sul wrapper (click sull'icona/risultati): solleva la pill
    anche quando il fuoco finisce sull'input figlio, non solo sull'input stesso. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché

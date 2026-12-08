@@ -493,7 +493,7 @@ a:hover {
      trasparente e lo stacco lo mostra il fondo vero, qualunque esso sia. Sui
      bottoni pieni l'offset serve: un anello blu a contatto con un bottone blu
      non si vede. */
-  --ip-focus-ring:    2px solid var(--ip-primary);
+  --ip-focus-ring:    1px solid var(--ip-primary);
   --ip-focus-offset:  2px;
   /* I campi non usano l'outline staccato dei bottoni: il loro focus è quello
      del filtro della barra in alto, bordo blu con l'anello a contatto e il
@@ -646,7 +646,7 @@ html[data-theme="dark"] {
   --ip-brand-panel-line:   rgba(255, 255, 255, 0.14);
 
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
-  --ip-focus-ring:        2px solid var(--ip-primary);
+  --ip-focus-ring:        1px solid var(--ip-primary);
   --ip-focus-offset:      2px;
   --ip-shadow-md:         0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.30);
   --ip-shadow-lg:         0 22px 56px -14px rgba(0, 0, 0, 0.70), 0 8px 20px rgba(0, 0, 0, 0.45);
@@ -1567,6 +1567,9 @@ a:focus-visible,
      indicatori sovrapposti, uno dei quali chiaro sui fondi scuri. */
   box-shadow: none;
 }
+/* I pulsanti a fuoco da tastiera come i campi: filo di 1px e la stessa
+   ombra leggera di sollevamento. */
+.btn:focus-visible { box-shadow: var(--ip-field-focus-lift); }
 /* Alias BS5: .btn-secondary e' il sostituto di .btn-default.
    Bordo un gradino più marcato di --ip-border: su fondo card (bianco su bianco)
    il bordo dei campi risulterebbe troppo debole per leggere come pulsante. */
@@ -1771,7 +1774,7 @@ select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */
@@ -2319,7 +2322,7 @@ input[type="radio"]:disabled {
 .ip-select.is-open .ip-select__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 .ip-select__control:disabled {
   background-color: var(--ip-bg);
@@ -2395,7 +2398,7 @@ input[type="radio"]:disabled {
 .ip-select-panel__input:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 .ip-select-panel__list {
   max-height: 260px;
@@ -2628,7 +2631,7 @@ input[type="radio"]:disabled {
 .ip-file.is-focused .ip-file__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 .ip-file__control:disabled {
   background-color: var(--ip-bg);
@@ -3690,7 +3693,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-table-card-search.ip-live-search input.form-control:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 
 /* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti
@@ -4313,9 +4316,8 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
-.ip-topbar .ip-year-button,
 .ip-topbar-right > .ip-theme-toggle {
-  --ip-focus-ring: 2px solid var(--ip-navbar-focus);
+  --ip-focus-ring: 1px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;
 }
 /* La dropdown utente resta su fondo chiaro: e' un pannello, non la barra. */
@@ -4472,7 +4474,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   border-color: var(--ip-navbar-line-strong);
   color: var(--ip-navbar-text-strong);
 }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
+.ip-sidebar-toggle:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 /* A menu aperto il pulsante lo chiude, e lo dice. */
 .ip-sidebar-toggle .ip-sidebar-toggle__close,
 .ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
@@ -4581,12 +4583,6 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   /* Una sola altezza per la fila: menu, marchio e utente sono a 32px, il
      campo a 36 faceva una barra a gradini. */
   .ip-topbar .ip-global-search__input { height: 32px; }
-}
-/* La voce «Installa app» del menu utente vive solo dove la barra non ha il
-   pulsante. */
-.ip-install-item { display: none; }
-@media (max-width: 991.98px) {
-  .ip-install-item { display: block; }
 }
 @media (max-width: 575.98px) {
   /* Hamburger e segno non si stringono: con min-width:0 il blocco cedeva
@@ -7919,80 +7915,138 @@ span.ip-status-bar-seg { cursor: default; }
 }
 
 /* -----------------------------------------------------------------------------
-   28. Filtro anno globale (topbar)
+   28. Contesto in topbar: azienda · anno
    --------------------------------------------------------------------------
-   Componente dropdown custom (IPSelect, .simple-select), lo stesso usato nel
-   resto dell'app — non un <select> nativo che apre il menu di sistema.
-   Il pannello si apre comunque su sfondo chiaro standard (monta in <body>,
-   fuori dalla topbar): qui si sovrascrive solo il controllo chiuso, per
-   intonarlo alla barra scura. L'altezza massima del pannello (con scroll)
-   è già gestita da .ip-select-panel__list nella sezione 12a.
+   Un riquadro solo con la sagoma dei comandi della barra (32px, bordo
+   --ip-navbar-line): a sinistra il menu di azienda e anno, a destra l'icona
+   dei dati dell'azienda, separata da un filo. Il nome si tronca con «…»
+   quando la barra è stretta e sparisce sotto i 768px, dove restano
+   l'icona e l'anno.
    -------------------------------------------------------------------------- */
+.ip-context {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid var(--ip-navbar-line);
+  border-radius: var(--ip-radius);
+  color: var(--ip-navbar-text);
+}
+.ip-context__toggle,
+.ip-context__settings {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--ip-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--ip-transition), color var(--ip-transition);
+}
+.ip-context__toggle {
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px 0 12px;
+  border-radius: var(--ip-radius) 0 0 var(--ip-radius);
+}
+.ip-context__settings {
+  justify-content: center;
+  width: 32px;
+  border-left: 1px solid var(--ip-navbar-line);
+  border-radius: 0 var(--ip-radius) var(--ip-radius) 0;
+  text-decoration: none;
+}
+.ip-context__toggle:only-of-type { border-radius: var(--ip-radius); }
+.ip-context__toggle:hover,
+.ip-context__toggle[aria-expanded="true"],
+.ip-context__settings:hover { background: var(--ip-navbar-hover); color: var(--ip-navbar-text-strong); }
+.ip-context__toggle:focus-visible,
+.ip-context__settings:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
+.ip-context__name {
+  min-width: 0;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ip-context__sep { opacity: .6; }
+.ip-context__year { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ip-context__arrow { font-size: var(--ip-text-2xs); opacity: .8; transition: transform var(--ip-transition); }
+.ip-context__toggle[aria-expanded="true"] .ip-context__arrow { transform: rotate(180deg); }
+@media (max-width: 767.98px) {
+  .ip-topbar .ip-context__name,
+  .ip-topbar .ip-context__sep { display: none; }
+  .ip-context__toggle { padding-inline: 8px; }
+}
+@media (pointer: coarse) {
+  .ip-context { height: 44px; }
+  .ip-context__settings { width: 44px; }
+}
+/* Anno e utente uniti: un bordo solo attorno ai due, un filo fra l'uno e
+   l'altro. I pulsanti interni perdono il proprio bordo. */
+.ip-topbar-pair {
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border: 1px solid var(--ip-navbar-line);
+  border-radius: var(--ip-radius);
+}
+.ip-topbar-pair > .ip-context { height: auto; border: 0; }
+.ip-topbar-pair > .ip-context .ip-context__toggle { border-radius: var(--ip-radius) 0 0 var(--ip-radius); }
+.ip-topbar-pair > .ip-user-menu { display: flex; border-left: 1px solid var(--ip-navbar-line); }
+.ip-topbar .ip-topbar-pair .ip-user-button { height: 100%; border: 0; border-radius: 0 var(--ip-radius) var(--ip-radius) 0; }
+@media (pointer: coarse) { .ip-topbar-pair { height: 44px; } }
+/* Telefono: la barra aveva menu, marchio, ricerca, anno e utente in fila e
+   la ricerca restava una «C…». Via il marchio (il menu basta a orientarsi e
+   lo mostra in cima), l'icona del calendario e le frecce: anno e iniziali
+   restano riconoscibili e la ricerca riprende lo spazio. */
+@media (max-width: 575.98px) {
+  .ip-topbar .ip-brand { display: none; }
+  .ip-topbar-pair .ip-context__toggle > .fa-calendar,
+  .ip-topbar-pair .ip-context__arrow,
+  .ip-topbar-pair .ip-user-button__arrow { display: none; }
+  .ip-topbar-pair .ip-context__toggle { padding-inline: 10px; }
+  .ip-topbar .ip-topbar-pair .ip-user-button { padding: 0 6px; }
+}
 
-/* Scheda dell'azienda attiva in cima alla sidebar (layout/base.php). Resta
-   in cima mentre il menu scorre: `top` negativo compensa il padding del
-   contenitore che scorre, così la piastra si appoggia al bordo invece di
-   lasciare una striscia da cui si vedono passare le voci. */
+/* Fascia della scheda azienda in cima alla barra laterale: resta in vista
+   mentre il menu scorre (`top` negativo compensa il padding del contenitore che scorre)
+   e la fascia è alta quanto quella del titolo, con lo stesso filo sotto. */
 .ip-sidebar-context {
   position: sticky;
   top: -14px;
   z-index: 3;
-  margin: -14px -12px 4px;
-  /* L'altezza non è più un 56 scritto qui: è quella misurata della headerbar
-     (--ip-headerbar-height, riscritta in layout/base.php), che vale 56 con il
-     solo titolo e cresce quando c'è headerbar-meta o quando le azioni vanno a
-     capo. Con un'altezza fissa, su quelle pagine il filtro anno tornava 9px
-     più in alto della fascia del titolo e i due fili non combaciavano. La
-     fascia cresce verso il basso, però: il selettore resta appiccicato in cima
-     come in ogni altra pagina (10px dal bordo, la stessa quota del titolo),
-     altrimenti cambiando schermata il filtro si sposterebbe su e giù. */
-  min-height: var(--ip-headerbar-height, 56px);
-  /* La colonna che scorre è un flex column: senza questo il blocco veniva
-     compresso al min-height (79px con il meta) e, con azienda e anno
-     entrambi presenti, il secondo selettore sbordava sopra il filo e il menu.
-     Il blocco cresce quanto il suo contenuto e si ferma al minimo della
-     headerbar quando ne ha meno. */
+  display: flex;
+  align-items: center;
   flex: 0 0 auto;
-  padding: 10px 12px;
+  min-height: var(--ip-headerbar-height, 56px);
+  margin: -14px -12px 4px;
+  padding: 0 12px;
   background: var(--ip-bg-card);
-  /* Stesso grigio del bordo di #headerbar, inciso dentro il blocco: la
-     headerbar chiude con il proprio border-bottom (l'ultimo pixel della sua
-     altezza), mentre una 0 1px 0 esterna cadeva un pixel più in basso e si
-     vedeva il gradino dove le due colonne si incontrano. */
   box-shadow: inset 0 -1px 0 var(--ip-border);
 }
-/* Con headerbar-meta il titolo sta 4px più in alto (padding 10 invece di 12 e
-   una riga di contesto sotto): il selettore scende dei suoi 4px, così il testo
-   del filtro e quello del titolo cadono sulla stessa riga (centro 80 contro
-   80). Senza, i riquadri partivano dalla stessa quota ma i testi restavano
-   sfalsati di 4px, che è quello che l'occhio vede. */
-body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
-/* Centrata nella fascia: con un'azienda senza codici resta la sola riga
-   del nome, che altrimenti si appoggerebbe in alto. */
+@media (max-width: 991.98px) {
+  .ip-sidebar-context { position: static; min-height: 0; margin: 0 0 4px; padding: 4px 0 8px; box-shadow: none; }
+}
+/* Scheda azienda: icona tonda accanto a due righe (nome, codice), centrata
+   nella fascia alta quanto quella del titolo. */
 .ip-company-card {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  width: 100%;
   min-height: 36px;
   padding-left: 40px;
 }
-.ip-company-card__head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 18px;
-}
 .ip-company-card__icon {
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  /* L'icona affianca nome e codice insieme, così la scheda sta nei 36px
-     della fascia del titolo invece di superarla. */
   position: absolute;
   left: 0;
   top: 50%;
   transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   border: 1px solid var(--ip-border-field);
@@ -8000,8 +8054,7 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
   color: var(--ip-text-muted);
   font-size: var(--ip-text-base);
 }
-/* Il nome sta su una riga sola, come la fascia del titolo accanto: se non
-   ci sta si tronca con «…» e resta intero nel title e nel menu aziende. */
+.ip-company-card__head { display: flex; align-items: center; gap: 6px; min-height: 18px; }
 .ip-company-card__name {
   flex: 1 1 auto;
   min-width: 0;
@@ -8018,24 +8071,30 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
   flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
+  height: 18px;
   border: 0;
   border-radius: var(--ip-radius-sm);
   background: transparent;
   color: var(--ip-text-muted);
+  font-size: var(--ip-text-xs);
   cursor: pointer;
   transition: background var(--ip-transition), color var(--ip-transition);
 }
-.ip-company-card__switch { width: 24px; height: 18px; font-size: var(--ip-text-xs); }
-.ip-company-card__copy { width: 22px; height: 18px; font-size: var(--ip-text-xs); }
+.ip-company-card__switch { width: 24px; }
+.ip-company-card__copy { width: 22px; }
 .ip-company-card__switch:hover,
 .ip-company-card__switch[aria-expanded="true"],
 .ip-company-card__copy:hover { background: var(--ip-hover); color: var(--ip-text-strong); }
 .ip-company-card__copy.is-copied { color: var(--ip-success); }
 .ip-company-card__switch:focus-visible,
 .ip-company-card__copy:focus-visible { outline: var(--ip-focus-ring); outline-offset: var(--ip-focus-offset); }
+/* Al tocco l'area sale a 44px senza ingrandire il pulsante: a 44px veri
+   la scheda si allargava, il nome si accorciava e il codice si staccava. */
 @media (pointer: coarse) {
   .ip-company-card__switch,
-  .ip-company-card__copy { width: 44px; height: 44px; }
+  .ip-company-card__copy { position: relative; }
+  .ip-company-card__switch::after,
+  .ip-company-card__copy::after { content: ""; position: absolute; inset: -13px -10px; }
 }
 .ip-company-card__menu { width: 100%; max-height: 60vh; overflow-y: auto; }
 .ip-company-card__menu .dropdown-item { white-space: normal; }
@@ -8048,27 +8107,37 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
-.ip-company-card__value {
-  font-family: var(--ip-mono);
-  letter-spacing: .02em;
-  color: var(--ip-text-strong);
+.ip-company-card__value { font-family: var(--ip-mono); letter-spacing: .02em; color: var(--ip-text-strong); }
+.ip-context__menu { min-width: 16rem; max-width: min(24rem, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; }
+.ip-context__menu .dropdown-item { white-space: normal; font-variant-numeric: tabular-nums; }
+/* Codici dell'azienda: si leggono e si copiano, non si scelgono. */
+.ip-context__code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px var(--bs-dropdown-item-padding-x, 16px);
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
 }
-/* In visione off-canvas il contesto non deve incollarsi: la colonna non
-   scorre sotto di sé, e sticky lascerebbe uno stacco dal bordo. */
-@media (max-width: 991.98px) {
-  /* Off-canvas: la colonna non scorre sotto di sé e non c'è una headerbar
-     accanto da seguire, quindi il blocco torna alto quanto il suo contenuto. */
-  .ip-sidebar-context { position: static; margin: 0 0 4px; padding: 4px 8px 6px; min-height: 0; display: block; box-shadow: none; }
+.ip-context__code-label { min-width: 3.5em; font-weight: 600; }
+.ip-context__code-value { font-family: var(--ip-mono); color: var(--ip-text-strong); letter-spacing: .02em; }
+.ip-context__copy {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: var(--ip-radius-sm);
+  background: transparent;
+  color: var(--ip-text-muted);
+  cursor: pointer;
 }
-/* Anno in topbar: classe propria (i test e gli script cercano un solo
-   .ip-user-button) ma stessa sagoma del pulsante utente, che sta accanto;
-   cifre incolonnate come tutte le altre dell'app. */
-.ip-year-button { font-variant-numeric: tabular-nums; }
-@media (max-width: 575.98px) {
-  .ip-year-button > .fa-calendar { display: none; }
-  .ip-topbar .ip-year-button { padding-inline: 8px; }
-}
-.ip-year-menu__list { min-width: 10rem; max-height: 60vh; overflow-y: auto; }
+.ip-context__copy:hover { background: var(--ip-hover); color: var(--ip-text-strong); }
+.ip-context__copy.is-copied { color: var(--ip-success); }
+.ip-context__copy:focus-visible { outline: var(--ip-focus-ring); outline-offset: var(--ip-focus-offset); }
+@media (pointer: coarse) { .ip-context__copy { width: 44px; height: 44px; } }
 
 /* -----------------------------------------------------------------------------
    29. Liquidazione IVA — tabella dei periodi
@@ -9352,9 +9421,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    «Installa app» e sta in 15-movimento-rifiniture.css; qui restano solo gli
    stati e i contenuti propri del menu utente. */
 .ip-user-button:hover,
-.ip-user-button[aria-expanded="true"],
-.ip-year-button:hover,
-.ip-year-button[aria-expanded="true"] {
+.ip-user-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
   border-color: var(--ip-navbar-line-strong);
   color: var(--ip-navbar-text-strong);
@@ -9385,16 +9452,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 @media (max-width: 767.98px) {
   .ip-topbar .ip-user-button { padding-right: 8px; }
 }
-.ip-user-button__arrow,
-.ip-year-button__arrow {
+.ip-user-button__arrow {
   display: inline-flex;
   font-size: var(--ip-text-2xs);
   opacity: .8;
 }
-.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i,
-.ip-year-button[aria-expanded="true"] .ip-year-button__arrow i { transform: rotate(180deg); }
-.ip-user-button__arrow i,
-.ip-year-button__arrow i { transition: transform var(--ip-transition); }
+.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i { transform: rotate(180deg); }
+.ip-user-button__arrow i { transition: transform var(--ip-transition); }
 
 /* -----------------------------------------------------------------------------
    34. Modifica documento — stesso impianto della creazione
@@ -10653,13 +10717,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   /* Focus coerente col resto dell'app: bordo primary + anello, non il
      vermiglio di default di un token --ip-accent mai definito. */
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 /* Focus catturato sul wrapper (click sull'icona/risultati): solleva la pill
    anche quando il fuoco finisce sull'input figlio, non solo sull'input stesso. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: 0 0 0 1px var(--ip-primary), var(--ip-field-focus-lift);
+  box-shadow: var(--ip-field-focus-lift);
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché
@@ -15581,8 +15645,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    resta centrato in verticale da align-items + la stessa interlinea dei due,
    non da un line-height diverso tra pulsanti. */
 .ip-install-btn,
-.ip-user-button,
-.ip-year-button {
+.ip-user-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -15603,7 +15666,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
 .ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: var(--ip-navbar-line-strong); color: var(--ip-navbar-text-strong); }
-.ip-install-btn:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
+.ip-install-btn:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
 
 /* Spiegazione dell'installazione quando il browser non offre il prompt
@@ -16026,6 +16089,64 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   color: var(--ip-text-muted);
   white-space: nowrap;
 }
+
+/* -----------------------------------------------------------------------------
+   Testi d'aiuto dei campi dietro la «i» (script in layout/base.php)
+   --------------------------------------------------------------------------
+   La «i» sta in coda all'etichetta; la spiegazione si apre in un fumetto al
+   passaggio del mouse, col fuoco da tastiera o al clic (che la tiene
+   aperta, per il touch). Chiusa è display:none e non allarga la pagina.
+   -------------------------------------------------------------------------- */
+.ip-info-tip { position: relative; display: inline-flex; vertical-align: middle; margin-inline-start: 4px; }
+.ip-info-tip__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--ip-transition), color var(--ip-transition);
+}
+.ip-info-tip__btn:hover,
+.ip-info-tip.is-open .ip-info-tip__btn { background: var(--ip-primary-soft); color: var(--ip-primary); }
+.ip-info-tip__btn:focus-visible { outline: var(--ip-focus-ring); outline-offset: 1px; }
+@media (pointer: coarse) {
+  /* Area di tocco da 44px senza spostare l'etichetta. */
+  .ip-info-tip__btn { position: relative; }
+  .ip-info-tip__btn::after { content: ""; position: absolute; inset: -13px; }
+}
+.ip-info-tip__text {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  z-index: var(--ip-z-popover);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px 12px;
+  background: var(--ip-bg-card);
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius);
+  box-shadow: var(--ip-shadow-md);
+  font-size: var(--ip-text-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ip-text);
+  white-space: normal;
+  text-align: left;
+}
+.ip-info-tip__more { display: block; margin-top: 6px; }
+.ip-info-tip:hover .ip-info-tip__text,
+.ip-info-tip:focus-within .ip-info-tip__text,
+.ip-info-tip.is-open .ip-info-tip__text { display: block; }
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

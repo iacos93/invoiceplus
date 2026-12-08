@@ -843,6 +843,8 @@ return array (
   'switch_company' => 'Cambia azienda',
   'expense_from_movement' => 'Oppure registra come spesa: fornitore',
   'record_expense' => 'Registra spesa',
+  'company_data' => 'Dati dell\'azienda',
+  'more_info' => 'Maggiori informazioni',
   'all_years_short' => 'Tutti',
   'payments_none_in_period' => 'Nessun incasso in %s.',
   'payments_clear_period' => 'Togli il periodo',

@@ -96,9 +96,8 @@
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
-.ip-topbar .ip-year-button,
 .ip-topbar-right > .ip-theme-toggle {
-  --ip-focus-ring: 2px solid var(--ip-navbar-focus);
+  --ip-focus-ring: 1px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;
 }
 /* La dropdown utente resta su fondo chiaro: e' un pannello, non la barra. */
@@ -255,7 +254,7 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   border-color: var(--ip-navbar-line-strong);
   color: var(--ip-navbar-text-strong);
 }
-.ip-sidebar-toggle:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
+.ip-sidebar-toggle:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 /* A menu aperto il pulsante lo chiude, e lo dice. */
 .ip-sidebar-toggle .ip-sidebar-toggle__close,
 .ip-sidebar-toggle[aria-expanded="true"] .ip-sidebar-toggle__open { display: none; }
@@ -364,12 +363,6 @@ html[data-theme="dark"] .ip-theme-toggle__label[data-action="dark"] { display: n
   /* Una sola altezza per la fila: menu, marchio e utente sono a 32px, il
      campo a 36 faceva una barra a gradini. */
   .ip-topbar .ip-global-search__input { height: 32px; }
-}
-/* La voce «Installa app» del menu utente vive solo dove la barra non ha il
-   pulsante. */
-.ip-install-item { display: none; }
-@media (max-width: 991.98px) {
-  .ip-install-item { display: block; }
 }
 @media (max-width: 575.98px) {
   /* Hamburger e segno non si stringono: con min-width:0 il blocco cedeva

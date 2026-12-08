@@ -195,15 +195,6 @@
 
         <div class="ip-topbar-right">
 
-            <?php /* Pulsante di installazione (PWA): nasce nascosto e lo mostra
-                     lo script di layout/pwa_head.php solo se il browser offre
-                     davvero di installare l'app. Sparisce a installazione fatta
-                     e non compare mai nella finestra dell'app installata. */ ?>
-            <button type="button" class="ip-install-btn" data-ip-install hidden
-                    title="<?= esc(trans('pwa_install_title', '', 'Installa Invoice+ come app'), 'attr') ?>">
-                <i class="fa fa-solid fa-download" aria-hidden="true"></i>
-                <span><?= esc(trans('pwa_install', '', 'Installa app')) ?></span>
-            </button>
 
             <?php /* Le impostazioni stanno nella sidebar, sotto "Gestione": il
                      gear qui era una seconda porta per la stessa stanza. */ ?>
@@ -224,12 +215,11 @@
             }
             $user_initials = $user_initials !== '' ? $user_initials : 'U';
             ?>
-            <?php /* Filtro anno globale: persiste in sessione e in un cookie
-                     (selected_year()/remember_selected_year()), non nella query
-                     string. Accanto all'utente, con la sua stessa sagoma: è
-                     visibile anche su mobile, dove la barra laterale è chiusa.
-                     */ ?>
             <?php
+            // L'anno sta in topbar accanto all'utente, visibile anche su
+            // telefono; l'azienda attiva sta in cima alla barra laterale
+            // (sotto), con lo stesso riquadro.
+            //
             // L'anno della pagina vince su quello di sessione quando è
             // nell'URL: la barra periodo delle liste porta con sé l'anno dei
             // mesi, e con «Tutti gli anni» sono i mesi dell'anno in corso. Il
@@ -240,23 +230,37 @@
             $currentYear    = is_scalar($ip_year_in_url) && $ip_year_in_url !== ''
                 ? (int) $ip_year_in_url
                 : selected_year();
+            $ip_companies      = available_companies();
+            $ip_active_company = active_company();
+            $ip_company_name   = (string) ($ip_active_company['company_name'] ?? '');
+            $ip_year_text      = $currentYear === 0 ? trans('all_years', '', 'Tutti gli anni') : (string) $currentYear;
+            $ip_copy_label     = esc(trans('copy', '', 'Copia'), 'attr');
+            $ip_codes          = array_values(array_filter([
+                ['SDI', trim((string) ($ip_active_company['company_sdi_code'] ?? '')), trans('sdi_code', '', 'Codice destinatario SdI')],
+                ['P.IVA', trim((string) ($ip_active_company['company_vat_id'] ?? '')), trans('vat_id', '', 'Partita IVA')],
+            ], static fn ($c) => $c[1] !== ''));
             ?>
-            <form method="POST" action="<?= site_url('year_filter/set') ?>" class="dropdown ip-year-menu">
-                <?= csrf_field() ?>
-                <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
-                <button type="button" class="ip-year-button" data-bs-toggle="dropdown" aria-expanded="false"
-                        aria-label="<?= esc(trans('year', '', 'Anno'), 'attr') ?>: <?= $currentYear === 0 ? esc(trans('all_years', '', 'Tutti gli anni'), 'attr') : (int) $currentYear ?>">
+            <?php /* Anno e utente in un riquadro solo: due comandi dello stesso
+                     gruppo, separati da un filo. */ ?>
+            <div class="ip-topbar-pair">
+            <div class="ip-context dropdown">
+                <button type="button" class="ip-context__toggle" data-bs-toggle="dropdown" aria-expanded="false"
+                        aria-label="<?= esc(trans('year', '', 'Anno') . ': ' . $ip_year_text, 'attr') ?>">
                     <i class="fa fa-solid fa-calendar" aria-hidden="true"></i>
-                    <span><?= $currentYear === 0 ? esc(trans('all_years_short', '', 'Tutti')) : (int) $currentYear ?></span>
-                    <span class="ip-year-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                    <span class="ip-context__year"><?= $currentYear === 0 ? esc(trans('all_years_short', '', 'Tutti')) : (int) $currentYear ?></span>
+                    <i class="fa fa-solid fa-chevron-down ip-context__arrow" aria-hidden="true"></i>
                 </button>
-                <div class="dropdown-menu dropdown-menu-end ip-year-menu__list">
-                    <button type="submit" name="year" value="0" class="dropdown-item<?= $currentYear === 0 ? ' active' : '' ?>"><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></button>
-                    <?php foreach (available_years() as $y): ?>
-                        <button type="submit" name="year" value="<?= (int) $y ?>" class="dropdown-item<?= $currentYear === (int) $y ? ' active' : '' ?>"><?= (int) $y ?></button>
-                    <?php endforeach; ?>
+                <div class="dropdown-menu dropdown-menu-end ip-context__menu">
+                    <form method="POST" action="<?= site_url('year_filter/set') ?>" class="ip-year-menu__list">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
+                        <button type="submit" name="year" value="0" class="dropdown-item<?= $currentYear === 0 ? ' active' : '' ?>"><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></button>
+                        <?php foreach (available_years() as $y): ?>
+                            <button type="submit" name="year" value="<?= (int) $y ?>" class="dropdown-item<?= $currentYear === (int) $y ? ' active' : '' ?>"><?= (int) $y ?></button>
+                        <?php endforeach; ?>
+                    </form>
                 </div>
-            </form>
+            </div>
 
             <div class="dropdown ip-user-menu">
                 <button type="button" class="ip-user-button" data-bs-toggle="dropdown" aria-expanded="false"
@@ -281,10 +285,11 @@
                             <span class="ip-theme-toggle__label" data-action="light"><?= esc(trans('theme_light', '', 'Tema chiaro')) ?></span>
                         </button>
                     </li>
-                    <?php /* Sotto i 992px «Installa app» lascia la barra e sta qui:
-                             la barra di un telefono aveva menu, marchio, ricerca,
-                             installazione e utente in fila. Stesso data-ip-install
-                             del pulsante: lo script li mostra e nasconde insieme. */ ?>
+                    <?php /* «Installa app» sta solo qui: in barra era un secondo
+                             pulsante grande accanto all'utente per un'azione che
+                             si fa una volta. La voce nasce nascosta e la mostra
+                             lo script di layout/pwa_head.php solo se il browser
+                             può davvero installare l'app. */ ?>
                     <li class="ip-install-item">
                         <button type="button" class="dropdown-item" data-ip-install hidden>
                             <i class="fa fa-solid fa-download fa-margin" aria-hidden="true"></i><?= esc(trans('pwa_install', '', 'Installa app')) ?>
@@ -309,6 +314,7 @@
                         </form>
                     </li>
                 </ul>
+            </div>
             </div>
         </div>
     </div>
@@ -469,35 +475,17 @@
 
     <nav class="ip-sidebar" id="ip-sidebar" aria-label="<?= esc(trans('menu')) ?>">
         <div class="ip-sidebar-scroll">
-            <?php
-            // In testa alla sidebar la scheda dell'azienda attiva; l'anno sta
-            // in topbar accanto all'utente. Prima erano insieme qui, ma la
-            // coppia di tendine troncava il nome dell'azienda e il codice SDI
-            // finiva schiacciato fra le due. La scheda mostra il nome intero
-            // e i codici da copiare; l'anno in topbar resta raggiungibile
-            // anche su mobile, dove la sidebar è chiusa (era il motivo per
-            // cui un tempo l'anno era stato spostato qui: il menu azienda,
-            // non l'anno, spariva dalla topbar).
-            $ip_companies = available_companies();
-            $ip_company_sdi = trim((string) (active_company()['company_sdi_code'] ?? ''));
-            ?>
+            <?php /* Scheda dell'azienda attiva in cima alla barra laterale:
+                     nome su una riga (intero nel title), un codice da copiare
+                     e, con più aziende, la freccia che apre il menu per
+                     cambiarla. */ ?>
             <div class="ip-sidebar-context">
-                <?php /* Scheda dell'azienda attiva: nome su una riga (intero nel
-                         title) e i due codici che si dettano più spesso, con
-                         il pulsante per copiarli. Se le aziende sono più di
-                         una la scheda è anche il comando per cambiarla: un
-                         menu di pulsanti POST, senza tendina nativa. */ ?>
-                <?php
-                $ip_active_company = active_company();
-                $ip_company_vat    = trim((string) ($ip_active_company['company_vat_id'] ?? ''));
-                $ip_many_companies = count($ip_companies) > 1;
-                $ip_copy_label     = esc(trans('copy', '', 'Copia'), 'attr');
-                ?>
-                <div class="ip-company-card<?= $ip_many_companies ? ' dropdown' : '' ?>">
+                <?php $ip_card_code = $ip_codes[0] ?? null; ?>
+                <div class="ip-company-card<?= count($ip_companies) > 1 ? ' dropdown' : '' ?>">
+                    <span class="ip-company-card__icon" aria-hidden="true"><i class="fa fa-solid fa-building"></i></span>
                     <div class="ip-company-card__head">
-                        <span class="ip-company-card__icon" aria-hidden="true"><i class="fa fa-solid fa-building"></i></span>
-                        <span class="ip-company-card__name" title="<?= esc((string) ($ip_active_company['company_name'] ?? ''), 'attr') ?>"><?= esc((string) ($ip_active_company['company_name'] ?? '')) ?></span>
-                        <?php if ($ip_many_companies): ?>
+                        <span class="ip-company-card__name" title="<?= esc($ip_company_name, 'attr') ?>"><?= esc($ip_company_name) ?></span>
+                        <?php if (count($ip_companies) > 1): ?>
                             <button type="button" class="ip-company-card__switch" data-bs-toggle="dropdown" aria-expanded="false"
                                     title="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>"
                                     aria-label="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>">
@@ -509,29 +497,25 @@
                                 <?php foreach ($ip_companies as $ip_company): ?>
                                     <?php $ip_is_current = active_company_id() === (int) $ip_company['company_id']; ?>
                                     <button type="submit" name="company_id" value="<?= (int) $ip_company['company_id'] ?>"
-                                            class="dropdown-item<?= $ip_is_current ? ' active' : '' ?>"
-                                            <?= $ip_is_current ? 'aria-current="true"' : '' ?>>
+                                            class="dropdown-item<?= $ip_is_current ? ' active' : '' ?>"<?= $ip_is_current ? ' aria-current="true"' : '' ?>>
                                         <?= esc($ip_company['company_name']) ?>
                                     </button>
                                 <?php endforeach; ?>
                             </form>
                         <?php endif; ?>
                     </div>
-                    <?php /* Un codice solo, per stare nell'altezza della fascia del titolo
-                             accanto: il codice SDI se c'è (è quello che si detta
-                             per farsi mandare le fatture), altrimenti la partita IVA. */ ?>
-                    <?php foreach (array_slice(array_values(array_filter([['SDI', $ip_company_sdi, trans('sdi_code', '', 'Codice destinatario SdI')], ['P.IVA', $ip_company_vat, trans('vat_id', '', 'Partita IVA')]], static fn ($c) => $c[1] !== '')), 0, 1) as [$ip_code_label, $ip_code_value, $ip_code_name]): ?>
-                        <?php if ($ip_code_value !== ''): ?>
-                            <p class="ip-company-card__code">
-                                <span class="ip-company-card__label" title="<?= esc($ip_code_name, 'attr') ?>"><?= esc($ip_code_label) ?>:</span>
-                                <span class="ip-company-card__value"><?= esc($ip_code_value) ?></span>
-                                <button type="button" class="ip-company-card__copy" data-company-copy="<?= esc($ip_code_value, 'attr') ?>"
-                                        title="<?= $ip_copy_label ?>" aria-label="<?= $ip_copy_label ?> <?= esc($ip_code_name, 'attr') ?>">
-                                    <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
-                                </button>
-                            </p>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
+                    <?php /* Un codice solo, per stare nell'altezza della fascia del
+                             titolo: il codice SDI se c'è, altrimenti la partita IVA. */ ?>
+                    <?php if ($ip_card_code !== null): ?>
+                        <p class="ip-company-card__code">
+                            <span class="ip-company-card__label" title="<?= esc($ip_card_code[2], 'attr') ?>"><?= esc($ip_card_code[0]) ?>:</span>
+                            <span class="ip-company-card__value"><?= esc($ip_card_code[1]) ?></span>
+                            <button type="button" class="ip-company-card__copy" data-company-copy="<?= esc($ip_card_code[1], 'attr') ?>"
+                                    title="<?= $ip_copy_label ?>" aria-label="<?= $ip_copy_label ?> <?= esc($ip_card_code[2], 'attr') ?>">
+                                <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
+                            </button>
+                        </p>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -657,6 +641,83 @@
 </script>
 
 <script>
+    // Testi d'aiuto dei campi dietro una «i» accanto all'etichetta. Le
+    // spiegazioni lunghe sotto ogni campo allungavano i moduli e si leggono
+    // una volta sola: il campo resta compatto e la spiegazione è a un
+    // passaggio del mouse o a un clic. Il paragrafo originale resta nel DOM,
+    // nascosto, così aria-describedby continua a leggerlo. Restano visibili
+    // i testi brevi, quelli nascosti o riempiti da uno script (messaggi di
+    // stato, non istruzioni) e quelli di un campo senza etichetta.
+    (function () {
+        var MIN = 40;
+        var seq = 0;
+
+        function closeAll(except) {
+            document.querySelectorAll('.ip-info-tip.is-open').forEach(function (t) {
+                if (t !== except) {
+                    t.classList.remove('is-open');
+                    t.querySelector('.ip-info-tip__btn').setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        function enhance(root) {
+            (root || document).querySelectorAll('.ip-field-help, .ip-number-help').forEach(function (help) {
+                if (help.dataset.ipInfoTip || help.hidden || help.closest('[data-no-info-tip]')) { return; }
+                var text = help.textContent.replace(/\s+/g, ' ').trim();
+                if (text.length < MIN) { return; }
+                var field = help.parentElement;
+                var label = field ? field.querySelector(':scope > label, :scope > .ip-doc-label') : null;
+                if (!label) { return; }
+
+                help.dataset.ipInfoTip = '1';
+                // Due testi sotto lo stesso campo: una «i» sola, i testi in fila.
+                var existing = label.querySelector('.ip-info-tip__text');
+                if (existing) {
+                    var more = document.createElement('span');
+                    more.className = 'ip-info-tip__more';
+                    more.innerHTML = help.innerHTML;
+                    existing.appendChild(more);
+                    help.hidden = true;
+                    return;
+                }
+                var id = 'ip-info-tip-' + (++seq);
+                var tip = document.createElement('span');
+                tip.className = 'ip-info-tip';
+                tip.innerHTML = '<button type="button" class="ip-info-tip__btn" aria-expanded="false" aria-controls="' + id + '"'
+                    + ' aria-label="<?= esc(trans('more_info', '', 'Maggiori informazioni'), 'js') ?>">'
+                    + '<i class="fa fa-solid fa-circle-info" aria-hidden="true"></i></button>'
+                    + '<span class="ip-info-tip__text" id="' + id + '" role="tooltip"></span>';
+                tip.lastChild.innerHTML = help.innerHTML;
+                label.appendChild(tip);
+                help.hidden = true;
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            var tip = e.target.closest ? e.target.closest('.ip-info-tip') : null;
+            if (!tip) { closeAll(null); return; }
+            // Dentro un'etichetta il clic attiverebbe il campo (o spunterebbe la casella).
+            if (!e.target.closest('a')) { e.preventDefault(); }
+            if (e.target.closest('.ip-info-tip__btn')) {
+                var open = !tip.classList.contains('is-open');
+                closeAll(tip);
+                tip.classList.toggle('is-open', open);
+                tip.querySelector('.ip-info-tip__btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { closeAll(null); }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { enhance(); });
+        } else {
+            enhance();
+        }
+        document.addEventListener('ip:page-ready', function () { enhance(); });
+    })();
+
     // Copia dei codici della scheda azienda. Delegato e non legato ai
     // pulsanti: la sidebar non viene sostituita dalla navigazione parziale,
     // e copy_code_script.php (schede cliente e fornitore) lega solo i suoi

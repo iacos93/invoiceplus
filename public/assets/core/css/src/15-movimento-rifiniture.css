@@ -1368,8 +1368,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    resta centrato in verticale da align-items + la stessa interlinea dei due,
    non da un line-height diverso tra pulsanti. */
 .ip-install-btn,
-.ip-user-button,
-.ip-year-button {
+.ip-user-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1390,7 +1389,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    layout/pwa_head.php); su schermo stretto resta la sola icona. */
 .ip-install-btn[hidden] { display: none; }
 .ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: var(--ip-navbar-line-strong); color: var(--ip-navbar-text-strong); }
-.ip-install-btn:focus-visible { outline: 2px solid var(--ip-navbar-focus); outline-offset: 1px; }
+.ip-install-btn:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
 
 /* Spiegazione dell'installazione quando il browser non offre il prompt
@@ -1813,3 +1812,61 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   color: var(--ip-text-muted);
   white-space: nowrap;
 }
+
+/* -----------------------------------------------------------------------------
+   Testi d'aiuto dei campi dietro la «i» (script in layout/base.php)
+   --------------------------------------------------------------------------
+   La «i» sta in coda all'etichetta; la spiegazione si apre in un fumetto al
+   passaggio del mouse, col fuoco da tastiera o al clic (che la tiene
+   aperta, per il touch). Chiusa è display:none e non allarga la pagina.
+   -------------------------------------------------------------------------- */
+.ip-info-tip { position: relative; display: inline-flex; vertical-align: middle; margin-inline-start: 4px; }
+.ip-info-tip__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--ip-transition), color var(--ip-transition);
+}
+.ip-info-tip__btn:hover,
+.ip-info-tip.is-open .ip-info-tip__btn { background: var(--ip-primary-soft); color: var(--ip-primary); }
+.ip-info-tip__btn:focus-visible { outline: var(--ip-focus-ring); outline-offset: 1px; }
+@media (pointer: coarse) {
+  /* Area di tocco da 44px senza spostare l'etichetta. */
+  .ip-info-tip__btn { position: relative; }
+  .ip-info-tip__btn::after { content: ""; position: absolute; inset: -13px; }
+}
+.ip-info-tip__text {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  z-index: var(--ip-z-popover);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px 12px;
+  background: var(--ip-bg-card);
+  border: 1px solid var(--ip-border);
+  border-radius: var(--ip-radius);
+  box-shadow: var(--ip-shadow-md);
+  font-size: var(--ip-text-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ip-text);
+  white-space: normal;
+  text-align: left;
+}
+.ip-info-tip__more { display: block; margin-top: 6px; }
+.ip-info-tip:hover .ip-info-tip__text,
+.ip-info-tip:focus-within .ip-info-tip__text,
+.ip-info-tip.is-open .ip-info-tip__text { display: block; }

@@ -180,12 +180,12 @@ final class YearFilterTest extends CIUnitTestCase
     // Aiuti
     // -----------------------------------------------------------------
 
-    /** Anni segnati come attivi nel menu dell'anno in topbar. */
+    /** Anni segnati come attivi nel menu azienda · anno della topbar. */
     private function anniSelezionati(string $html): array
     {
         $this->assertSame(
             1,
-            preg_match('/<div class="dropdown-menu dropdown-menu-end ip-year-menu__list">.*?<\/div>/s', $html, $trovato),
+            preg_match('/<form [^>]*class="ip-year-menu__list">.*?<\/form>/s', $html, $trovato),
             'Menu dell\'anno non trovato nella barra in alto'
         );
 

@@ -820,6 +820,8 @@ return array (
   'switch_company' => 'Switch company',
   'expense_from_movement' => 'Or record as an expense: supplier',
   'record_expense' => 'Record expense',
+  'company_data' => 'Company details',
+  'more_info' => 'More information',
   'all_years_short' => 'All',
   'payments_none_in_period' => 'No payments in %s.',
   'payments_clear_period' => 'Clear the period',

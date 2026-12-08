@@ -491,7 +491,7 @@ a:hover {
      trasparente e lo stacco lo mostra il fondo vero, qualunque esso sia. Sui
      bottoni pieni l'offset serve: un anello blu a contatto con un bottone blu
      non si vede. */
-  --ip-focus-ring:    2px solid var(--ip-primary);
+  --ip-focus-ring:    1px solid var(--ip-primary);
   --ip-focus-offset:  2px;
   /* I campi non usano l'outline staccato dei bottoni: il loro focus è quello
      del filtro della barra in alto, bordo blu con l'anello a contatto e il
@@ -644,7 +644,7 @@ html[data-theme="dark"] {
   --ip-brand-panel-line:   rgba(255, 255, 255, 0.14);
 
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
-  --ip-focus-ring:        2px solid var(--ip-primary);
+  --ip-focus-ring:        1px solid var(--ip-primary);
   --ip-focus-offset:      2px;
   --ip-shadow-md:         0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.30);
   --ip-shadow-lg:         0 22px 56px -14px rgba(0, 0, 0, 0.70), 0 8px 20px rgba(0, 0, 0, 0.45);
