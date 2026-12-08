@@ -282,11 +282,10 @@ body:has(.ip-topbar) {
   border-radius: var(--ip-radius);
   box-shadow: var(--ip-shadow-sm);
   background: var(--ip-bg-card);
-  /* Distanza fra card = gradino 16 della scala spaziature. Era 18px, valore
-     fuori scala che conviveva con i 16 di .ip-doc-section e con il mb-3 di
-     Bootstrap: la stessa pila di pannelli aveva due passi diversi secondo la
-     pagina. */
-  margin-bottom: var(--ip-space-7);
+  /* Distanza fra card = --ip-card-gap, la stessa della bacheca e di
+     .ip-doc-section. Era 16px qui e 12 in bacheca: la stessa pila di
+     pannelli aveva due passi diversi secondo la pagina. */
+  margin-bottom: var(--ip-card-gap);
 }
 .card > .card-header {
   background: var(--ip-bg-card);
@@ -1196,8 +1195,17 @@ input[type="radio"]:disabled {
 
 /* Margin standard per form importi (evita .amount inline */
 .input-group .form-control.amount { text-align: right; }
-/* Spaziatura coerente fra pannelli in una sezione multi-panel */
-#content > .row + .row,
+/* Spaziatura fra le card dei moduli a griglia (anagrafiche e simili): la
+   stessa della bacheca, --ip-card-gap, in verticale e in orizzontale. Prima
+   fra le colonne c'era la gutter di Bootstrap (24px) e fra una riga e
+   l'altra 4px, perché il .mb-3 della card non usciva dalla colonna; su
+   telefono, con le colonne impilate, le card si toccavano. */
+#content > .row { --bs-gutter-x: var(--ip-card-gap); row-gap: var(--ip-card-gap); }
+#content > .row + .row { margin-top: var(--ip-card-gap); }
+#content > .row > [class*="col"] > .card { margin-bottom: 0 !important; }
+/* Il .mb-3 di Bootstrap (16px, !important) sulle card delle viste più
+   vecchie scavalcava --ip-card-gap: la stessa pila di card aveva due passi. */
+.card.mb-3, .ip-doc-section.mb-3 { margin-bottom: var(--ip-card-gap) !important; }
 #content .panel + .form-actions,
 #content .card + .form-actions { margin-top: 4px; }
 /* Options dropdown globale: sfondo opaco come la card, e larghezza minima per

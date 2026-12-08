@@ -15,13 +15,17 @@
      bordo inferiore dell'headerbar. Aggiungiamo margine alto per
      staccarla dall'headerbar/filtri, sullo stesso gradino delle altre card
      (16px, --ip-space-7). */
-  margin: var(--ip-space-7) 0;
+  margin: var(--ip-space-7) 0 var(--ip-card-gap);
   /* Ereditiamo il border/shadow di .card (BS5) ma lo rinforziamo per
      matchesre il .panel legacy. */
   border: 1px solid var(--ip-border);
   background: var(--ip-bg-card);
   box-shadow: var(--ip-shadow-sm);
 }
+/* Il margine alto stacca la prima card dall'intestazione della pagina; fra
+   due card impilate vale invece --ip-card-gap, come in bacheca. Senza
+   questa regola i 16px alti vincevano sui 12 della card sopra. */
+:is(.card, .ip-doc-section, .ip-window, form) + .ip-table-card { margin-top: var(--ip-card-gap); }
 /* Header card-lista: scheda con bg neutro + border-bottom leggero.
    Altezza comoda per ospitare titolo + ricerca live senza affollamento.
    Padding allineato a .card > .card-header (14px 18px) per coerenza. */

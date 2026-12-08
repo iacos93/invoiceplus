@@ -139,6 +139,9 @@
   --ip-space-7: 16px;
   --ip-space-8: 20px;
   --ip-space-9: 24px;
+  /* Distanza fra due card affiancate o impilate, in ogni pagina: quella
+     della bacheca. Una sola misura, in orizzontale e in verticale. */
+  --ip-card-gap: var(--ip-space-6);
 
   /* Strati di sovrapposizione: l'ordine è quello di Bootstrap, scritto una
      volta. I valori locali (0/1/2/3 e 1015/1024/1025) restano sciolti perché

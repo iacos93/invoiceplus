@@ -762,7 +762,7 @@
 .ip-client-form .card,
 .ip-supplier-form .card,
 .ip-settings-pane .card,
-.ip-settings-pane > .ip-doc-section { margin: 0 0 var(--ip-space-7); }
+.ip-settings-pane > .ip-doc-section { margin: 0 0 var(--ip-card-gap); }
 .ip-form-pane .card:last-child,
 .ip-client-form .card:last-child,
 .ip-supplier-form .card:last-child,
@@ -773,7 +773,7 @@
    hanno già 16px di margine. Togliamo il margine della riga: la distanza
    viene dal componente card, con una sola fonte e lo stesso ritmo del form. */
 .ip-client-form .card,
-.ip-supplier-form .card { margin-bottom: var(--ip-space-7); }
+.ip-supplier-form .card { margin-bottom: var(--ip-card-gap); }
 
 /* Le tre tessere (indirizzo, contatti, dati fiscali) non chiudevano sullo
    stesso filo: la colonna si allunga quanto la più alta, la card no — restava

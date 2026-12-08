@@ -189,7 +189,7 @@
 .ip-import-layout > form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
   /* Oltre i 1600px il campo diventerebbe una scatola vuota lunga un metro e
      mezzo: la coppia di card si ferma lì e lo spazio che resta è margine,

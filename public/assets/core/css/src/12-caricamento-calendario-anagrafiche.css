@@ -274,9 +274,12 @@
 .ip-calendar-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
 }
+/* In una griglia i margini non si sovrappongono: lo spazio fra le card è
+   già il gap, e i loro margini lo triplicavano (12 + 12 + 12). */
+.ip-calendar-layout > :is(.card, .ip-summary) { margin-top: 0 !important; margin-bottom: 0 !important; }
 /* La soglia conta anche la sidebar (~250px): la griglia vuole 640px, il
    pannello scadenze 300 più il gap. A 900px il pannello restava affiancato
    fino a schermi da laptop, dove la colonna della griglia scendeva a ~480px e
@@ -913,8 +916,8 @@ button.ip-calendar-event-more:focus-visible {
      chiudono e le schede occupano la riga, invece di lasciare due colonne
      bianche a destra. */
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--ip-space-7);
-  margin-bottom: var(--ip-space-7);
+  gap: var(--ip-card-gap);
+  margin-bottom: var(--ip-card-gap);
 }
 /* Sotto i 576px la colonna minima di 320px non ci sta nel contenuto della
    pagina: la griglia scende a una colonna sola. */

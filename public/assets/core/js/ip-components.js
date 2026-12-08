@@ -61,10 +61,13 @@
         return anchor.closest('.modal') || document.body;
     }
 
-    function placePanel(panel, anchor, panelGap) {
+    // matchWidth: la tendina di un select è larga almeno quanto il campo; il
+    // calendario no, ha la sua larghezza fissa. Allargato a un campo a tutta
+    // riga diventava una griglia di sette colonne larghe un palmo.
+    function placePanel(panel, anchor, panelGap, matchWidth) {
         var rect = anchor.getBoundingClientRect();
         var gap = panelGap === undefined ? 4 : panelGap;
-        panel.style.minWidth = rect.width + 'px';
+        panel.style.minWidth = matchWidth === false ? '' : rect.width + 'px';
         panel.style.left = rect.left + 'px';
 
         // Misura reale del pannello per decidere se aprirlo verso l'alto.
@@ -779,7 +782,7 @@
         this.renderGrid();
 
         this.panel.classList.add('is-open');
-        placePanel(this.panel, this.input);
+        placePanel(this.panel, this.input, undefined, false);
     };
 
     IPDatepicker.prototype.close = function () {
@@ -840,12 +843,12 @@
 
     window.addEventListener('resize', function () {
         if (openSelect) { placePanel(openSelect.panel, openSelect.control); }
-        if (openDatepicker) { placePanel(openDatepicker.panel, openDatepicker.input); }
+        if (openDatepicker) { placePanel(openDatepicker.panel, openDatepicker.input, undefined, false); }
     });
 
     window.addEventListener('scroll', function () {
         if (openSelect) { placePanel(openSelect.panel, openSelect.control); }
-        if (openDatepicker) { placePanel(openDatepicker.panel, openDatepicker.input); }
+        if (openDatepicker) { placePanel(openDatepicker.panel, openDatepicker.input, undefined, false); }
     }, true);
 
     /* =========================================================================
@@ -1185,6 +1188,54 @@
             if (input.dataset.ipReady) { return; }
             input.dataset.ipReady = '1';
             new IPDatepicker(input);
+        });
+
+        // Campi data nativi (type="date"): ogni browser disegnava il suo
+        // calendario, minuscolo in Safari e diverso dal resto dell'app. Il
+        // campo vero diventa nascosto e continua a inviare la data ISO
+        // (aaaa-mm-gg) che il server si aspetta; davanti gli si mette un
+        // campo di testo con IPDatepicker, nel formato dell'app. Chi vuole
+        // davvero il controllo nativo lo dichiara con data-native-date.
+        var natives = root.querySelectorAll('input[type="date"]:not([data-native-date])');
+        Array.prototype.forEach.call(natives, function (input) {
+            if (input.dataset.ipReady) { return; }
+            input.dataset.ipReady = '1';
+
+            var format = window.IP_DATE_FORMAT || 'dd/mm/yyyy';
+            var tokens = parseFormat(format);
+            var iso = parseFormat('yyyy-mm-dd');
+            var text = document.createElement('input');
+
+            text.type = 'text';
+            text.className = input.className;
+            text.setAttribute('data-date-format', format);
+            text.placeholder = input.placeholder || format.replace(/d/g, 'g').replace(/y/g, 'a');
+            ['required', 'disabled', 'readOnly'].forEach(function (prop) { text[prop] = input[prop]; });
+            ['aria-label', 'aria-describedby', 'title'].forEach(function (attr) {
+                if (input.hasAttribute(attr)) { text.setAttribute(attr, input.getAttribute(attr)); }
+            });
+            // L'id passa al campo visibile: è quello a cui punta la label.
+            if (input.id) { text.id = input.id; input.removeAttribute('id'); }
+
+            var current = parseDate(input.value, iso);
+            text.value = current ? formatDate(current, tokens) : '';
+
+            input.required = false;
+            input.type = 'hidden';
+            input.parentNode.insertBefore(text, input);
+
+            text.addEventListener('change', function () {
+                var date = parseDate(text.value, tokens);
+                input.value = date ? formatDate(date, iso) : '';
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            text.addEventListener('input', function () {
+                var date = parseDate(text.value, tokens);
+                input.value = date ? formatDate(date, iso) : (text.value.trim() === '' ? '' : input.value);
+            });
+
+            text.dataset.ipReady = '1';
+            new IPDatepicker(text);
         });
 
         var files = root.querySelectorAll('input[type="file"].ip-file-input');

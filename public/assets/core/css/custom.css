@@ -141,6 +141,9 @@
   --ip-space-7: 16px;
   --ip-space-8: 20px;
   --ip-space-9: 24px;
+  /* Distanza fra due card affiancate o impilate, in ogni pagina: quella
+     della bacheca. Una sola misura, in orizzontale e in verticale. */
+  --ip-card-gap: var(--ip-space-6);
 
   /* Strati di sovrapposizione: l'ordine è quello di Bootstrap, scritto una
      volta. I valori locali (0/1/2/3 e 1015/1024/1025) restano sciolti perché
@@ -1219,11 +1222,10 @@ body:has(.ip-topbar) {
   border-radius: var(--ip-radius);
   box-shadow: var(--ip-shadow-sm);
   background: var(--ip-bg-card);
-  /* Distanza fra card = gradino 16 della scala spaziature. Era 18px, valore
-     fuori scala che conviveva con i 16 di .ip-doc-section e con il mb-3 di
-     Bootstrap: la stessa pila di pannelli aveva due passi diversi secondo la
-     pagina. */
-  margin-bottom: var(--ip-space-7);
+  /* Distanza fra card = --ip-card-gap, la stessa della bacheca e di
+     .ip-doc-section. Era 16px qui e 12 in bacheca: la stessa pila di
+     pannelli aveva due passi diversi secondo la pagina. */
+  margin-bottom: var(--ip-card-gap);
 }
 .card > .card-header {
   background: var(--ip-bg-card);
@@ -2133,8 +2135,17 @@ input[type="radio"]:disabled {
 
 /* Margin standard per form importi (evita .amount inline */
 .input-group .form-control.amount { text-align: right; }
-/* Spaziatura coerente fra pannelli in una sezione multi-panel */
-#content > .row + .row,
+/* Spaziatura fra le card dei moduli a griglia (anagrafiche e simili): la
+   stessa della bacheca, --ip-card-gap, in verticale e in orizzontale. Prima
+   fra le colonne c'era la gutter di Bootstrap (24px) e fra una riga e
+   l'altra 4px, perché il .mb-3 della card non usciva dalla colonna; su
+   telefono, con le colonne impilate, le card si toccavano. */
+#content > .row { --bs-gutter-x: var(--ip-card-gap); row-gap: var(--ip-card-gap); }
+#content > .row + .row { margin-top: var(--ip-card-gap); }
+#content > .row > [class*="col"] > .card { margin-bottom: 0 !important; }
+/* Il .mb-3 di Bootstrap (16px, !important) sulle card delle viste più
+   vecchie scavalcava --ip-card-gap: la stessa pila di card aveva due passi. */
+.card.mb-3, .ip-doc-section.mb-3 { margin-bottom: var(--ip-card-gap) !important; }
 #content .panel + .form-actions,
 #content .card + .form-actions { margin-top: 4px; }
 /* Options dropdown globale: sfondo opaco come la card, e larghezza minima per
@@ -3599,13 +3610,17 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
      bordo inferiore dell'headerbar. Aggiungiamo margine alto per
      staccarla dall'headerbar/filtri, sullo stesso gradino delle altre card
      (16px, --ip-space-7). */
-  margin: var(--ip-space-7) 0;
+  margin: var(--ip-space-7) 0 var(--ip-card-gap);
   /* Ereditiamo il border/shadow di .card (BS5) ma lo rinforziamo per
      matchesre il .panel legacy. */
   border: 1px solid var(--ip-border);
   background: var(--ip-bg-card);
   box-shadow: var(--ip-shadow-sm);
 }
+/* Il margine alto stacca la prima card dall'intestazione della pagina; fra
+   due card impilate vale invece --ip-card-gap, come in bacheca. Senza
+   questa regola i 16px alti vincevano sui 12 della card sopra. */
+:is(.card, .ip-doc-section, .ip-window, form) + .ip-table-card { margin-top: var(--ip-card-gap); }
 /* Header card-lista: scheda con bg neutro + border-bottom leggero.
    Altezza comoda per ospitare titolo + ricerca live senza affollamento.
    Padding allineato a .card > .card-header (14px 18px) per coerenza. */
@@ -5586,13 +5601,13 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-security__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
 }
 .ip-security .card { margin: 0; }
 .ip-security__factors {
   display: flex;
   flex-direction: column;
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   min-width: 0;
 }
 @media (min-width: 992px) {
@@ -6518,7 +6533,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 .ip-dash-windows {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ip-space-6);
+  gap: var(--ip-card-gap);
   /* stretch (non start): le finestre della stessa riga chiudono alla stessa
      altezza. Con align-items:start bastava un sottotitolo in più (IVA) o in
      meno (Saldo) perché la riga di KPI risultasse a gradini. */
@@ -7069,7 +7084,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ip-space-6);
+  gap: var(--ip-card-gap);
 }
 /* Sotto i 1200px le due colonne non bastano più alle tabelle "recenti":
    a 1100px la colonna scende sotto i 500px e le cinque colonne di
@@ -8203,7 +8218,7 @@ span.ip-status-bar-seg { cursor: default; }
   /* Stessa superficie delle .ip-table-card / .card: ombra leggera di
      sistema invece di card "piatte" che spiccano fra le altre. */
   box-shadow: var(--ip-shadow-sm);
-  margin-bottom: 16px;
+  margin-bottom: var(--ip-card-gap);
   /* L'intestazione ha un fondo proprio: senza clip squadrarebbe gli angoli
      alti della sezione. I menu di IPSelect/IPDatepicker sono position:fixed,
      quindi non vengono ritagliati (altrimenti qui sparirebbero). */
@@ -8945,7 +8960,7 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
 }
 
@@ -9023,6 +9038,9 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 
 .ip-preview__side .card:last-child { margin-bottom: 0; }
+/* Le due colonne sono celle di griglia: il margine dell'ultima card si
+   sommerebbe al gap quando, su telefono, le colonne vanno una sotto l'altra. */
+.ip-preview > * > :is(.card, .ip-doc-section, .ip-table-card):last-child { margin-bottom: 0; }
 
 .ip-preview__totals {
   display: grid;
@@ -10524,7 +10542,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-client-form .card,
 .ip-supplier-form .card,
 .ip-settings-pane .card,
-.ip-settings-pane > .ip-doc-section { margin: 0 0 var(--ip-space-7); }
+.ip-settings-pane > .ip-doc-section { margin: 0 0 var(--ip-card-gap); }
 .ip-form-pane .card:last-child,
 .ip-client-form .card:last-child,
 .ip-supplier-form .card:last-child,
@@ -10535,7 +10553,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    hanno già 16px di margine. Togliamo il margine della riga: la distanza
    viene dal componente card, con una sola fonte e lo stesso ritmo del form. */
 .ip-client-form .card,
-.ip-supplier-form .card { margin-bottom: var(--ip-space-7); }
+.ip-supplier-form .card { margin-bottom: var(--ip-card-gap); }
 
 /* Le tre tessere (indirizzo, contatti, dati fiscali) non chiudevano sullo
    stesso filo: la colonna si allunga quanto la più alta, la card no — restava
@@ -11390,9 +11408,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-calendar-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
 }
+/* In una griglia i margini non si sovrappongono: lo spazio fra le card è
+   già il gap, e i loro margini lo triplicavano (12 + 12 + 12). */
+.ip-calendar-layout > :is(.card, .ip-summary) { margin-top: 0 !important; margin-bottom: 0 !important; }
 /* La soglia conta anche la sidebar (~250px): la griglia vuole 640px, il
    pannello scadenze 300 più il gap. A 900px il pannello restava affiancato
    fino a schermi da laptop, dove la colonna della griglia scendeva a ~480px e
@@ -12029,8 +12050,8 @@ button.ip-calendar-event-more:focus-visible {
      chiudono e le schede occupano la riga, invece di lasciare due colonne
      bianche a destra. */
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--ip-space-7);
-  margin-bottom: var(--ip-space-7);
+  gap: var(--ip-card-gap);
+  margin-bottom: var(--ip-card-gap);
 }
 /* Sotto i 576px la colonna minima di 320px non ci sta nel contenuto della
    pagina: la griglia scende a una colonna sola. */
@@ -13602,7 +13623,7 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
 .ip-import-layout > form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
   /* Oltre i 1600px il campo diventerebbe una scatola vuota lunga un metro e
      mezzo: la coppia di card si ferma lì e lo spazio che resta è margine,
@@ -15986,7 +16007,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-doc-grid > .ip-doc-field--check > .form-check { min-height: var(--ip-control-h); display: flex; align-items: center; gap: var(--ip-space-4); margin: 0; }
 .ip-doc-grid > .ip-doc-field--check > .form-check > .form-check-input { margin-top: 0; }
 /* Fra un elenco e ciò che segue la stessa distanza che c'è fra due sezioni. */
-.ip-doc-form .ip-table-card { margin-bottom: var(--ip-space-7); }
+.ip-doc-form .ip-table-card { margin-bottom: var(--ip-card-gap); }
 .ip-vat-periods { display: flex; flex-wrap: wrap; gap: var(--ip-space-3); margin-bottom: var(--ip-space-5); }
 /* Carico dagli acquisti: il nome del prodotto scelto deve leggersi. */
 @media (min-width: 768px) {

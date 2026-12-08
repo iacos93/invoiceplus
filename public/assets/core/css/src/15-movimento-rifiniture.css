@@ -1698,7 +1698,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-doc-grid > .ip-doc-field--check > .form-check { min-height: var(--ip-control-h); display: flex; align-items: center; gap: var(--ip-space-4); margin: 0; }
 .ip-doc-grid > .ip-doc-field--check > .form-check > .form-check-input { margin-top: 0; }
 /* Fra un elenco e ciò che segue la stessa distanza che c'è fra due sezioni. */
-.ip-doc-form .ip-table-card { margin-bottom: var(--ip-space-7); }
+.ip-doc-form .ip-table-card { margin-bottom: var(--ip-card-gap); }
 .ip-vat-periods { display: flex; flex-wrap: wrap; gap: var(--ip-space-3); margin-bottom: var(--ip-space-5); }
 /* Carico dagli acquisti: il nome del prodotto scelto deve leggersi. */
 @media (min-width: 768px) {

@@ -16,7 +16,7 @@
   /* Stessa superficie delle .ip-table-card / .card: ombra leggera di
      sistema invece di card "piatte" che spiccano fra le altre. */
   box-shadow: var(--ip-shadow-sm);
-  margin-bottom: 16px;
+  margin-bottom: var(--ip-card-gap);
   /* L'intestazione ha un fondo proprio: senza clip squadrarebbe gli angoli
      alti della sezione. I menu di IPSelect/IPDatepicker sono position:fixed,
      quindi non vengono ritagliati (altrimenti qui sparirebbero). */
@@ -758,7 +758,7 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 .ip-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--ip-space-7);
+  gap: var(--ip-card-gap);
   align-items: start;
 }
 
@@ -836,6 +836,9 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 }
 
 .ip-preview__side .card:last-child { margin-bottom: 0; }
+/* Le due colonne sono celle di griglia: il margine dell'ultima card si
+   sommerebbe al gap quando, su telefono, le colonne vanno una sotto l'altra. */
+.ip-preview > * > :is(.card, .ip-doc-section, .ip-table-card):last-child { margin-bottom: 0; }
 
 .ip-preview__totals {
   display: grid;
