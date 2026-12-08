@@ -383,6 +383,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 .ip-recon-classify__form > div { min-width: 0; }
 /* Il modulo delle regole ha un campo in più (il verso). */
+/* Il secondo modulo del pannello (spesa) si stacca dal primo con un filo:
+   sono due esiti alternativi dello stesso movimento. */
+.ip-recon-classify__form + .ip-recon-classify__form.is-expense {
+  margin-top: var(--ip-space-4);
+  padding-top: var(--ip-space-4);
+  border-top: 1px dashed var(--ip-border);
+}
 .ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr) auto; }
 .ip-recon-rules-help { margin: 0 0 var(--ip-space-5); }
 .ip-recon-rules { list-style: none; margin: 0 0 var(--ip-space-6); padding: 0; }
@@ -1361,7 +1368,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    resta centrato in verticale da align-items + la stessa interlinea dei due,
    non da un line-height diverso tra pulsanti. */
 .ip-install-btn,
-.ip-user-button {
+.ip-user-button,
+.ip-year-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;

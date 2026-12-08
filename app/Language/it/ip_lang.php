@@ -841,6 +841,8 @@ return array (
   'all_months' => 'Tutti i mesi',
   'all_years' => 'Tutti gli anni',
   'switch_company' => 'Cambia azienda',
+  'expense_from_movement' => 'Oppure registra come spesa: fornitore',
+  'record_expense' => 'Registra spesa',
   'all_years_short' => 'Tutti',
   'payments_none_in_period' => 'Nessun incasso in %s.',
   'payments_clear_period' => 'Togli il periodo',

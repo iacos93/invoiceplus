@@ -7,6 +7,7 @@ use App\Models\BankRuleModel;
 use App\Models\BankTransactionLinkModel;
 use App\Models\BankTransactionModel;
 use App\Models\ExpenseModel;
+use App\Models\ExpensePaymentModel;
 use App\Models\InvoiceModel;
 use App\Models\PaymentModel;
 
@@ -319,6 +320,86 @@ final class ReconciliationService
         ]);
     }
 
+    /* ------------------------------------------------ spesa da movimento */
+
+    /** Origine delle spese nate da un movimento: detach() le riconosce e le elimina. */
+    public const EXPENSE_SOURCE = 'banca';
+
+    /**
+     * Registra come spesa un'uscita senza documento (carta, pedaggio,
+     * farmacia): la spesa nasce già pagata alla data del movimento e sul suo
+     * conto, così entra nel saldo del conto e nei costi dell'anno, e il
+     * movimento si chiude collegato a lei.
+     *
+     * Importo lordo e IVA a zero: dallo scontrino della carta l'IVA non si
+     * ricava, e una detrazione inventata è peggio di nessuna. Chi ha la
+     * fattura la registra dalla scheda spesa, oppure importa l'XML e abbina
+     * quello.
+     *
+     * @return string|null il motivo, oppure null se registrata
+     */
+    public function recordExpense(array $transaction, string $supplier, ?int $categoryId = null): ?string
+    {
+        $amount   = round((float) $transaction['transaction_amount'], 2);
+        $supplier = mb_substr(trim($supplier), 0, 150);
+
+        if (db_bool($transaction['is_reconciled'])) {
+            return 'Il movimento è già abbinato.';
+        }
+
+        if ($amount >= 0) {
+            return 'Solo un\'uscita può diventare una spesa.';
+        }
+
+        if ($supplier === '') {
+            return 'Indica il fornitore o la descrizione della spesa.';
+        }
+
+        $total = number_format(abs($amount), 2, '.', '');
+        $date  = substr((string) $transaction['transaction_date'], 0, 10);
+        $error = null;
+
+        $ok = $this->atomically(function () use ($transaction, $supplier, $categoryId, $total, $date, &$error): bool {
+            $expenses = new ExpenseModel();
+            $expenses->paymentDate = $date;
+
+            $id = $expenses->saveRecord(null, [
+                'expense_date'        => $date,
+                'supplier_name'       => $supplier,
+                'expense_category_id' => $categoryId ?: null,
+                'expense_amount'      => $total,
+                'expense_tax'         => '0.00',
+                'expense_total'       => $total,
+                'expense_paid'        => $total,
+                'expense_note'        => mb_substr('Movimento bancario: ' . (string) $transaction['transaction_description'], 0, 500),
+                'bank_account_id'     => $transaction['bank_account_id'] ?? null,
+                'expense_source'      => self::EXPENSE_SOURCE,
+                'expense_source_ref'  => (string) $transaction['transaction_id'],
+            ]);
+
+            if ($id <= 0) {
+                $error = $expenses->saveErrorSummary();
+
+                return false;
+            }
+
+            return $this->links->insert([
+                'transaction_id' => (int) $transaction['transaction_id'],
+                'link_type'      => 'expense',
+                'document_id'    => $id,
+                'link_amount'    => $total,
+                'payment_id'     => null,
+            ]) && $this->transactions->update((int) $transaction['transaction_id'], [
+                'expense_id'      => $id,
+                'invoice_id'      => null,
+                'is_reconciled'   => true,
+                'is_auto_matched' => false,
+            ]);
+        });
+
+        return $ok ? null : ($error ?? 'La spesa non è stata registrata.');
+    }
+
     /* ------------------------------------------------------- annullamento */
 
     /**
@@ -402,6 +483,15 @@ final class ReconciliationService
 
         if (! $expense) {
             return false;
+        }
+
+        // Spesa nata da questo movimento: senza il movimento non esiste, e
+        // lasciarla con il pagato a zero sarebbe un costo inventato.
+        if (($expense['expense_source'] ?? '') === self::EXPENSE_SOURCE
+            && (string) ($expense['expense_source_ref'] ?? '') === (string) $link['transaction_id']) {
+            (new ExpensePaymentModel())->where('expense_id', (int) $expense['expense_id'])->delete();
+
+            return (bool) $model->delete((int) $expense['expense_id']);
         }
 
         $sign = InvoiceMath::documentSign((float) $expense['expense_total']);

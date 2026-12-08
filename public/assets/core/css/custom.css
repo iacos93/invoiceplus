@@ -4313,6 +4313,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
+.ip-topbar .ip-year-button,
 .ip-topbar-right > .ip-theme-toggle {
   --ip-focus-ring: 2px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;
@@ -8059,15 +8060,13 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
      accanto da seguire, quindi il blocco torna alto quanto il suo contenuto. */
   .ip-sidebar-context { position: static; margin: 0 0 4px; padding: 4px 8px 6px; min-height: 0; display: block; box-shadow: none; }
 }
-/* Anno in topbar: stessa sagoma del pulsante utente (sta accanto), cifre
-   incolonnate come tutte le altre dell'app. */
+/* Anno in topbar: classe propria (i test e gli script cercano un solo
+   .ip-user-button) ma stessa sagoma del pulsante utente, che sta accanto;
+   cifre incolonnate come tutte le altre dell'app. */
 .ip-year-button { font-variant-numeric: tabular-nums; }
-/* Il pulsante utente ha il padding sinistro di 3px per il tassello delle
-   iniziali: l'anno non ha tassello e torna al padding normale. */
-.ip-topbar .ip-user-button.ip-year-button { gap: 6px; padding-left: 12px; padding-right: 10px; }
 @media (max-width: 575.98px) {
   .ip-year-button > .fa-calendar { display: none; }
-  .ip-topbar .ip-user-button.ip-year-button { padding-left: 8px; padding-right: 8px; }
+  .ip-topbar .ip-year-button { padding-inline: 8px; }
 }
 .ip-year-menu__list { min-width: 10rem; max-height: 60vh; overflow-y: auto; }
 
@@ -9353,7 +9352,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    «Installa app» e sta in 15-movimento-rifiniture.css; qui restano solo gli
    stati e i contenuti propri del menu utente. */
 .ip-user-button:hover,
-.ip-user-button[aria-expanded="true"] {
+.ip-user-button[aria-expanded="true"],
+.ip-year-button:hover,
+.ip-year-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
   border-color: var(--ip-navbar-line-strong);
   color: var(--ip-navbar-text-strong);
@@ -9384,13 +9385,16 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 @media (max-width: 767.98px) {
   .ip-topbar .ip-user-button { padding-right: 8px; }
 }
-.ip-user-button__arrow {
+.ip-user-button__arrow,
+.ip-year-button__arrow {
   display: inline-flex;
   font-size: var(--ip-text-2xs);
   opacity: .8;
 }
-.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i { transform: rotate(180deg); }
-.ip-user-button__arrow i { transition: transform var(--ip-transition); }
+.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i,
+.ip-year-button[aria-expanded="true"] .ip-year-button__arrow i { transform: rotate(180deg); }
+.ip-user-button__arrow i,
+.ip-year-button__arrow i { transition: transform var(--ip-transition); }
 
 /* -----------------------------------------------------------------------------
    34. Modifica documento — stesso impianto della creazione
@@ -14592,6 +14596,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 .ip-recon-classify__form > div { min-width: 0; }
 /* Il modulo delle regole ha un campo in più (il verso). */
+/* Il secondo modulo del pannello (spesa) si stacca dal primo con un filo:
+   sono due esiti alternativi dello stesso movimento. */
+.ip-recon-classify__form + .ip-recon-classify__form.is-expense {
+  margin-top: var(--ip-space-4);
+  padding-top: var(--ip-space-4);
+  border-top: 1px dashed var(--ip-border);
+}
 .ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr) auto; }
 .ip-recon-rules-help { margin: 0 0 var(--ip-space-5); }
 .ip-recon-rules { list-style: none; margin: 0 0 var(--ip-space-6); padding: 0; }
@@ -15570,7 +15581,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    resta centrato in verticale da align-items + la stessa interlinea dei due,
    non da un line-height diverso tra pulsanti. */
 .ip-install-btn,
-.ip-user-button {
+.ip-user-button,
+.ip-year-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;

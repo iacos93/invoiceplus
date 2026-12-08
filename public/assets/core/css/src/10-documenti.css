@@ -1248,7 +1248,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    «Installa app» e sta in 15-movimento-rifiniture.css; qui restano solo gli
    stati e i contenuti propri del menu utente. */
 .ip-user-button:hover,
-.ip-user-button[aria-expanded="true"] {
+.ip-user-button[aria-expanded="true"],
+.ip-year-button:hover,
+.ip-year-button[aria-expanded="true"] {
   background: var(--ip-navbar-hover);
   border-color: var(--ip-navbar-line-strong);
   color: var(--ip-navbar-text-strong);
@@ -1279,13 +1281,16 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 @media (max-width: 767.98px) {
   .ip-topbar .ip-user-button { padding-right: 8px; }
 }
-.ip-user-button__arrow {
+.ip-user-button__arrow,
+.ip-year-button__arrow {
   display: inline-flex;
   font-size: var(--ip-text-2xs);
   opacity: .8;
 }
-.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i { transform: rotate(180deg); }
-.ip-user-button__arrow i { transition: transform var(--ip-transition); }
+.ip-user-button[aria-expanded="true"] .ip-user-button__arrow i,
+.ip-year-button[aria-expanded="true"] .ip-year-button__arrow i { transform: rotate(180deg); }
+.ip-user-button__arrow i,
+.ip-year-button__arrow i { transition: transform var(--ip-transition); }
 
 /* -----------------------------------------------------------------------------
    34. Modifica documento — stesso impianto della creazione

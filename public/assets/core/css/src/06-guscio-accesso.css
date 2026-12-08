@@ -96,6 +96,7 @@
 .ip-topbar .ip-brand,
 .ip-topbar .ip-install-btn,
 .ip-topbar .ip-user-button,
+.ip-topbar .ip-year-button,
 .ip-topbar-right > .ip-theme-toggle {
   --ip-focus-ring: 2px solid var(--ip-navbar-focus);
   --ip-focus-offset: 1px;

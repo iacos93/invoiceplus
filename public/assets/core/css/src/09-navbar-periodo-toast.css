@@ -950,15 +950,13 @@ body:has(.headerbar-meta) .ip-sidebar-context { padding-top: 6px; }
      accanto da seguire, quindi il blocco torna alto quanto il suo contenuto. */
   .ip-sidebar-context { position: static; margin: 0 0 4px; padding: 4px 8px 6px; min-height: 0; display: block; box-shadow: none; }
 }
-/* Anno in topbar: stessa sagoma del pulsante utente (sta accanto), cifre
-   incolonnate come tutte le altre dell'app. */
+/* Anno in topbar: classe propria (i test e gli script cercano un solo
+   .ip-user-button) ma stessa sagoma del pulsante utente, che sta accanto;
+   cifre incolonnate come tutte le altre dell'app. */
 .ip-year-button { font-variant-numeric: tabular-nums; }
-/* Il pulsante utente ha il padding sinistro di 3px per il tassello delle
-   iniziali: l'anno non ha tassello e torna al padding normale. */
-.ip-topbar .ip-user-button.ip-year-button { gap: 6px; padding-left: 12px; padding-right: 10px; }
 @media (max-width: 575.98px) {
   .ip-year-button > .fa-calendar { display: none; }
-  .ip-topbar .ip-user-button.ip-year-button { padding-left: 8px; padding-right: 8px; }
+  .ip-topbar .ip-year-button { padding-inline: 8px; }
 }
 .ip-year-menu__list { min-width: 10rem; max-height: 60vh; overflow-y: auto; }
 

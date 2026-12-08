@@ -68,6 +68,7 @@ class Reconciliation extends BaseController
             'links'        => (new BankTransactionLinkModel())->mapForTransactions(
                 array_map('intval', array_column($transactions, 'transaction_id'))),
             'rules'        => (new BankRuleModel())->getAllOrdered(),
+            'categories'   => (new \App\Models\ExpenseCategoryModel())->getAllOrdered(),
             'state'        => $state,
             'accounts'     => (new BankAccountModel())->getAllOrdered(),
         ]);
@@ -256,6 +257,42 @@ class Reconciliation extends BaseController
         $direction = (float) $transaction['transaction_amount'] >= 0 ? 'in' : 'out';
 
         return $this->storeRule($pattern, $direction, $label, 'Movimento classificato come «' . $label . '»');
+    }
+
+    /** Registra un'uscita senza documento come spesa pagata (vedi ReconciliationService::recordExpense()). */
+    public function expense()
+    {
+        $request = service('request');
+
+        if ($request->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $transaction = $this->transactionModel->findScoped((int) $request->getPost('transaction_id'));
+
+        if (!$transaction) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $categoryId = (int) $request->getPost('expense_category_id');
+
+        // La categoria arriva dal form: si accetta solo una dell'azienda attiva.
+        if ($categoryId > 0 && !(new \App\Models\ExpenseCategoryModel())->findScoped($categoryId)) {
+            $categoryId = 0;
+        }
+
+        $error = (new ReconciliationService())->recordExpense(
+            $transaction,
+            (string) $request->getPost('supplier_name'),
+            $categoryId ?: null
+        );
+
+        session()->setFlashdata(
+            $error === null ? 'alert_success' : 'alert_error',
+            $error === null ? 'Spesa registrata e collegata al movimento.' : 'Spesa non registrata: ' . $error
+        );
+
+        return redirect()->to('/reconciliation');
     }
 
     public function saveRule()

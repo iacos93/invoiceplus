@@ -275,6 +275,34 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 </div>
                                 <button type="submit" class="btn btn-primary"><?= trans('classify', '', 'Classifica') ?></button>
                             </form>
+                            <?php if ((float) $t['transaction_amount'] < 0): ?>
+                                <?php /* Un'uscita senza fattura (carta, farmacia, pedaggio)
+                                         è un costo: diventa una spesa già pagata sul conto
+                                         del movimento. Il fornitore proposto è la causale
+                                         fino al primo « - », che negli estratti della carta
+                                         separa l'esercente dalla località. */ ?>
+                                <?php $ip_supplier = trim(explode(' - ', (string) $t['transaction_description'])[0]); ?>
+                                <form method="POST" action="<?= site_url('reconciliation/expense') ?>" class="ip-recon-classify__form ip-field-row is-expense">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="transaction_id" value="<?= (int) $t['transaction_id'] ?>">
+                                    <div>
+                                        <label class="ip-doc-label" for="<?= $fid ?>_supplier"><?= trans('expense_from_movement', '', 'Oppure registra come spesa: fornitore') ?></label>
+                                        <input type="text" class="form-control" id="<?= $fid ?>_supplier" name="supplier_name" maxlength="150" required
+                                               value="<?= esc(mb_substr($ip_supplier, 0, 150), 'attr') ?>">
+                                    </div>
+                                    <div>
+                                        <label class="ip-doc-label" for="<?= $fid ?>_category"><?= trans('category', '', 'Categoria') ?></label>
+                                        <select class="form-control simple-select" id="<?= $fid ?>_category" name="expense_category_id" data-allow-clear="true"
+                                                data-placeholder="<?= esc(trans('none', '', 'Nessuna'), 'attr') ?>">
+                                            <option value=""><?= esc(trans('none', '', 'Nessuna')) ?></option>
+                                            <?php foreach ($categories as $ip_cat): ?>
+                                                <option value="<?= (int) $ip_cat['expense_category_id'] ?>"><?= esc($ip_cat['expense_category_name']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary"><i class="fa fa-solid fa-check" aria-hidden="true"></i><?= trans('record_expense', '', 'Registra spesa') ?></button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
                 </li>

@@ -175,6 +175,49 @@ final class ReconciliationServiceTest extends CIUnitTestCase
     // Aiuti
     // -----------------------------------------------------------------
 
+    public function testUnUscitaDiventaSpesaPagataEScollegandolaSparisce(): void
+    {
+        $movimento = $this->movimento(-39.00, 'FARMACIA ESEMPIO SRL - MILANO');
+        $servizio  = new ReconciliationService();
+
+        $this->assertNull($servizio->recordExpense($movimento, 'Farmacia Esempio srl'));
+
+        $movimento = $this->rilettura($movimento);
+        $spesa     = $this->testDb->table('ip_expenses')->where('expense_id', (int) $movimento['expense_id'])->get()->getRowArray();
+
+        $this->assertTrue(db_bool($movimento['is_reconciled']));
+        $this->assertSame('Farmacia Esempio srl', $spesa['supplier_name']);
+        $this->assertSame(39.0, (float) $spesa['expense_total']);
+        $this->assertSame(39.0, (float) $spesa['expense_paid'], 'La spesa nasce già pagata dal movimento');
+        $this->assertSame('2026-03-20', substr((string) $spesa['expense_date'], 0, 10));
+        $this->assertSame(1, (int) $spesa['company_id']);
+        $this->assertCount(1, $this->collegamenti($movimento));
+
+        $esito = $servizio->detach($movimento);
+
+        $this->assertTrue($esito['ok']);
+        $this->assertSame(0, $this->testDb->table('ip_expenses')->where('expense_id', (int) $spesa['expense_id'])->countAllResults(),
+            'Scollegando, la spesa nata dal movimento va eliminata');
+        $this->assertSame(0, $this->testDb->table('ip_expense_payments')->where('expense_id', (int) $spesa['expense_id'])->countAllResults());
+        $this->assertFalse(db_bool($this->rilettura($movimento)['is_reconciled']));
+    }
+
+    public function testUnEntrataOUnMovimentoChiusoNonDiventanoSpesa(): void
+    {
+        $servizio = new ReconciliationService();
+        $entrata  = $this->movimento(120.00, 'BONIFICO DA CLIENTE ESEMPIO');
+
+        $this->assertNotNull($servizio->recordExpense($entrata, 'Cliente Esempio'));
+        $this->assertFalse(db_bool($this->rilettura($entrata)['is_reconciled']));
+
+        $uscita = $this->movimento(-10.00, 'PEDAGGIO ESEMPIO');
+        $this->assertNotNull($servizio->recordExpense($uscita, ''), 'Senza fornitore non si registra');
+
+        $servizio->classify($uscita, 'Pedaggi');
+        $this->assertNotNull($servizio->recordExpense($this->rilettura($uscita), 'Autostrade Esempio'));
+        $this->assertCount(0, $this->collegamenti($uscita));
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([

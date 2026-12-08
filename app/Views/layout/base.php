@@ -244,11 +244,11 @@
             <form method="POST" action="<?= site_url('year_filter/set') ?>" class="dropdown ip-year-menu">
                 <?= csrf_field() ?>
                 <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
-                <button type="button" class="ip-user-button ip-year-button" data-bs-toggle="dropdown" aria-expanded="false"
+                <button type="button" class="ip-year-button" data-bs-toggle="dropdown" aria-expanded="false"
                         aria-label="<?= esc(trans('year', '', 'Anno'), 'attr') ?>: <?= $currentYear === 0 ? esc(trans('all_years', '', 'Tutti gli anni'), 'attr') : (int) $currentYear ?>">
                     <i class="fa fa-solid fa-calendar" aria-hidden="true"></i>
                     <span><?= $currentYear === 0 ? esc(trans('all_years_short', '', 'Tutti')) : (int) $currentYear ?></span>
-                    <span class="ip-user-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                    <span class="ip-year-button__arrow" aria-hidden="true"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end ip-year-menu__list">
                     <button type="submit" name="year" value="0" class="dropdown-item<?= $currentYear === 0 ? ' active' : '' ?>"><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></button>

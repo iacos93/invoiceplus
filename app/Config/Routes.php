@@ -161,6 +161,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('reconciliation/match', 'Reconciliation::match');
     $routes->post('reconciliation/unmatch/(:num)', 'Reconciliation::unmatch/$1');
     $routes->post('reconciliation/classify', 'Reconciliation::classify');
+    $routes->post('reconciliation/expense', 'Reconciliation::expense');
     $routes->post('reconciliation/rules/save', 'Reconciliation::saveRule');
     $routes->post('reconciliation/rules/delete/(:num)', 'Reconciliation::deleteRule/$1');
 
