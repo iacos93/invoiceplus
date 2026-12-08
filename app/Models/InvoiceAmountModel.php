@@ -138,6 +138,18 @@ class InvoiceAmountModel extends IpBaseModel
      * quello dell'incasso, e se l'impostazione "sola lettura" scatta in uno
      * stato già attraversato, la fattura pagata diventa di sola lettura.
      */
+    /**
+     * Nota di credito: legata a una fattura d'origine o con tipo documento
+     * TD04/TD08, come arriva dagli import.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function isCreditNote(array $row): bool
+    {
+        return !empty($row['creditinvoice_parent_id'])
+            || in_array((string) ($row['invoice_doc_type'] ?? ''), \App\Libraries\FatturaXml::CREDIT_NOTE_TYPES, true);
+    }
+
     private function settle(int $invoiceId): void
     {
         $row = $this->db->table('ip_invoices')
@@ -182,8 +194,18 @@ class InvoiceAmountModel extends IpBaseModel
             (float) $row['invoice_paid']
         );
 
-        $isCredit = !empty($row['creditinvoice_parent_id']) || $row['invoice_doc_type'] === 'TD04';
+        $isCredit = self::isCreditNote($row);
         $status   = (int) $row['invoice_status_id'];
+
+        // Il segno lo scriveva solo «Crea nota di credito»: le note arrivate
+        // da import XML o dall'archivio restavano a 1 e l'elenco le trattava
+        // da fatture da incassare, con saldo negativo e scadenza in rosso.
+        // Si fissa qui, dove passa ogni percorso che salva una fattura.
+        if ($isCredit) {
+            $this->db->table('ip_invoice_amounts')
+                ->where('invoice_id', $invoiceId)
+                ->update(['invoice_sign' => '-1']);
+        }
 
         // Verso opposto: "Pagato" con il saldo di nuovo aperto (un pagamento
         // eliminato o ridotto) torna "Inviata", come faceva CI3 quando si

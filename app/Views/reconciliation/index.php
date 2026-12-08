@@ -103,6 +103,19 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             <span class="ip-doc-step"><i class="fa fa-solid fa-right-left" aria-hidden="true"></i></span>
             <h2 class="ip-doc-section__title"><?= trans('transactions', '', 'Movimenti') ?></h2>
             <span class="ip-doc-section__hint"><?= count($transactions) ?></span>
+            <?php $ip_open_count = count(array_filter($transactions, static fn ($t) => !db_bool($t['is_reconciled']))); ?>
+            <?php if ($ip_open_count > 0): ?>
+                <form method="POST" action="<?= site_url('reconciliation/delete') ?>" class="ip-recon-delete-all">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="all" value="1">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="confirm"
+                            data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                            data-confirm-body="<?= esc('Eliminare tutti i movimenti da abbinare dell\'azienda attiva? I movimenti già abbinati restano.', 'attr') ?>"
+                            data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1">
+                        <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> Elimina da abbinare (<?= $ip_open_count ?>)
+                    </button>
+                </form>
+            <?php endif; ?>
         </div>
 
         <?php /* Prima era una tabella a quattro colonne in cui l'azione
@@ -233,6 +246,17 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
                                 <i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?>
                             </button>
+                            <form method="POST" action="<?= site_url('reconciliation/delete') ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="transaction_ids[]" value="<?= (int) $t['transaction_id'] ?>">
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete" data-bs-toggle="confirm"
+                                        data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                                        data-confirm-body="Eliminare questo movimento dalla lista?"
+                                        data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
+                                        title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>">
+                                    <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i><span class="visually-hidden"><?= trans('delete', '', 'Elimina') ?></span>
+                                </button>
+                            </form>
                         <?php endif; ?>
                     </div>
 

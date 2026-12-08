@@ -283,6 +283,33 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertTrue(db_bool($spesa['expense_category_auto']));
     }
 
+    public function testSiEliminanoSoloIMovimentiApertiDellAzienda(): void
+    {
+        $fattura  = $this->fattura('RIC-TEST/950', 50.0, '2026-03-01');
+        $abbinato = $this->movimento(50.0, 'SALDO RIC-TEST/950');
+        $aperto   = $this->movimento(-12.0, 'COMMISSIONE ESEMPIO');
+        $altro    = $this->movimento(-7.0, 'ALTRA AZIENDA ESEMPIO');
+        $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_id', $altro['transaction_id'])->update(['company_id' => 2]);
+        $this->assertNull((new ReconciliationService())->attach($abbinato, ['invoice:' . $fattura]));
+
+        $model = new \App\Models\BankTransactionModel();
+
+        $this->assertSame(0, $model->deleteOpen([(int) $abbinato['transaction_id'], (int) $altro['transaction_id']]),
+            'Né l\'abbinato né il movimento di un\'altra azienda si eliminano');
+        $this->assertSame(1, $model->deleteOpen([(int) $aperto['transaction_id']]));
+        $this->assertSame([], $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_id', $aperto['transaction_id'])->get()->getResultArray());
+
+        $this->movimento(-3.0, 'ALTRO APERTO ESEMPIO');
+        $this->assertGreaterThanOrEqual(1, $model->deleteOpen());
+        $this->assertSame(0, (int) $this->testDb->table('ip_bank_transactions')
+            ->where('company_id', 1)->where('is_reconciled', false)->countAllResults());
+        $this->assertTrue(db_bool($this->rilettura($abbinato)['is_reconciled']));
+        $this->assertNotEmpty($this->rilettura($altro));
+        $this->assertSame(0.0, $this->saldo($fattura));
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([

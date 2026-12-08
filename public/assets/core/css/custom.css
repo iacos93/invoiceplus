@@ -14696,6 +14696,23 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 @media (pointer: coarse) {
   #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn { width: 44px; }
 }
+/* Eliminazione di un movimento aperto: stesso quadrato del pulsante
+   Classifica, con l'icona del cestino che vira al rosso solo al passaggio,
+   perché accanto ad «Abbina» non deve rubare l'occhio. */
+.ip-recon-action > form:has(.ip-recon-delete) { display: contents; }
+#main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete {
+  flex: 0 0 auto;
+  width: var(--ip-control-h-sm);
+  padding-inline: 0;
+  justify-content: center;
+  gap: 0;
+  color: var(--ip-text-muted);
+}
+#main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete:hover { color: var(--ip-danger-text); }
+@media (pointer: coarse) {
+  #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete { width: 44px; }
+}
+.ip-recon-delete-all { margin-left: var(--ip-space-4); }
 .ip-recon-classify {
   grid-column: 1 / -1;
   padding-top: var(--ip-space-5);

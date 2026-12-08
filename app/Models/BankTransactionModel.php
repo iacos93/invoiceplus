@@ -58,6 +58,39 @@ class BankTransactionModel extends IpBaseModel
     }
 
     /**
+     * Elimina movimenti ancora da abbinare dell'azienda attiva: quelli
+     * indicati, o tutti se $ids è null. Un movimento abbinato o classificato
+     * non si tocca: ha generato pagamenti, spese o collegamenti che una
+     * cancellazione lascerebbe orfani, e va prima annullato.
+     *
+     * @param list<int>|null $ids
+     *
+     * @return int movimenti eliminati
+     */
+    public function deleteOpen(?array $ids = null): int
+    {
+        if ($ids !== null) {
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if ($ids === []) {
+                return 0;
+            }
+        }
+
+        $builder = $this->db->table($this->table);
+        scope_builder_to_company($builder, $this->table);
+        $builder->where('is_reconciled', false)
+                ->where('invoice_id', null)
+                ->where('expense_id', null);
+        if ($ids !== null) {
+            $builder->whereIn('transaction_id', $ids);
+        }
+
+        $builder->delete();
+
+        return $this->db->affectedRows();
+    }
+
+    /**
      * Impronta della riga: conto + data + importo + descrizione. Reimportare
      * lo stesso estratto conto, o un file che si sovrappone al precedente, non
      * deve duplicare i movimenti.

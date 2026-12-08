@@ -216,6 +216,35 @@ class Reconciliation extends BaseController
         return redirect()->to('/reconciliation');
     }
 
+    /**
+     * Toglie dalla lista movimenti ancora da abbinare: uno solo (riga) o tutti
+     * quelli aperti, per ripartire da un nuovo import. Gli abbinati restano:
+     * prima si annulla l'abbinamento, che rimuove anche le registrazioni.
+     */
+    public function deleteTransactions()
+    {
+        $request = service('request');
+        if ($request->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $all = (string) $request->getPost('all') === '1';
+        $ids = $all ? null : array_map('intval', (array) $request->getPost('transaction_ids'));
+
+        $deleted = $this->transactionModel->deleteOpen($ids);
+        $asked   = $all ? null : count(array_filter($ids));
+
+        if ($deleted === 0) {
+            session()->setFlashdata('alert_warning', 'Nessun movimento eliminato: si possono eliminare solo i movimenti da abbinare.');
+        } elseif ($asked !== null && $deleted < $asked) {
+            session()->setFlashdata('alert_warning', sprintf('Eliminati %d movimenti su %d: gli altri sono già abbinati, annulla prima l\'abbinamento.', $deleted, $asked));
+        } else {
+            session()->setFlashdata('alert_success', $deleted === 1 ? 'Movimento eliminato.' : sprintf('Eliminati %d movimenti.', $deleted));
+        }
+
+        return redirect()->to('/reconciliation');
+    }
+
     /* ------------------------------------------------ movimenti senza documento */
 
     /**

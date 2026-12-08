@@ -247,7 +247,7 @@ class InvoiceModel extends IpBaseModel
             ip_invoice_amounts.invoice_sign AS invoice_sign,
             ip_quotes.quote_number,
             ip_quotes.quote_id,
-            (CASE WHEN ip_invoices.invoice_status_id NOT IN (1,4) AND {$daysOverdue} > 0 THEN 1 ELSE 0 END) AS is_overdue,
+            (CASE WHEN ip_invoices.invoice_status_id NOT IN (1,4) AND COALESCE(ip_invoice_amounts.invoice_sign, '1') <> '-1' AND {$daysOverdue} > 0 THEN 1 ELSE 0 END) AS is_overdue,
             {$daysOverdue} AS days_overdue,
             (CASE (SELECT COUNT(*) FROM ip_invoices_recurring WHERE ip_invoices_recurring.invoice_id = ip_invoices.invoice_id AND ip_invoices_recurring.recur_next_date IS NOT NULL) WHEN 0 THEN 0 ELSE 1 END) AS invoice_is_recurring
         ", false)
@@ -435,7 +435,7 @@ class InvoiceModel extends IpBaseModel
             ->select('COUNT(*) AS cnt, COALESCE(SUM(COALESCE(a.invoice_item_tax_total, 0) + COALESCE(a.invoice_tax_total, 0)), 0) AS tax, COALESCE(SUM(a.invoice_total), 0) AS total, COALESCE(SUM(a.invoice_balance), 0) AS balance', false)
             ->join('ip_invoice_amounts a', 'a.invoice_id = ip_invoices.invoice_id', 'left');
 
-        $this->applyStatusFilter($builder, $status);
+        $this->applyStatusFilter($builder, $status, 'a.invoice_sign');
 
         PeriodFilter::applica($builder, 'ip_invoices.invoice_date_created', $year, $month);
         $this->applyFavouriteFilter($builder, $favourite);
@@ -482,7 +482,7 @@ class InvoiceModel extends IpBaseModel
             ->select('EXTRACT(MONTH FROM ip_invoices.invoice_date_created) AS m, COALESCE(SUM(COALESCE(a.invoice_item_tax_total, 0) + COALESCE(a.invoice_tax_total, 0)), 0) AS tax, COALESCE(SUM(a.invoice_total), 0) AS total, COALESCE(SUM(a.invoice_balance), 0) AS balance', false)
             ->join('ip_invoice_amounts a', 'a.invoice_id = ip_invoices.invoice_id', 'left');
 
-        $this->applyStatusFilter($builder, $status);
+        $this->applyStatusFilter($builder, $status, 'a.invoice_sign');
 
         if ($year > 0) {
             $builder->where(year_sql('ip_invoices.invoice_date_created'), $year);
@@ -529,7 +529,7 @@ class InvoiceModel extends IpBaseModel
      *
      * @return mixed
      */
-    private function applyStatusFilter($builder, $status)
+    private function applyStatusFilter($builder, $status, string $signColumn = 'ip_invoice_amounts.invoice_sign')
     {
         if (is_array($status)) {
             return $builder->whereIn('ip_invoices.invoice_status_id', $status);
@@ -549,7 +549,8 @@ class InvoiceModel extends IpBaseModel
             case 'paid':
                 return $builder->where('ip_invoices.invoice_status_id', 4);
             case 'overdue':
-                return $builder->where('(CASE WHEN ip_invoices.invoice_status_id NOT IN (1,4) AND ' . days_since_sql('ip_invoices.invoice_date_due') . ' > 0 THEN 1 ELSE 0 END) = 1', null, false);
+                // Una nota di credito non si incassa: non è mai «scaduta».
+                return $builder->where('(CASE WHEN ip_invoices.invoice_status_id NOT IN (1,4) AND COALESCE(' . $signColumn . ', \'1\') <> \'-1\' AND ' . days_since_sql('ip_invoices.invoice_date_due') . ' > 0 THEN 1 ELSE 0 END) = 1', null, false);
             case 'open':
                 return $builder->whereIn('ip_invoices.invoice_status_id', [2, 3]);
             case 'all':
