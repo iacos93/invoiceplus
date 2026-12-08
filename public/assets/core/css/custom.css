@@ -14715,8 +14715,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding: var(--ip-space-9);
   text-align: center;
   color: var(--ip-text-muted);
-  border: 1px dashed var(--ip-border);
-  border-radius: 10px;
 }
 .ip-recon-empty .fa { display: block; font-size: 22px; margin-bottom: var(--ip-space-4); }
 
@@ -16845,4 +16843,15 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
     width: 100%;
   }
   #headerbar .headerbar-item:has(.ip-riba-account-select) > .btn { width: 100%; }
+}
+
+/* Sotto 576px la striscia di riepilogo andava a capo con tessere larghe
+   quanto la cifra e uno spazio pensato per il desktop: due colonne uguali
+   tengono allineate le righe. La striscia del periodo ha regole sue. */
+@media (max-width: 575.98px) {
+  #main-content .ip-summary:not(.ip-period-nav .ip-summary) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ip-space-4);
+  }
 }

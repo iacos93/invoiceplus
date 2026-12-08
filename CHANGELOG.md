@@ -32,6 +32,9 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Bordo dei campi a fuoco più sottile.** L'anello attorno al campo attivo (ricerca in alto, campi dei moduli, ricerca negli elenchi e nelle tendine) non c'è più: resta il solo bordo blu di 1 pixel, con l'ombra leggera. Lo stesso filo sottile vale ora per pulsanti, link e controlli a fuoco da tastiera.
 - **Azienda nella barra laterale, anno e utente uniti in alto.** In cima alla barra laterale la scheda dell'azienda attiva: nome su una riga, codice SDI (o, se manca, partita IVA) da copiare; la scheda è alta quanto la fascia del titolo, e, con più aziende, la freccia per cambiarla; su telefono resta compatta (l'area di tocco dei pulsantini è più grande del disegno). Nella barra in alto anno e profilo stanno in un riquadro solo, a destra, alto quanto il campo di ricerca. Il pulsante del profilo mostra solo il nome, senza il tassello delle iniziali (su telefono un'icona).
 
+- Riconciliazione: la spiegazione delle regole sta dietro la «i» accanto al titolo della sezione, e l'elenco vuoto dei movimenti non è più un riquadro tratteggiato dentro la card.
+- Su telefono le cifre di riepilogo in testa alle pagine stanno in due colonne uguali invece di andare a capo con larghezze diverse.
+
 ### Corretto
 - **Angoli di «Salva» e «Annulla».** I due pulsanti della testata dei moduli avevano gli angoli interni squadrati, come se fossero uniti: ora sono due comandi separati con tutti gli angoli arrotondati.
 

@@ -429,8 +429,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding: var(--ip-space-9);
   text-align: center;
   color: var(--ip-text-muted);
-  border: 1px dashed var(--ip-border);
-  border-radius: 10px;
 }
 .ip-recon-empty .fa { display: block; font-size: 22px; margin-bottom: var(--ip-space-4); }
 

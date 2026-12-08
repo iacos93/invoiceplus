@@ -319,11 +319,11 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
     <section class="ip-doc-section">
         <div class="ip-doc-section__head">
             <span class="ip-doc-step"><i class="fa fa-solid fa-tags" aria-hidden="true"></i></span>
-            <h2 class="ip-doc-section__title"><?= trans('bank_rules', '', 'Regole per i movimenti senza documento') ?></h2>
+            <h2 class="ip-doc-section__title" id="bank_rules_title"><?= trans('bank_rules', '', 'Regole per i movimenti senza documento') ?></h2>
             <span class="ip-doc-section__hint"><?= count($rules) ?></span>
         </div>
         <div class="ip-doc-section__body">
-            <p class="ip-number-help ip-recon-rules-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, oppure, per le uscite, registrato come spesa pagata con l\'etichetta come fornitore; all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
+            <p class="ip-number-help ip-recon-rules-help" data-info-tip-for="bank_rules_title"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, oppure, per le uscite, registrato come spesa pagata con l\'etichetta come fornitore; all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
 
             <?php if ($rules): ?>
                 <ul class="ip-recon-rules">

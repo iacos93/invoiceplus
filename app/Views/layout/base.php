@@ -655,7 +655,11 @@
                 var text = help.textContent.replace(/\s+/g, ' ').trim();
                 if (text.length < MIN) { return; }
                 var field = help.parentElement;
-                var label = field ? field.querySelector(':scope > label, :scope > .ip-doc-label') : null;
+                // Un aiuto di sezione, senza campo, indica con data-info-tip-for
+                // il titolo a cui appendere la «i».
+                var label = help.dataset.infoTipFor
+                    ? document.getElementById(help.dataset.infoTipFor)
+                    : (field ? field.querySelector(':scope > label, :scope > .ip-doc-label') : null);
                 if (!label) { return; }
 
                 help.dataset.ipInfoTip = '1';

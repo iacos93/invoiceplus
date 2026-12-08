@@ -680,3 +680,14 @@
   }
   #headerbar .headerbar-item:has(.ip-riba-account-select) > .btn { width: 100%; }
 }
+
+/* Sotto 576px la striscia di riepilogo andava a capo con tessere larghe
+   quanto la cifra e uno spazio pensato per il desktop: due colonne uguali
+   tengono allineate le righe. La striscia del periodo ha regole sue. */
+@media (max-width: 575.98px) {
+  #main-content .ip-summary:not(.ip-period-nav .ip-summary) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ip-space-4);
+  }
+}
