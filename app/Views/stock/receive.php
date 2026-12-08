@@ -15,13 +15,15 @@ $rows = $lines !== [] ? $lines : array_fill(0, 3, ['description' => '', 'quantit
 $statusLabel = [
     \App\Services\StockReceiving::STATUS_LOADED => trans('stock_line_loaded', '', 'già caricata'),
     \App\Services\StockReceiving::STATUS_LINKED => trans('stock_line_linked', '', 'riconosciuta'),
-    \App\Services\StockReceiving::STATUS_SKIP   => trans('stock_line_skip', '', 'non è merce'),
+    \App\Services\StockReceiving::STATUS_SKIP    => trans('stock_line_skip', '', 'non è merce'),
+    \App\Services\StockReceiving::STATUS_IGNORED => trans('stock_line_ignored', '', 'non caricare'),
+    \App\Services\StockReceiving::STATUS_UNKNOWN => trans('stock_line_unknown', '', 'da abbinare'),
 ];
 ?>
 <?= $this->include('layout/headerbar', ['title' => $title, 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form">
-    <p class="ip-receive-help" data-no-info-tip><?= esc(trans('stock_receive_help', '', 'Gli abbinamenti si ricordano per fornitore: dalla prossima fattura le righe riconosciute si caricano da sole all\'arrivo. «Nuovo prodotto» crea la voce in catalogo dalla riga, con il prezzo d\'acquisto.')) ?></p>
+    <p class="ip-receive-help" data-no-info-tip><?= esc(trans('stock_receive_help', '', 'Gli abbinamenti si ricordano per fornitore: dalla prossima fattura le righe riconosciute si caricano da sole all\'arrivo. «Nuovo prodotto» crea la voce in catalogo dalla riga, con il prezzo d\'acquisto. Una riga lasciata su «Non caricare» non viene più proposta. «Pezzi per unità» converte le confezioni del fornitore: 2 scatole da 12 caricano 24 pezzi.')) ?></p>
     <?php if ($loaded > 0): ?>
         <div class="alert alert-warning small">
             <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
@@ -57,6 +59,7 @@ $statusLabel = [
                             <th scope="col"><?= trans('description', '', 'Descrizione') ?></th>
                             <th scope="col"><?= trans('product', '', 'Prodotto') ?></th>
                             <th scope="col"><?= trans('quantity', '', 'Quantità') ?></th>
+                            <th scope="col"><?= trans('stock_factor', '', 'Pezzi per unità') ?></th>
                         </tr></thead>
                         <tbody>
                         <?php foreach ($rows as $i => $line):
@@ -68,7 +71,7 @@ $statusLabel = [
                         ?>
                             <tr<?= $done ? ' class="ip-receive-done"' : '' ?>>
                                 <td data-label="<?= esc(trans('description', '', 'Descrizione'), 'attr') ?>"><?= esc($line['description'] !== '' ? $line['description'] : '—') ?>
-                                    <?php if (isset($statusLabel[$status])): ?> <span class="badge text-bg-<?= $status === \App\Services\StockReceiving::STATUS_LINKED ? 'success' : 'secondary' ?>"><?= esc($statusLabel[$status]) ?></span><?php endif; ?></td>
+                                    <?php if (isset($statusLabel[$status])): ?> <span class="badge text-bg-<?= match ($status) { \App\Services\StockReceiving::STATUS_LINKED => 'success', \App\Services\StockReceiving::STATUS_UNKNOWN => 'warning', default => 'secondary' } ?>"><?= esc($statusLabel[$status]) ?></span><?php endif; ?></td>
                                 <td data-label="<?= esc(trans('product', '', 'Prodotto'), 'attr') ?>">
                                     <select name="product_id[<?= $i ?>]" class="form-control simple-select" data-allow-clear<?= $done ? ' disabled' : '' ?>
                                             data-placeholder="<?= esc(trans('stock_skip', '', 'Non caricare'), 'attr') ?>"
@@ -86,6 +89,11 @@ $statusLabel = [
                                     <input type="text" inputmode="decimal" name="quantity[<?= $i ?>]" class="form-control"<?= $done ? ' disabled' : '' ?>
                                            aria-label="<?= esc(trans('quantity', '', 'Quantità') . ' ' . ($i + 1), 'attr') ?>"
                                            value="<?= $qty === null ? '' : esc(format_amount((float) $qty)) ?>">
+                                </td>
+                                <td data-label="<?= esc(trans('stock_factor', '', 'Pezzi per unità'), 'attr') ?>">
+                                    <input type="text" inputmode="decimal" name="factor[<?= $i ?>]" class="form-control"<?= $done ? ' disabled' : '' ?>
+                                           aria-label="<?= esc(trans('stock_factor', '', 'Pezzi per unità') . ' ' . ($i + 1), 'attr') ?>"
+                                           value="<?= esc(format_amount((float) ($p['factor'] ?? 1))) ?>">
                                 </td>
                             </tr>
                         <?php endforeach; ?>

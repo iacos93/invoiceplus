@@ -44,7 +44,8 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         try {
             $this->testDb = \Config\Database::connect();
             $this->testDb->query('SELECT expense_line FROM ip_stock_movements LIMIT 1');
-            $this->testDb->query('SELECT link_id FROM ip_supplier_product_links LIMIT 1');
+            $this->testDb->query('SELECT factor FROM ip_supplier_product_links LIMIT 1');
+            $this->testDb->query('SELECT expense_stock_pending FROM ip_expenses LIMIT 1');
         } catch (\Throwable $e) {
             $this->restoreConnections();
 
@@ -78,6 +79,7 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
     {
         $prima = $this->importa('ACQ-1');
         $this->assertSame(0, $prima['stock_loaded'], 'senza abbinamenti non si carica nulla');
+        $this->assertSame(1, $this->pendenti($prima['expense_id']), 'la riga nuova resta segnalata, non ferma in silenzio');
 
         $spesa = (array) $this->testDb->table('ip_expenses')->where('expense_id', $prima['expense_id'])->get()->getRowArray();
         $this->testDb->table('ip_products')->insert([
@@ -86,7 +88,7 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $prodotto = (int) $this->testDb->insertID();
 
         $chiave = StockReceiving::lineKey(['codes' => ['SKU' => 'TN-1']]);
-        (new PurchaseStockLoader())->remember($spesa, $chiave, $prodotto);
+        (new PurchaseStockLoader())->remember($spesa, $chiave, $prodotto, 12.0);
 
         $seconda = $this->importa('ACQ-2');
         $this->assertSame(1, $seconda['stock_loaded']);
@@ -94,12 +96,36 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $carichi = $this->testDb->table('ip_stock_movements')->where('expense_id', $seconda['expense_id'])->get()->getResultArray();
         $this->assertCount(1, $carichi, 'lo sconto non è merce');
         $this->assertSame($prodotto, (int) $carichi[0]['product_id']);
-        $this->assertEqualsWithDelta(5.0, (float) $carichi[0]['quantity'], 0.0001);
+        $this->assertEqualsWithDelta(60.0, (float) $carichi[0]['quantity'], 0.0001, '5 confezioni da 12');
+        $this->assertSame(0, $this->pendenti($seconda['expense_id']));
         $this->assertSame(0, (int) $carichi[0]['expense_line']);
 
         $righe = (new \App\Libraries\FatturaXml())->parseIssued($this->xml('ACQ-2'))['lines'];
         $spesa2 = (array) $this->testDb->table('ip_expenses')->where('expense_id', $seconda['expense_id'])->get()->getRowArray();
         $this->assertSame(0, (new PurchaseStockLoader())->autoLoad($spesa2, $righe), 'una riga caricata non si ricarica');
+    }
+
+    public function testNonCaricareSpegneLaSegnalazione(): void
+    {
+        $prima = $this->importa('ACQ-3');
+        $spesa = (array) $this->testDb->table('ip_expenses')->where('expense_id', $prima['expense_id'])->get()->getRowArray();
+        $righe = (new \App\Libraries\FatturaXml())->parseIssued($this->xml('ACQ-3'))['lines'];
+
+        $loader = new PurchaseStockLoader();
+        $loader->remember($spesa, StockReceiving::lineKey($righe[0]), 0);
+        $loader->refreshPending($spesa, $righe);
+        $this->assertSame(0, $this->pendenti($prima['expense_id']));
+
+        $seconda = $this->importa('ACQ-4');
+        $this->assertSame(0, $seconda['stock_loaded']);
+        $this->assertSame(0, $this->pendenti($seconda['expense_id']), 'la riga segnata non si ripropone sulla fattura dopo');
+    }
+
+    private function pendenti(int $expenseId): ?int
+    {
+        $v = $this->testDb->table('ip_expenses')->select('expense_stock_pending')->where('expense_id', $expenseId)->get()->getRow()->expense_stock_pending;
+
+        return $v === null ? null : (int) $v;
     }
 
     /** @return array<string, mixed> */

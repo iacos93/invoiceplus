@@ -62,7 +62,7 @@ class PurchaseStockLoader
 
         try {
             foreach ($rows as $row) {
-                $this->insertLoad($expense, (int) $row['product_id'], $row['quantity'], substr((string) $expense['expense_date'], 0, 10), $row['index']);
+                $this->insertLoad($expense, (int) $row['product_id'], $row['load'], substr((string) $expense['expense_date'], 0, 10), $row['index']);
             }
 
             if ($db->transStatus() === false) {
@@ -96,12 +96,45 @@ class PurchaseStockLoader
         }
     }
 
-    public function remember(array $expense, string $key, int $productId): void
+    /**
+     * Carica le righe riconosciute e annota quante restano da abbinare: è il
+     * giro dell'import. Torna le righe caricate.
+     *
+     * @param array<string, mixed>       $expense
+     * @param list<array<string, mixed>> $lines
+     */
+    public function process(array $expense, array $lines): int
+    {
+        $loaded = $this->autoLoad($expense, $lines);
+        $this->refreshPending($expense, $lines);
+
+        return $loaded;
+    }
+
+    /**
+     * Ricalcola le righe ancora da abbinare della spesa (null senza righe):
+     * l'elenco spese e il magazzino le segnalano.
+     *
+     * @param array<string, mixed>       $expense
+     * @param list<array<string, mixed>> $lines
+     */
+    public function refreshPending(array $expense, array $lines): void
+    {
+        $id      = (int) $expense['expense_id'];
+        $plan    = StockReceiving::plan($lines, $this->links->forSupplier((int) ($expense['supplier_id'] ?? 0)), $this->loadedLines($id));
+        $pending = $lines === [] ? null : StockReceiving::pending($plan);
+
+        if (!(new \App\Models\ExpenseModel())->skipValidation(true)->update($id, ['expense_stock_pending' => $pending])) {
+            throw new \RuntimeException('righe da caricare non annotate');
+        }
+    }
+
+    public function remember(array $expense, string $key, int $productId, float $factor = 1.0): void
     {
         $supplierId = (int) ($expense['supplier_id'] ?? 0);
 
         if ($supplierId > 0 && $key !== ''
-            && !$this->links->remember((int) $expense['company_id'], $supplierId, $key, $productId)) {
+            && !$this->links->remember((int) $expense['company_id'], $supplierId, $key, $productId, $factor)) {
             throw new \RuntimeException('collegamento non salvato');
         }
     }

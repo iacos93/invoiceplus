@@ -14,13 +14,14 @@ class SupplierProductLinkModel extends IpBaseModel
     protected $returnType       = 'array';
     protected $useTimestamps    = false;
 
-    protected $allowedFields = ['company_id', 'supplier_id', 'line_key', 'product_id'];
+    protected $allowedFields = ['company_id', 'supplier_id', 'line_key', 'product_id', 'factor'];
 
     /**
-     * Collegamenti del fornitore verso prodotti ancora esistenti
-     * nell'azienda attiva: un prodotto eliminato non deve ricevere carichi.
+     * Collegamenti del fornitore nell'azienda attiva. Restano fuori quelli
+     * verso un prodotto eliminato (non deve ricevere carichi); restano dentro
+     * le righe segnate «Non caricare» (prodotto 0).
      *
-     * @return array<string, int> line_key => product_id
+     * @return array<string, array{product_id: int, factor: float}>
      */
     public function forSupplier(int $supplierId): array
     {
@@ -29,31 +30,34 @@ class SupplierProductLinkModel extends IpBaseModel
         }
 
         $builder = $this->db->table($this->table . ' l')
-            ->select('l.line_key, l.product_id')
-            ->join('ip_products p', 'p.product_id = l.product_id')
-            ->where('l.supplier_id', $supplierId);
+            ->select('l.line_key, l.product_id, l.factor')
+            ->join('ip_products p', 'p.product_id = l.product_id', 'left')
+            ->where('l.supplier_id', $supplierId)
+            ->groupStart()->where('p.product_id IS NOT NULL')->orWhere('l.product_id', 0)->groupEnd();
         scope_builder_to_company($builder, 'l');
 
         $out = [];
         foreach ($builder->get()->getResultArray() as $row) {
-            $out[(string) $row['line_key']] = (int) $row['product_id'];
+            $out[(string) $row['line_key']] = ['product_id' => (int) $row['product_id'], 'factor' => (float) $row['factor']];
         }
 
         return $out;
     }
 
-    /** Ricorda (o corregge) il prodotto di una riga; false se la scrittura è rifiutata. */
-    public function remember(int $companyId, int $supplierId, string $key, int $productId): bool
+    /**
+     * Ricorda (o corregge) prodotto e fattore di una riga; prodotto 0 vuol
+     * dire «Non caricare». False se la scrittura è rifiutata.
+     */
+    public function remember(int $companyId, int $supplierId, string $key, int $productId, float $factor = 1.0): bool
     {
-        $row = $this->where('company_id', $companyId)->where('supplier_id', $supplierId)->where('line_key', $key)->first();
+        $row    = $this->where('company_id', $companyId)->where('supplier_id', $supplierId)->where('line_key', $key)->first();
+        $values = ['product_id' => $productId, 'factor' => number_format($factor > 0 ? $factor : 1, 4, '.', '')];
 
         if ($row) {
-            return (int) $row['product_id'] === $productId
-                || $this->update((int) $row['link_id'], ['product_id' => $productId]);
+            return ((int) $row['product_id'] === $productId && (float) $row['factor'] === (float) $values['factor'])
+                || $this->update((int) $row['link_id'], $values);
         }
 
-        return (bool) $this->insert([
-            'company_id' => $companyId, 'supplier_id' => $supplierId, 'line_key' => $key, 'product_id' => $productId,
-        ]);
+        return (bool) $this->insert(['company_id' => $companyId, 'supplier_id' => $supplierId, 'line_key' => $key] + $values);
     }
 }

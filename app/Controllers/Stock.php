@@ -40,7 +40,13 @@ class Stock extends BaseController
             ];
         }
 
-        return view('stock/index', ['rows' => $rows, 'products' => $products]);
+        $pending = (new \App\Models\ExpenseModel())->scopeToCompany()
+            ->select('expense_id, expense_date, expense_number, supplier_name, expense_stock_pending')
+            ->where('expense_stock_pending >', 0)
+            ->orderBy('expense_date', 'DESC')
+            ->findAll(20);
+
+        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending]);
     }
 
     public function view(int $productId)
@@ -133,52 +139,30 @@ class Stock extends BaseController
     }
 
     /**
+     * Una riga lasciata su «Non caricare» si ricorda come tale: le righe di
+     * servizi e trasporti smettono così di comparire fra quelle da caricare.
+     *
      * @param list<array<string, mixed>> $lines
      * @param list<array<string, mixed>> $plan
      */
     private function saveReceive(array $expense, array $lines, array $plan, PurchaseStockLoader $loader)
     {
-        $request    = service('request');
-        $expenseId  = (int) $expense['expense_id'];
-        $choices    = (array) $request->getPost('product_id');
-        $quantities = (array) $request->getPost('quantity');
-        $date       = (string) date_to_mysql((string) $request->getPost('movement_date'));
-        $products   = new ProductModel();
-        $known      = array_flip(array_map('intval', $products->scopeToCompany()->findColumn('product_id') ?? []));
-        $saved      = 0;
-        $created    = 0;
-
+        $request   = service('request');
+        $expenseId = (int) $expense['expense_id'];
+        $input     = [
+            'choices'    => (array) $request->getPost('product_id'),
+            'quantities' => (array) $request->getPost('quantity'),
+            'factors'    => (array) $request->getPost('factor'),
+        ];
+        $date = (string) date_to_mysql((string) $request->getPost('movement_date'));
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             $date = substr((string) $expense['expense_date'], 0, 10);
         }
 
-        $ok = $this->saveInTransaction(function () use ($expense, $lines, $plan, $choices, $quantities, $date, $products, $known, $loader, &$saved, &$created): void {
-            foreach ($choices as $i => $choice) {
-                $i    = (int) $i;
-                $raw  = trim((string) ($quantities[$i] ?? ''));
-                $qty  = $raw === '' ? 0.0 : (float) standardize_amount($raw);
-                $row  = $plan[$i] ?? null;
-
-                if ($choice === '' || $qty <= 0 || ($row !== null && $row['status'] === StockReceiving::STATUS_LOADED)) {
-                    continue;
-                }
-
-                if ($choice === 'new' && isset($lines[$i])) {
-                    $productId = (int) $products->saveRecord(null, StockReceiving::productFromLine($lines[$i], (string) $expense['supplier_name']));
-                    $this->requireRowSaved($productId, $products, $i + 1);
-                    $created++;
-                } elseif (isset($known[(int) $choice])) {
-                    $productId = (int) $choice;
-                } else {
-                    continue;
-                }
-
-                $loader->insertLoad($expense, $productId, $qty, $date, $row !== null ? $i : null);
-                if ($row !== null) {
-                    $loader->remember($expense, $row['key'], $productId);
-                }
-                $saved++;
-            }
+        $count = ['saved' => 0, 'created' => 0, 'ignored' => 0];
+        $ok    = $this->saveInTransaction(function () use ($expense, $lines, $plan, $input, $date, $loader, &$count): void {
+            $this->applyReceive($expense, $lines, $plan, $input, $date, $loader, $count);
+            $loader->refreshPending($expense, $lines);
         });
 
         if (!$ok) {
@@ -187,19 +171,74 @@ class Stock extends BaseController
             return redirect()->to('/stock/receive/' . $expenseId);
         }
 
-        if ($saved === 0) {
+        if ($count['saved'] === 0 && $count['ignored'] === 0) {
             session()->setFlashdata('alert_error', trans('stock_receive_nothing', '', 'Abbina almeno una riga a un prodotto e indica la quantità.'));
 
             return redirect()->to('/stock/receive/' . $expenseId);
         }
 
-        $msg = sprintf(trans('stock_received', '', 'Righe caricate: %d.'), $saved);
-        if ($created > 0) {
-            $msg .= ' ' . sprintf(trans('stock_products_created', '', 'Prodotti nuovi in catalogo: %d.'), $created);
+        $msg = sprintf(trans('stock_received', '', 'Righe caricate: %d.'), $count['saved']);
+        if ($count['created'] > 0) {
+            $msg .= ' ' . sprintf(trans('stock_products_created', '', 'Prodotti nuovi in catalogo: %d.'), $count['created']);
+        }
+        if ($count['ignored'] > 0) {
+            $msg .= ' ' . sprintf(trans('stock_lines_ignored', '', 'Righe segnate «Non caricare», non più proposte: %d.'), $count['ignored']);
         }
         session()->setFlashdata('alert_success', $msg);
 
-        return redirect()->to('/stock');
+        return redirect()->to($count['saved'] > 0 ? '/stock' : '/expenses');
+    }
+
+    /**
+     * @param array<string, list<mixed>>  $input   choices, quantities, factors per indice di riga
+     * @param array<string, int>          $count
+     */
+    private function applyReceive(array $expense, array $lines, array $plan, array $input, string $date, PurchaseStockLoader $loader, array &$count): void
+    {
+        $products = new ProductModel();
+        $known    = array_flip(array_map('intval', $products->scopeToCompany()->findColumn('product_id') ?? []));
+
+        foreach ($input['choices'] as $i => $choice) {
+            $i      = (int) $i;
+            $row    = $plan[$i] ?? null;
+            $raw    = trim((string) ($input['quantities'][$i] ?? ''));
+            $qty    = $raw === '' ? 0.0 : (float) standardize_amount($raw);
+            $rawF   = trim((string) ($input['factors'][$i] ?? ''));
+            $factor = $rawF === '' ? 1.0 : (float) standardize_amount($rawF);
+            $factor = $factor > 0 ? $factor : 1.0;
+
+            if ($row !== null && in_array($row['status'], [StockReceiving::STATUS_LOADED, StockReceiving::STATUS_SKIP], true)) {
+                continue;
+            }
+
+            if ($choice === '') {
+                if ($row !== null && $row['status'] !== StockReceiving::STATUS_IGNORED) {
+                    $loader->remember($expense, $row['key'], 0);
+                    $count['ignored']++;
+                }
+                continue;
+            }
+
+            if ($qty <= 0) {
+                continue;
+            }
+
+            if ($choice === 'new' && isset($lines[$i])) {
+                $productId = (int) $products->saveRecord(null, StockReceiving::productFromLine($lines[$i], (string) $expense['supplier_name'], $factor));
+                $this->requireRowSaved($productId, $products, $i + 1);
+                $count['created']++;
+            } elseif (isset($known[(int) $choice])) {
+                $productId = (int) $choice;
+            } else {
+                continue;
+            }
+
+            $loader->insertLoad($expense, $productId, round($qty * $factor, 4), $date, $row !== null ? $i : null);
+            if ($row !== null) {
+                $loader->remember($expense, $row['key'], $productId, $factor);
+            }
+            $count['saved']++;
+        }
     }
 
     public function minimum(int $productId)

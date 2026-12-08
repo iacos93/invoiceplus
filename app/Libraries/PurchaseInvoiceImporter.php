@@ -294,7 +294,7 @@ class PurchaseInvoiceImporter
             $expense = $this->expenseModel->find($expenseId);
             $lines   = (new FatturaXml())->parseIssued($xml)['lines'] ?? [];
 
-            return $expense ? (new \App\Services\PurchaseStockLoader())->autoLoad((array) $expense, $lines) : 0;
+            return $expense ? (new \App\Services\PurchaseStockLoader())->process((array) $expense, $lines) : 0;
         } catch (\Throwable $e) {
             log_message('error', 'Import fattura passiva ' . $fileName . ': carico a magazzino non riuscito (' . $e->getMessage() . ')');
 

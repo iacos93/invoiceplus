@@ -9,6 +9,31 @@
         <?= trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo si scalano da sole le quantità fatturate (bozze escluse) e quelle dei DDT di vendita, omaggio e campionatura non ancora fatturati.') ?>
     </div>
 
+    <?php if ($pending !== []): ?>
+        <div class="card ip-table-card">
+            <div class="card-header ip-table-card-header">
+                <div class="ip-table-card-title">
+                    <span class="ip-table-card-label"><?= esc(trans('stock_pending_card', '', 'Fatture fornitori con righe da caricare')) ?></span>
+                    <span class="badge text-bg-warning"><?= count($pending) ?></span>
+                </div>
+            </div>
+            <p class="ip-stock-pending-help"><?= esc(trans('stock_pending_help', '', 'Righe nuove che nessun abbinamento riconosce: abbinale a un prodotto o segnale «Non caricare».')) ?></p>
+            <div class="table-responsive">
+                <table class="table table-hover ip-table-card-collapse">
+                    <tbody>
+                    <?php foreach ($pending as $e): ?>
+                        <tr>
+                            <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>"><?= esc(date_from_mysql(substr((string) $e['expense_date'], 0, 10))) ?></td>
+                            <td data-label="<?= esc(trans('supplier', '', 'Fornitore'), 'attr') ?>"><a href="<?= site_url('stock/receive/' . (int) $e['expense_id']) ?>"><?= esc(trim($e['supplier_name'] . ' ' . $e['expense_number'])) ?></a></td>
+                            <td class="text-end" data-label="<?= esc(trans('stock_line_unknown', '', 'da abbinare'), 'attr') ?>"><?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $e['expense_stock_pending'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <?php if ($products !== []): ?>
         <?= view('stock/movement_form', ['products' => $products]) ?>
     <?php endif; ?>

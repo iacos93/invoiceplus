@@ -248,6 +248,12 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                                          non sono stati digitati a mano. */ ?>
                                 <span class="badge ip-status text-bg-info ip-num-tag ip-badge-tag" title="<?= esc($expense['expense_file'] ?? '', 'attr') ?>">XML</span>
                             <?php endif; ?>
+                            <?php if ((int) ($expense['expense_stock_pending'] ?? 0) > 0): ?>
+                                <?php /* Righe nuove che nessun abbinamento riconosce: senza
+                                         questo segno il carico si fermerebbe in silenzio. */ ?>
+                                <a class="badge ip-status text-bg-warning ip-num-tag ip-badge-tag" href="<?= site_url('stock/receive/' . (int) $expense['expense_id']) ?>"
+                                   title="<?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $expense['expense_stock_pending']), 'attr') ?>"><?= esc(trans('stock_pending_badge', '', 'da caricare')) ?></a>
+                            <?php endif; ?>
                         </td>
                         <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
                             <span class="badge ip-status <?= esc($expenseStatus['class'], 'attr') ?>"><?= esc($expenseStatus['label']) ?></span>

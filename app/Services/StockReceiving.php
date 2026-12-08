@@ -9,7 +9,9 @@ namespace App\Services;
  * dal codice articolo del fornitore (stabile anche se la descrizione cambia)
  * o, senza codice, dalla descrizione normalizzata. Sconti, premi, abbuoni e
  * spese accessorie (TipoCessionePrestazione) e righe a quantità zero non sono
- * merce. Il carico vero lo fa il controller o l'importatore, nella stessa
+ * merce; una riga collegata al prodotto 0 è stata segnata «Non caricare» e
+ * non si propone più. Il fattore converte l'unità del fornitore in quella del
+ * magazzino (1 confezione = 12 pezzi). Il carico vero lo fa il controller o l'importatore, nella stessa
  * transazione che ricorda i collegamenti.
  */
 class StockReceiving
@@ -18,6 +20,7 @@ class StockReceiving
     public const STATUS_LINKED  = 'collegata';
     public const STATUS_UNKNOWN = 'da abbinare';
     public const STATUS_SKIP    = 'non merce';
+    public const STATUS_IGNORED = 'non caricare';
 
     /** Chiave della riga per il fornitore, o '' se non si può riconoscere. */
     public static function lineKey(array $line): string
@@ -42,11 +45,11 @@ class StockReceiving
     }
 
     /**
-     * @param list<array<string, mixed>> $lines   righe di FatturaXml::parseIssued()
-     * @param array<string, int>         $links   line_key => product_id
-     * @param list<int>                  $loaded  indici di riga già caricati
+     * @param list<array<string, mixed>>                          $lines  righe di FatturaXml::parseIssued()
+     * @param array<string, array{product_id: int, factor: float}> $links  line_key => collegamento
+     * @param list<int>                                           $loaded indici di riga già caricati
      *
-     * @return list<array{index: int, key: string, status: string, product_id: ?int, quantity: float}>
+     * @return list<array{index: int, key: string, status: string, product_id: ?int, factor: float, quantity: float, load: float}>
      */
     public static function plan(array $lines, array $links, array $loaded): array
     {
@@ -55,32 +58,45 @@ class StockReceiving
 
         foreach ($lines as $i => $line) {
             $key    = self::lineKey($line);
+            $link   = $links[$key] ?? null;
             $status = match (true) {
-                !self::isGoods($line) => self::STATUS_SKIP,
-                isset($done[$i])      => self::STATUS_LOADED,
-                isset($links[$key])   => self::STATUS_LINKED,
-                default               => self::STATUS_UNKNOWN,
+                !self::isGoods($line)       => self::STATUS_SKIP,
+                isset($done[$i])            => self::STATUS_LOADED,
+                $link === null              => self::STATUS_UNKNOWN,
+                $link['product_id'] === 0   => self::STATUS_IGNORED,
+                default                     => self::STATUS_LINKED,
             };
+            $factor   = $link !== null && $link['factor'] > 0 ? $link['factor'] : 1.0;
+            $quantity = round((float) ($line['quantity'] ?? 0), 4);
 
             $out[] = [
                 'index'      => $i,
                 'key'        => $key,
                 'status'     => $status,
-                'product_id' => $links[$key] ?? null,
-                'quantity'   => round((float) ($line['quantity'] ?? 0), 4),
+                'product_id' => $link !== null && $link['product_id'] > 0 ? $link['product_id'] : null,
+                'factor'     => $factor,
+                'quantity'   => $quantity,
+                'load'       => round($quantity * $factor, 4),
             ];
         }
 
         return $out;
     }
 
+    /** Righe ancora da abbinare: quelle che la pagina deve segnalare. */
+    public static function pending(array $plan): int
+    {
+        return count(array_filter($plan, static fn(array $r): bool => $r['status'] === self::STATUS_UNKNOWN));
+    }
+
     /**
      * Prodotto nuovo dalla riga: nome dalla descrizione, codice dal codice
-     * articolo, costo dal prezzo unitario al netto dello sconto di riga.
+     * articolo, costo dal prezzo unitario al netto dello sconto di riga, diviso
+     * per il fattore: il costo è quello di un pezzo, non della confezione.
      *
      * @return array<string, mixed>
      */
-    public static function productFromLine(array $line, string $supplierName): array
+    public static function productFromLine(array $line, string $supplierName, float $factor = 1.0): array
     {
         $codes = array_filter(array_map('trim', array_map('strval', (array) ($line['codes'] ?? []))));
         $price = (float) ($line['price'] ?? 0) * (1 - (float) ($line['discount_percent'] ?? 0) / 100)
@@ -89,7 +105,7 @@ class StockReceiving
         return [
             'product_name'   => mb_substr(trim((string) ($line['description'] ?? '')), 0, 255),
             'product_sku'    => mb_substr((string) (reset($codes) ?: ''), 0, 100),
-            'purchase_price' => number_format(max(0, $price), 4, '.', ''),
+            'purchase_price' => number_format(max(0, $price) / ($factor > 0 ? $factor : 1), 4, '.', ''),
             'product_price'  => '0',
             'provider_name'  => mb_substr($supplierName, 0, 255),
         ];

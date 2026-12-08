@@ -36,18 +36,27 @@ final class StockReceivingTest extends CIUnitTestCase
             $this->riga('Sconto merce', 1, [], 'SC'),
             $this->riga('Penne', 0),
             $this->riga('Cartucce', 3),
+            $this->riga('Canone assistenza', 1),
         ];
-        $links = [StockReceiving::lineKey($righe[0]) => 7, StockReceiving::lineKey($righe[1]) => 8];
+        $links = [
+            StockReceiving::lineKey($righe[0]) => ['product_id' => 7, 'factor' => 12.0],
+            StockReceiving::lineKey($righe[1]) => ['product_id' => 8, 'factor' => 1.0],
+            StockReceiving::lineKey($righe[5]) => ['product_id' => 0, 'factor' => 1.0],
+        ];
 
         $piano = StockReceiving::plan($righe, $links, [1]);
 
         $this->assertSame(StockReceiving::STATUS_LINKED, $piano[0]['status']);
         $this->assertSame(7, $piano[0]['product_id']);
         $this->assertSame(10.0, $piano[0]['quantity']);
+        $this->assertSame(120.0, $piano[0]['load'], '10 confezioni da 12 caricano 120 pezzi');
         $this->assertSame(StockReceiving::STATUS_LOADED, $piano[1]['status'], 'una riga già caricata non si ricarica');
         $this->assertSame(StockReceiving::STATUS_SKIP, $piano[2]['status']);
         $this->assertSame(StockReceiving::STATUS_SKIP, $piano[3]['status']);
         $this->assertSame(StockReceiving::STATUS_UNKNOWN, $piano[4]['status']);
+        $this->assertSame(StockReceiving::STATUS_IGNORED, $piano[5]['status'], '«Non caricare» non si ripropone');
+        $this->assertNull($piano[5]['product_id']);
+        $this->assertSame(1, StockReceiving::pending($piano), 'solo la riga sconosciuta resta da segnalare');
     }
 
     public function testProdottoDallaRigaHaIlCostoScontato(): void
@@ -60,5 +69,6 @@ final class StockReceivingTest extends CIUnitTestCase
         $this->assertSame('T1', $prodotto['product_sku']);
         $this->assertSame('40.0000', $prodotto['purchase_price']);
         $this->assertSame('Fornitore di prova', $prodotto['provider_name']);
+        $this->assertSame('10.0000', StockReceiving::productFromLine($riga, 'F', 4.0)['purchase_price'], 'il costo è del pezzo, non della confezione');
     }
 }

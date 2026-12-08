@@ -14325,6 +14325,7 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
    righe già caricate restano leggibili ma chiaramente concluse. */
 .ip-receive-help { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0 0 var(--ip-card-gap); }
 .ip-receive-done td { color: var(--ip-text-muted); }
+.ip-stock-pending-help { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; padding: var(--ip-space-4) var(--ip-card-pad-x) 0; }
 /* -----------------------------------------------------------------------------
    Navigazione tra pagine senza "ripartire da zero"
    --------------------------------------------------------------------------
