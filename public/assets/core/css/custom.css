@@ -7500,12 +7500,17 @@ span.ip-status-bar-seg { cursor: default; }
    .ip-summary-* e le card della bacheca): la stessa riga di numeri cambiava
    faccia da una schermata all'altra. Le card KPI restano alla bacheca, dove
    i numeri sono il contenuto della pagina e non l'intestazione di un elenco. */
+/* I riquadri del riepilogo sono card: fra loro, sopra e sotto la stessa
+   distanza delle card (--ip-card-gap). Prima erano 24px fra i riquadri e 32px
+   prima della card sotto, che sommava il padding qui al suo margine. */
 .ip-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ip-space-9);
-  padding: 12px 0 16px;
+  gap: var(--ip-card-gap);
+  padding: var(--ip-card-gap) 0 0;
 }
+#content > .ip-summary + .card,
+#content > .ip-summary + .ip-table-card { margin-top: var(--ip-card-gap); }
 .ip-summary-item {
   display: flex;
   flex-direction: column;
@@ -16336,6 +16341,13 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 .ip-info-tip:hover .ip-info-tip__text,
 .ip-info-tip:focus-within .ip-info-tip__text,
 .ip-info-tip.is-open .ip-info-tip__text { display: block; }
+
+/* Campi di una riga: Safari ritaglia il testo di un input all'altezza della
+   sua riga, e con line-height 1,5 le discendenti di Epilogue (le metriche sono
+   ritoccate per centrare le maiuscole) finivano tagliate: «gg/mm/aaaa»
+   mostrava le g a metà. L'altezza del campo è fissa (--ip-control-h), quindi
+   «normal» non sposta nulla. */
+input.form-control { line-height: normal; }
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

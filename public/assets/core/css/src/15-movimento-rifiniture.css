@@ -1893,3 +1893,10 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 .ip-info-tip:hover .ip-info-tip__text,
 .ip-info-tip:focus-within .ip-info-tip__text,
 .ip-info-tip.is-open .ip-info-tip__text { display: block; }
+
+/* Campi di una riga: Safari ritaglia il testo di un input all'altezza della
+   sua riga, e con line-height 1,5 le discendenti di Epilogue (le metriche sono
+   ritoccate per centrare le maiuscole) finivano tagliate: «gg/mm/aaaa»
+   mostrava le g a metà. L'altezza del campo è fissa (--ip-control-h), quindi
+   «normal» non sposta nulla. */
+input.form-control { line-height: normal; }
