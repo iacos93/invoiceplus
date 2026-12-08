@@ -14676,6 +14676,17 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding-top: var(--ip-space-4);
   border-top: 1px dashed var(--ip-border);
 }
+/* Riga «registra come spesa» sotto il modulo della regola: occupa tutta la
+   griglia, casella e categoria affiancate. */
+.ip-recon-rule-expense {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ip-space-4) var(--ip-space-6);
+}
+.ip-recon-rule-expense .form-check { margin: 0; }
+.ip-recon-rule-expense > div:last-child { flex: 0 1 16rem; min-width: 0; }
 .ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr) auto; }
 .ip-recon-rules-help { margin: 0 0 var(--ip-space-5); }
 .ip-recon-rules { list-style: none; margin: 0 0 var(--ip-space-6); padding: 0; }

@@ -336,9 +336,12 @@ final class ReconciliationService
      * fattura la registra dalla scheda spesa, oppure importa l'XML e abbina
      * quello.
      *
+     * $ruleId: la regola che l'ha registrata da sola (applyRules()); il
+     * movimento risulta allora abbinato in automatico.
+     *
      * @return string|null il motivo, oppure null se registrata
      */
-    public function recordExpense(array $transaction, string $supplier, ?int $categoryId = null): ?string
+    public function recordExpense(array $transaction, string $supplier, ?int $categoryId = null, ?int $ruleId = null): ?string
     {
         $amount   = round((float) $transaction['transaction_amount'], 2);
         $supplier = mb_substr(trim($supplier), 0, 150);
@@ -359,7 +362,7 @@ final class ReconciliationService
         $date  = substr((string) $transaction['transaction_date'], 0, 10);
         $error = null;
 
-        $ok = $this->atomically(function () use ($transaction, $supplier, $categoryId, $total, $date, &$error): bool {
+        $ok = $this->atomically(function () use ($transaction, $supplier, $categoryId, $ruleId, $total, $date, &$error): bool {
             $expenses = new ExpenseModel();
             $expenses->paymentDate = $date;
 
@@ -392,8 +395,9 @@ final class ReconciliationService
             ]) && $this->transactions->update((int) $transaction['transaction_id'], [
                 'expense_id'      => $id,
                 'invoice_id'      => null,
+                'rule_id'         => $ruleId,
                 'is_reconciled'   => true,
-                'is_auto_matched' => false,
+                'is_auto_matched' => $ruleId !== null,
             ]);
         });
 
@@ -568,8 +572,25 @@ final class ReconciliationService
 
             $mentioned = array_filter($reconciler->candidatesFor($transaction), static fn ($c) => $c['mentioned']);
 
-            if ($mentioned === []
-                && $this->classify($transaction, (string) $rule['rule_label'], (int) $rule['rule_id'])) {
+            if ($mentioned !== []) {
+                continue;
+            }
+
+            // Regola «registra come spesa»: solo sulle uscite. Un'entrata che
+            // la parola intercetta (un rimborso dello stesso esercente) resta
+            // da guardare a mano, non diventa una spesa negativa.
+            if (db_bool($rule['rule_creates_expense'] ?? false)) {
+                if ((float) $transaction['transaction_amount'] < 0
+                    && $this->recordExpense($transaction, (string) $rule['rule_label'],
+                        ! empty($rule['expense_category_id']) ? (int) $rule['expense_category_id'] : null,
+                        (int) $rule['rule_id']) === null) {
+                    $count++;
+                }
+
+                continue;
+            }
+
+            if ($this->classify($transaction, (string) $rule['rule_label'], (int) $rule['rule_id'])) {
                 $count++;
             }
         }

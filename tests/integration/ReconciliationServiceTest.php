@@ -218,6 +218,30 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertCount(0, $this->collegamenti($uscita));
     }
 
+    public function testUnaRegolaRegistraLaSpesaSoloSulleUscite(): void
+    {
+        $this->testDb->table('ip_bank_rules')->insert([
+            'rule_pattern' => 'PEDAGGIO', 'rule_direction' => 'any', 'rule_label' => 'Autostrade Esempio',
+            'rule_creates_expense' => true, 'company_id' => 1,
+        ]);
+        $regola = (int) $this->testDb->insertID();
+
+        $uscita  = $this->movimento(-12.40, 'PEDAGGIO ESEMPIO MILANO');
+        $entrata = $this->movimento(12.40, 'RIMBORSO PEDAGGIO ESEMPIO');
+
+        $this->assertSame(1, (new ReconciliationService())->applyRules([(int) $uscita['transaction_id'], (int) $entrata['transaction_id']]));
+
+        $uscita = $this->rilettura($uscita);
+        $spesa  = $this->testDb->table('ip_expenses')->where('expense_id', (int) $uscita['expense_id'])->get()->getRowArray();
+
+        $this->assertTrue(db_bool($uscita['is_reconciled']));
+        $this->assertTrue(db_bool($uscita['is_auto_matched']));
+        $this->assertSame($regola, (int) $uscita['rule_id']);
+        $this->assertSame('Autostrade Esempio', $spesa['supplier_name']);
+        $this->assertSame(12.4, (float) $spesa['expense_paid']);
+        $this->assertFalse(db_bool($this->rilettura($entrata)['is_reconciled']), 'Un\'entrata non diventa una spesa');
+    }
+
     private function fattura(string $numero, float $importo, string $data): int
     {
         $this->testDb->table('ip_invoices')->insert([

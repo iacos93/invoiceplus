@@ -323,15 +323,17 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             <span class="ip-doc-section__hint"><?= count($rules) ?></span>
         </div>
         <div class="ip-doc-section__body">
-            <p class="ip-number-help ip-recon-rules-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
+            <p class="ip-number-help ip-recon-rules-help"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, oppure, per le uscite, registrato come spesa pagata con l\'etichetta come fornitore; all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
 
             <?php if ($rules): ?>
                 <ul class="ip-recon-rules">
                     <?php $versi = ['in' => 'entrate', 'out' => 'uscite', 'any' => 'entrate e uscite']; ?>
+                    <?php $categoryNames = array_column($categories, 'expense_category_name', 'expense_category_id'); ?>
                     <?php foreach ($rules as $rule): ?>
                         <li>
-                            <span><code><?= esc($rule['rule_pattern']) ?></code> → <strong><?= esc($rule['rule_label']) ?></strong>
-                                <span class="ip-recon-desc__meta">(<?= esc($versi[$rule['rule_direction']] ?? $rule['rule_direction']) ?>)</span></span>
+                            <?php $ip_rule_expense = db_bool($rule['rule_creates_expense'] ?? false); ?>
+                            <span><code><?= esc($rule['rule_pattern']) ?></code> → <?= $ip_rule_expense ? esc(trans('expense', '', 'Spesa')) . ' ' : '' ?><strong><?= esc($rule['rule_label']) ?></strong>
+                                <span class="ip-recon-desc__meta">(<?= esc($versi[$rule['rule_direction']] ?? $rule['rule_direction']) ?><?= $ip_rule_expense && !empty($rule['expense_category_id']) && isset($categoryNames[(int) $rule['expense_category_id']]) ? ' · ' . esc($categoryNames[(int) $rule['expense_category_id']]) : '' ?>)</span></span>
                             <form method="POST" action="<?= site_url('reconciliation/rules/delete/' . (int) $rule['rule_id']) ?>">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-sm btn-link ip-recon-undo"><?= trans('delete', '', 'Elimina') ?></button>
@@ -356,10 +358,28 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                     </select>
                 </div>
                 <div>
-                    <label class="ip-doc-label" for="rule_label"><?= trans('label', '', 'Etichetta') ?></label>
+                    <label class="ip-doc-label" for="rule_label"><?= trans('rule_label_or_supplier', '', 'Etichetta o fornitore') ?></label>
                     <input type="text" class="form-control" id="rule_label" name="rule_label" maxlength="100" required placeholder="Imposte e contributi">
                 </div>
                 <button type="submit" class="btn btn-primary"><?= trans('add_rule', '', 'Aggiungi regola') ?></button>
+                <?php /* Seconda riga: invece della sola etichetta la regola può
+                         registrare una spesa pagata, con l'etichetta come
+                         fornitore. Vale solo per le uscite. */ ?>
+                <div class="ip-recon-rule-expense">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="rule_creates_expense" name="rule_creates_expense" value="1">
+                        <label class="form-check-label" for="rule_creates_expense"><?= trans('rule_creates_expense', '', 'Registra come spesa (solo uscite)') ?></label>
+                    </div>
+                    <div>
+                        <label class="visually-hidden" for="rule_category"><?= trans('category', '', 'Categoria') ?></label>
+                        <select class="form-control simple-select" id="rule_category" name="expense_category_id" data-placeholder="<?= esc(trans('category', '', 'Categoria'), 'attr') ?>">
+                            <option value=""><?= esc(trans('no_category', '', 'Nessuna categoria')) ?></option>
+                            <?php foreach ($categories as $ip_cat): ?>
+                                <option value="<?= (int) $ip_cat['expense_category_id'] ?>"><?= esc($ip_cat['expense_category_name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
             </form>
         </div>
     </section>

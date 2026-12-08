@@ -9,10 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
-**Da fare prima di aggiornare:** nulla; il deploy applica la migrazione della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili.
+**Da fare prima di aggiornare:** nulla; il deploy applica le migrazioni della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili.
 
 ### Aggiunto
 - **Spesa da movimento bancario.** Un'uscita senza fattura (carta, farmacia, pedaggio) si registra come spesa dal pannello del movimento in Riconciliazione: fornitore proposto dalla causale, categoria facoltativa. La spesa nasce già pagata alla data e sul conto del movimento, quindi entra nel saldo del conto e nei costi; l'IVA resta a zero perché dalla carta non si ricava. Annullando l'abbinamento la spesa creata così viene eliminata.
+- **Spese automatiche dalle regole.** Una regola dei movimenti può ora registrare una spesa invece della sola etichetta: con «Registra come spesa» ogni uscita che contiene la parola (pedaggi, farmacia, abbonamenti) diventa una spesa pagata, con l'etichetta come fornitore e la categoria scelta, all'import e subito su quelli aperti. Le entrate con la stessa parola restano da guardare a mano.
 
 - **Riconciliazione: rendicontazione CBI.** Oltre a CSV e CAMT.053 si importa il file a record fissi «RH» del remote banking; la causale completa del record 63 (ordinante, riferimento della fattura) finisce nella descrizione del movimento.
 - **Riconciliazione: abbinamento automatico dei movimenti certi.** All'import (casella accesa di serie) un movimento si abbina da solo solo quando cita il numero del documento e ne chiude esattamente il residuo, senza altri documenti citati; resta segnato «automatico» fra gli abbinati e si annulla come gli altri.

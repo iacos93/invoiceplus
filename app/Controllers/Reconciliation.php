@@ -303,22 +303,33 @@ class Reconciliation extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        $categoryId = (int) $request->getPost('expense_category_id');
+
+        // Solo una categoria dell'azienda attiva.
+        if ($categoryId > 0 && !(new \App\Models\ExpenseCategoryModel())->findScoped($categoryId)) {
+            $categoryId = 0;
+        }
+
         return $this->storeRule(
             trim((string) $request->getPost('rule_pattern')),
             (string) $request->getPost('rule_direction'),
             trim((string) $request->getPost('rule_label')),
-            'Regola salvata'
+            'Regola salvata',
+            (bool) $request->getPost('rule_creates_expense'),
+            $categoryId ?: null
         );
     }
 
-    private function storeRule(string $pattern, string $direction, string $label, string $done)
+    private function storeRule(string $pattern, string $direction, string $label, string $done, bool $createsExpense = false, ?int $categoryId = null)
     {
         $model = new BankRuleModel();
 
         if (!$model->saveRecord(null, [
-            'rule_pattern'   => mb_substr($pattern, 0, 150),
-            'rule_direction' => $direction,
-            'rule_label'     => mb_substr($label, 0, 100),
+            'rule_pattern'         => mb_substr($pattern, 0, 150),
+            'rule_direction'       => $direction,
+            'rule_label'           => mb_substr($label, 0, 100),
+            'rule_creates_expense' => $createsExpense,
+            'expense_category_id'  => $createsExpense ? $categoryId : null,
         ])) {
             session()->setFlashdata('alert_error', $done . ', ma la regola non è stata salvata: ' . $model->saveErrorSummary());
 
