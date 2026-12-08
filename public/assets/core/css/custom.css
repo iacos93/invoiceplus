@@ -14399,6 +14399,13 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
   }
 }
 
+/* Numero, sigla NC e icona SdI stanno sulla stessa riga: con la sigla la
+   colonna si stringeva fino a mandare l'icona a capo, e quella riga
+   diventava più alta delle altre. */
+@media (min-width: 576px) {
+  .ip-table-card tbody td[data-cell="number"] { white-space: nowrap; }
+}
+
 /* Il link del numero documento ha già il suo padding verticale (bersaglio di
    24px): quello di .ip-num dentro si sommava e portava ogni riga a 53px. */
 .ip-table-card tbody td > a > .ip-num { padding-block: 0; }
