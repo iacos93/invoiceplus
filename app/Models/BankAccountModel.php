@@ -407,8 +407,12 @@ class BankAccountModel extends IpBaseModel
             }
         }
 
-        $speseQuery = $this->db->table('ip_expenses e')
-                               ->select('e.bank_account_id AS conto, SUM(e.expense_amount) AS totale')
+        // Spese: contano i pagamenti effettivi (lordi, alla data in cui sono
+        // avvenuti), come gli incassi. Prima si sommava l'importo senza IVA di
+        // ogni spesa col conto, pagata o no.
+        $speseQuery = $this->db->table('ip_expense_payments ep')
+                               ->select('e.bank_account_id AS conto, SUM(ep.payment_amount) AS totale')
+                               ->join('ip_expenses e', 'e.expense_id = ep.expense_id', 'inner')
                                ->join('ip_bank_accounts a', 'a.bank_account_id = e.bank_account_id', 'inner')
                                ->where('e.bank_account_id >', 0);
 
@@ -420,7 +424,7 @@ class BankAccountModel extends IpBaseModel
             $speseQuery
                      ->groupStart()
                      ->where('a.bank_account_opening_date', null)
-                     ->orWhere('e.expense_date >=', 'a.bank_account_opening_date', false)
+                     ->orWhere('ep.payment_date >=', 'a.bank_account_opening_date', false)
                      ->groupEnd()
                      ->groupBy('e.bank_account_id'),
             'e'
@@ -544,12 +548,13 @@ class BankAccountModel extends IpBaseModel
         )->orderBy('p.payment_date', 'ASC')->orderBy('p.payment_id', 'ASC')->get()->getResultArray();
 
         $spese = $this->perimetro(
-            $this->db->table('ip_expenses e')
-                     ->select('e.expense_id, e.expense_date, e.expense_amount, e.expense_number, e.supplier_name, e.expense_note')
+            $this->db->table('ip_expense_payments ep')
+                     ->select('e.expense_id, ep.payment_date AS expense_date, ep.payment_amount AS expense_amount, e.expense_number, e.supplier_name, e.expense_note')
+                     ->join('ip_expenses e', 'e.expense_id = ep.expense_id', 'inner')
                      ->where('e.bank_account_id', $accountId),
             'e',
             $companyId
-        )->orderBy('e.expense_date', 'ASC')->orderBy('e.expense_id', 'ASC')->get()->getResultArray();
+        )->orderBy('ep.payment_date', 'ASC')->orderBy('ep.expense_payment_id', 'ASC')->get()->getResultArray();
 
         $righe = [];
 

@@ -331,6 +331,10 @@ final class ReconciliationService
             'payment_amount'    => $amount,
             'payment_note'      => 'Riconciliazione bancaria: ' . mb_substr((string) $transaction['transaction_description'], 0, 180),
             'payment_method_id' => (int) ($invoice['payment_method'] ?? 0),
+            // Il conto è quello del movimento: senza, l'incasso non entrava in
+            // nessun saldo né in Prima nota, e il movimento (già «abbinato»)
+            // nemmeno, quindi spariva da entrambi.
+            'bank_account_id'   => (int) ($transaction['bank_account_id'] ?? 0) > 0 ? (int) $transaction['bank_account_id'] : null,
         ]);
 
         if ($paymentId <= 0) {
@@ -363,7 +367,15 @@ final class ReconciliationService
         // Il pagamento porta la data del movimento, non quella dell'abbinamento.
         $model->paymentDate = substr((string) $transaction['transaction_date'], 0, 10);
 
-        if (! $model->update((int) $expense['expense_id'], ['expense_paid' => $new])) {
+        $changes = ['expense_paid' => $new];
+
+        // Stesso motivo degli incassi: una spesa senza conto non compare in
+        // Prima nota. Un conto già scelto sulla spesa non si tocca.
+        if ((int) ($expense['bank_account_id'] ?? 0) <= 0 && (int) ($transaction['bank_account_id'] ?? 0) > 0) {
+            $changes['bank_account_id'] = (int) $transaction['bank_account_id'];
+        }
+
+        if (! $model->update((int) $expense['expense_id'], $changes)) {
             return false;
         }
 

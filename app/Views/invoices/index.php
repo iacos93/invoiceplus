@@ -435,11 +435,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                                          non presente nel testo del badge): role="img" +
                                          aria-label, non aria-hidden che le renderebbe
                                          mute per chi usa screen reader. */ ?>
-                                <?php if ($invoice['invoice_sign'] == '-1'): ?>
-                                    &nbsp;<i class="fa fa-solid fa-minus" role="img"
-                                             title="<?= trans('credit_invoice', '', 'Nota di credito') ?>"
-                                             aria-label="<?= trans('credit_invoice', '', 'Nota di credito') ?>"></i>
-                                <?php endif; ?>
                                 <?php if (!empty($invoice['invoice_is_recurring'])): ?>
                                     &nbsp;<i class="fa fa-solid fa-refresh" role="img"
                                              title="<?= trans('recurring', '', 'Ricorrente') ?>"
@@ -453,6 +448,12 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                                title="<?= trans('edit', '', 'Modifica') ?>">
                                 <span class="ip-num"><?= esc(invoice_number_label($invoice)) ?></span>
                             </a>
+                            <?php if ($invoice['invoice_sign'] == '-1'): ?>
+                                <?php /* Prima era un «−» dentro il badge dello stato: non si capiva
+                                         che cosa fosse. Ora il tipo di documento è scritto accanto
+                                         al numero. */ ?>
+                                <span class="ip-credit-tag"><?= esc(trans('credit_invoice', '', 'Nota di credito')) ?></span>
+                            <?php endif; ?>
                             <?php if (isset($sdi_map[$invoice['invoice_id']])): ?>
                                 <?php $sdi = $sdi_map[$invoice['invoice_id']]; ?>
                                 <?php if ($sdi['esito'] === 'IMP'): ?>
@@ -514,7 +515,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                             <?= format_currency($invoice['invoice_total']) ?>
                         </td>
 
-                        <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>">
+                        <td class="amount <?= $invoice['invoice_sign'] == '-1' ? 'text-danger' : '' ?>" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>">
                             <?= format_currency($invoice['invoice_balance']) ?><?php if ($splitVat): ?><span class="ip-split-tag" role="img"
                                   title="<?= esc($splitHint, 'attr') ?>"
                                   aria-label="<?= esc($splitHint, 'attr') ?>">SP</span><?php endif; ?>

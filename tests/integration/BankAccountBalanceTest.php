@@ -226,7 +226,12 @@ final class BankAccountBalanceTest extends CIUnitTestCase
         $this->testDb->query(
             'INSERT INTO ip_expenses (expense_date, supplier_name, expense_amount, expense_tax, expense_total, expense_paid, expense_source, bank_account_id, company_id)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            ['2026-02-02', 'Fornitore', $importo, 0, $importo, 0, 'prova', $conto, 1]
+            ['2026-02-02', 'Fornitore', $importo, 0, $importo, $importo, 'prova', $conto, 1]
+        );
+        // Il saldo conta i pagamenti effettivi, non l'importo della spesa.
+        $this->testDb->query(
+            'INSERT INTO ip_expense_payments (expense_id, payment_date, payment_amount) VALUES (?, ?, ?)',
+            [(int) $this->testDb->insertID(), '2026-02-02', $importo]
         );
     }
 

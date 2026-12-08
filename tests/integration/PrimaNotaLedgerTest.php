@@ -76,6 +76,9 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
             'bank_account_id' => $this->conto, 'company_id' => 1, 'supplier_name' => 'Fornitore Prova',
             'expense_date_created' => '2199-03-10 00:00:00',
         ]);
+        $this->testDb->table('ip_expense_payments')->insert([
+            'expense_id' => (int) $this->testDb->insertID(), 'payment_date' => '2199-03-10', 'payment_amount' => 120,
+        ]);
     }
 
     protected function tearDown(): void
@@ -83,6 +86,7 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         if ($this->testDb !== null) {
             $this->testDb->table('ip_bank_transactions')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_payments')->where('bank_account_id', $this->conto)->delete();
+            $this->testDb->query('DELETE FROM ip_expense_payments WHERE expense_id IN (SELECT expense_id FROM ip_expenses WHERE bank_account_id = ?)', [$this->conto]);
             $this->testDb->table('ip_expenses')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_invoices')->where('invoice_id', $this->fattura)->delete();
             $this->testDb->table('ip_clients')->where('client_id', $this->cliente)->delete();

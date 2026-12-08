@@ -283,6 +283,32 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertTrue(db_bool($spesa['expense_category_auto']));
     }
 
+    public function testAbbinareDaAlPagamentoELaSpesaIlContoDelMovimento(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto prova abbinamento', 'company_id' => 1]);
+        $conto = (int) $this->testDb->insertID();
+        $this->testDb->table('ip_expenses')->insert([
+            'expense_date' => '2026-03-02', 'expense_amount' => 100, 'expense_tax' => 22, 'expense_total' => 122, 'expense_paid' => 0,
+            'supplier_name' => 'Fornitore Prova', 'company_id' => 1, 'expense_date_created' => '2026-03-02 00:00:00',
+        ]);
+        $spesa   = (int) $this->testDb->insertID();
+        $fattura = $this->fattura('RIC-TEST/911', 61.0, '2026-03-01');
+        $service = new ReconciliationService();
+
+        $uscita = $this->movimento(-122.0, 'PAGAMENTO FORNITORE PROVA');
+        $this->testDb->table('ip_bank_transactions')->where('transaction_id', $uscita['transaction_id'])->update(['bank_account_id' => $conto]);
+        $entrata = $this->movimento(61.0, 'INCASSO RIC-TEST/911');
+        $this->testDb->table('ip_bank_transactions')->where('transaction_id', $entrata['transaction_id'])->update(['bank_account_id' => $conto]);
+
+        $this->assertNull($service->attach($this->rilettura($uscita), ['expense:' . $spesa]));
+        $this->assertNull($service->attach($this->rilettura($entrata), ['invoice:' . $fattura]));
+
+        $this->assertSame($conto, (int) $this->testDb->table('ip_expenses')->where('expense_id', $spesa)->get()->getRowArray()['bank_account_id'],
+            'Senza il conto la spesa abbinata non entrava in Prima nota');
+        $this->assertSame($conto, (int) $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->get()->getRowArray()['bank_account_id'],
+            'Senza il conto l\'incasso abbinato non entrava in Prima nota');
+    }
+
     public function testSiEliminanoSoloIMovimentiApertiDellAzienda(): void
     {
         $fattura  = $this->fattura('RIC-TEST/950', 50.0, '2026-03-01');

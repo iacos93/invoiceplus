@@ -13544,6 +13544,22 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
   cursor: help;
 }
 
+/* Tipo «Nota di credito» accanto al numero: stesso disegno del tag SP, nel
+   tono del pericolo perché importi e saldo della riga sono negativi. */
+.ip-credit-tag {
+  display: inline-block;
+  margin-left: var(--ip-space-3);
+  padding: 0 5px;
+  border: 1px solid var(--ip-danger-text);
+  border-radius: var(--ip-radius-sm);
+  font-size: var(--ip-text-2xs);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ip-danger-text);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
 /* Tracciamento email nella lista: sotto il numero, così l'icona non allarga
    la colonna. Il verde segnala l'apertura, che è
    l'informazione cercata; "non aperta" resta discreto perché può voler dire
