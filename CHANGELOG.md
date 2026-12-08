@@ -52,6 +52,7 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Movimenti come righe della card.** In Riconciliazione ogni movimento era un riquadro con bordo e angoli suoi dentro la card: ora le righe sono divise da un filo, e la proposta di abbinamento ha un bordo pieno invece che tratteggiato.
 
 ### Corretto
+- **Import CSV di clienti e fornitori con il paese per esteso.** Un foglio con «Italia» nella colonna Paese fermava l'import dei fornitori su MySQL (colonna da cinque caratteri). Ora il paese si salva come codice ISO (IT, DE…), riconoscendo anche i nomi in italiano e in inglese; un paese che non si riconosce resta vuoto ed è indicato riga per riga nell'esito.
 - **Segno degli importi negativi.** Con il simbolo della valuta davanti, le uscite si leggevano «€-0,99»: ora «-€0,99».
 - **Nota sbagliata sulla sincronizzazione bancaria.** Sotto l'import dell'estratto conto la Riconciliazione rimandava a Impostazioni → Conti di saldo per collegare la banca via PSD2, ma quel collegamento non esiste: i movimenti si caricano solo da file. La nota è stata tolta.
 - **Angoli di «Salva» e «Annulla».** I due pulsanti della testata dei moduli avevano gli angoli interni squadrati, come se fossero uniti: ora sono due comandi separati con tutti gli angoli arrotondati.

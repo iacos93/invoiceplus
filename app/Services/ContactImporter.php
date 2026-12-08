@@ -57,6 +57,17 @@ class ContactImporter
                 continue;
             }
 
+            // Il paese va salvato come codice ISO (IT, DE…): lo vogliono la
+            // fattura elettronica e la colonna stessa, che su MySQL rifiutava
+            // «Italia» e fermava l'import a metà file.
+            if (array_key_exists('client_country', $data)) {
+                $code = self::countryCode((string) $data['client_country']);
+                if ($code === null) {
+                    $errors[] = "Riga {$lineNum}: paese «" . trim((string) $data['client_country']) . "» non riconosciuto, lasciato vuoto";
+                }
+                $data['client_country'] = $code ?? '';
+            }
+
             $vat     = trim($data['client_vat_id'] ?? '');
             $taxCode = trim($data['client_tax_code'] ?? '');
             $surname = trim($data['client_surname'] ?? '');
@@ -162,6 +173,17 @@ class ContactImporter
             if ($name === '') {
                 $skipped++;
                 continue;
+            }
+
+            // Il paese va salvato come codice ISO (IT, DE…): lo vogliono la
+            // fattura elettronica e la colonna stessa, che su MySQL rifiutava
+            // «Italia» e fermava l'import a metà file.
+            if (array_key_exists('supplier_country', $data)) {
+                $code = self::countryCode((string) $data['supplier_country']);
+                if ($code === null) {
+                    $errors[] = "Riga {$lineNum}: paese «" . trim((string) $data['supplier_country']) . "» non riconosciuto, lasciato vuoto";
+                }
+                $data['supplier_country'] = $code ?? '';
             }
 
             $vat     = trim($data['supplier_vat_id'] ?? '');
@@ -367,5 +389,32 @@ class ContactImporter
         }
 
         return $data;
+    }
+
+    /**
+     * Codice ISO a due lettere da quello che c'è nel foglio: il codice stesso
+     * o il nome del paese in italiano o in inglese. '' se la cella è vuota,
+     * null se il paese non si riconosce.
+     */
+    public static function countryCode(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+
+        helper('ip_helpers');
+        $byName = [];
+        foreach (['it', 'en'] as $cldr) {
+            foreach (get_country_list($cldr) as $code => $name) {
+                $byName[mb_strtolower($name)] = $code;
+            }
+        }
+
+        if (preg_match('/^[A-Za-z]{2}$/', $value) && in_array(strtoupper($value), $byName, true)) {
+            return strtoupper($value);
+        }
+
+        return $byName[mb_strtolower($value)] ?? null;
     }
 }
