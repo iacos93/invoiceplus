@@ -15,7 +15,7 @@ $actions = (int) session('user_type') !== 1 ? '' : '<a class="btn btn-sm btn-sec
     <div class="card ip-table-card">
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
-                <span class="ip-table-card-label"><?= esc(trans('reminders_title', '', 'Solleciti in programma')) ?></span>
+                <span class="ip-table-card-label" id="reminders-title"><?= esc(trans('reminders_title', '', 'Solleciti in programma')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($rows) ?></span>
                 <span class="badge <?= $enabled ? 'text-bg-success' : 'text-bg-warning' ?>">
                     <?= esc($enabled ? trans('reminders_on', '', 'Attivi') : trans('reminders_off', '', 'Disattivati')) ?>
@@ -23,7 +23,7 @@ $actions = (int) session('user_type') !== 1 ? '' : '<a class="btn btn-sm btn-sec
             </div>
         </div>
 
-        <p class="ip-reminders-intro text-muted">
+        <p class="ip-field-help" data-info-tip-for="reminders-title">
             <?= esc(sprintf(
                 trans('reminders_rule', '', 'Un cliente che ha attivato i solleciti riceve il primo %d giorni dopo la scadenza, poi uno ogni %d giorni, fino a %d. Il testo e il PDF sono quelli «in ritardo» delle impostazioni.'),
                 $params['days_after'],
