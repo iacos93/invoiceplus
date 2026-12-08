@@ -357,12 +357,9 @@ $mcpUrl       = site_url('mcp');
             return;
         }
 
-        generateBtn.addEventListener('click', function () {
-            // Azione distruttiva: rigenerare invalida subito i client già configurati.
-            if (!window.confirm('<?= esc(trans('mcp_regenerate_confirm'), 'js') ?>')) {
-                return;
-            }
-
+        // La conferma (rigenerare invalida subito i client già configurati) la
+        // chiede la modale dell'app prima di chiamare questa funzione.
+        window.ipMcpRegenerateKey = function () {
             postJson('<?= site_url('mcp/ajax/get_key') ?>')
                 .then(function (data) {
                     if (!data || !data.key) {
@@ -380,7 +377,7 @@ $mcpUrl       = site_url('mcp');
                     // pulsante non dava alcun segno e sembrava rotto.
                     showToast('<?= esc(trans('mcp_key_generate_failed', '', 'Generazione non riuscita: ricarica la pagina e riprova'), 'js') ?>', 'warning');
                 });
-        });
+        };
 
         if (copyKeyBtn) {
             copyKeyBtn.addEventListener('click', function () {

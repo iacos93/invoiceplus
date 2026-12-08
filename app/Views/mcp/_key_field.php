@@ -36,7 +36,11 @@ $mcpKeySet = mcp_key_configured();
                 aria-label="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>">
             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
         </button>
-        <button id="btn_generate_mcp_key" type="button" class="btn btn-secondary">
+        <button id="btn_generate_mcp_key" type="button" class="btn btn-secondary"
+                data-bs-toggle="confirm" data-confirm-callback="ipMcpRegenerateKey"
+                data-confirm-title="<?= esc(trans('mcp_regenerate_title', '', 'Rigenerare la chiave?'), 'attr') ?>"
+                data-confirm-body="<?= esc(trans('mcp_regenerate_confirm'), 'attr') ?>"
+                data-confirm-ok="<?= esc(trans('generate', '', 'Genera'), 'attr') ?>" data-confirm-danger="1">
             <i class="fa fa-solid fa-rotate" aria-hidden="true"></i> <?= trans('generate') ?>
         </button>
     </div>

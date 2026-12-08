@@ -325,6 +325,7 @@ return array (
   'mcp_client_config' => 'Client configuration',
   'mcp_client_config_help' => 'Use these values to connect an AI agent (e.g. Claude Desktop or any MCP client) to this installation.',
   'mcp_copied' => 'Endpoint copied to clipboard',
+  'mcp_regenerate_title' => 'Regenerate the key?',
   'mcp_regenerate_confirm' => 'Regenerating the key immediately invalidates already configured clients. Are you sure you want to continue?',
   'menu' => 'Menu',
   'mfa_activate' => 'Activate',
