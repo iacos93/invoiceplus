@@ -999,13 +999,17 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
    24px): quello di .ip-num dentro si sommava e portava ogni riga a 53px. */
 .ip-table-card tbody td > a > .ip-num { padding-block: 0; }
 
-/* Fatture da caricare, in fondo alla card Magazzino: il blocco si stacca dai
-   prodotti con la stessa linea delle altre sezioni, la tabella ha le sue
-   intestazioni e il comando «Non caricare» sta a destra della riga, a 30px
-   come ogni azione, senza aprire la fattura. */
+/* Fatture da caricare, in fondo alla card Magazzino. La tabella dei prodotti
+   chiude già con il filo della sua ultima riga: un secondo filo (e un vuoto
+   fra i due) faceva due righe parallele, quindi il blocco si stacca solo con
+   lo spazio. Il titolo ha la resa di quello della testata, perché è il titolo
+   di una sezione della stessa card. La tabella ha le sue intestazioni e il
+   comando «Non caricare» sta a destra della riga, a 30px come ogni azione,
+   senza aprire la fattura. */
+.ip-stock-block:not(:first-child) { padding-top: var(--ip-card-body-y); }
+.ip-stock-block .ip-table-card-label { font-size: var(--ip-text-md); font-weight: 600; letter-spacing: 0.01em; }
 .ip-stock-block + .ip-field-help + .table-responsive,
 .ip-stock-block + .table-responsive { margin-top: var(--ip-space-5); }
-.ip-stock-block:not(:first-child) { margin-top: var(--ip-card-body-y); padding-top: var(--ip-card-body-y); border-top: 1px solid var(--ip-border-soft); }
 .ip-stock-pending__actions { width: 1%; text-align: end; white-space: nowrap; }
 .ip-stock-pending__actions form { margin: 0; display: inline; }
 .ip-stock-pending td { vertical-align: middle; }
