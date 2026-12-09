@@ -650,26 +650,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   }
 }
 
-/* Piede dei totali: una riga senza la sua cifra non dice niente.
-   La cella dell'IVA segue la colonna IVA (visibile solo da 1400px), quindi
-   sotto quella larghezza restava l'etichetta "IVA" con accanto il vuoto; lo
-   stesso succede alla riga dell'imponibile quando la sua colonna è secondaria.
-   Le due cifre restano nel riepilogo in testa alla lista. Su telefono (sotto
-   576px) il piede è a blocchi e mostra tutto, quindi lì non si tocca. */
-@media (min-width: 576px) and (max-width: 1399.98px) {
-  .ip-list-totals__row--tax { display: none; }
-}
-/* Stessa fascia della regola qui sopra: da quando le colonne secondarie
-   escono anche fra 576 e 767px, il piede non deve mostrarne la cifra. */
-@media (min-width: 576px) and (max-width: 1279.98px) {
-  .ip-list-totals__row--secondary { display: none; }
-}
-
-/* Piede dei totali su telefono: la cella dell'IVA portava d-none (la colonna
-   IVA esiste solo da 1400px) e nel piede a blocchi restava l'etichetta "IVA"
-   senza cifra. Qui non c'è una colonna da rispettare: la cifra si mostra. */
+/* Piede dei totali su telefono: la tabella è a schede e il piede a blocchi,
+   senza colonne da rispettare. Imponibile e IVA portano le classi delle loro
+   colonne (nascoste su telefono, l'IVA anche fino a 1400px), ma qui sono
+   cifre con il proprio nome accanto e si mostrano tutte. */
 @media (max-width: 575.98px) {
-  .ip-table-card table.ip-table-card-collapse tfoot .ip-list-totals__row--tax td.ip-list-totals__value {
+  .ip-table-card table.ip-table-card-collapse tfoot td.ip-list-totals__value {
     display: block !important;
   }
 }

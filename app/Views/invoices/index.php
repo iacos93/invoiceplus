@@ -638,9 +638,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                      . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '')
                      . ($sign !== '' ? '&sign=' . $sign : '');
         ?>
-        <?= $this->include('layout/list_export_bar', [
-            'empty' => empty($invoices),
-            'links' => [
+        <?= $this->include('layout/pager_footer', [
+            'group'  => 'ip_invoices',
+            'export' => [
                 [
                     'url'   => site_url('exports/invoices') . $exportQuery,
                     'label' => trans('export_invoices_xls', '', 'Fatture in XLS'),
@@ -653,7 +653,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                 ],
             ],
         ]) ?>
-        <?= $this->include('layout/pager_footer', ['group' => 'ip_invoices']) ?>
     </div>
 </div>
 

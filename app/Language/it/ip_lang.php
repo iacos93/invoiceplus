@@ -93,6 +93,7 @@ return array (
   'credit_notes' => 'Note di credito',
   'net_total' => 'Totale imponibile netto',
   'gross_total' => 'Totale lordo (IVA inclusa)',
+  'period_totals_label' => 'Totali del periodo',
   'cron_key' => 'CRON Key',
   'cron_notify_email' => 'Email per le notifiche automatiche',
   'cron_notify_email_help' => 'Riceve il riepilogo settimanale delle scadenze e le notifiche degli esiti SdI importati dal cron. Se vuota, si usa l\'email del primo utente amministratore.',

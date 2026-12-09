@@ -61,37 +61,32 @@ final class ListFooterPartialsTest extends CIUnitTestCase
         $this->assertSame('', trim($html));
     }
 
-    public function testExportBarIsNotRenderedForAnEmptyList(): void
+    /**
+     * Imponibile, IVA, lordo e saldo stanno su una riga sola, ognuno sotto la
+     * sua colonna: su tre righe le cifre scendevano a scaletta e l'etichetta
+     * di ognuna restava lontana dalla sua cifra. Su telefono il piede è a
+     * blocchi e ogni cifra si presenta con il proprio nome.
+     */
+    public function testTotalsFooterIsASingleRowWithANamedFigurePerColumn(): void
     {
-        $html = $this->render('layout/list_export_bar', [
-            'empty' => true,
-            'links' => [
-                ['url' => '/exports/invoices', 'label' => 'Fatture in XLS', 'icon' => 'fa-solid fa-file-excel'],
-            ],
+        $html = $this->render('layout/list_totals', [
+            'totals'        => ['count' => 3, 'net' => 100.0, 'tax' => 22.0, 'total' => 122.0, 'balance' => 50.0],
+            'label_colspan' => 6,
         ]);
 
-        $this->assertSame('', trim($html));
-    }
-
-    public function testExportBarIsRenderedWhenTheListHasRows(): void
-    {
-        $html = $this->render('layout/list_export_bar', [
-            'empty' => false,
-            'links' => [
-                ['url' => '/exports/invoices', 'label' => 'Fatture in XLS', 'icon' => 'fa-solid fa-file-excel'],
-            ],
-        ]);
-
-        $this->assertStringContainsString('ip-list-export', $html);
-        $this->assertStringContainsString('Fatture in XLS', $html);
-        $this->assertStringContainsString('exports', $html);
+        $this->assertSame(1, substr_count($html, '<tr'));
+        $this->assertSame(4, preg_match_all('/ip-list-totals__value[ "]/', $html));
+        $this->assertStringContainsString('Totali del periodo', $html);
+        foreach (['Imponibile', 'IVA', 'Totale', 'Saldo'] as $label) {
+            $this->assertStringContainsString('data-label="' . $label . '"', $html);
+        }
     }
 
     /**
-     * @param int  $total
-     * @param int  $pages
+    /**
+     * @param list<array<string, string>> $export
      */
-    private function renderPagerFooter(int $total, int $pages): string
+    private function renderPagerFooter(int $total, int $pages, array $export = []): string
     {
         $pager = new class ($total, $pages) {
             public function __construct(private int $total, private int $pages)
@@ -116,7 +111,7 @@ final class ListFooterPartialsTest extends CIUnitTestCase
 
         $renderer = \Config\Services::renderer(null, null, false);
         $renderer->setData(['pager' => $pager]);
-        $html = $renderer->render('layout/pager_footer', ['group' => 'ip_clients']);
+        $html = $renderer->render('layout/pager_footer', ['group' => 'ip_clients', 'export' => $export]);
 
         return (string) preg_replace('/<!--\s*DEBUG-VIEW.*?-->/s', '', $html);
     }
@@ -151,5 +146,49 @@ final class ListFooterPartialsTest extends CIUnitTestCase
         $this->assertStringContainsString('value="25"', $html);
         $this->assertStringNotContainsString('value="50"', $html);
         $this->assertStringContainsString('ipNavigate', $html);
+    }
+
+    /**
+     * Le esportazioni stanno nel piè di card con righe per pagina e pager:
+     * una fascia sola sotto i totali invece di due di fondo diverso.
+     */
+    public function testPagerFooterHoldsTheExportLinksNextToThePager(): void
+    {
+        $html = $this->renderPagerFooter(20, 2, self::exportLinks());
+
+        $this->assertSame(1, substr_count($html, 'ip-table-card-footer'));
+        $this->assertStringContainsString('ip-list-export', $html);
+        $this->assertStringContainsString('Fatture in XLS', $html);
+        $this->assertLessThan(strpos($html, 'ip-list-export'), strpos($html, 'ip-per-page'));
+    }
+
+    /**
+     * Una lista che sta in una pagina non ha selettore né pager, ma si
+     * esporta lo stesso: il footer resta, con le sole esportazioni.
+     */
+    public function testPagerFooterKeepsTheExportLinksWhenTheListFitsOnePage(): void
+    {
+        $html = $this->renderPagerFooter(12, 1, self::exportLinks());
+
+        $this->assertStringContainsString('Fatture in XLS', $html);
+        $this->assertStringNotContainsString('ip-per-page-select', $html);
+    }
+
+    /**
+     * Con la lista vuota non c'è niente da esportare: niente footer.
+     */
+    public function testPagerFooterIsNotRenderedForAnEmptyListEvenWithExportLinks(): void
+    {
+        $this->assertSame('', trim($this->renderPagerFooter(0, 0, self::exportLinks())));
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    private static function exportLinks(): array
+    {
+        return [
+            ['url' => '/exports/invoices', 'label' => 'Fatture in XLS', 'icon' => 'fa-solid fa-file-excel'],
+        ];
     }
 }

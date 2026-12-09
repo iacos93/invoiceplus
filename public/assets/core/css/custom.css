@@ -7626,6 +7626,11 @@ span.ip-status-bar-seg { cursor: default; }
   font-variant-numeric: tabular-nums;
   color: var(--ip-text);
 }
+/* Il lordo è la cifra che si cerca: un gradino sopra le altre. Il piede di
+   F24 ha ancora righe intere marcate --grand. */
+.ip-list-totals__value--grand {
+  font-size: var(--ip-text-md);
+}
 .ip-list-totals__row--grand th,
 .ip-list-totals__row--grand td {
   border-top: 1px solid var(--ip-border);
@@ -7679,45 +7684,23 @@ span.ip-status-bar-seg { cursor: default; }
   .ip-list-totals__label {
     white-space: normal;
     text-align: left;
+    flex: 0 0 100%;
   }
 }
 
 /* -----------------------------------------------------------------------------
-   Barra di esportazione in coda a un elenco
+   Esportazioni in coda a un elenco
    --------------------------------------------------------------------------
-   Stesso componente su fatture e spese: etichetta discreta a sinistra e
-   pulsanti a destra, sul bordo inferiore della card.
+   Stanno nel piè di card con le righe per pagina e il pager
+   (layout/pager_footer): una fascia sola sotto i totali invece di due di
+   fondo diverso. Seguono il selettore delle righe, il pager resta a destra.
    -------------------------------------------------------------------------- */
 
 .ip-list-export {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--ip-space-5);
-  padding: 12px var(--ip-card-pad-x);
-  border-top: 1px solid var(--ip-border-soft);
-  background: var(--ip-bg-card);
-}
-.ip-list-export__label {
-  margin-right: auto;
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--ip-text-muted);
-}
-.ip-list-export__label .fa {
-  margin-right: 4px;
-}
-@media (max-width: 575.98px) {
-  .ip-list-export {
-    justify-content: stretch;
-  }
-  .ip-list-export__label {
-    flex: 1 0 100%;
-    margin-right: 0;
-  }
+  gap: var(--ip-space-3);
 }
 
 /* Striscia di composizione nella lista progetti — la firma del registro:
@@ -12388,6 +12371,13 @@ button.ip-calendar-event-more:focus-visible {
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
 }
+/* L'etichetta prendeva i 14px delle label dei form: accanto a «Pagina 1 di
+   2» (12px) e al valore del selettore sembrava un altro componente. */
+.ip-per-page label {
+  margin: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
 .ip-per-page .ip-select {
   width: auto;
   min-width: 64px;
@@ -15195,26 +15185,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   }
 }
 
-/* Piede dei totali: una riga senza la sua cifra non dice niente.
-   La cella dell'IVA segue la colonna IVA (visibile solo da 1400px), quindi
-   sotto quella larghezza restava l'etichetta "IVA" con accanto il vuoto; lo
-   stesso succede alla riga dell'imponibile quando la sua colonna è secondaria.
-   Le due cifre restano nel riepilogo in testa alla lista. Su telefono (sotto
-   576px) il piede è a blocchi e mostra tutto, quindi lì non si tocca. */
-@media (min-width: 576px) and (max-width: 1399.98px) {
-  .ip-list-totals__row--tax { display: none; }
-}
-/* Stessa fascia della regola qui sopra: da quando le colonne secondarie
-   escono anche fra 576 e 767px, il piede non deve mostrarne la cifra. */
-@media (min-width: 576px) and (max-width: 1279.98px) {
-  .ip-list-totals__row--secondary { display: none; }
-}
-
-/* Piede dei totali su telefono: la cella dell'IVA portava d-none (la colonna
-   IVA esiste solo da 1400px) e nel piede a blocchi restava l'etichetta "IVA"
-   senza cifra. Qui non c'è una colonna da rispettare: la cifra si mostra. */
+/* Piede dei totali su telefono: la tabella è a schede e il piede a blocchi,
+   senza colonne da rispettare. Imponibile e IVA portano le classi delle loro
+   colonne (nascoste su telefono, l'IVA anche fino a 1400px), ma qui sono
+   cifre con il proprio nome accanto e si mostrano tutte. */
 @media (max-width: 575.98px) {
-  .ip-table-card table.ip-table-card-collapse tfoot .ip-list-totals__row--tax td.ip-list-totals__value {
+  .ip-table-card table.ip-table-card-collapse tfoot td.ip-list-totals__value {
     display: block !important;
   }
 }

@@ -363,9 +363,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                      . ($monthQuery !== [] ? '&' . http_build_query($monthQuery) : '')
                      . ($favourite !== '' ? '&fav=' . $favourite : '');
         ?>
-        <?= $this->include('layout/list_export_bar', [
-            'empty' => empty($quotes),
-            'links' => [
+        <?= $this->include('layout/pager_footer', [
+            'group'  => 'ip_quotes',
+            'export' => [
                 [
                     'url'   => \App\Libraries\ListSort::conOrdine(site_url('exports/quotes') . $exportQuery),
                     'label' => trans('export_quotes_xls', '', 'Preventivi in XLS'),
@@ -373,7 +373,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                 ],
             ],
         ]) ?>
-        <?= $this->include('layout/pager_footer', ['group' => 'ip_quotes']) ?>
     </div>
 </div>
 

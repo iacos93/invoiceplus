@@ -4,9 +4,13 @@
  *
  * Sta in <tfoot>, non in una striscia a parte, perché ogni totale deve
  * cadere sotto la colonna che riassume: imponibile sotto "Imponibile", IVA
- * sotto "IVA", totale sotto "Totale", saldo sotto "Saldo". Le voci restano
- * su righe separate — "Totale" da solo non dice se l'IVA è dentro o fuori,
- * ed è la differenza che si controlla su un elenco documenti.
+ * sotto "IVA", totale sotto "Totale", saldo sotto "Saldo". Le cifre stanno
+ * su una riga sola: su tre righe (imponibile, poi IVA, poi lordo) scendevano
+ * a scaletta, con l'etichetta di ognuna lontana mezza tabella dalla sua
+ * cifra. Cosa sia ogni cifra lo dice già l'intestazione della colonna, che è
+ * anche quella che distingue il lordo dall'imponibile. Su telefono la
+ * tabella è a schede e il piede a blocchi: lì ogni cifra porta il proprio
+ * nome (data-label), perché le intestazioni non si vedono.
  *
  * Con almeno una riga il footer è sempre presente. Con l'elenco vuoto no:
  * mostrerebbe "0,00" sotto ogni colonna mentre l'empty-state dice già che
@@ -28,8 +32,8 @@
  *                         Per ognuna si stampa una cella vuota con la stessa
  *                         classe, che sparisce insieme alla colonna.
  *   $net_secondary  bool  se la colonna imponibile è .ip-col-secondary
- *                         (default false): la sua cella la segue, e la riga
- *                         dell'imponibile, rimasta senza cifra, esce con lei.
+ *                         (default false): la sua cella la segue, e la
+ *                         cifra esce dal piede insieme alla colonna.
  */
 $_lt = (array) ($this->renderVars['options'] ?? []);
 
@@ -61,40 +65,16 @@ $taxClass = 'amount d-none d-xxl-table-cell';
 $balanceLabel = trans('balance', '', 'Saldo');
 ?>
 <tfoot class="ip-list-totals">
-    <tr class="ip-list-totals__row<?= $netSecondary ? ' ip-list-totals__row--secondary' : '' ?>">
+    <tr class="ip-list-totals__row">
         <?= $secondaryCells ?>
         <th colspan="<?= $labelColspan ?>" scope="row" class="ip-list-totals__label">
-            <?= trans('net_total', '', 'Totale imponibile netto') ?>
+            <?= trans('period_totals_label', '', 'Totali del periodo') ?>
         </th>
-        <td class="<?= $netClass ?> ip-list-totals__value"><?= format_currency($net) ?></td>
-        <td class="<?= $taxClass ?>"></td>
-        <td class="amount"></td>
-        <?php if ($hasBalance): ?><td class="amount"></td><?php endif; ?>
-        <?php if ($hasOptions): ?><td class="ip-hide-on-mobile"></td><?php endif; ?>
-    </tr>
-    <tr class="ip-list-totals__row ip-list-totals__row--tax">
-        <?= $secondaryCells ?>
-        <th colspan="<?= $labelColspan ?>" scope="row" class="ip-list-totals__label">
-            <?= trans('vat', '', 'IVA') ?>
-        </th>
-        <td class="<?= $netClass ?>"></td>
-        <td class="<?= $taxClass ?> ip-list-totals__value"><?= format_currency($tax) ?></td>
-        <td class="amount"></td>
-        <?php if ($hasBalance): ?><td class="amount"></td><?php endif; ?>
-        <?php if ($hasOptions): ?><td class="ip-hide-on-mobile"></td><?php endif; ?>
-    </tr>
-    <tr class="ip-list-totals__row ip-list-totals__row--grand">
-        <?= $secondaryCells ?>
-        <th colspan="<?= $labelColspan ?>" scope="row" class="ip-list-totals__label">
-            <?= trans('gross_total', '', 'Totale lordo (IVA inclusa)') ?>
-        </th>
-        <td class="<?= $netClass ?>"></td>
-        <td class="<?= $taxClass ?>"></td>
-        <td class="amount ip-list-totals__value"><?= format_currency($total) ?></td>
+        <td class="<?= $netClass ?> ip-list-totals__value" data-label="<?= esc(trans('subtotal', '', 'Imponibile'), 'attr') ?>"><?= format_currency($net) ?></td>
+        <td class="<?= $taxClass ?> ip-list-totals__value" data-label="<?= esc(trans('vat', '', 'IVA'), 'attr') ?>"><?= format_currency($tax) ?></td>
+        <td class="amount ip-list-totals__value ip-list-totals__value--grand" data-label="<?= esc(trans('total', '', 'Totale'), 'attr') ?>"><?= format_currency($total) ?></td>
         <?php if ($hasBalance): ?>
-            <td class="amount ip-list-totals__value" data-label="<?= esc($balanceLabel, 'attr') ?>">
-                <?= format_currency($saldo) ?>
-            </td>
+            <td class="amount ip-list-totals__value" data-label="<?= esc($balanceLabel, 'attr') ?>"><?= format_currency($saldo) ?></td>
         <?php endif; ?>
         <?php if ($hasOptions): ?><td class="ip-hide-on-mobile"></td><?php endif; ?>
     </tr>

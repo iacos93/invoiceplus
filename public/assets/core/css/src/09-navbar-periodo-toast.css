@@ -467,6 +467,11 @@ span.ip-status-bar-seg { cursor: default; }
   font-variant-numeric: tabular-nums;
   color: var(--ip-text);
 }
+/* Il lordo è la cifra che si cerca: un gradino sopra le altre. Il piede di
+   F24 ha ancora righe intere marcate --grand. */
+.ip-list-totals__value--grand {
+  font-size: var(--ip-text-md);
+}
 .ip-list-totals__row--grand th,
 .ip-list-totals__row--grand td {
   border-top: 1px solid var(--ip-border);
@@ -520,45 +525,23 @@ span.ip-status-bar-seg { cursor: default; }
   .ip-list-totals__label {
     white-space: normal;
     text-align: left;
+    flex: 0 0 100%;
   }
 }
 
 /* -----------------------------------------------------------------------------
-   Barra di esportazione in coda a un elenco
+   Esportazioni in coda a un elenco
    --------------------------------------------------------------------------
-   Stesso componente su fatture e spese: etichetta discreta a sinistra e
-   pulsanti a destra, sul bordo inferiore della card.
+   Stanno nel piè di card con le righe per pagina e il pager
+   (layout/pager_footer): una fascia sola sotto i totali invece di due di
+   fondo diverso. Seguono il selettore delle righe, il pager resta a destra.
    -------------------------------------------------------------------------- */
 
 .ip-list-export {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--ip-space-5);
-  padding: 12px var(--ip-card-pad-x);
-  border-top: 1px solid var(--ip-border-soft);
-  background: var(--ip-bg-card);
-}
-.ip-list-export__label {
-  margin-right: auto;
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--ip-text-muted);
-}
-.ip-list-export__label .fa {
-  margin-right: 4px;
-}
-@media (max-width: 575.98px) {
-  .ip-list-export {
-    justify-content: stretch;
-  }
-  .ip-list-export__label {
-    flex: 1 0 100%;
-    margin-right: 0;
-  }
+  gap: var(--ip-space-3);
 }
 
 /* Striscia di composizione nella lista progetti — la firma del registro:

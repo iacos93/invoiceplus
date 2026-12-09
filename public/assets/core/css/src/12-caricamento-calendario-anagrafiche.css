@@ -1172,6 +1172,13 @@ button.ip-calendar-event-more:focus-visible {
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
 }
+/* L'etichetta prendeva i 14px delle label dei form: accanto a «Pagina 1 di
+   2» (12px) e al valore del selettore sembrava un altro componente. */
+.ip-per-page label {
+  margin: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
 .ip-per-page .ip-select {
   width: auto;
   min-width: 64px;

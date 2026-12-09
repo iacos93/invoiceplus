@@ -278,9 +278,9 @@ $filterGroups = [
     $exportQuery  = '?method=' . (int) ($payment_method_id ?? 0) . '&year=' . (int) ($year ?? 0)
                   . ($exportMonths !== [] ? '&' . http_build_query($exportMonths) : '');
     ?>
-    <?= $this->include('layout/list_export_bar', [
-        'empty' => empty($payments),
-        'links' => [
+    <?= $this->include('layout/pager_footer', [
+        'group'  => 'ip_payments',
+        'export' => [
             [
                 'url'   => \App\Libraries\ListSort::conOrdine(site_url('exports/payments') . $exportQuery),
                 'label' => trans('export_payments_xls', '', 'Pagamenti in XLS'),
@@ -288,7 +288,6 @@ $filterGroups = [
             ],
         ],
     ]) ?>
-    <?= $this->include('layout/pager_footer', ['group' => 'ip_payments']) ?>
     </div>
 </div>
 

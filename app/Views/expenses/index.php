@@ -201,8 +201,8 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                     <?= \App\Libraries\ListSort::th('date', trans('date', '', 'Data'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('number', trans('number', '', 'Numero'), $sort, $dir, current_url()) ?>
                     <th scope="col"><?= trans('status', '', 'Stato') ?></th>
-                    <?= \App\Libraries\ListSort::th('supplier', trans('supplier', '', 'Fornitore'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('category', trans('category', '', 'Categoria'), $sort, $dir, current_url(), 'ip-col-secondary') ?>
+                    <?= \App\Libraries\ListSort::th('supplier', trans('supplier', '', 'Fornitore'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('net', trans('subtotal', '', 'Imponibile'), $sort, $dir, current_url(), 'amount ip-col-secondary') ?>
                     <?php
                     // IVA solo sugli schermi larghi (>= 1400 px): è la differenza
@@ -266,16 +266,23 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                         <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
                             <span class="badge ip-status <?= esc($expenseStatus['class'], 'attr') ?>"><?= esc($expenseStatus['label']) ?></span>
                         </td>
+                        <?php
+                        // Categoria prima del fornitore: il fornitore prende lo
+                        // spazio che avanza (nome su una riga con «…»), e dopo
+                        // di lui la categoria, quasi sempre «—», restava sola
+                        // in fondo a un vuoto largo mezza tabella. Così il
+                        // vuoto cade prima delle cifre, allineate a destra.
+                        ?>
+                        <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($expense['expense_category_name'] ?? '—') ?><?php if (!empty($expense['expense_category_name']) && db_bool($expense['expense_category_auto'] ?? false)): ?>
+                            <?php /* Messa dall'app (fornitore o ultima usata): resta segnata finché qualcuno non salva la spesa. */ ?>
+                            <span class="badge text-bg-secondary" title="<?= esc(trans('expense_category_auto', '', 'Categoria assegnata in automatico: salva la spesa per confermarla'), 'attr') ?>">auto</span>
+                        <?php endif; ?></td>
                         <td class="ip-col-client" data-cell="client" data-label="<?= esc(trans('supplier', '', 'Fornitore')) ?>">
                             <span class="ip-cell-line" title="<?= esc($expense['supplier_name'], 'attr') ?>"><?= esc($expense['supplier_name']) ?></span>
                             <?php if (!empty($expense['supplier_vat'])): ?>
                                 <small class="ip-cell-line text-muted"><?= esc($expense['supplier_vat']) ?></small>
                             <?php endif; ?>
                         </td>
-                        <td class="ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($expense['expense_category_name'] ?? '—') ?><?php if (!empty($expense['expense_category_name']) && db_bool($expense['expense_category_auto'] ?? false)): ?>
-                            <?php /* Messa dall'app (fornitore o ultima usata): resta segnata finché qualcuno non salva la spesa. */ ?>
-                            <span class="badge text-bg-secondary" title="<?= esc(trans('expense_category_auto', '', 'Categoria assegnata in automatico: salva la spesa per confermarla'), 'attr') ?>">auto</span>
-                        <?php endif; ?></td>
                         <td class="amount ip-hide-on-mobile ip-col-secondary" data-label="<?= esc(trans('subtotal', '', 'Imponibile')) ?>"><?= format_currency($expense['expense_amount']) ?></td>
                         <td class="amount d-none d-xxl-table-cell" data-label="<?= esc(trans('vat', '', 'IVA')) ?>"><?= format_currency($expense['expense_tax']) ?></td>
                         <td class="amount" data-cell="amount" data-label="<?= esc(trans('total', '', 'Totale')) ?>"><?= format_currency($expense['expense_total']) ?></td>
@@ -346,7 +353,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                 ?>
                 <?= $this->include('layout/list_totals', [
                     'totals'        => $period_totals ?? [],
-                    // Selezione, data, numero, stato, fornitore, categoria.
+                    // Selezione, data, numero, stato, categoria, fornitore.
                     'label_colspan' => 6,
                     // "Categoria" (dentro le 6) e "Imponibile" sono colonne
                     // secondarie: il piede deve sparire con loro.
@@ -357,9 +364,12 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
         </div>
         </div>
 
-        <?= $this->include('layout/list_export_bar', [
-            'empty' => empty($expenses),
-            'links' => [
+        <?php /* Righe per pagina, esportazione e pagine in un solo piè di
+                 card, come fatture e clienti: con l'elenco vuoto il partial
+                 non stampa nulla. */ ?>
+        <?= $this->include('layout/pager_footer', [
+            'group'  => 'ip_expenses',
+            'export' => [
                 [
                     'url'   => site_url('exports/expenses') . $periodBase,
                     'label' => trans('export_expenses_xls', '', 'Spese in XLS'),
@@ -367,10 +377,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                 ],
             ],
         ]) ?>
-
-        <?php /* Paginazione come fatture e clienti: il partial non stampa
-                 nulla quando c'e' una sola pagina. */ ?>
-        <?= $this->include('layout/pager_footer', ['group' => 'ip_expenses']) ?>
     </div>
 </div>
 

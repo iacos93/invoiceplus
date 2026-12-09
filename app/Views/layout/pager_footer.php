@@ -12,11 +12,18 @@
  *
  * $pager arriva invece dallo scope della vista chiamante (dati del
  * controller), non serve passarlo esplicitamente.
+ *
+ * Le esportazioni della lista ('export' => [['url', 'label', 'icon'], ...])
+ * stanno nello stesso piè di card, fra il selettore delle righe e il pager.
+ * Prima erano una barra a sé sopra il footer: sotto la tabella si
+ * impilavano tre fasce di fondo diverso (totali, esportazioni, pagine), e
+ * l'occhio non capiva dove finiva la lista.
  */
 use App\Libraries\ListPagination;
 
 $_pf   = (array) ($this->renderVars['options'] ?? []);
 $group = $_pf['group'] ?? ($group ?? '');
+$exportLinks = (array) ($_pf['export'] ?? []);
 
 if (!isset($pager) || empty($group) || ! method_exists($pager, 'getTotal')) {
     return;
@@ -37,11 +44,18 @@ $perPageOptions = ListPagination::perTotale(
     $perPage,
 );
 
-if ($perPageOptions === []) {
+// Con la lista vuota non c'è niente da esportare: il footer sparisce come
+// prima. Con una lista corta resta solo per le esportazioni.
+if ((int) $pager->getTotal($group) === 0) {
+    $exportLinks = [];
+}
+
+if ($perPageOptions === [] && $exportLinks === []) {
     return;
 }
 ?>
 <div class="card-footer ip-table-card-footer">
+    <?php if ($perPageOptions !== []): ?>
     <div class="ip-per-page">
         <label for="ip-per-page-select"><?= esc(trans('rows_per_page', '', 'Righe per pagina')) ?></label>
         <select id="ip-per-page-select" class="form-control form-control-sm simple-select"
@@ -51,8 +65,20 @@ if ($perPageOptions === []) {
             <?php endforeach; ?>
         </select>
     </div>
+    <?php endif; ?>
+    <?php if ($exportLinks !== []): ?>
+    <div class="ip-list-export" role="group" aria-label="<?= esc(trans('export', '', 'Esporta'), 'attr') ?>">
+        <?php foreach ($exportLinks as $link): ?>
+            <a class="btn btn-sm btn-secondary" href="<?= esc($link['url'] ?? '#', 'attr') ?>">
+                <i class="fa <?= esc($link['icon'] ?? 'fa-solid fa-file-arrow-down', 'attr') ?>" aria-hidden="true"></i>
+                <?= esc($link['label'] ?? '') ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
     <?= $pager->links($group, 'ip_pager') ?>
 </div>
+<?php if ($perPageOptions !== []): ?>
 <script>
 (function () {
     var select = document.getElementById('ip-per-page-select');
@@ -85,3 +111,4 @@ if ($perPageOptions === []) {
     }
 })();
 </script>
+<?php endif; ?>
