@@ -528,6 +528,10 @@ a:hover {
      identificatori di serie e chiavi MCP uscivano in un monospazio diverso
      dalle cifre del resto dell'app, che sono tutte in IBM Plex Mono. */
   --bs-font-monospace: var(--ip-mono);
+  /* E a <code> il suo rosa (#d63384, #e685b5 nel tema scuro): l'unico colore
+     della pagina fuori dalla palette, che accanto a un dato normale (la
+     parola di una regola, il formato di un numeratore) sembrava un errore. */
+  --bs-code-color: var(--ip-text-strong);
 
   /* Mapping BS5 → palette IP (per .text-bg-*, .link-primary, .alert-* etc.) */
   --bs-primary:        var(--ip-primary);
@@ -568,6 +572,8 @@ a:hover {
    blocco chiaro anche quando ridefiniscono le stesse variabili.
    -------------------------------------------------------------------------- */
 html[data-theme="dark"] {
+  /* Bootstrap ridà il rosa a <code> nel suo tema scuro: qui torna al token. */
+  --bs-code-color: var(--ip-text-strong);
   /* Tema scuro dell'identità: la palette della landing (notte #0a0d14,
      superficie #131824, inchiostro #e9edf3, cielo #5ab9fc). Qui il cielo è
      già abbastanza chiaro per fare da accento nel testo (8.1:1 sulla notte)

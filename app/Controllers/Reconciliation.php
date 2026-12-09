@@ -38,8 +38,7 @@ class Reconciliation extends BaseController
     {
         $request = service('request');
 
-        $state = (string) ($request->getGet('state') ?? 'open');
-        $state = in_array($state, ['open', 'done', ''], true) ? $state : 'open';
+        $state = BankTransactionModel::stateFromQuery($request->getGet('state'));
 
         $transactions = $this->transactionModel->getAll($state, selected_year());
         $reconciler   = new BankReconciler();

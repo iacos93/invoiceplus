@@ -271,8 +271,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-radius: 50%;
   font-size: var(--ip-text-sm);
 }
+/* Entrate in verde e uscite in rosso, come in Prima nota e nel riepilogo in
+   testa: l'uscita era viola nell'icona e nel colore del testo nella cifra,
+   tre colori per lo stesso verso. */
 .ip-recon-dir.is-in  { background: var(--ip-success-bg); color: var(--ip-success-text); }
-.ip-recon-dir.is-out { background: var(--ip-violet-bg);  color: var(--ip-violet-text); }
+.ip-recon-dir.is-out { background: var(--ip-danger-bg);  color: var(--ip-danger-text); }
 
 .ip-recon-desc { display: flex; flex-direction: column; gap: var(--ip-space-2); min-width: 0; }
 .ip-recon-desc__text {
@@ -294,7 +297,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   text-align: right;
 }
 .ip-recon-amount.is-in  { color: var(--ip-success-text); }
-.ip-recon-amount.is-out { color: var(--ip-text); }
+.ip-recon-amount.is-out { color: var(--ip-danger-text); }
 
 .ip-recon-action {
   display: flex;
@@ -994,9 +997,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 /* Comandi e nomi di file citati nei testi: in mono, su un fondo appena
    segnato, e selezionabili con un clic solo — sono lì per essere copiati in
    un terminale. Il fondo è un velo dell'inchiostro e non un grigio fisso,
-   così regge sia sulla card sia sul riquadro tinto, in chiaro e in scuro. */
+   così regge sia sulla card sia sul riquadro tinto, in chiaro e in scuro.
+   Stesso trattamento per la parola cercata da una regola della
+   riconciliazione: è il testo esatto da trovare nella causale. */
 .ip-status-row__detail code,
-.ip-status-row__hint code {
+.ip-status-row__hint code,
+.ip-recon-rules code {
   padding: 1px 5px;
   font-family: var(--ip-mono);
   font-size: 0.92em;

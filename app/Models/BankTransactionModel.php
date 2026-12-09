@@ -35,6 +35,20 @@ class BankTransactionModel extends IpBaseModel
     /**
      * @param string $state '' tutti, 'open' da abbinare, 'done' abbinati
      */
+    /**
+     * Filtro di stato chiesto nell'indirizzo della lista: «open» (da
+     * abbinare, anche quando il parametro manca), «done» o «all». Il filtro
+     * «Tutti» aveva per indirizzo la pagina senza parametro, che è anche
+     * quello di «Da abbinare»: il clic non cambiava nulla. Per questo ha un
+     * valore suo, e un valore sconosciuto torna alla vista predefinita.
+     */
+    public static function stateFromQuery(mixed $value): string
+    {
+        $value = is_string($value) ? $value : '';
+
+        return in_array($value, ['open', 'done', 'all'], true) ? $value : 'open';
+    }
+
     public function getAll(string $state = '', int $year = 0): array
     {
         $this->select('ip_bank_transactions.*, ip_bank_accounts.bank_account_name', false)

@@ -5,12 +5,12 @@
 $this->setVar('pageTitle', trans('reconciliation', '', 'Riconciliazione bancaria'));
 $btn = function ($key, $label) use ($state) {
     $cls = ($state === $key) ? 'btn-primary' : 'btn-secondary';
-    return '<a href="' . site_url('reconciliation') . ($key ? '?state=' . $key : '') . '" class="btn ' . $cls . '">' . $label . '</a>';
+    return '<a href="' . site_url('reconciliation') . '?state=' . $key . '" class="btn ' . $cls . '">' . $label . '</a>';
 };
 $filters = '<div class="btn-group btn-group-sm index-options">'
          . $btn('open', trans('to_reconcile', '', 'Da abbinare'))
          . $btn('done', trans('reconciled', '', 'Abbinati'))
-         . $btn('',     trans('all', '', 'Tutti'))
+         . $btn('all',  trans('all', '', 'Tutti'))
          . '</div>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('reconciliation', '', 'Riconciliazione bancaria'), 'filters' => $filters]) ?>
@@ -290,7 +290,9 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     <input type="text" class="form-control" id="<?= $fid ?>_pattern" name="rule_pattern" maxlength="150"
                                            placeholder="<?= esc(mb_strtoupper($word[0] ?? 'COMMISSIONI'), 'attr') ?>">
                                 </div>
-                                <button type="submit" class="btn btn-primary"><?= trans('classify', '', 'Classifica') ?></button>
+                                <?php /* Icona come «Registra spesa» qui sotto: i due esiti del
+                                         pannello si presentano allo stesso modo. */ ?>
+                                <button type="submit" class="btn btn-primary"><i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?></button>
                             </form>
                             <?php if ((float) $t['transaction_amount'] < 0): ?>
                                 <?php /* Un'uscita senza fattura (carta, farmacia, pedaggio)

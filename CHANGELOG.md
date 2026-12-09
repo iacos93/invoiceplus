@@ -9,6 +9,14 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.35.2] — 2026-12-09
+
+### Corretto
+- **Riconciliazione: il filtro «Tutti» funziona.** Puntava allo stesso indirizzo di «Da abbinare», quindi il clic non cambiava la lista; ora mostra tutti i movimenti, abbinati e no.
+- **Riconciliazione: uscite in rosso.** L'icona era viola e la cifra del colore del testo, mentre il riepilogo in testa e la Prima nota le mostrano in rosso: ora sono rosse ovunque.
+- **Parole delle regole senza rosa.** Il testo in `<code>` (la parola cercata da una regola, il formato dei numeratori) usava il rosa predefinito di Bootstrap, fuori dalla palette; ora segue il colore del testo, e nelle regole sta in monospazio su un fondo appena segnato, in entrambi i temi.
+- **«Classifica» con l'icona.** Nel pannello di un movimento il pulsante ha l'icona, come «Registra spesa» accanto.
+
 ## [v0.35.1] — 2026-12-09
 
 ### Corretto
