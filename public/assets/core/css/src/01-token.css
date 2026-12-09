@@ -142,6 +142,11 @@
   /* Distanza fra due card affiancate o impilate, in ogni pagina: quella
      della bacheca. Una sola misura, in orizzontale e in verticale. */
   --ip-card-gap: var(--ip-space-6);
+  /* Margine della pagina attorno alle card: lo stesso sopra la prima card e
+     ai lati. Sopra erano 16px (10 sotto le schede, 12 in Pagamenti) contro i
+     20 dei lati, e la prima card sembrava schiacciata contro la testata.
+     16px sul telefono, dove anche i lati scendono a 16. */
+  --ip-page-pad: var(--ip-space-8);
 
   /* Strati di sovrapposizione: l'ordine è quello di Bootstrap, scritto una
      volta. I valori locali (0/1/2/3 e 1015/1024/1025) restano sciolti perché
@@ -949,3 +954,7 @@ html.ip-theme-changing::view-transition-new(root) {
   transition: background-color var(--ip-transition), color var(--ip-transition);
 }
 .btn-icon:hover { background: var(--ip-hover); color: var(--ip-text); }
+
+@media (max-width: 575.98px) {
+  :root { --ip-page-pad: var(--ip-space-7); }
+}

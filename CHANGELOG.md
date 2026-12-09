@@ -9,6 +9,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.38.2] — 2026-12-09
+
+### Corretto
+- **Stesso spazio sopra e ai lati delle card.** Sopra la prima card c'erano 16px (10 sotto le schede, 12 in Pagamenti, 40 nel Magazzino) contro i 20 dei lati. Ora sono 20 sopra e ai lati, 16 sul telefono, da un solo valore. Il test di impaginazione lo controlla su ogni pagina.
+- **Cambiare anno o azienda riapre la pagina in cima.** La pagina riprendeva lo scorrimento di prima, come dopo un'azione su una riga, e in più scendeva da sola di circa 55px a ogni caricamento completo, perché il focus su contenuto la portava sotto la barra in alto.
+
 ## [v0.38.1] — 2026-12-09
 
 ### Corretto

@@ -648,7 +648,7 @@
   z-index: 1015;
   gap: var(--ip-space-1);
   padding: 4px;
-  margin: 10px 20px 18px;
+  margin: var(--ip-page-pad) var(--ip-page-pad) 18px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   background: var(--ip-bg-card);
@@ -709,7 +709,7 @@
 .tab-content > .tab-pane:focus { outline: 0; }
 
 @media (max-width: 575.98px) {
-  .ip-tabs { padding: 3px; margin: 14px 16px 14px; }
+  .ip-tabs { padding: 3px; margin: var(--ip-page-pad) var(--ip-page-pad) 14px; }
   .ip-tabs .nav-link { padding: 6px 10px; font-size: var(--ip-text-sm); }
 }
 

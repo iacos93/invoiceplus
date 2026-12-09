@@ -144,6 +144,11 @@
   /* Distanza fra due card affiancate o impilate, in ogni pagina: quella
      della bacheca. Una sola misura, in orizzontale e in verticale. */
   --ip-card-gap: var(--ip-space-6);
+  /* Margine della pagina attorno alle card: lo stesso sopra la prima card e
+     ai lati. Sopra erano 16px (10 sotto le schede, 12 in Pagamenti) contro i
+     20 dei lati, e la prima card sembrava schiacciata contro la testata.
+     16px sul telefono, dove anche i lati scendono a 16. */
+  --ip-page-pad: var(--ip-space-8);
 
   /* Strati di sovrapposizione: l'ordine è quello di Bootstrap, scritto una
      volta. I valori locali (0/1/2/3 e 1015/1024/1025) restano sciolti perché
@@ -951,6 +956,10 @@ html.ip-theme-changing::view-transition-new(root) {
   transition: background-color var(--ip-transition), color var(--ip-transition);
 }
 .btn-icon:hover { background: var(--ip-hover); color: var(--ip-text); }
+
+@media (max-width: 575.98px) {
+  :root { --ip-page-pad: var(--ip-space-7); }
+}
 /* -----------------------------------------------------------------------------
    2. Layout / Spacing globale — allineamento coerente headerbar ↔ content
    --------------------------------------------------------------------------
@@ -1002,19 +1011,15 @@ body:has(.ip-topbar) {
    Scoped a #main-content per non applicarsi a pagine standalone (.container > #content)
    come welcome.php che hanno il proprio container Bootstrap. */
 #main-content #content {
-  padding: 16px 20px;
+  padding: var(--ip-page-pad);
 }
 @media (max-width: 575.98px) {
-  #main-content #content { padding: 14px 16px; }
   #headerbar { padding: 12px 16px; }
 }
 /* Pagine tabella: padding orizzontale allineato, verticale azzerato.
    La tabella aderisce al bordo inferiore dell'headerbar senza gap. */
 #main-content #content.table-content {
-  padding: 0 20px;
-}
-@media (max-width: 575.98px) {
-  #main-content #content.table-content { padding: 0 16px; }
+  padding: 0 var(--ip-page-pad);
 }
 /* Rispetto di .no-padding quando usato esplicitamente (tabs pages, partial-item):
    ha la precedenza sul padding di default per #content */
@@ -2803,7 +2808,7 @@ input[type="radio"]:disabled {
 }
 /* #content.table-content ha padding verticale 0: senza margine, la card
    vuota aderirebbe all'headerbar. Stesso distacco delle card-lista. */
-.empty-state.card { margin: 18px 0; }
+.empty-state.card { margin: var(--ip-page-pad) 0; }
 .empty-state .empty-state-icon {
   display: block;
   font-size: 30px;
@@ -3656,9 +3661,9 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
   border-radius: var(--ip-radius);
   /* #content.table-content ha padding verticale 0: la card aderisce al
      bordo inferiore dell'headerbar. Aggiungiamo margine alto per
-     staccarla dall'headerbar/filtri, sullo stesso gradino delle altre card
-     (16px, --ip-space-7). */
-  margin: var(--ip-space-7) 0 var(--ip-card-gap);
+     staccarla dall'headerbar/filtri: il margine della pagina, uguale a
+     quello dei lati (--ip-page-pad). */
+  margin: var(--ip-page-pad) 0 var(--ip-card-gap);
   /* Ereditiamo il border/shadow di .card (BS5) ma lo rinforziamo per
      matchesre il .panel legacy. */
   border: 1px solid var(--ip-border);
@@ -3668,7 +3673,16 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 /* Il margine alto stacca la prima card dall'intestazione della pagina; fra
    due card impilate vale invece --ip-card-gap, come in bacheca. Senza
    questa regola i 16px alti vincevano sui 12 della card sopra. */
-:is(.card, .ip-doc-section, .ip-window, form) + .ip-table-card { margin-top: var(--ip-card-gap); }
+:is(.card, .ip-doc-section, .ip-window, form:not(.ip-bulk)) + .ip-table-card { margin-top: var(--ip-card-gap); }
+/* form.ip-bulk e' vuoto (le caselle lo raggiungono con l'attributo form=):
+   non e' una card sopra, e con la regola qui sopra la prima lista di
+   Pagamenti stava a 12px dalla testata invece che al margine della pagina.
+   In un #content che ha gia' il suo margine (non .table-content) la prima
+   lista non ne aggiunge un altro: il Magazzino arrivava a 40px. Prima di
+   lei possono esserci solo aiuti spostati nella «i» o script, nascosti. */
+#main-content #content:not(.table-content, .no-padding) > .ip-table-card:not(:not(.ip-field-help, script, template, [hidden]) ~ .ip-table-card) {
+  margin-top: 0;
+}
 /* Header card-lista: scheda con bg neutro + border-bottom leggero.
    Altezza comoda per ospitare titolo + ricerca live senza affollamento.
    Padding allineato a .card > .card-header (14px 18px) per coerenza. */
@@ -10564,7 +10578,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   z-index: 1015;
   gap: var(--ip-space-1);
   padding: 4px;
-  margin: 10px 20px 18px;
+  margin: var(--ip-page-pad) var(--ip-page-pad) 18px;
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   background: var(--ip-bg-card);
@@ -10625,7 +10639,7 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .tab-content > .tab-pane:focus { outline: 0; }
 
 @media (max-width: 575.98px) {
-  .ip-tabs { padding: 3px; margin: 14px 16px 14px; }
+  .ip-tabs { padding: 3px; margin: var(--ip-page-pad) var(--ip-page-pad) 14px; }
   .ip-tabs .nav-link { padding: 6px 10px; font-size: var(--ip-text-sm); }
 }
 

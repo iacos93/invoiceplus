@@ -193,8 +193,18 @@
         } catch (e) {
             return;
         }
+        // preventScroll: il focus portava <main> in vista sotto la barra
+        // fissa e la pagina, appena aperta, scendeva da sola di 55px (si
+        // vedeva a ogni cambio d'anno o d'azienda). Il focus serve a chi usa
+        // la tastiera, non deve muovere la pagina.
         var main = document.getElementById('main-content');
-        if (main) { main.focus(); }
+        if (main) {
+            try {
+                main.focus({ preventScroll: true });
+            } catch (e) {
+                main.focus();
+            }
+        }
     }
 
     function isSameOrigin(url) {

@@ -805,8 +805,24 @@
         }
     }
 
+    // I form con data-scroll-top (anno e azienda in alto) cambiano il
+    // contesto, non una riga: la pagina che torna mostra altri dati e va
+    // letta dall'inizio. Riprendere il punto di prima la faceva scorrere da
+    // sola a ogni cambio d'anno.
+    var SKIP_KEY = 'ip-scroll-skip';
+
+    function skipRestore() {
+        try {
+            var skip = window.sessionStorage.getItem(SKIP_KEY) !== null;
+            window.sessionStorage.removeItem(SKIP_KEY);
+            return skip;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function initScrollMemory() {
-        if (cameFromApp() && window.location.hash.length < 2) {
+        if (!skipRestore() && cameFromApp() && window.location.hash.length < 2) {
             var saved = readScrolls()[scrollKey()];
             if (saved && Date.now() - saved.t < SCROLL_TTL && saved.y > 0) {
                 // 'instant': l'html ha scroll-behavior smooth, e la pagina
@@ -830,7 +846,14 @@
         window.addEventListener('pagehide', saveScroll);
         // Un submit da codice (form.submit() della modale di conferma) non
         // passa dall'evento submit: la posizione la tiene già lo scroll.
-        document.addEventListener('submit', saveScroll, true);
+        document.addEventListener('submit', function (event) {
+            saveScroll();
+            if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-scroll-top')) {
+                try {
+                    window.sessionStorage.setItem(SKIP_KEY, '1');
+                } catch (e) {}
+            }
+        }, true);
     }
 
     function init() {

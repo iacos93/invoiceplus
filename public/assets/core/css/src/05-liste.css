@@ -13,9 +13,9 @@
   border-radius: var(--ip-radius);
   /* #content.table-content ha padding verticale 0: la card aderisce al
      bordo inferiore dell'headerbar. Aggiungiamo margine alto per
-     staccarla dall'headerbar/filtri, sullo stesso gradino delle altre card
-     (16px, --ip-space-7). */
-  margin: var(--ip-space-7) 0 var(--ip-card-gap);
+     staccarla dall'headerbar/filtri: il margine della pagina, uguale a
+     quello dei lati (--ip-page-pad). */
+  margin: var(--ip-page-pad) 0 var(--ip-card-gap);
   /* Ereditiamo il border/shadow di .card (BS5) ma lo rinforziamo per
      matchesre il .panel legacy. */
   border: 1px solid var(--ip-border);
@@ -25,7 +25,16 @@
 /* Il margine alto stacca la prima card dall'intestazione della pagina; fra
    due card impilate vale invece --ip-card-gap, come in bacheca. Senza
    questa regola i 16px alti vincevano sui 12 della card sopra. */
-:is(.card, .ip-doc-section, .ip-window, form) + .ip-table-card { margin-top: var(--ip-card-gap); }
+:is(.card, .ip-doc-section, .ip-window, form:not(.ip-bulk)) + .ip-table-card { margin-top: var(--ip-card-gap); }
+/* form.ip-bulk e' vuoto (le caselle lo raggiungono con l'attributo form=):
+   non e' una card sopra, e con la regola qui sopra la prima lista di
+   Pagamenti stava a 12px dalla testata invece che al margine della pagina.
+   In un #content che ha gia' il suo margine (non .table-content) la prima
+   lista non ne aggiunge un altro: il Magazzino arrivava a 40px. Prima di
+   lei possono esserci solo aiuti spostati nella «i» o script, nascosti. */
+#main-content #content:not(.table-content, .no-padding) > .ip-table-card:not(:not(.ip-field-help, script, template, [hidden]) ~ .ip-table-card) {
+  margin-top: 0;
+}
 /* Header card-lista: scheda con bg neutro + border-bottom leggero.
    Altezza comoda per ospitare titolo + ricerca live senza affollamento.
    Padding allineato a .card > .card-header (14px 18px) per coerenza. */

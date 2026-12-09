@@ -52,7 +52,7 @@
 }
 /* #content.table-content ha padding verticale 0: senza margine, la card
    vuota aderirebbe all'headerbar. Stesso distacco delle card-lista. */
-.empty-state.card { margin: 18px 0; }
+.empty-state.card { margin: var(--ip-page-pad) 0; }
 .empty-state .empty-state-icon {
   display: block;
   font-size: 30px;

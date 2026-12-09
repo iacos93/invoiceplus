@@ -238,7 +238,7 @@
                     <i class="fa fa-solid fa-chevron-down ip-context__arrow" aria-hidden="true"></i>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end ip-context__menu">
-                    <form method="POST" action="<?= site_url('year_filter/set') ?>" class="ip-year-menu__list">
+                    <form method="POST" action="<?= site_url('year_filter/set') ?>" data-scroll-top class="ip-year-menu__list">
                         <?= csrf_field() ?>
                         <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
                         <button type="submit" name="year" value="0" class="dropdown-item<?= $currentYear === 0 ? ' active' : '' ?>"><?= esc(trans('all_years', '', 'Tutti gli anni')) ?></button>
@@ -483,7 +483,7 @@
                                     aria-label="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>">
                                 <i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i>
                             </button>
-                            <form method="POST" action="<?= site_url('companies/switch') ?>" class="dropdown-menu ip-company-card__menu">
+                            <form method="POST" action="<?= site_url('companies/switch') ?>" data-scroll-top class="dropdown-menu ip-company-card__menu">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="back" value="<?= esc(current_url(true)) ?>">
                                 <?php foreach ($ip_companies as $ip_company): ?>

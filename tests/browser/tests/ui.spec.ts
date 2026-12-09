@@ -116,6 +116,36 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
+        // Sopra la prima card c'è lo stesso spazio che ai lati (--ip-page-pad):
+        // sopra erano 16px, 10 sotto le schede e 12 in Pagamenti, contro i 20
+        // dei lati. Conta solo una card che segue subito la testata: dopo una
+        // barra dei periodi o un riepilogo vale la distanza fra blocchi.
+        const testata = document.querySelector('#headerbar');
+        const margine = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ip-page-pad'));
+        if (testata && visibile(testata) && window.scrollY === 0 && margine > 0) {
+            const fondoTestata = testata.getBoundingClientRect().bottom;
+            const blocchi = [...contenuto.querySelectorAll('.card, .ip-table-card, .ip-doc-section, .ip-window, .ip-tabs')]
+                .filter((e) => visibile(e) && !testata.contains(e) && !e.closest('.modal, .dropdown-menu'))
+                .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+            const primo = blocchi[0];
+            // Qualcosa di visibile sopra la card (testo, barra dei periodi,
+            // riepilogo): la card non segue la testata e la regola non vale.
+            const sopraLaCard = primo && [...contenuto.querySelectorAll('*')].some((e) => {
+                if (testata.contains(e) || e.contains(primo) || primo.contains(e) || !visibile(e)) {
+                    return false;
+                }
+                const r = e.getBoundingClientRect();
+                return r.height > 0 && r.bottom <= primo.getBoundingClientRect().top + 0.5 && r.top >= fondoTestata - 0.5
+                    && getComputedStyle(e).position !== 'fixed';
+            });
+            if (primo && !sopraLaCard) {
+                const sopra = Math.round(primo.getBoundingClientRect().top - fondoTestata);
+                if (Math.abs(sopra - margine) > 1) {
+                    trovati.push(`prima card a ${sopra}px dalla testata invece di ${margine}: ${nome(primo)}`);
+                }
+            }
+        }
+
         // In fondo a una card c'è una linea sola: quella del piè (pager,
         // esportazioni) o il bordo della card. L'ultima riga della tabella che
         // ci arriva contro non aggiunge la sua, che faceva due righe parallele
@@ -293,3 +323,22 @@ for (const [etichetta, larghezza, tocco] of [['desktop', 1280, false], ['telefon
         });
     });
 }
+
+// Cambiare anno ricarica la stessa pagina con altri dati: si riparte dalla
+// cima. Prima la pagina riprendeva lo scorrimento di prima (memoria delle
+// liste) e in più scendeva di 55px per il focus su <main>.
+test('il cambio anno riapre la pagina in cima', async ({ page }) => {
+    await login(page);
+    await page.goto('/expenses');
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+
+    const anni = page.locator('.ip-year-menu__list button[name="year"]:not(.active)');
+    await page.locator('.ip-year-menu__list').evaluate((form) => {
+        (form.querySelector('button[name="year"]:not(.active)') as HTMLButtonElement).click();
+    });
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+
+    expect(await anni.count()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
