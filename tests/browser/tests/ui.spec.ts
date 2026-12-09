@@ -146,6 +146,24 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
+        // La striscia di riepilogo: margine della pagina sotto la testata, la
+        // distanza fra card dopo un altro blocco. Era 12, 24, 26, 28, 30 o 32
+        // secondo la pagina, perché il suo padding si sommava ai margini.
+        const passo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ip-card-gap'));
+        for (const striscia of contenuto.querySelectorAll('#content > .ip-summary')) {
+            if (!visibile(striscia) || window.scrollY !== 0) {
+                continue;
+            }
+            const fratelli = [...(striscia.parentElement as Element).children];
+            const prima = fratelli.slice(0, fratelli.indexOf(striscia)).reverse().find(visibile);
+            const cima = striscia.getBoundingClientRect().top;
+            const atteso = prima ? passo : margine;
+            const da = prima ? prima.getBoundingClientRect().bottom : (testata as Element).getBoundingClientRect().bottom;
+            if (Math.abs(cima - da - atteso) > 1) {
+                trovati.push(`riepilogo a ${Math.round(cima - da)}px ${prima ? 'dal blocco sopra' : 'dalla testata'} invece di ${atteso}`);
+            }
+        }
+
         // In fondo a una card c'è una linea sola: quella del piè (pager,
         // esportazioni) o il bordo della card. L'ultima riga della tabella che
         // ci arriva contro non aggiunge la sua, che faceva due righe parallele

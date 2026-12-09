@@ -371,8 +371,18 @@ span.ip-status-bar-seg { cursor: default; }
   display: flex;
   flex-wrap: wrap;
   gap: var(--ip-card-gap);
-  padding: var(--ip-card-gap) 0 0;
 }
+/* Lo stacco sopra è un margine, non un padding interno: il padding si
+   sommava al margine della pagina e a quello del blocco sopra, e la stessa
+   striscia stava a 12px dalla testata in Prima nota, a 32 in
+   Riconciliazione, a 30 sotto i filtri dei report e a 24 nello scadenzario.
+   Primo blocco della pagina: il margine della pagina (--ip-page-pad), che in
+   un #content con il suo padding c'è già. Dopo un altro blocco: la distanza
+   fra card, e il blocco sopra non aggiunge il suo margine. */
+#content > .ip-summary { margin-top: var(--ip-card-gap); }
+#content > :has(+ .ip-summary) { margin-bottom: 0; }
+#main-content #content.table-content > .ip-summary:not(:not(script, template, style, [hidden], form.ip-bulk) ~ .ip-summary) { margin-top: var(--ip-page-pad); }
+#main-content #content:not(.table-content, .no-padding) > .ip-summary:not(:not(script, template, style, [hidden], form.ip-bulk) ~ .ip-summary) { margin-top: 0; }
 #content > .ip-summary + .card,
 #content > .ip-summary + .ip-table-card,
 #content > .ip-summary + .ip-doc-section { margin-top: var(--ip-card-gap); }

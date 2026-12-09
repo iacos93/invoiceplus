@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.38.3] — 2026-12-09
+
+### Corretto
+- **Riepilogo in testa alle pagine sempre alla stessa distanza.** La striscia dei totali (Prima nota, Riconciliazione, Progetti, IVA, scadenzario, report) stava a 12, 24, 26, 28, 30 o 32px da quello che aveva sopra, perché il suo spazio interno si sommava ai margini della pagina e dei blocchi vicini. Ora sta al margine della pagina sotto la testata e a 12px, come fra due card, dopo un altro blocco. Il test di impaginazione lo controlla.
+
 ## [v0.38.2] — 2026-12-09
 
 ### Corretto
