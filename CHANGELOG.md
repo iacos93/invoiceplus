@@ -9,6 +9,14 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.35.1] — 2026-12-09
+
+### Corretto
+- **Riconciliazione: riquadri in testa staccati dalla card.** I quattro riquadri di riepilogo (movimenti, da abbinare, entrate, uscite) toccavano la card «Importa estratto conto»: ora stanno a 12px, come in tutte le altre pagine.
+- **Riconciliazione: numero accanto al titolo.** Nelle sezioni «Movimenti» e «Regole» il conteggio sta accanto al titolo, come negli elenchi; prima uno finiva accanto al pulsante e l'altro in fondo alla testata. La testata dell'import non ripete più l'elenco dei formati, già scritto nella zona di caricamento.
+- **Riconciliazione: eliminare una regola chiede conferma.** Ogni regola ha il cestino in un quadrato come i movimenti, con la conferma; il link «Elimina» in testo la cancellava al primo clic.
+- **Esportazioni su telefono.** Sotto i 576px «Spese in XLS» e gli altri pulsanti di esportazione vanno su una riga loro, sotto «Righe per pagina»: affiancati al selettore avevano un'altezza diversa dalla sua.
+
 ## [v0.35.0] — 2026-12-09
 
 **Da fare prima di aggiornare:** nulla; il deploy applica le migrazioni della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili. La migrazione `RecomputeStockPending` rifà una volta il conteggio delle righe da caricare sulle spese già salvate: legge l'XML in `writable/uploads/expenses` e non tocca le spese senza XML.
