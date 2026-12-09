@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.36.2] — 2026-12-09
+
+### Corretto
+- **Spese: l'XLS rispetta Stato e Magazzino.** «Spese in XLS» esportava periodo e tipo, ma ignorava gli altri due filtri: dalla lista delle sole spese da pagare uscivano anche quelle pagate. Ora il file contiene le righe che la lista mostra.
+
 ## [v0.36.1] — 2026-12-09
 
 ### Modificato

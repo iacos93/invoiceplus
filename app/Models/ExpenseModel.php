@@ -256,7 +256,7 @@ class ExpenseModel extends IpBaseModel
     /**
      * Spese in un intervallo di date, per l'esportazione Excel.
      */
-    public function getInPeriod(?string $from = null, ?string $to = null, ?int $year = null, array $months = [], string $sign = ''): array
+    public function getInPeriod(?string $from = null, ?string $to = null, ?int $year = null, array $months = [], string $sign = '', string $paid = '', string $stock = ''): array
     {
         $this->withJoins();
 
@@ -270,6 +270,8 @@ class ExpenseModel extends IpBaseModel
 
         PeriodFilter::applica($this, 'ip_expenses.expense_date', (int) $year, $months);
         $this->applySignFilter($this, $sign);
+        $this->applyPaidFilter($this, $paid);
+        $this->applyStockFilter($this, $stock);
 
         $this->scopeToCompany();
 

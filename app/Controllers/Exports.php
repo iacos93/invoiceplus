@@ -97,12 +97,22 @@ class Exports extends BaseController
         return $this->xlsResponse('fatture', 'Fatture', $headers, $rows);
     }
 
-    /** Spese in XLS con lo stesso periodo della lista. */
+    /**
+     * Spese in XLS con i filtri della lista: periodo, tipo, stato del
+     * pagamento e magazzino. Il file ignorava Stato e Magazzino, e dalla
+     * lista delle sole spese da pagare uscivano anche quelle pagate.
+     */
     public function quickExpenses()
     {
         [$year, $months, $sign] = $this->quickPeriod();
 
-        [$headers, $rows] = $this->dataFor('expenses', null, null, $year, $months, $sign);
+        $input = (array) service('request')->getGet();
+        $paid  = \App\Libraries\ListScope::scelta($input, 'paid', ['open', 'paid']);
+        $stock = \App\Libraries\ListScope::scelta($input, 'stock', ['pending']);
+
+        [$headers, $rows] = $this->expenseRows(
+            (new ExpenseModel())->getInPeriod(null, null, $year, $months, $sign, $paid, $stock)
+        );
 
         return $this->xlsResponse('spese', 'Spese', $headers, $rows);
     }
@@ -297,6 +307,45 @@ class Exports extends BaseController
         return CsvWriter::toString($headers, $rows);
     }
 
+
+    /**
+     * Righe delle spese per l'XLS. Ciclo passivo: imponibile, IVA e totale
+     * restano colonne separate, come nella lista spese. Il saldo aperto è
+     * totale - pagato, così una nota di credito ricevuta resta leggibile anche
+     * quando i due segni si annullano.
+     *
+     * @param list<array<string, mixed>> $expenses
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function expenseRows(array $expenses): array
+    {
+        $rows = [];
+        foreach ($expenses as $expense) {
+            $rows[] = [
+                date_from_mysql($expense['expense_date']),
+                $expense['expense_number'] ?: ('#' . $expense['expense_id']),
+                $expense['supplier_name'] ?? '',
+                $expense['supplier_vat'] ?? '',
+                $expense['expense_category_name'] ?? '',
+                $this->number($expense['expense_amount'] ?? 0),
+                $this->number($expense['expense_tax'] ?? 0),
+                $this->number($expense['expense_total'] ?? 0),
+                $this->number($expense['expense_paid'] ?? 0),
+                $this->number(($expense['expense_total'] ?? 0) - ($expense['expense_paid'] ?? 0)),
+            ];
+        }
+
+        return [[
+            trans('date', '', 'Data'), trans('number', '', 'Numero'),
+            trans('supplier', '', 'Fornitore'), trans('vat_id', '', 'P. IVA'),
+            trans('category', '', 'Categoria'),
+            trans('subtotal', '', 'Imponibile'), trans('vat', '', 'IVA'),
+            trans('total', '', 'Totale'), trans('paid', '', 'Pagato'),
+            trans('balance', '', 'Saldo'),
+        ], $rows];
+    }
+
     /**
      * Intestazioni e righe per il tipo richiesto.
      *
@@ -395,34 +444,7 @@ class Exports extends BaseController
                 return $this->paymentRows((new PaymentModel())->getInPeriod($from, $to));
 
             case 'expenses':
-                // Ciclo passivo: imponibile, IVA e totale restano colonne
-                // separate, come nella lista spese. Il saldo aperto è
-                // totale - pagato, così una nota di credito ricevuta resta
-                // leggibile anche quando i due segni si annullano.
-                $rows = [];
-                foreach ((new ExpenseModel())->getInPeriod($from, $to, $year, $months, $sign) as $expense) {
-                    $rows[] = [
-                        date_from_mysql($expense['expense_date']),
-                        $expense['expense_number'] ?: ('#' . $expense['expense_id']),
-                        $expense['supplier_name'] ?? '',
-                        $expense['supplier_vat'] ?? '',
-                        $expense['expense_category_name'] ?? '',
-                        $this->number($expense['expense_amount'] ?? 0),
-                        $this->number($expense['expense_tax'] ?? 0),
-                        $this->number($expense['expense_total'] ?? 0),
-                        $this->number($expense['expense_paid'] ?? 0),
-                        $this->number(($expense['expense_total'] ?? 0) - ($expense['expense_paid'] ?? 0)),
-                    ];
-                }
-
-                return [[
-                    trans('date', '', 'Data'), trans('number', '', 'Numero'),
-                    trans('supplier', '', 'Fornitore'), trans('vat_id', '', 'P. IVA'),
-                    trans('category', '', 'Categoria'),
-                    trans('subtotal', '', 'Imponibile'), trans('vat', '', 'IVA'),
-                    trans('total', '', 'Totale'), trans('paid', '', 'Pagato'),
-                    trans('balance', '', 'Saldo'),
-                ], $rows];
+                return $this->expenseRows((new ExpenseModel())->getInPeriod($from, $to, $year, $months, $sign));
 
             case 'clients':
                 return (new ContactExport())->clients();

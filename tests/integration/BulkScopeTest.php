@@ -305,6 +305,48 @@ final class BulkScopeTest extends CIUnitTestCase
         $this->assertSame(1, $totali['count']);
     }
 
+    /**
+     * L'XLS delle spese contiene le righe che la lista mostra: con Stato e
+     * Magazzino accesi usciva anche quello che i due filtri escludevano.
+     */
+    public function testLEsportazioneSpeseRispettaStatoEMagazzino(): void
+    {
+        $this->testDb->table('ip_expenses')->where('expense_id', $this->spese[0])->update(['expense_paid' => 61.00]);
+        $this->testDb->table('ip_expenses')->where('expense_id', $this->spese[1])->update(['expense_stock_pending' => 2]);
+
+        $daPagare = $this->apri('/exports/expenses?year=' . self::ANNO . '&paid=open');
+        $this->assertStringContainsString('SSCOPE-2', $daPagare);
+        $this->assertStringNotContainsString('SSCOPE-1', $daPagare, 'Una spesa pagata non doveva uscire fra quelle da pagare');
+
+        $pagate = $this->apri('/exports/expenses?year=' . self::ANNO . '&paid=paid');
+        $this->assertStringContainsString('SSCOPE-1', $pagate);
+        $this->assertStringNotContainsString('SSCOPE-2', $pagate);
+
+        $daCaricare = $this->apri('/exports/expenses?year=' . self::ANNO . '&stock=pending');
+        $this->assertStringContainsString('SSCOPE-2', $daCaricare);
+        $this->assertStringNotContainsString('SSCOPE-1', $daCaricare, 'Una spesa senza righe da caricare non doveva uscire');
+
+        // Senza filtri, il periodo intero.
+        $tutte = $this->apri('/exports/expenses?year=' . self::ANNO);
+        $this->assertStringContainsString('SSCOPE-1', $tutte);
+        $this->assertStringContainsString('SSCOPE-2', $tutte);
+    }
+
+    public function testIlLinkDiEsportazionePortaStatoEMagazzino(): void
+    {
+        $this->testDb->table('ip_expenses')->where('expense_id', $this->spese[1])->update(['expense_stock_pending' => 2]);
+
+        $html = $this->apri('/expenses?year=' . self::ANNO . '&paid=open&stock=pending');
+
+        // L'indirizzo è nell'attributo, codificato: lo si legge decodificato.
+        $this->assertSame(1, preg_match('#<div class="ip-list-export"[^>]*>\s*<a[^>]*href="([^"]+)"#', $html, $m), 'Manca il link di esportazione');
+        $href = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+
+        $this->assertStringContainsString('exports/expenses?year=' . self::ANNO, $href);
+        $this->assertStringContainsString('paid=open', $href);
+        $this->assertStringContainsString('stock=pending', $href);
+    }
+
     public function testConTutteIPagamentiCancellaAncheFuoriPagina(): void
     {
         $this->invia('/payments/bulk', [
