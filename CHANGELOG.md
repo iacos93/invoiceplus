@@ -9,6 +9,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.35.0] — 2026-12-09
+
 **Da fare prima di aggiornare:** nulla; il deploy applica le migrazioni della riconciliazione (collegamenti, regole), e gli abbinamenti già fatti restano annullabili. La migrazione `RecomputeStockPending` rifà una volta il conteggio delle righe da caricare sulle spese già salvate: legge l'XML in `writable/uploads/expenses` e non tocca le spese senza XML.
 
 ### Aggiunto
