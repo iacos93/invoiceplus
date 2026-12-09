@@ -259,6 +259,52 @@ class Stock extends BaseController
         }
     }
 
+    /**
+     * «Non caricare» su tutta la fattura senza aprirla: le righe ancora da
+     * abbinare si ricordano come ignorate (per fornitore, come dalla pagina di
+     * carico) e la fattura esce dall'elenco. Le righe già abbinate o caricate
+     * restano com'erano.
+     */
+    public function dismiss(int $expenseId)
+    {
+        $this->requirePost();
+        $expense = (new \App\Models\ExpenseModel())->findScoped($expenseId);
+
+        if (!$expense) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $loader = new PurchaseStockLoader();
+        $xml    = (new \App\Libraries\FatturaXmlStore())->get($expenseId);
+        $lines  = $xml === null ? [] : ((new \App\Libraries\FatturaXml())->parseIssued($xml)['lines'] ?? []);
+        $plan   = StockReceiving::plan($lines, (new SupplierProductLinkModel())->forSupplier((int) ($expense['supplier_id'] ?? 0)), $loader->loadedLines($expenseId));
+        $count  = 0;
+
+        $ok = $this->saveInTransaction(function () use ($expense, $plan, $lines, $loader, &$count): void {
+            foreach ($plan as $row) {
+                if ($row['status'] === StockReceiving::STATUS_UNKNOWN) {
+                    $loader->remember($expense, $row['key'], 0);
+                    $count++;
+                }
+            }
+            $loader->refreshPending($expense, $lines);
+
+            // Senza fornitore l'abbinamento non si può ricordare e il
+            // conteggio tornerebbe uguale: si azzera direttamente.
+            if ((int) ($expense['supplier_id'] ?? 0) === 0
+                && !(new \App\Models\ExpenseModel())->skipValidation(true)->update((int) $expense['expense_id'], ['expense_stock_pending' => null])) {
+                throw new \RuntimeException('righe da caricare non annotate');
+            }
+        });
+
+        session()->setFlashdata(
+            $ok ? 'alert_success' : 'alert_error',
+            $ok ? sprintf(trans('stock_dismissed', '', 'Righe segnate «Non caricare», non più proposte: %d.'), $count) : $this->saveFailedMessage()
+        );
+
+        return redirect()->to('/stock');
+    }
+
     public function minimum(int $productId)
     {
         $this->requirePost();

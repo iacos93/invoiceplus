@@ -116,7 +116,7 @@
 .ip-table-card-search.ip-live-search input.form-control:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 
 /* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti

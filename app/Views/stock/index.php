@@ -81,13 +81,27 @@ $emptyMessage = $stato === 'low'
             </div>
             <p class="ip-field-help" data-info-tip-for="stock-pending-title"><?= esc(trans('stock_pending_help', '', 'Righe nuove che nessun abbinamento riconosce: abbinale a un prodotto o segnale «Non caricare».')) ?></p>
             <div class="table-responsive">
-                <table class="table table-hover ip-table-card-collapse">
+                <table class="table table-hover ip-table-card-collapse ip-stock-pending">
+                    <thead><tr>
+                        <th scope="col"><?= trans('date', '', 'Data') ?></th>
+                        <th scope="col"><?= trans('supplier', '', 'Fornitore') ?></th>
+                        <th scope="col" class="text-end"><?= trans('stock_pending_lines', '', 'Righe da abbinare') ?></th>
+                        <th scope="col" class="ip-stock-pending__actions"><span class="visually-hidden"><?= trans('options', '', 'Opzioni') ?></span></th>
+                    </tr></thead>
                     <tbody>
                     <?php foreach ($pending as $e): ?>
                         <tr>
-                            <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>"><?= esc(date_from_mysql(substr((string) $e['expense_date'], 0, 10))) ?></td>
+                            <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>" class="text-nowrap"><?= esc(date_from_mysql(substr((string) $e['expense_date'], 0, 10))) ?></td>
                             <td data-label="<?= esc(trans('supplier', '', 'Fornitore'), 'attr') ?>"><a href="<?= site_url('stock/receive/' . (int) $e['expense_id']) ?>"><?= esc(trim($e['supplier_name'] . ' ' . $e['expense_number'])) ?></a></td>
-                            <td class="text-end" data-label="<?= esc(trans('stock_line_unknown', '', 'da abbinare'), 'attr') ?>"><?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $e['expense_stock_pending'])) ?></td>
+                            <td class="text-end text-nowrap" data-label="<?= esc(trans('stock_pending_lines', '', 'Righe da abbinare'), 'attr') ?>"><?= (int) $e['expense_stock_pending'] ?></td>
+                            <td class="ip-stock-pending__actions">
+                                <form method="POST" action="<?= site_url('stock/receive/' . (int) $e['expense_id'] . '/dismiss') ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="<?= esc(trans('stock_dismiss_title', '', 'Non caricare nessuna riga di questa fattura: non verrà più proposta'), 'attr') ?>">
+                                        <i class="fa fa-solid fa-eye-slash" aria-hidden="true"></i> <?= trans('stock_skip', '', 'Non caricare') ?>
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

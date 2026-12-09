@@ -964,16 +964,15 @@
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }
 .ip-global-search__input:focus {
   outline: none;
-  /* Focus coerente col resto dell'app: bordo primary + anello, non il
-     vermiglio di default di un token --ip-accent mai definito. */
+  /* Solo il bordo primary, come tutti i campi: nessuna ombra. */
   border-color: var(--ip-primary);
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
-/* Focus catturato sul wrapper (click sull'icona/risultati): solleva la pill
-   anche quando il fuoco finisce sull'input figlio, non solo sull'input stesso. */
+/* Focus catturato sul wrapper (click sull'icona/risultati): il bordo resta
+   primary anche quando il fuoco finisce sull'input figlio. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché

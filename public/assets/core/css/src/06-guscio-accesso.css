@@ -1347,7 +1347,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 .ip-auth-form-box .form-control.is-invalid:focus {
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 /* Campo codice di recupero: la cifra stampata in mono, come gli importi. */
 .ip-auth-form-box .form-control.is-mono {

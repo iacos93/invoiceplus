@@ -288,6 +288,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('stock/save', 'Stock::save');
     $routes->get('stock/receive/(:num)', 'Stock::receive/$1');
     $routes->post('stock/receive/(:num)', 'Stock::receive/$1');
+    $routes->post('stock/receive/(:num)/dismiss', 'Stock::dismiss/$1');
     $routes->post('stock/minimum/(:num)', 'Stock::minimum/$1');
     $routes->post('stock/delete/(:num)', 'Stock::delete/$1');
 
