@@ -364,7 +364,9 @@ span.ip-status-bar-seg { cursor: default; }
    i numeri sono il contenuto della pagina e non l'intestazione di un elenco. */
 /* I riquadri del riepilogo sono card: fra loro, sopra e sotto la stessa
    distanza delle card (--ip-card-gap). Prima erano 24px fra i riquadri e 32px
-   prima della card sotto, che sommava il padding qui al suo margine. */
+   prima della card sotto, che sommava il padding qui al suo margine. Anche
+   una sezione (.ip-doc-section, Riconciliazione) prende la distanza: senza,
+   i riquadri toccavano la sua testata. */
 .ip-summary {
   display: flex;
   flex-wrap: wrap;
@@ -372,7 +374,8 @@ span.ip-status-bar-seg { cursor: default; }
   padding: var(--ip-card-gap) 0 0;
 }
 #content > .ip-summary + .card,
-#content > .ip-summary + .ip-table-card { margin-top: var(--ip-card-gap); }
+#content > .ip-summary + .ip-table-card,
+#content > .ip-summary + .ip-doc-section { margin-top: var(--ip-card-gap); }
 .ip-summary-item {
   display: flex;
   flex-direction: column;
@@ -542,6 +545,12 @@ span.ip-status-bar-seg { cursor: default; }
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ip-space-3);
+}
+/* Sul telefono il selettore delle righe è un campo da 40px e i pulsanti
+   ne misurano 44: affiancati, due altezze diverse sulla stessa riga. Le
+   esportazioni vanno su una riga loro, sotto il selettore. */
+@media (max-width: 575.98px) {
+  .ip-table-card-footer .ip-list-export { flex: 1 0 100%; }
 }
 
 /* Striscia di composizione nella lista progetti — la firma del registro:

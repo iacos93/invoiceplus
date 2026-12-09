@@ -43,7 +43,8 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         <div class="ip-doc-section__head">
             <span class="ip-doc-step"><i class="fa fa-solid fa-upload" aria-hidden="true"></i></span>
             <h2 class="ip-doc-section__title"><?= trans('import_statement', '', 'Importa estratto conto') ?></h2>
-            <span class="ip-doc-section__hint"><?= trans('statement_formats', '', 'CSV o Excel, CAMT.053 o CBI') ?></span>
+            <?php /* Niente elenco dei formati in testata: lo ripete per intero
+                     la zona di caricamento qui sotto, dove serve. */ ?>
         </div>
         <div class="ip-doc-section__body">
             <?php /* Il caricamento non è una riga da aggiungere a una tabella:
@@ -105,7 +106,11 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         <div class="ip-doc-section__head">
             <span class="ip-doc-step"><i class="fa fa-solid fa-right-left" aria-hidden="true"></i></span>
             <h2 class="ip-doc-section__title"><?= trans('transactions', '', 'Movimenti') ?></h2>
-            <span class="ip-doc-section__hint"><?= count($transactions) ?></span>
+            <?php /* Il numero sta accanto al titolo, come nelle card degli
+                     elenchi: spinto a destra finiva qui accanto al pulsante e
+                     nelle regole in fondo alla testata, due posti diversi
+                     per lo stesso dato. */ ?>
+            <span class="ip-doc-section__count"><?= count($transactions) ?></span>
             <?php $ip_open_count = count(array_filter($transactions, static fn ($t) => !db_bool($t['is_reconciled']))); ?>
             <?php if ($ip_open_count > 0): ?>
                 <form method="POST" action="<?= site_url('reconciliation/delete') ?>" class="ip-recon-delete-all">
@@ -332,7 +337,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         <div class="ip-doc-section__head">
             <span class="ip-doc-step"><i class="fa fa-solid fa-tags" aria-hidden="true"></i></span>
             <h2 class="ip-doc-section__title" id="bank_rules_title"><?= trans('bank_rules', '', 'Regole per i movimenti senza documento') ?></h2>
-            <span class="ip-doc-section__hint"><?= count($rules) ?></span>
+            <span class="ip-doc-section__count"><?= count($rules) ?></span>
         </div>
         <div class="ip-doc-section__body">
             <p class="ip-number-help ip-recon-rules-help" data-info-tip-for="bank_rules_title"><?= trans('bank_rules_help', '', 'Commissioni, F24, stipendi: se la causale contiene la parola indicata, il movimento viene chiuso con l\'etichetta, oppure, per le uscite, registrato come spesa pagata con l\'etichetta come fornitore; all\'import e subito su quelli aperti. Un movimento che cita il numero di un documento non viene mai classificato da una regola.') ?></p>
@@ -346,9 +351,18 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             <?php $ip_rule_expense = db_bool($rule['rule_creates_expense'] ?? false); ?>
                             <span><code><?= esc($rule['rule_pattern']) ?></code> → <?= $ip_rule_expense ? esc(trans('expense', '', 'Spesa')) . ' ' : '' ?><strong><?= esc($rule['rule_label']) ?></strong>
                                 <span class="ip-recon-desc__meta">(<?= esc($versi[$rule['rule_direction']] ?? $rule['rule_direction']) ?><?= $ip_rule_expense && !empty($rule['expense_category_id']) && isset($categoryNames[(int) $rule['expense_category_id']]) ? ' · ' . esc($categoryNames[(int) $rule['expense_category_id']]) : '' ?>)</span></span>
+                            <?php /* Stesso comando dei movimenti: cestino in un quadrato
+                                     da 30px, con conferma. Il link «Elimina» in
+                                     testo cancellava al primo clic. */ ?>
                             <form method="POST" action="<?= site_url('reconciliation/rules/delete/' . (int) $rule['rule_id']) ?>">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-sm btn-link ip-recon-undo"><?= trans('delete', '', 'Elimina') ?></button>
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete" data-bs-toggle="confirm"
+                                        data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
+                                        data-confirm-body="<?= esc(trans('bank_rule_delete_confirm', '', 'Eliminare la regola? I movimenti già classificati restano come sono.'), 'attr') ?>"
+                                        data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
+                                        title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>">
+                                    <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i><span class="visually-hidden"><?= trans('delete', '', 'Elimina') ?> <?= esc($rule['rule_pattern']) ?></span>
+                                </button>
                             </form>
                         </li>
                     <?php endforeach; ?>

@@ -93,6 +93,7 @@ return array (
   'credit_notes' => 'Note di credito',
   'net_total' => 'Totale imponibile netto',
   'gross_total' => 'Totale lordo (IVA inclusa)',
+  'bank_rule_delete_confirm' => 'Eliminare la regola? I movimenti già classificati restano come sono.',
   'period_totals_label' => 'Totali del periodo',
   'cron_key' => 'CRON Key',
   'cron_notify_email' => 'Email per le notifiche automatiche',

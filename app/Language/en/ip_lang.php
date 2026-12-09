@@ -756,6 +756,7 @@ return array (
   'credit_notes' => 'Credit notes',
   'net_total' => 'Net taxable total',
   'gross_total' => 'Gross total (VAT included)',
+  'bank_rule_delete_confirm' => 'Delete the rule? Movements already classified stay as they are.',
   'period_totals_label' => 'Period totals',
   'of_which_deductible' => 'of which deductible',
   'where_revenue_goes' => 'Where revenue goes',

@@ -54,6 +54,18 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
   font-weight: 500;
 }
 @media (max-width: 580px) { .ip-doc-section__hint { display: none; } }
+/* Conteggio accanto al titolo, come il numero nelle testate degli elenchi:
+   testo semplice, non spinto a destra come un suggerimento. Quello che
+   segue (un pulsante) va a destra da sé con margin-left: auto. */
+.ip-doc-section__count {
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* Sul telefono sparisce come il suggerimento: il numero è già nei riquadri
+   in testa, e accanto al titolo mandava a capo il pulsante della testata. */
+@media (max-width: 580px) { .ip-doc-section__count { display: none; } }
 .ip-doc-section__body { padding: var(--ip-card-body-y) var(--ip-card-pad-x); }
 .ip-doc-section.is-invalid {
   border-color: var(--ip-danger);

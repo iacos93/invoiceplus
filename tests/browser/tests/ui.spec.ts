@@ -90,6 +90,21 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
+        // I riquadri di riepilogo in testa alla pagina sono card: dalla card
+        // che segue stanno a --ip-card-gap (12px). In Riconciliazione la
+        // sezione sotto li toccava, perché la regola copriva solo .card.
+        for (const s of contenuto.querySelectorAll('#content > .ip-summary')) {
+            let dopo = s.nextElementSibling;
+            while (dopo && (dopo.tagName === 'SCRIPT' || !visibile(dopo))) {
+                dopo = dopo.nextElementSibling;
+            }
+
+            const distanza = dopo ? dopo.getBoundingClientRect().top - s.getBoundingClientRect().bottom : 12;
+            if (Math.abs(distanza - 12) > 0.5) {
+                trovati.push(`riepilogo a ${distanza}px dalla card sotto invece di 12: ${nome(dopo as Element)}`);
+            }
+        }
+
         // Le tendine sono campi: 36px come gli altri, 30 le compatte.
         for (const s of contenuto.querySelectorAll('.ip-select__control')) {
             const attesa = s.closest('.ip-select--sm') ? 30 : 36;
