@@ -14,6 +14,10 @@ farebbe una persona, sull'applicazione avviata da `php spark serve`.
 - menu utente che si apre senza spostarsi (un'animazione su `transform` lo
   faceva saltare);
 - barra dei mesi: istruzioni dietro la «i» e pagina ferma al cambio mese;
+- «i» del titolo dopo una navigazione parziale (`stock.spec.ts`): Magazzino,
+  una fattura da caricare, indietro, sempre una «i» sola con il testo della
+  pagina guardata, e la «i» che torna se la testata viene ridisegnata. Serve
+  una spesa con righe da caricare: la mette `tests/fixtures/ci_seed.sql`;
 - impaginazione di tutte le pagine a 1280 e 375px (`ui.spec.ts`): nessuno
   scorrimento orizzontale nei due temi, pulsanti e tendine alle altezze di
   sistema, pulsanti in fila con un campo alti come il campo, pulsanti affiancati

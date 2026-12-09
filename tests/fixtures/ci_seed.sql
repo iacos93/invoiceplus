@@ -274,6 +274,17 @@ VALUES
     (1, CURRENT_DATE - 6, 'SPE-2026-001', 'Fornitore di prova', 1, 50, 11, 61, 0,
      'manual', 1, 1, 1);
 
+-- Seconda spesa con una riga ancora da abbinare: il test del browser
+-- (stock.spec.ts) parte da qui per arrivare a «Carica a magazzino» restando
+-- nella navigazione parziale. Senza una spesa segnata, il link non c'è.
+INSERT INTO ip_expenses
+    (expense_id, expense_date, expense_number, supplier_name, supplier_id,
+     expense_amount, expense_tax, expense_total, expense_paid, expense_source,
+     expense_category_id, company_id, bank_account_id, expense_stock_pending)
+VALUES
+    (2, CURRENT_DATE - 2, 'SPE-2026-002', 'Fornitore di prova', 1, 30, 6.6, 36.6, 0,
+     'manual', 1, 1, 1, 1);
+
 -- Impostazioni con i valori che l'applicazione si aspetta di trovare: le
 -- mancanti hanno gia' un ripiego nel codice, queste no (formato valuta e date,
 -- numerazione, metodo di pagamento predefinito).
