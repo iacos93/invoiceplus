@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\UnitTypeCatalog;
+
 /**
  * UnitModel
  *
@@ -17,20 +19,9 @@ class UnitModel extends IpBaseModel
     protected $returnType       = 'array';
     protected $useTimestamps    = false;
 
-    /**
-     * Categorie di unita' di misura. La chiave e' il valore persistito su
-     * unit_type, l'etichetta e' mostrata nel raggruppamento dei <select>.
-     * "altro" raccoglie le unita' senza tipo (o con tipo non riconosciuto).
-     */
-    public const UNIT_TYPES = [
-        'pezzi'      => 'Pezzi',
-        'peso'       => 'Peso',
-        'lunghezza'  => 'Lunghezza',
-        'superficie' => 'Superficie',
-        'volume'     => 'Volume',
-        'tempo'      => 'Tempo',
-        'altro'      => 'Altro',
-    ];
+    // Le tipologie non sono piu' un elenco scritto qui: stanno in ip_unit_types
+    // (Modelli > Unita' > Tipologie) e le regole dei gruppi sono in
+    // UnitTypeCatalog. unit_type conserva il codice della tipologia.
 
     protected $allowedFields = [
         'unit_name',
@@ -59,47 +50,21 @@ class UnitModel extends IpBaseModel
     }
 
     /**
-     * Etichetta italiana del tipo (codice => etichetta). Per un codice non
-     * valido ritorna "Altro", cosi' le unita' importate senza tipo finiscono
-     * comunque in un gruppo sensato anziche' sparire.
-     */
-    public static function typeLabel(?string $code): string
-    {
-        if ($code === null) {
-            return self::UNIT_TYPES['altro'];
-        }
-
-        return self::UNIT_TYPES[$code] ?? self::UNIT_TYPES['altro'];
-    }
-
-    /**
-     * Unita' raggruppate per tipo, nell'ordine di UNIT_TYPES, pronte per
-     * essere rese come <optgroup> nei <select> delle righe documento.
-     * Ogni gruppo ha 'label' ed 'units' (lista vuota se nessuna unita' di
-     * quel tipo). Le unita' senza tipo o con tipo sconosciuto finiscono in
-     * "altro".
+     * Unita' raggruppate per tipologia, nell'ordine scelto in Modelli >
+     * Unita' > Tipologie, pronte per essere rese come <optgroup> nei <select>
+     * delle righe documento. Ogni gruppo ha 'label' ed 'units' (lista vuota se
+     * nessuna unita' di quella tipologia). Le unita' senza tipo o con un
+     * codice che non esiste piu' finiscono in "Altro".
      *
      * @return array<string, array{label: string, units: array}>
      */
     public function getGroupedByType(): array
     {
-        $groups = [];
-
-        foreach (self::UNIT_TYPES as $code => $label) {
-            $groups[$code] = ['label' => $label, 'units' => []];
-        }
-
-        foreach ($this->orderBy('unit_name', 'ASC')->findAll() as $unit) {
-            $type = $unit['unit_type'] ?? '';
-            if (!isset($groups[$type])) {
-                $type = 'altro';
-            }
-            $groups[$type]['units'][] = $unit;
-        }
-
-        return $groups;
+        return UnitTypeCatalog::group(
+            $this->orderBy('unit_name', 'ASC')->findAll(),
+            (new UnitTypeModel())->labels()
+        );
     }
-
     /**
      * Lista ordinata come nell'originale CI3 (default_order_by).
      */

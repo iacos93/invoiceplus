@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\UnitModel;
+use App\Models\UnitTypeModel;
 
 /**
  * Units controller
@@ -22,10 +23,15 @@ class Units extends BaseController
 
     public function index()
     {
+        // Le tipologie stanno in tabella: le etichette servono alla colonna Tipo.
+        $etichette = (new UnitTypeModel())->labels();
+
         $data = [
-            'units' => $this->unitModel->getAllOrdered(list_per_page(), list_page('ip_units')),
-            'pager' => $this->unitModel->pager,
-            'group' => 'ip_units',
+            'units'       => $this->unitModel->getAllOrdered(list_per_page(), list_page('ip_units')),
+            'pager'       => $this->unitModel->pager,
+            'group'       => 'ip_units',
+            'unit_types'  => $etichette,
+            'type_labels' => $etichette,
         ];
 
         return view('units/index', $data);
@@ -70,7 +76,7 @@ class Units extends BaseController
                 'unit_id'     => $id,
                 'errors'      => $this->unitModel->errors(),
                 'model'       => $this->unitModel,
-                'unit_types' => UnitModel::UNIT_TYPES,
+                'unit_types'  => (new UnitTypeModel())->labels(),
             ];
 
             return view('units/form', $data);
@@ -86,7 +92,7 @@ class Units extends BaseController
             'unit_id'     => $id,
             'errors'      => [],
             'model'       => $this->unitModel,
-            'unit_types'  => UnitModel::UNIT_TYPES,
+            'unit_types'  => (new UnitTypeModel())->labels(),
         ];
 
         return view('units/form', $data);

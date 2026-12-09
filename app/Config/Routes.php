@@ -82,6 +82,16 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('units/form', 'Units::form');
     $routes->post('units/delete/(:num)', 'Units::delete/$1');
 
+    // --- Tipologie delle unita' di misura (Pezzi, Peso, Lunghezza, ...) ---
+    // Il codice della tipologia non si modifica: le unita' lo citano in
+    // ip_units.unit_type, quindi il form cambia il nome e la posizione.
+    $routes->get('unit_types', 'UnitTypes::index');
+    $routes->get('unit_types/form/(:num)', 'UnitTypes::form/$1');
+    $routes->get('unit_types/form', 'UnitTypes::form');
+    $routes->post('unit_types/form/(:num)', 'UnitTypes::form/$1');
+    $routes->post('unit_types/form', 'UnitTypes::form');
+    $routes->post('unit_types/delete/(:num)', 'UnitTypes::delete/$1');
+
     // --- Modulo: families (porting da CI3) ---
     $routes->get('families', 'Families::index');
     $routes->get('families/form/(:num)', 'Families::form/$1');

@@ -3,7 +3,9 @@
 
 <?php
 $this->setVar('pageTitle', trans('units'));
-$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('units/form') . '">'
+$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('unit_types') . '">'
+         . '<i class="fa fa-solid fa-tags" aria-hidden="true"></i> ' . esc(trans('unit_types', '', 'Tipologie di unità')) . '</a> '
+         . '<a class="btn btn-sm btn-primary" href="' . site_url('units/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('units'), 'actions' => $actions]) ?>
@@ -40,7 +42,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('units/form') .
                 <tr>
                     <td data-label="<?= esc(trans('unit_name')) ?>"><?= esc($unit['unit_name']) ?></td>
                     <td data-label="<?= esc(trans('unit_name_plrl')) ?>"><?= esc($unit['unit_name_plrl']) ?></td>
-                    <td data-label="<?= esc(trans('unit_type', '', 'Tipo')) ?>"><?= esc(\App\Models\UnitModel::typeLabel($unit['unit_type'] ?? null)) ?></td>
+                    <td data-label="<?= esc(trans('unit_type', '', 'Tipo')) ?>"><?= esc($type_labels[$unit['unit_type'] ?? ''] ?? $type_labels['altro']) ?></td>
                     <td data-label="<?= esc(trans('options')) ?>">
                         <div class="options btn-group">
                             <button type="button" class="btn btn-secondary btn-sm dropdown-toggle"

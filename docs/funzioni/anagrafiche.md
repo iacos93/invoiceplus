@@ -42,6 +42,13 @@ l'export CSV e l'import.
   prodotto e poi modificare la riga senza toccare l'anagrafica.
 - **Famiglie**: raggruppamento dei prodotti, usato nei filtri e nelle liste.
 - **Unità di misura**: quelle selezionabili nelle righe dei documenti.
+- **Tipologie di unità** (Modelli > Unità > Tipologie): i gruppi in cui le
+  unità si dividono nei menu (Pezzi, Peso, Lunghezza, Superficie, Volume,
+  Tempo). Si creano, si rinominano e si mettono in ordine; «Altro» raccoglie
+  le unità senza tipologia e resta sempre in fondo. Una tipologia usata da
+  almeno un'unità non si elimina: prima si cambia la tipologia di quelle
+  unità. Il codice interno non cambia mai, nemmeno rinominando, perché è
+  quello che le unità ricordano.
 
 ## Attività e progetti
 
