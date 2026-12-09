@@ -82,7 +82,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
         <?php if ($pending !== []): ?>
             <div class="ip-stock-block">
                 <span class="ip-table-card-label" id="stock-pending-title"><?= esc(trans('stock_pending_card', '', 'Fatture fornitori con righe da caricare')) ?></span>
-                <span class="badge text-bg-secondary"><?= count($pending) ?></span>
+                <span class="badge text-bg-secondary"><?= (int) $pager->getTotal('stock_pending') ?></span>
             </div>
             <p class="ip-field-help" data-info-tip-for="stock-pending-title"><?= esc(trans('stock_pending_help', '', 'Righe nuove che nessun abbinamento riconosce: abbinale a un prodotto o segnale «Non caricare».')) ?></p>
             <div class="table-responsive">
@@ -112,6 +112,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
                     </tbody>
                 </table>
             </div>
+            <?= $this->include('layout/pager_footer', ['group' => 'stock_pending']) ?>
         <?php endif; ?>
 
         <?php if ($products !== []): ?>

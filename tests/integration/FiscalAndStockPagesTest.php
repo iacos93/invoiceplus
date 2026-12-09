@@ -490,6 +490,31 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertStringContainsString('LIPE', (string) $this->withSession($session)->get('/vat?year=2026')->response()->getBody());
     }
 
+    /**
+     * L'elenco «fatture con righe da caricare» non si ferma alle prime venti:
+     * si pagina come gli altri elenchi, e le pagine successive mostrano le
+     * fatture che la prima non contiene.
+     */
+    public function testElencoDaCaricareSiPaginaSenzaTaglioAVenti(): void
+    {
+        for ($i = 1; $i <= 22; $i++) {
+            $this->testDb->table('ip_expenses')->insert([
+                'company_id' => 1, 'supplier_name' => 'Collaudo Pending', 'expense_date' => sprintf('2031-06-%02d', $i),
+                'expense_number' => 'P-' . $i, 'expense_amount' => 10, 'expense_tax' => 0, 'expense_total' => 10,
+                'expense_paid' => 0, 'expense_stock_pending' => 1,
+            ]);
+        }
+
+        $prima = $this->pagina('/stock?per_page=15');
+        $this->assertStringContainsString('Collaudo Pending P-22', $prima);
+        $this->assertStringContainsString('Collaudo Pending P-8', $prima);
+        $this->assertStringNotContainsString('Collaudo Pending P-7<', $prima, 'la prima pagina ha quindici righe');
+
+        $seconda = $this->pagina('/stock?per_page=15&page_stock_pending=2');
+        $this->assertStringContainsString('Collaudo Pending P-7', $seconda);
+        $this->assertStringContainsString('Collaudo Pending P-1', $seconda, 'la fattura più vecchia è nell\'ultima pagina');
+    }
+
     private function pagina(string $url): string
     {
         return (string) $this->withSession($this->sessione())->get($url)->response()->getBody();

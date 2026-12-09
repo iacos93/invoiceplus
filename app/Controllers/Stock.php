@@ -45,11 +45,14 @@ class Stock extends BaseController
             ];
         }
 
-        $pending = (new \App\Models\ExpenseModel())->scopeToCompany()
+        // Elenco paginato come gli altri: il conteggio in testata è quello del
+        // totale, non delle righe in pagina, altrimenti si fermava a venti.
+        $pendingModel = (new \App\Models\ExpenseModel())->scopeToCompany()
             ->select('expense_id, expense_date, expense_number, supplier_name, expense_stock_pending')
             ->where('expense_stock_pending >', 0)
-            ->orderBy('expense_date', 'DESC')
-            ->findAll(20);
+            ->orderBy('expense_date', 'DESC');
+        $pending      = $pendingModel->paginate(list_per_page(), 'stock_pending', list_page('stock_pending'));
+        $pendingPager = $pendingModel->pager;
 
         // Il taglio «Sotto scorta» è un filtro della testata, come negli altri
         // elenchi: le righe sono già in memoria, quindi si tagliano qui.
@@ -59,7 +62,7 @@ class Stock extends BaseController
             $rows = array_values(array_filter($rows, static fn(array $row): bool => (bool) $row['low']));
         }
 
-        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending, 'stato' => $stato]);
+        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending, 'pager' => $pendingPager, 'stato' => $stato]);
     }
 
     public function view(int $productId)
