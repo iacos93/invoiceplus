@@ -175,8 +175,14 @@ foreach ($upcoming as $event) {
                 ['label' => trans('overdue', '', 'Scaduto'), 'value' => $overdue_total > 0 ? format_currency($overdue_total) : null, 'tone' => 'danger'],
             ]]) ?>
 
+            <?php
+            // Il piè con pager e righe per pagina chiude l'ultima card della
+            // pagina: le fasce sono pezzi di un solo elenco paginato.
+            $pageBuckets = array_keys(array_filter($buckets, static fn (array $b): bool => $b['events'] !== []));
+            $lastBucket  = end($pageBuckets);
+            ?>
             <?php foreach ($buckets as $bucketKey => $bucket): ?>
-                <?php if ($bucket['count'] === 0) { continue; } ?>
+                <?php if ($bucket['events'] === []) { continue; } ?>
                 <div class="card ip-table-card ip-schedule-bucket ip-schedule-bucket--<?= esc($bucket['class']) ?>">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
@@ -272,6 +278,9 @@ foreach ($upcoming as $event) {
                             </tbody>
                         </table>
                     </div>
+                    <?php if ($bucketKey === $lastBucket): ?>
+                        <?= $this->include('layout/pager_footer', ['group' => $group ?? 'ip_calendar']) ?>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>

@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.36.1] — 2026-12-09
+
+### Modificato
+- **Scadenze, vista Elenco: a pagine.** L'elenco stampava tutte le scadenze aperte in una volta; ora mostra una pagina per volta, con «Righe per pagina» e il pager in fondo all'ultima fascia, come le altre liste. Riepilogo in testa, numero e totale di ogni fascia contano sempre tutte le scadenze, e una pagina a cavallo di due fasce mostra il pezzo di ciascuna.
+
 ## [v0.36.0] — 2026-12-09
 
 ### Aggiunto

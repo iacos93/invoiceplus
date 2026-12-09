@@ -107,4 +107,66 @@ final class CalendarAgingTest extends CIUnitTestCase
         $this->assertCount(3, $servizio->filterByType($eventi, ''));
         $this->assertCount(3, $servizio->filterByType($eventi, 'qualcosa'));
     }
+
+    /**
+     * Fasce da 3, 2, 0 e 4 righe (9 in tutto), con le date che le fanno
+     * cadere ciascuna nella sua: oggi è il 2 dicembre 2026.
+     */
+    private function fasceDiProva(): array
+    {
+        $eventi = [];
+        foreach (['2026-11-01', '2026-11-02', '2026-11-03', '2026-12-03', '2026-12-04',
+                  '2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04'] as $i => $data) {
+            $eventi[] = ['id' => $i + 1] + $this->evento($data, 10.0);
+        }
+
+        return (new CalendarService())->agingBuckets($eventi, '2026-12-02');
+    }
+
+    private function idPerFascia(array $fasce): array
+    {
+        return array_map(static fn (array $f): array => array_column($f['events'], 'id'), $fasce);
+    }
+
+    public function testLaPaginaTagliaLeRigheNellOrdineDelleFasce(): void
+    {
+        $servizio = new CalendarService();
+        $fasce    = $this->fasceDiProva();
+
+        // Pagina 1 da 4: tutte le scadute e la prima della settimana.
+        $this->assertSame(
+            ['overdue' => [1, 2, 3], 'week' => [4], 'month' => [], 'later' => []],
+            $this->idPerFascia($servizio->pageBuckets($fasce, 1, 4))
+        );
+        // Pagina 2: la seconda della settimana, poi salta la fascia vuota.
+        $this->assertSame(
+            ['overdue' => [], 'week' => [5], 'month' => [], 'later' => [6, 7, 8]],
+            $this->idPerFascia($servizio->pageBuckets($fasce, 2, 4))
+        );
+        // Ultima pagina corta, e oltre la fine nessuna riga.
+        $this->assertSame([9], $this->idPerFascia($servizio->pageBuckets($fasce, 3, 4))['later']);
+        $this->assertSame([], array_merge(...array_values($this->idPerFascia($servizio->pageBuckets($fasce, 4, 4)))));
+    }
+
+    public function testLaPaginaNonCambiaConteggiETotaliDelleFasce(): void
+    {
+        $fasce  = $this->fasceDiProva();
+        $pagina = (new CalendarService())->pageBuckets($fasce, 1, 4);
+
+        // L'intestazione di ogni fascia parla di tutte le sue scadenze, non
+        // del pezzo che la pagina mostra.
+        $this->assertSame(4, $pagina['later']['count']);
+        $this->assertSame(40.0, $pagina['later']['total']);
+        $this->assertSame(2, $pagina['week']['count']);
+    }
+
+    public function testValoriFuoriScalaNonRomponoLaPagina(): void
+    {
+        $servizio = new CalendarService();
+        $fasce    = $this->fasceDiProva();
+
+        // Pagina 0 o negativa vale la prima; righe per pagina 0 vale una.
+        $this->assertSame([1, 2, 3], $this->idPerFascia($servizio->pageBuckets($fasce, 0, 4))['overdue']);
+        $this->assertSame([1], $this->idPerFascia($servizio->pageBuckets($fasce, 1, 0))['overdue']);
+    }
 }

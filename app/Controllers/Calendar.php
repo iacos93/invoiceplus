@@ -17,6 +17,9 @@ use App\Services\FinanceService;
  */
 class Calendar extends BaseController
 {
+    /** Gruppo di paginazione dell'elenco scadenze (parametro page_ip_calendar). */
+    private const LIST_GROUP = 'ip_calendar';
+
     public function index(?int $year = null, ?int $month = null)
     {
         // Un mese nell'indirizzo (calendar/2026/12) è una richiesta della
@@ -58,6 +61,7 @@ class Calendar extends BaseController
         $summary    = ['open' => 0, 'receivable' => 0.0, 'overdue' => 0.0];
         $typeCounts = [];
         $type       = '';
+        $pager      = null;
 
         if ($viewMode === 'mese') {
             // Griglia e riepilogo del mese nascono dallo stesso elenco, letto
@@ -103,6 +107,14 @@ class Calendar extends BaseController
 
             $buckets = $calendar->agingBuckets($calendar->filterByType($all, $type), $today->format('Y-m-d'));
             $summary = $calendar->agingSummary($buckets);
+
+            // Riepilogo e fasce sopra contano tutte le scadenze; la pagina
+            // taglia solo le righe mostrate (pageBuckets).
+            $perPage = list_per_page();
+            $page    = list_page(self::LIST_GROUP);
+            $pager   = service('pager');
+            $pager->store(self::LIST_GROUP, $page, $perPage, $summary['open']);
+            $buckets = $calendar->pageBuckets($buckets, $page, $perPage);
         }
 
         $feedToken = decrypt_secret((string) get_setting('calendar_feed_token', ''));
@@ -128,6 +140,8 @@ class Calendar extends BaseController
             'summary'     => $summary,
             'type_counts' => $typeCounts,
             'type_filter' => $type,
+            'pager'       => $pager,
+            'group'       => self::LIST_GROUP,
             'feed_url'    => $feedToken ? site_url('calendar/feed/' . $feedToken) : null,
             // Link "aggiungi con un click" per i client di calendario più
             // diffusi. Nessuno di questi fa nulla di diverso dal copiare

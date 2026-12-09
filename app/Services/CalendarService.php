@@ -176,6 +176,42 @@ class CalendarService
     }
 
     /**
+     * Una pagina dell'elenco, tagliata sulla sequenza delle righe nell'ordine
+     * delle fasce. Si pagina dopo aver diviso: conteggio e totale di ogni
+     * fascia restano quelli di tutte le sue scadenze, e una pagina a cavallo
+     * di due fasce mostra il pezzo di ciascuna. Le fasce senza righe in
+     * questa pagina restano con `events` vuoto, e la vista le salta.
+     *
+     * Prima l'elenco stampava tutte le scadenze aperte in una volta: con
+     * qualche centinaio di fatture la pagina si allungava senza fine.
+     *
+     * @param array<string, array{events: list<array<string, mixed>>, total: float, count: int}> $buckets
+     *
+     * @return array<string, array{events: list<array<string, mixed>>, total: float, count: int}>
+     */
+    public function pageBuckets(array $buckets, int $page, int $perPage): array
+    {
+        $perPage = max(1, $perPage);
+        $first   = (max(1, $page) - 1) * $perPage;
+        $last    = $first + $perPage;
+        $offset  = 0;
+
+        foreach ($buckets as $key => $bucket) {
+            $size = count($bucket['events']);
+            $from = max(0, $first - $offset);
+            $to   = min($size, $last - $offset);
+
+            $buckets[$key]['events'] = $to > $from
+                ? array_slice($bucket['events'], $from, $to - $from)
+                : [];
+
+            $offset += $size;
+        }
+
+        return $buckets;
+    }
+
+    /**
      * I numeri in testa all'elenco: quante scadenze aperte, quanto c'è da
      * incassare e quanto di quel credito è già scaduto.
      *
