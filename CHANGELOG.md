@@ -41,7 +41,8 @@ Le regole per scrivere le voci e preparare una release sono in
 - **Riconciliazione: regole per i movimenti senza documento.** Commissioni, F24, stipendi si chiudono con un'etichetta, a mano o con una regola («parola nella causale» + verso) applicata all'import e subito ai movimenti aperti. Un movimento che cita un documento non viene mai classificato da una regola.
 
 ### Modificato
-- **Magazzino: «Nuovo prodotto» nella testata.** Il pulsante per creare un prodotto sta in alto a destra, come «Nuova fattura» nelle fatture, e non più dentro lo stato vuoto della lista.
+- **Magazzino: «Non caricare» vale per tutte le fatture del fornitore.** Un abbinamento o un «Non caricare» aggiorna anche le altre fatture dello stesso fornitore ancora in elenco: prima restavano con righe già scartate, e cliccando «Non caricare» la fattura usciva senza scartare nulla. Una migrazione rifà il conteggio delle fatture già salvate, dall'XML in archivio.
+- **Magazzino: «Nuovo prodotto» nella testata.** Il pulsante per creare un prodotto sta in alto a destra, come «Nuova fattura» nelle fatture, e resta anche nello stato vuoto della lista, dove serve per primo.
 - **Focus dei campi senza alone.** Campi, selettori e ricerca mostrano il focus solo con il bordo blu (rosso o verde se il valore non è valido o è valido), con un filo interno di 1px nel tema chiaro e nessuna ombra esterna. Il tema scuro non ha il filo interno.
 - **Menu dell'anno senza il lampo blu.** Premendo una voce del menu dell'anno la pressione resta sulla tinta della selezione, come il resto della barra, invece di passare al blu pieno di Bootstrap.
 - **Magazzino: titolo e riga vuota.** Il titolo «Fatture fornitori con righe da caricare» prende il colore della testata. Sotto i 576px la riga «nessun prodotto» non ha più due fili e il testo in grassetto; nel tema scuro la data e il conteggio delle righe da caricare sono leggibili.

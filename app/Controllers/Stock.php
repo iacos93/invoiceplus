@@ -177,6 +177,7 @@ class Stock extends BaseController
         $ok    = $this->saveInTransaction(function () use ($expense, $lines, $plan, $input, $date, $loader, &$count): void {
             $this->applyReceive($expense, $lines, $plan, $input, $date, $loader, $count);
             $loader->refreshPending($expense, $lines);
+            $loader->refreshSupplierPending($expense);
         });
 
         if (!$ok) {

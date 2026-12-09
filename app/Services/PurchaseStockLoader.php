@@ -172,6 +172,7 @@ class PurchaseStockLoader
         }
 
         $this->refreshPending($expense, $lines);
+        $this->refreshSupplierPending($expense);
 
         if ((int) ($expense['supplier_id'] ?? 0) === 0
             && !(new \App\Models\ExpenseModel())->skipValidation(true)->update((int) $expense['expense_id'], ['expense_stock_pending' => null])) {
@@ -179,6 +180,44 @@ class PurchaseStockLoader
         }
 
         return $count;
+    }
+
+    /**
+     * Ricalcola le altre fatture dello stesso fornitore ancora segnate da
+     * abbinare. Un collegamento scritto su una fattura vale anche per le altre,
+     * ma il loro conteggio sta sulla propria riga e non si aggiornava: l'elenco
+     * restava con fatture già scartate, e «Non caricare» non trovava più nulla
+     * da scartare. Le fatture senza XML in archivio restano come sono.
+     *
+     * @param array<string, mixed> $expense la spesa appena salvata: già ricalcolata dal chiamante
+     */
+    public function refreshSupplierPending(array $expense): void
+    {
+        $supplierId = (int) ($expense['supplier_id'] ?? 0);
+
+        if ($supplierId <= 0) {
+            return;
+        }
+
+        $altre = db_connect()->table('ip_expenses')
+            ->select('expense_id, supplier_id')
+            ->where('supplier_id', $supplierId)
+            ->where('company_id', $expense['company_id'] ?? null)
+            ->where('expense_stock_pending >', 0)
+            ->where('expense_id !=', (int) $expense['expense_id'])
+            ->get()->getResultArray();
+
+        $store = new \App\Libraries\FatturaXmlStore();
+        $xml   = new \App\Libraries\FatturaXml();
+
+        foreach ($altre as $altra) {
+            $contenuto = $store->get((int) $altra['expense_id']);
+            $righe     = $contenuto === null ? [] : ($xml->parseIssued($contenuto)['lines'] ?? []);
+
+            if ($righe !== []) {
+                $this->refreshPending($altra, $righe);
+            }
+        }
     }
 
     public function remember(array $expense, string $key, int $productId, float $factor = 1.0): void

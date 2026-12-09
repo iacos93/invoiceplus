@@ -77,6 +77,24 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         parent::tearDown();
     }
 
+    /**
+     * Il «Non caricare» vale per tutto il fornitore: la fattura successiva con
+     * la stessa riga non deve restare nell'elenco da caricare con una riga già
+     * scartata, altrimenti il pulsante non ha più nulla da scartare.
+     */
+    public function testNonCaricareAggiornaLaFatturaDelloStessoFornitore(): void
+    {
+        $prima   = $this->importa('ACQ-20');
+        $seconda = $this->importa('ACQ-21');
+        $this->assertSame(1, $this->pendenti($seconda['expense_id']));
+
+        $spesa = (array) $this->testDb->table('ip_expenses')->where('expense_id', $prima['expense_id'])->get()->getRowArray();
+        $righe = (new \App\Libraries\FatturaXml())->parseIssued($this->xml('ACQ-20'))['lines'];
+        $this->assertSame(1, (new PurchaseStockLoader())->dismissUnknown($spesa, $righe));
+
+        $this->assertSame(0, $this->pendenti($seconda['expense_id']), 'la seconda fattura non resta da caricare con una riga già scartata');
+    }
+
     public function testLaSecondaFatturaDelFornitoreSiCaricaDaSola(): void
     {
         $prima = $this->importa('ACQ-1');

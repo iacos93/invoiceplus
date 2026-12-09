@@ -57,6 +57,8 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
                         'message'   => $emptyMessage,
                         'filters'   => $filtriAttivi,
                         'clear_url' => site_url('stock'),
+                        'cta_url'   => $products === [] && $stato === '' ? site_url('products/form') : '',
+                        'cta_label' => $products === [] && $stato === '' ? trans('new_product', '', 'Nuovo prodotto') : '',
                     ]) ?>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
