@@ -1783,15 +1783,14 @@ select.form-control:hover,
 select.form-select:hover {
   border-color: var(--ip-border-hover);
 }
-/* Focus coerente a tutta l'app, lo stesso del filtro nella barra in alto:
-   bordo primary, anello a contatto e ombra di sollevamento (vedi
-   --ip-field-focus-lift). Sostituisce anche l'alone di Bootstrap. */
+/* Focus dei campi: solo il bordo primary, senza ombra né alone. Sostituisce
+   anche l'alone di Bootstrap, che resta spento. */
 .form-control:focus,
 select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */
@@ -1837,7 +1836,7 @@ select.form-select.is-invalid { border-color: var(--ip-danger); }
 select.form-control.is-invalid:focus,
 select.form-select.is-invalid:focus {
   border-color: var(--ip-danger);
-  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 .form-control.is-valid,
 select.form-control.is-valid,
@@ -1846,7 +1845,7 @@ select.form-select.is-valid { border-color: var(--ip-success); }
 select.form-control.is-valid:focus,
 select.form-select.is-valid:focus {
   border-color: var(--ip-success);
-  box-shadow: 0 0 0 2px var(--ip-success), var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 /* Placeholder grigio coerente con BS5 */
 .form-control::placeholder { color: var(--ip-text-muted); opacity: 1; }
@@ -2348,7 +2347,7 @@ input[type="radio"]:disabled {
 .ip-select.is-open .ip-select__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 .ip-select__control:disabled {
   background-color: var(--ip-bg);
@@ -2424,7 +2423,7 @@ input[type="radio"]:disabled {
 .ip-select-panel__input:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 .ip-select-panel__list {
   max-height: 260px;
@@ -2657,7 +2656,7 @@ input[type="radio"]:disabled {
 .ip-file.is-focused .ip-file__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 .ip-file__control:disabled {
   background-color: var(--ip-bg);
@@ -3726,7 +3725,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-table-card-search.ip-live-search input.form-control:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 
 /* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti
@@ -5617,7 +5616,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 .ip-auth-form-box .form-control.is-invalid:focus {
   outline: none;
-  box-shadow: 0 0 0 2px var(--ip-danger), var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 /* Campo codice di recupero: la cifra stampata in mono, come gli importi. */
 .ip-auth-form-box .form-control.is-mono {
@@ -10819,16 +10818,15 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }
 .ip-global-search__input:focus {
   outline: none;
-  /* Focus coerente col resto dell'app: bordo primary + anello, non il
-     vermiglio di default di un token --ip-accent mai definito. */
+  /* Solo il bordo primary, come tutti i campi: nessuna ombra. */
   border-color: var(--ip-primary);
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
-/* Focus catturato sul wrapper (click sull'icona/risultati): solleva la pill
-   anche quando il fuoco finisce sull'input figlio, non solo sull'input stesso. */
+/* Focus catturato sul wrapper (click sull'icona/risultati): il bordo resta
+   primary anche quando il fuoco finisce sull'input figlio. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: var(--ip-field-focus-lift);
+  box-shadow: none;
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché
