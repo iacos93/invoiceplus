@@ -274,27 +274,11 @@ class Stock extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $loader = new PurchaseStockLoader();
-        $xml    = (new \App\Libraries\FatturaXmlStore())->get($expenseId);
-        $lines  = $xml === null ? [] : ((new \App\Libraries\FatturaXml())->parseIssued($xml)['lines'] ?? []);
-        $plan   = StockReceiving::plan($lines, (new SupplierProductLinkModel())->forSupplier((int) ($expense['supplier_id'] ?? 0)), $loader->loadedLines($expenseId));
-        $count  = 0;
-
-        $ok = $this->saveInTransaction(function () use ($expense, $plan, $lines, $loader, &$count): void {
-            foreach ($plan as $row) {
-                if ($row['status'] === StockReceiving::STATUS_UNKNOWN) {
-                    $loader->remember($expense, $row['key'], 0);
-                    $count++;
-                }
-            }
-            $loader->refreshPending($expense, $lines);
-
-            // Senza fornitore l'abbinamento non si può ricordare e il
-            // conteggio tornerebbe uguale: si azzera direttamente.
-            if ((int) ($expense['supplier_id'] ?? 0) === 0
-                && !(new \App\Models\ExpenseModel())->skipValidation(true)->update((int) $expense['expense_id'], ['expense_stock_pending' => null])) {
-                throw new \RuntimeException('righe da caricare non annotate');
-            }
+        $xml   = (new \App\Libraries\FatturaXmlStore())->get($expenseId);
+        $lines = $xml === null ? [] : ((new \App\Libraries\FatturaXml())->parseIssued($xml)['lines'] ?? []);
+        $count = 0;
+        $ok    = $this->saveInTransaction(function () use ($expense, $lines, &$count): void {
+            $count = (new PurchaseStockLoader())->dismissUnknown($expense, $lines);
         });
 
         session()->setFlashdata(

@@ -123,6 +123,22 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $this->assertSame(0, $this->pendenti($seconda['expense_id']), 'la riga segnata non si ripropone sulla fattura dopo');
     }
 
+    public function testNonCaricareSullaFatturaIntera(): void
+    {
+        $prima = $this->importa('ACQ-7');
+        $spesa = (array) $this->testDb->table('ip_expenses')->where('expense_id', $prima['expense_id'])->get()->getRowArray();
+        $righe = (new \App\Libraries\FatturaXml())->parseIssued($this->xml('ACQ-7'))['lines'];
+        $this->assertSame(1, $this->pendenti($prima['expense_id']));
+
+        $this->assertSame(1, (new PurchaseStockLoader())->dismissUnknown($spesa, $righe));
+        $this->assertSame(0, $this->pendenti($prima['expense_id']), 'la fattura esce dall\'elenco');
+        $this->assertSame(0, $this->testDb->table('ip_stock_movements')->where('expense_id', $prima['expense_id'])->countAllResults(), 'non carica nulla');
+        $this->assertSame(0, (new PurchaseStockLoader())->dismissUnknown($spesa, $righe), 'il secondo giro non trova più righe');
+
+        $seconda = $this->importa('ACQ-8');
+        $this->assertSame(0, $this->pendenti($seconda['expense_id']), 'la riga scartata non si ripropone sulla fattura dopo');
+    }
+
     public function testLaNotaDiCreditoScaricaLaMerceResa(): void
     {
         $fattura = $this->importa('ACQ-5');

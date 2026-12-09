@@ -150,6 +150,37 @@ class PurchaseStockLoader
         }
     }
 
+    /**
+     * «Non caricare» sull'intera fattura: ricorda come ignorate le righe ancora
+     * da abbinare e ricalcola il conteggio. Torna le righe segnate. Senza
+     * fornitore l'abbinamento non si può ricordare e il conteggio tornerebbe
+     * uguale: si azzera direttamente. Da chiamare in una transazione.
+     *
+     * @param array<string, mixed>       $expense
+     * @param list<array<string, mixed>> $lines
+     */
+    public function dismissUnknown(array $expense, array $lines): int
+    {
+        $plan  = StockReceiving::plan($lines, $this->links->forSupplier((int) ($expense['supplier_id'] ?? 0)), $this->loadedLines((int) $expense['expense_id']));
+        $count = 0;
+
+        foreach ($plan as $row) {
+            if ($row['status'] === StockReceiving::STATUS_UNKNOWN) {
+                $this->remember($expense, $row['key'], 0);
+                $count++;
+            }
+        }
+
+        $this->refreshPending($expense, $lines);
+
+        if ((int) ($expense['supplier_id'] ?? 0) === 0
+            && !(new \App\Models\ExpenseModel())->skipValidation(true)->update((int) $expense['expense_id'], ['expense_stock_pending' => null])) {
+            throw new \RuntimeException('righe da caricare non annotate');
+        }
+
+        return $count;
+    }
+
     public function remember(array $expense, string $key, int $productId, float $factor = 1.0): void
     {
         $supplierId = (int) ($expense['supplier_id'] ?? 0);
