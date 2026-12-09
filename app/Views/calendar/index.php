@@ -177,7 +177,7 @@ foreach ($upcoming as $event) {
 
             <?php foreach ($buckets as $bucketKey => $bucket): ?>
                 <?php if ($bucket['count'] === 0) { continue; } ?>
-                <div class="card ip-table-card mb-3 ip-schedule-bucket ip-schedule-bucket--<?= esc($bucket['class']) ?>">
+                <div class="card ip-table-card ip-schedule-bucket ip-schedule-bucket--<?= esc($bucket['class']) ?>">
                     <div class="card-header ip-table-card-header">
                         <div class="ip-table-card-title">
                             <span class="ip-table-card-label"><?= esc(trans('schedule_' . $bucketKey, '', $bucket['label'])) ?></span>
@@ -186,14 +186,24 @@ foreach ($upcoming as $event) {
                         <span class="ip-schedule-bucket-total"><?= format_currency($bucket['total']) ?></span>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-hover ip-table-card-collapse">
+                        <?php /* Larghezze fisse e uguali in ogni fascia: con la larghezza
+                                 automatica ogni card misurava le sue colonne, e Saldo e
+                                 Opzioni cadevano in un punto diverso a ogni fascia. */ ?>
+                        <table class="table table-hover ip-table-card-collapse ip-schedule-table">
+                            <colgroup>
+                                <col class="ip-schedule-table__date">
+                                <col class="ip-schedule-table__type">
+                                <col>
+                                <col class="ip-schedule-table__amount">
+                                <col class="ip-schedule-table__actions">
+                            </colgroup>
                             <thead>
                             <tr>
                                 <th scope="col"><?= trans('due_date', '', 'Scadenza') ?></th>
                                 <th scope="col"><?= trans('type', '', 'Tipo') ?></th>
                                 <th scope="col"><?= trans('description', '', 'Descrizione') ?></th>
                                 <th scope="col" class="amount"><?= trans('balance', '', 'Saldo') ?></th>
-                                <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
+                                <th scope="col" class="ip-schedule-actions-head"><?= trans('options', '', 'Opzioni') ?></th>
                             </tr>
                             </thead>
                             <tbody>
@@ -229,18 +239,31 @@ foreach ($upcoming as $event) {
                                         <?php endif; ?>
                                     </td>
                                     <td data-label="<?= esc(trans('options', '', 'Opzioni'), 'attr') ?>">
-                                        <div class="btn-group btn-group-sm">
+                                        <?php
+                                        // Comandi a icona: «Inserisci pagamento» ripetuto per esteso
+                                        // su ogni riga occupava un terzo della tabella. Il nome
+                                        // resta nel titolo e, con la riga a cui si riferisce, per
+                                        // i lettori di schermo. Non sono un .btn-group: incassare e
+                                        // sollecitare sono due comandi distinti.
+                                        $rowName = esc($event['title']);
+                                        ?>
+                                        <div class="ip-schedule-actions">
                                             <?php if ($event['type'] === 'invoice'): ?>
-                                                <a class="btn btn-secondary" href="<?= site_url('payments/form?invoice_id=' . (int) $event['invoice_id']) ?>">
-                                                    <i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i> <?= trans('enter_payment', '', 'Incassa') ?>
+                                                <?php $payLabel = trans('enter_payment', '', 'Incassa'); ?>
+                                                <a class="btn btn-sm btn-secondary" href="<?= site_url('payments/form?invoice_id=' . (int) $event['invoice_id']) ?>" title="<?= esc($payLabel, 'attr') ?>">
+                                                    <i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i><span class="visually-hidden"><?= esc($payLabel) ?>: <?= $rowName ?></span>
                                                 </a>
                                                 <?php if (!empty($event['can_remind'])): ?>
-                                                    <a class="btn btn-secondary" href="<?= site_url('mailer/invoice/' . (int) $event['invoice_id']) ?>">
-                                                        <i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <?= trans('send_email', '', 'Sollecita') ?>
+                                                    <?php $remindLabel = trans('send_email', '', 'Sollecita'); ?>
+                                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('mailer/invoice/' . (int) $event['invoice_id']) ?>" title="<?= esc($remindLabel, 'attr') ?>">
+                                                        <i class="fa fa-solid fa-envelope" aria-hidden="true"></i><span class="visually-hidden"><?= esc($remindLabel) ?>: <?= $rowName ?></span>
                                                     </a>
                                                 <?php endif; ?>
                                             <?php else: ?>
-                                                <a class="btn btn-secondary" href="<?= esc($event['url'], 'attr') ?>"><?= trans('open_deadline', '', 'Apri') ?></a>
+                                                <?php $openLabel = trans('open_deadline', '', 'Apri'); ?>
+                                                <a class="btn btn-sm btn-secondary" href="<?= esc($event['url'], 'attr') ?>" title="<?= esc($openLabel, 'attr') ?>">
+                                                    <i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i><span class="visually-hidden"><?= esc($openLabel) ?>: <?= $rowName ?></span>
+                                                </a>
                                             <?php endif; ?>
                                         </div>
                                     </td>

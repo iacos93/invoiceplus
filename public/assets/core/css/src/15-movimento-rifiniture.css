@@ -1807,9 +1807,41 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
   display: inline-flex;
   width: auto;
   max-width: 100%;
-  margin-bottom: var(--ip-space-6);
+  /* Nessun margine: sta nella griglia dell'elenco, il cui gap è già la
+     distanza fra le card. Il margine lo sommava, 24px contro i 12 sotto. */
+  margin-bottom: 0;
+  justify-self: start;
 }
 .ip-schedule-filter .btn { flex: 0 0 auto; }
+/* Colonne dell'elenco Scadenze, uguali in ogni fascia (vedi la vista). La
+   descrizione prende il resto; Opzioni basta per due quadrati affiancati. */
+.ip-schedule-table { table-layout: fixed; }
+.ip-schedule-table__date    { width: 150px; }
+.ip-schedule-table__type    { width: 110px; }
+.ip-schedule-table__amount  { width: 190px; }
+.ip-schedule-table__actions { width: calc(2 * var(--ip-control-h-sm) + var(--ip-space-3) + 2 * var(--ip-card-pad-x)); }
+.ip-schedule-table td { overflow-wrap: anywhere; }
+.ip-schedule-table .ip-schedule-actions-head { text-align: right; }
+.ip-schedule-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ip-space-3);
+}
+#main-content .ip-schedule-actions > .btn {
+  width: var(--ip-control-h-sm);
+  padding-inline: 0;
+  justify-content: center;
+  gap: 0;
+}
+@media (pointer: coarse) {
+  #main-content .ip-schedule-actions > .btn { width: 44px; }
+  .ip-schedule-table__actions { width: calc(2 * 44px + var(--ip-space-3) + 2 * var(--ip-card-pad-x)); }
+}
+@media (max-width: 575.98px) {
+  /* Righe a schede su telefono: la tabella non è più una griglia di colonne. */
+  .ip-schedule-table { table-layout: auto; }
+  .ip-schedule-actions { justify-content: flex-start; }
+}
 .ip-schedule-filter__count {
   margin-left: var(--ip-space-2);
   font-family: var(--ip-mono);

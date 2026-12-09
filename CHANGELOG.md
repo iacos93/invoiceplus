@@ -9,6 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.35.3] — 2026-12-09
+
+### Corretto
+- **Scadenze, vista Elenco: colonne allineate fra le fasce.** Ogni card (scadute, entro 7 giorni, …) misurava le sue colonne, e Saldo e Opzioni cadevano in un punto diverso a ogni fascia; ora le colonne hanno le stesse larghezze in tutte.
+- **Scadenze: comandi di riga a icona.** «Inserisci pagamento» ripetuto per esteso su ogni riga occupava un terzo della tabella: ora incassa, sollecita e apri sono quadrati con il nome nel titolo e per i lettori di schermo, separati e non più uniti in un gruppo.
+- **Scadenze: spazio fra filtri e riepilogo.** Era di 24px, il doppio di quello fra riepilogo e card; ora è 12px come fra tutte le card.
+
 ## [v0.35.2] — 2026-12-09
 
 ### Corretto
