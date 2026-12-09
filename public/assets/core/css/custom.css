@@ -14515,12 +14515,26 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
    comando «Non caricare» sta a destra della riga, a 30px come ogni azione,
    senza aprire la fattura. */
 .ip-stock-block:not(:first-child) { padding-top: var(--ip-card-body-y); }
-.ip-stock-block .ip-table-card-label { font-size: var(--ip-text-md); font-weight: 600; letter-spacing: 0.01em; }
+.ip-stock-block .ip-table-card-label { font-size: var(--ip-text-md); font-weight: 600; letter-spacing: 0.01em; color: var(--ip-text); }
 .ip-stock-block + .ip-field-help + .table-responsive,
 .ip-stock-block + .table-responsive { margin-top: var(--ip-space-5); }
 .ip-stock-pending__actions { width: 1%; text-align: end; white-space: nowrap; }
 .ip-stock-pending__actions form { margin: 0; display: inline; }
-.ip-stock-pending td { vertical-align: middle; }
+/* Bootstrap mette il testo delle celle a #000 (--bs-table-color): nel tema
+   scuro la data e il conteggio sparivano sul fondo. Il colore va detto qui
+   (--ip-text). Le altre tabelle hanno lo stesso difetto nel tema scuro: la
+   correzione generale va fatta a parte, sulla tabella base. */
+.ip-stock-pending td { vertical-align: middle; color: var(--ip-text); }
+
+/* Sotto i 576px la tabella del magazzino collassa in card, e la riga «nessun
+   prodotto» finiva per ereditare le regole delle righe dati: un filo tratteggiato
+   sotto, un secondo filo appena sotto l'intestazione della card, il testo in
+   grassetto e nero. Qui è un messaggio centrato, non un record: niente bordi
+   propri né padding di riga, e il colore del vuoto come in desktop. */
+@media (max-width: 575.98px) {
+  #stock-list-table tbody tr.empty-row { padding: 0; border-bottom: 0; background: transparent; }
+  #stock-list-table tbody tr.empty-row > td { border: 0; font-weight: 400; color: var(--ip-text-muted); }
+}
 /* -----------------------------------------------------------------------------
    Navigazione tra pagine senza "ripartire da zero"
    --------------------------------------------------------------------------
