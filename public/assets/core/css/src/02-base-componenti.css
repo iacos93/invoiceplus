@@ -318,8 +318,11 @@ body:has(.ip-topbar) {
   margin-bottom: 0;
 }
 /* Il footer di default BS5 usa un grigio esterno al tema (rgba(0,0,0,.03)):
-   lo portiamo sul sistema — sfondo canvas, filetto soft, testo muto. */
-.card > .card-footer {
+   lo portiamo sul sistema — sfondo canvas, filetto soft, testo muto.
+   Discendente e non figlio diretto: negli elenchi il piè di card sta dentro
+   .table-responsive (o dentro #filter_results), e con il selettore a figlio
+   diretto restava con lo sfondo e il rientro di Bootstrap. */
+.card .card-footer {
   background: var(--ip-bg);
   border-top: 1px solid var(--ip-border-soft);
   /* Stesso rientro orizzontale di header e body: il piè di card chiude il
@@ -334,8 +337,10 @@ body:has(.ip-topbar) {
    footer non veniva ritagliato dal raggio della card e nei due angoli bassi
    arrivava squadrato fino al bordo, coprendo la curva. Il raggio è quello
    della card meno il pixel del bordo, come per le celle d'angolo delle
-   tabelle senza footer. */
-.card > .card-footer:last-child {
+   tabelle senza footer. :last-of-type e non :last-child perché il piè di
+   card porta con sé il proprio <script> (il cambio di «Righe per pagina»),
+   che lo segue nel DOM e faceva fallire :last-child. */
+.card .card-footer:last-of-type {
   border-bottom-left-radius: calc(var(--ip-radius) - 1px);
   border-bottom-right-radius: calc(var(--ip-radius) - 1px);
 }

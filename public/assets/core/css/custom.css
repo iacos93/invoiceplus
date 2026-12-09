@@ -1258,8 +1258,11 @@ body:has(.ip-topbar) {
   margin-bottom: 0;
 }
 /* Il footer di default BS5 usa un grigio esterno al tema (rgba(0,0,0,.03)):
-   lo portiamo sul sistema — sfondo canvas, filetto soft, testo muto. */
-.card > .card-footer {
+   lo portiamo sul sistema — sfondo canvas, filetto soft, testo muto.
+   Discendente e non figlio diretto: negli elenchi il piè di card sta dentro
+   .table-responsive (o dentro #filter_results), e con il selettore a figlio
+   diretto restava con lo sfondo e il rientro di Bootstrap. */
+.card .card-footer {
   background: var(--ip-bg);
   border-top: 1px solid var(--ip-border-soft);
   /* Stesso rientro orizzontale di header e body: il piè di card chiude il
@@ -1274,8 +1277,10 @@ body:has(.ip-topbar) {
    footer non veniva ritagliato dal raggio della card e nei due angoli bassi
    arrivava squadrato fino al bordo, coprendo la curva. Il raggio è quello
    della card meno il pixel del bordo, come per le celle d'angolo delle
-   tabelle senza footer. */
-.card > .card-footer:last-child {
+   tabelle senza footer. :last-of-type e non :last-child perché il piè di
+   card porta con sé il proprio <script> (il cambio di «Righe per pagina»),
+   che lo segue nel DOM e faceva fallire :last-child. */
+.card .card-footer:last-of-type {
   border-bottom-left-radius: calc(var(--ip-radius) - 1px);
   border-bottom-right-radius: calc(var(--ip-radius) - 1px);
 }
@@ -14430,16 +14435,32 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
    chiaramente concluse, e la spiegazione sta dietro la «i» del titolo.
    Le righe che non passano dal magazzino si nominano sotto la tabella, senza
    selettore né quantità, perché non c'è niente da abbinare. */
-.ip-receive-skip { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; }
+.ip-receive-skip { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; padding: var(--ip-space-5) var(--ip-card-pad-x); }
 .ip-receive-done td { color: var(--ip-text-muted); }
 /* Magazzino è una card sola: la testata porta titolo, conteggio e ricerca, il
    corpo le due liste (fatture da caricare, prodotti) e in fondo il modulo del
    movimento. I blocchi stanno sul bordo della card come le righe. */
 .ip-stock-block { display: flex; align-items: center; gap: var(--ip-space-4); padding: var(--ip-space-5) var(--ip-card-pad-x) 0; }
-.ip-stock-notice { margin: var(--ip-space-5) var(--ip-card-pad-x) 0; }
+/* Giacenza nella testata della scheda prodotto: un numero di contesto accanto
+   al titolo dei movimenti, con l'etichetta che dice di che numero si tratta. */
+.ip-stock-level { display: flex; align-items: baseline; gap: var(--ip-space-4); font-size: var(--ip-text-base); color: var(--ip-text-muted); }
+.ip-stock-level strong { color: var(--ip-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ip-stock-form { margin-top: var(--ip-space-6); padding: var(--ip-card-body-y) var(--ip-card-pad-x); border-top: 1px solid var(--ip-border-soft); }
 /* Dentro il modulo il titolo lo porta già il blocco: niente padding doppio. */
 .ip-stock-form > .ip-stock-block { padding: 0 0 var(--ip-space-5); }
+/* Il modulo del movimento è un'azione secondaria: una riga di campi invece di
+   due colonne che occupavano mezza card. Senza prodotto fisso (scheda
+   prodotto) la colonna del selettore non serve e le altre si allargano. */
+.ip-stock-form__grid { grid-template-columns: 1.6fr 1fr 1fr 0.9fr 1.4fr; }
+.ip-stock-form__grid--single { grid-template-columns: 1fr 1fr 0.9fr 1.4fr; }
+@media (max-width: 1199.98px) {
+  .ip-stock-form__grid,
+  .ip-stock-form__grid--single { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .ip-stock-form__grid,
+  .ip-stock-form__grid--single { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Liste fatture, preventivi e spese: il nome del cliente (o del fornitore,
    con la partita IVA sotto) occupa lo spazio che
@@ -16213,7 +16234,15 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 /* La data del carico è un campo solo: nella griglia a due colonne si prendeva
    tutta la card e diventava una casella lunga un metro per dieci caratteri. */
-.ip-receive-date { grid-template-columns: minmax(0, 220px); }
+/* Data del carico nella testata della card, accanto al titolo delle righe: era
+   una card a sé per un campo solo, staccata dalle righe a cui si riferisce. */
+.ip-receive-date { display: flex; align-items: center; gap: var(--ip-space-5); }
+.ip-receive-date .ip-doc-label { margin: 0; white-space: nowrap; }
+.ip-receive-date .form-control { width: 150px; }
+@media (max-width: 575.98px) {
+  .ip-receive-date { width: 100%; }
+  .ip-receive-date .form-control { flex: 1 1 auto; width: auto; }
+}
 
 /* Intestazioni ordinabili (ListSort::th): testo dell'intestazione e un
    triangolo disegnato in CSS, sempre della stessa misura. A riposo è tenue,
