@@ -96,17 +96,13 @@ $ip_sw_versione = is_file($ip_sw_file) ? substr((string) md5_file($ip_sw_file), 
             installata = true;
             try { localStorage.setItem(CHIAVE, '1'); } catch (e) {}
             mostra(false);
-            var h = document.getElementById('ip-install-help');
-            if (h) { h.hidden = true; }
+            var m = document.getElementById('ip-install-modal');
+            if (m && window.bootstrap) { bootstrap.Modal.getOrCreateInstance(m).hide(); }
         });
 
         document.addEventListener('click', function (e) {
-            var help = document.getElementById('ip-install-help');
             var b = e.target.closest('[data-ip-install]');
-            if (!b) {
-                if (help && !help.contains(e.target)) { help.hidden = true; }
-                return;
-            }
+            if (!b) { return; }
 
             if (rinviato) {
                 var p = rinviato;
@@ -119,27 +115,13 @@ $ip_sw_versione = is_file($ip_sw_file) ? substr((string) md5_file($ip_sw_file), 
                 return;
             }
 
-            if (!help) {
-                help = document.createElement('div');
-                help.id = 'ip-install-help';
-                help.className = 'ip-install-help';
-                help.setAttribute('role', 'status');
-                help.hidden = true;   // nasce chiuso: il toggle sotto lo apre
-                document.body.appendChild(help);
-            }
-            // Dalla voce del menu utente il menu si chiude al clic: il fumetto
-            // si aggancia al pulsante dell'utente, che resta al suo posto.
-            var ancora = b.closest('.ip-user-menu') ? (document.querySelector('.ip-user-button') || b) : b;
-            var r = ancora.getBoundingClientRect();
-            help.textContent = istruzioni();
-            help.style.top = (r.bottom + 8) + 'px';
-            help.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
-            help.hidden = !help.hidden;
-        });
-
-        document.addEventListener('keydown', function (e) {
-            var h = document.getElementById('ip-install-help');
-            if (e.key === 'Escape' && h) { h.hidden = true; }
+            // Senza prompt del browser, le istruzioni in una modale
+            // (layout/install_modal.php): Esc, «Chiudi» e il ritorno del
+            // focus li gestisce Bootstrap.
+            var modal = document.getElementById('ip-install-modal');
+            if (!modal || !window.bootstrap) { return; }
+            document.getElementById('ip-install-modal-body').textContent = istruzioni();
+            bootstrap.Modal.getOrCreateInstance(modal).show();
         });
 
         // Il corpo della pagina nasce dopo questo script: il pulsante va

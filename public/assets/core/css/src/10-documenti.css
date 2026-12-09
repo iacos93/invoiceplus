@@ -410,24 +410,31 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 
 .ip-items-table {
   width: 100%;
-    border-collapse: collapse;
+  border-collapse: collapse;
+  /* Stessa scala delle liste (.table, 13px): righe del documento, mesi di
+     Utile e imposte e del flusso di cassa erano a 14px, e la stessa cifra
+     cambiava corpo passando da una pagina all'altra. */
+  font-size: var(--ip-text-base);
 }
 
+/* Intestazioni come quelle delle liste: 12px, peso 600, in minuscolo con
+   l'iniziale maiuscola. Il maiuscoletto spaziato le faceva sembrare un'altra
+   famiglia di tabelle, mentre sono le stesse colonne (Data, Importo…). */
 .ip-items-table thead th {
-  padding: 10px 12px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--ip-border);
   font-size: var(--ip-text-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--ip-text-muted);
   text-align: left;
   white-space: nowrap;
 }
 
+/* Linea fra le righe uguale a quella delle liste: la variante soft, accanto
+   a una lista nella pagina successiva, sembrava un'altra tabella. */
 .ip-items-table tbody td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--ip-border-soft);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ip-border);
   vertical-align: top;
 }
 /* Rientro del blocco righe. Intestazione della sezione, totali e "Aggiungi

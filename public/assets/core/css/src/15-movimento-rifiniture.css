@@ -1414,23 +1414,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-install-btn:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
 
-/* Spiegazione dell'installazione quando il browser non offre il prompt
-   (incognito, Safari, Firefox): un fumetto sotto il pulsante. */
-.ip-install-help {
-  position: fixed;
-  z-index: var(--ip-z-popover);
-  width: min(340px, calc(100vw - 16px));
-  padding: 10px 12px;
-  background: var(--ip-bg-card);
-  border: 1px solid var(--ip-border);
-  border-radius: var(--ip-radius);
-  box-shadow: var(--ip-shadow-md);
-  font-size: var(--ip-text-sm);
-  line-height: 1.5;
-  color: var(--ip-text);
-}
-.ip-install-help[hidden] { display: none; }
-
 
 /* -----------------------------------------------------------------------------
    Primi passi (pagina, promemoria in Bacheca) e verifica del primo avvio

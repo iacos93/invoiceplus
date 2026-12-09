@@ -512,18 +512,20 @@
 }
 .ip-bilancino th,
 .ip-bilancino td {
-  padding: 6px 8px;
+  /* Ritmo verticale delle liste (9px); il laterale resta di 8 perché le
+     quattordici colonne del conto economico devono stare in una riga. */
+  padding: 9px 8px;
   vertical-align: baseline;
   border: 0;
 }
+/* Intestazione come quella delle liste: le bande di sezione (RICAVI, COSTI…)
+   restano in maiuscoletto, e un'intestazione di colonna nello stesso stile
+   si confondeva con loro. */
 .ip-bilancino thead th {
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--ip-border-strong);
+  border-bottom: 1px solid var(--ip-border);
   color: var(--ip-text-muted);
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .05em;
+  font-size: var(--ip-text-sm);
+  font-weight: 600;
   white-space: nowrap;
 }
 .ip-bilancino__name {

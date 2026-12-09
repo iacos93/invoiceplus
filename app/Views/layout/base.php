@@ -940,6 +940,7 @@
 <div id="modal-placeholder"></div>
 
 <?= $this->include('layout/confirm_modal') ?>
+<?= $this->include('layout/install_modal') ?>
 
 <script defer src="<?php _core_asset('js/ip-app.min.js'); ?>"></script>
 </body>

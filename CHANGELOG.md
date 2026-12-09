@@ -9,6 +9,15 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.37.0] — 2026-12-09
+
+### Modificato
+- **«Installa app» spiega in una finestra.** Quando il browser non propone l'installazione (incognito, Safari, Firefox), le istruzioni comparivano in un fumetto sotto il menu utente, chiuso da qualunque clic. Ora si aprono in una finestra con titolo e «Chiudi», che prende il focus e si chiude anche con Esc.
+
+### Corretto
+- **Tabelle con un solo stile.** Le intestazioni di colonna di Utile e imposte, Flusso di cassa, bilancino del Controllo di gestione, righe dei documenti e trimestri di Vendite per anno erano in maiuscoletto spaziato, a 10–11px: ora sono come quelle delle liste (12px, peso 600, iniziale maiuscola). Le stesse tabelle passano a celle di 13px con il ritmo verticale delle liste e la stessa linea fra le righe; la colonna di posizione di Vendite per cliente torna sulla scala dei corpi.
+- **Spese: l'XLS segue l'ordinamento della lista.** Il file usciva sempre in ordine di data crescente, qualunque colonna fosse scelta nella lista; ora porta colonna e verso scelti, e senza una scelta segue l'ordine predefinito della lista (data, dalla più recente), come fanno già preventivi e pagamenti. L'esportazione per intervallo di date resta in ordine cronologico.
+
 ## [v0.36.2] — 2026-12-09
 
 ### Corretto

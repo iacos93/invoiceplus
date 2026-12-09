@@ -105,6 +105,26 @@ final class PwaTest extends CIUnitTestCase
     }
 
     /**
+     * Le istruzioni di installazione stanno in una modale: il layout che ha
+     * la voce «Installa app» deve includerla, e lo script la apre per id. Se
+     * uno dei due capi cambia nome il clic non fa nulla, senza errori.
+     */
+    public function testLeIstruzioniDiInstallazioneSonoInUnaModale(): void
+    {
+        $base   = (string) file_get_contents(APPPATH . 'Views/layout/base.php');
+        $modale = (string) file_get_contents(APPPATH . 'Views/layout/install_modal.php');
+        $script = (string) file_get_contents(APPPATH . 'Views/layout/pwa_head.php');
+
+        $this->assertStringContainsString('data-ip-install', $base);
+        $this->assertStringContainsString("layout/install_modal", $base);
+        $this->assertStringContainsString('id="ip-install-modal"', $modale);
+        $this->assertStringContainsString('id="ip-install-modal-body"', $modale);
+        $this->assertStringContainsString("getElementById('ip-install-modal')", $script);
+        $this->assertStringContainsString("getElementById('ip-install-modal-body')", $script);
+        $this->assertStringNotContainsString('ip-install-help', $script, 'Il vecchio fumetto non deve tornare');
+    }
+
+    /**
      * Aggiornare l'app non deve dipendere da quanto dura una copia in cache.
      *
      * Il service worker si registrava all'indirizzo nudo: in produzione quell'

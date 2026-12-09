@@ -124,7 +124,20 @@ class ExpenseModel extends IpBaseModel
         $this->withJoins();
         $this->applyListFilters($year, $month, $paid, $sign, $stock);
 
-        \App\Libraries\ListSort::applica($this, [
+        $this->applyListSort($sort, $dir);
+
+        return $this->paginate($perPage, 'ip_expenses', $page);
+    }
+
+    /**
+     * Le colonne per cui la lista spese si ordina: le stesse chiavi valgono
+     * per la pagina e per l'XLS che ne parte.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function sortMap(): array
+    {
+        return [
             'date'     => ['ip_expenses.expense_date'],
             'number'   => [year_sql('ip_expenses.expense_date'), "LPAD(ip_expenses.expense_number, 20, '0')"],
             'supplier' => ['ip_expenses.supplier_name'],
@@ -132,10 +145,23 @@ class ExpenseModel extends IpBaseModel
             'net'      => ['ip_expenses.expense_amount'],
             'tax'      => ['ip_expenses.expense_tax'],
             'total'    => ['ip_expenses.expense_total'],
-        ], $sort, $dir, ['ip_expenses.expense_date']);
+        ];
+    }
 
-        return $this->orderBy('ip_expenses.expense_id', \App\Libraries\ListSort::sql($dir), false)
-            ->paginate($perPage, 'ip_expenses', $page);
+    /** @return list<string> */
+    public static function sortKeys(): array
+    {
+        return array_keys(self::sortMap());
+    }
+
+    /**
+     * Ordinamento della lista: la colonna scelta, poi l'id nello stesso verso
+     * perché righe a pari valore escano sempre nello stesso ordine.
+     */
+    private function applyListSort(string $sort, string $dir): void
+    {
+        \App\Libraries\ListSort::applica($this, self::sortMap(), $sort, $dir, ['ip_expenses.expense_date']);
+        $this->orderBy('ip_expenses.expense_id', \App\Libraries\ListSort::sql($dir), false);
     }
 
     /**
@@ -256,7 +282,7 @@ class ExpenseModel extends IpBaseModel
     /**
      * Spese in un intervallo di date, per l'esportazione Excel.
      */
-    public function getInPeriod(?string $from = null, ?string $to = null, ?int $year = null, array $months = [], string $sign = '', string $paid = '', string $stock = ''): array
+    public function getInPeriod(?string $from = null, ?string $to = null, ?int $year = null, array $months = [], string $sign = '', string $paid = '', string $stock = '', ?array $ordine = null): array
     {
         $this->withJoins();
 
@@ -274,6 +300,15 @@ class ExpenseModel extends IpBaseModel
         $this->applyStockFilter($this, $stock);
 
         $this->scopeToCompany();
+
+        // Dalla lista l'XLS segue il suo ordinamento ($ordine, come lo legge
+        // ListSort::leggi()); l'esportazione per intervallo di date resta in
+        // ordine cronologico.
+        if ($ordine !== null) {
+            $this->applyListSort((string) ($ordine['sort'] ?? ''), (string) ($ordine['dir'] ?? 'desc'));
+
+            return $this->findAll();
+        }
 
         return $this->orderBy('ip_expenses.expense_date', 'ASC')
             ->orderBy('ip_expenses.expense_id', 'ASC')

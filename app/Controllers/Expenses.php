@@ -52,7 +52,7 @@ class Expenses extends BaseController
         $perPage = list_per_page();
         $page    = list_page('ip_expenses');
 
-        $ordine = \App\Libraries\ListSort::leggi(['date', 'number', 'supplier', 'category', 'net', 'tax', 'total']);
+        $ordine = \App\Libraries\ListSort::leggi(\App\Models\ExpenseModel::sortKeys());
 
         $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page, $ordine['sort'], $ordine['dir'], $stock);
 

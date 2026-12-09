@@ -8665,24 +8665,31 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
 
 .ip-items-table {
   width: 100%;
-    border-collapse: collapse;
+  border-collapse: collapse;
+  /* Stessa scala delle liste (.table, 13px): righe del documento, mesi di
+     Utile e imposte e del flusso di cassa erano a 14px, e la stessa cifra
+     cambiava corpo passando da una pagina all'altra. */
+  font-size: var(--ip-text-base);
 }
 
+/* Intestazioni come quelle delle liste: 12px, peso 600, in minuscolo con
+   l'iniziale maiuscola. Il maiuscoletto spaziato le faceva sembrare un'altra
+   famiglia di tabelle, mentre sono le stesse colonne (Data, Importo…). */
 .ip-items-table thead th {
-  padding: 10px 12px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--ip-border);
   font-size: var(--ip-text-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--ip-text-muted);
   text-align: left;
   white-space: nowrap;
 }
 
+/* Linea fra le righe uguale a quella delle liste: la variante soft, accanto
+   a una lista nella pagina successiva, sembrava un'altra tabella. */
 .ip-items-table tbody td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--ip-border-soft);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ip-border);
   vertical-align: top;
 }
 /* Rientro del blocco righe. Intestazione della sezione, totali e "Aggiungi
@@ -14045,18 +14052,20 @@ html[data-theme="dark"] .ip-import-outcome.is-error{ background:#2c1c19; color:#
 }
 .ip-bilancino th,
 .ip-bilancino td {
-  padding: 6px 8px;
+  /* Ritmo verticale delle liste (9px); il laterale resta di 8 perché le
+     quattordici colonne del conto economico devono stare in una riga. */
+  padding: 9px 8px;
   vertical-align: baseline;
   border: 0;
 }
+/* Intestazione come quella delle liste: le bande di sezione (RICAVI, COSTI…)
+   restano in maiuscoletto, e un'intestazione di colonna nello stesso stile
+   si confondeva con loro. */
 .ip-bilancino thead th {
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--ip-border-strong);
+  border-bottom: 1px solid var(--ip-border);
   color: var(--ip-text-muted);
-  font-size: var(--ip-text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .05em;
+  font-size: var(--ip-text-sm);
+  font-weight: 600;
   white-space: nowrap;
 }
 .ip-bilancino__name {
@@ -15975,23 +15984,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-install-btn:hover { background: var(--ip-navbar-hover); border-color: var(--ip-navbar-line-strong); color: var(--ip-navbar-text-strong); }
 .ip-install-btn:focus-visible { outline: 1px solid var(--ip-navbar-focus); outline-offset: 1px; }
 @media (max-width: 768px) { .ip-install-btn span { display: none; } .ip-install-btn { padding: 0 10px; } }
-
-/* Spiegazione dell'installazione quando il browser non offre il prompt
-   (incognito, Safari, Firefox): un fumetto sotto il pulsante. */
-.ip-install-help {
-  position: fixed;
-  z-index: var(--ip-z-popover);
-  width: min(340px, calc(100vw - 16px));
-  padding: 10px 12px;
-  background: var(--ip-bg-card);
-  border: 1px solid var(--ip-border);
-  border-radius: var(--ip-radius);
-  box-shadow: var(--ip-shadow-md);
-  font-size: var(--ip-text-sm);
-  line-height: 1.5;
-  color: var(--ip-text);
-}
-.ip-install-help[hidden] { display: none; }
 
 
 /* -----------------------------------------------------------------------------

@@ -100,7 +100,9 @@ class Exports extends BaseController
     /**
      * Spese in XLS con i filtri della lista: periodo, tipo, stato del
      * pagamento e magazzino. Il file ignorava Stato e Magazzino, e dalla
-     * lista delle sole spese da pagare uscivano anche quelle pagate.
+     * lista delle sole spese da pagare uscivano anche quelle pagate. Segue
+     * anche l'ordinamento della lista, predefinito compreso (data, dalla più
+     * recente), come preventivi e pagamenti.
      */
     public function quickExpenses()
     {
@@ -110,8 +112,10 @@ class Exports extends BaseController
         $paid  = \App\Libraries\ListScope::scelta($input, 'paid', ['open', 'paid']);
         $stock = \App\Libraries\ListScope::scelta($input, 'stock', ['pending']);
 
+        $ordine = \App\Libraries\ListSort::leggi(ExpenseModel::sortKeys());
+
         [$headers, $rows] = $this->expenseRows(
-            (new ExpenseModel())->getInPeriod(null, null, $year, $months, $sign, $paid, $stock)
+            (new ExpenseModel())->getInPeriod(null, null, $year, $months, $sign, $paid, $stock, $ordine)
         );
 
         return $this->xlsResponse('spese', 'Spese', $headers, $rows);

@@ -460,7 +460,9 @@
     padding-right: 0;
     text-align: right;
     font-family: var(--ip-mono);
-    font-size: 11.5px;
+    /* Sulla scala delle tabelle (12px): gli 11,5 erano l'unico corpo
+       fuori scala fra le colonne dei report. */
+    font-size: var(--ip-text-sm);
     font-variant-numeric: tabular-nums;
     color: var(--ip-text-muted);
     white-space: nowrap;
@@ -598,10 +600,11 @@
 
 .ip-sales-year-table thead th.ip-quarter {
     text-align: center;
-    font-size: 10px;
+    /* Come ogni altra intestazione di colonna: 12px, peso 600, senza
+       maiuscoletto. A 10px in maiuscolo «T1…T4» erano più piccoli delle
+       cifre che intestano. */
+    font-size: var(--ip-text-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .06em;
     color: var(--ip-text-muted);
     padding: 4px 8px;
     min-width: 74px;

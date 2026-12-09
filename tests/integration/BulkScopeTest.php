@@ -347,6 +347,25 @@ final class BulkScopeTest extends CIUnitTestCase
         $this->assertStringContainsString('stock=pending', $href);
     }
 
+    /**
+     * L'XLS esce nell'ordine della lista: la colonna e il verso scelti
+     * viaggiano nel link e l'esportazione li applica alla stessa query.
+     */
+    public function testLEsportazioneSpeseSegueLOrdinamentoDellaLista(): void
+    {
+        $crescente = $this->apri('/exports/expenses?year=' . self::ANNO . '&sort=number&dir=asc');
+        $this->assertLessThan(strpos($crescente, 'SSCOPE-2'), strpos($crescente, 'SSCOPE-1'), 'Per numero crescente SSCOPE-1 viene prima');
+
+        $decrescente = $this->apri('/exports/expenses?year=' . self::ANNO . '&sort=number&dir=desc');
+        $this->assertLessThan(strpos($decrescente, 'SSCOPE-1'), strpos($decrescente, 'SSCOPE-2'), 'Per numero decrescente SSCOPE-2 viene prima');
+
+        $html = $this->apri('/expenses?year=' . self::ANNO . '&sort=number&dir=asc');
+        $this->assertSame(1, preg_match('#<div class="ip-list-export"[^>]*>\s*<a[^>]*href="([^"]+)"#', $html, $m), 'Manca il link di esportazione');
+        $href = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+        $this->assertStringContainsString('sort=number', $href);
+        $this->assertStringContainsString('dir=asc', $href);
+    }
+
     public function testConTutteIPagamentiCancellaAncheFuoriPagina(): void
     {
         $this->invia('/payments/bulk', [

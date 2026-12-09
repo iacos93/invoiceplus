@@ -392,9 +392,10 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
             'group'  => 'ip_expenses',
             'export' => [
                 [
-                    // Tutti i filtri della lista, Stato e Magazzino compresi: il
-                    // file deve contenere le righe che si vedono.
-                    'url'   => site_url('exports/expenses') . $periodBase . ($paid !== '' ? '&paid=' . $paid : '') . $stockQuery,
+                    // Tutti i filtri della lista, Stato e Magazzino compresi, e
+                    // l'ordinamento scelto: il file deve contenere le righe che
+                    // si vedono, nello stesso ordine.
+                    'url'   => \App\Libraries\ListSort::conOrdine(site_url('exports/expenses') . $periodBase . ($paid !== '' ? '&paid=' . $paid : '') . $stockQuery),
                     'label' => trans('export_expenses_xls', '', 'Spese in XLS'),
                     'icon'  => 'fa-solid fa-file-excel',
                 ],
