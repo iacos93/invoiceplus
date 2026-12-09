@@ -515,6 +515,24 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertStringContainsString('Collaudo Pending P-1', $seconda, 'la fattura più vecchia è nell\'ultima pagina');
     }
 
+    /**
+     * Senza prodotti ma con fatture da caricare non va mostrato «Crea prima un
+     * prodotto»: le fatture dicono già cosa fare, e il messaggio le contraddice.
+     */
+    public function testSenzaProdottiMaConFattureNonSiMostraIlVuoto(): void
+    {
+        $this->testDb->table('ip_expenses')->insert([
+            'company_id' => 1, 'supplier_name' => 'Collaudo Vuoto', 'expense_date' => '2031-07-01',
+            'expense_number' => 'V-1', 'expense_amount' => 10, 'expense_tax' => 0, 'expense_total' => 10,
+            'expense_paid' => 0, 'expense_stock_pending' => 1,
+        ]);
+
+        $pagina = $this->pagina('/stock');
+
+        $this->assertStringContainsString('Collaudo Vuoto V-1', $pagina);
+        $this->assertStringNotContainsString('Crea prima un prodotto', $pagina);
+    }
+
     private function pagina(string $url): string
     {
         return (string) $this->withSession($this->sessione())->get($url)->response()->getBody();

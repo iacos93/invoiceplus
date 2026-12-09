@@ -23,6 +23,11 @@ $emptyMessage = $stato === 'low'
 // non dentro lo stato vuoto, così resta lo stesso anche con l'elenco pieno.
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new_product', '', 'Nuovo prodotto') . '</a>';
+
+// Senza prodotti ma con fatture da caricare, la tabella vuota e il suo «Crea
+// prima un prodotto» non servono: l'elenco delle fatture dice già cosa manca,
+// e il messaggio contraddirebbe le righe che si vedono sotto.
+$soloDaCaricare = $rows === [] && $products === [] && $stato === '' && $pending !== [];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('stock', '', 'Magazzino'), 'actions' => $actions]) ?>
 
@@ -33,6 +38,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
     ) ?></p>
 
     <div class="card ip-table-card">
+        <?php if (!$soloDaCaricare): ?>
         <div class="card-header ip-table-card-header">
             <div class="ip-table-card-title">
                 <span class="ip-table-card-label"><?= esc(trans('stock', '', 'Magazzino')) ?></span>
@@ -78,6 +84,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
                 </tbody>
             </table>
         </div>
+        <?php endif; ?>
 
         <?php if ($pending !== []): ?>
             <div class="ip-stock-block">
