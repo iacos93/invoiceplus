@@ -66,8 +66,11 @@ si vuole.
 ## Come girano in CI
 
 In CI non esiste nessuna copia, quindi il database viene costruito da zero a
-ogni esecuzione. Il workflow ha quattro job: due con la stessa sequenza (uno per
-motore) più copertura e browser. I due job sui motori supportati sono:
+ogni esecuzione. Il workflow ha sei job: PostgreSQL su PHP 8.4, MariaDB,
+PostgreSQL su PHP 8.5 con la copertura, analisi statica, intestazioni Apache e
+browser. Non gira sui commit che toccano solo `docs/` o i README, e un push
+nuovo sullo stesso ramo annulla la CI ancora in corso. I job sui motori
+supportati fanno:
 
 1. un servizio `postgres:17` oppure `mariadb:11` (definiti in
    `.github/workflows/ci.yml`);
@@ -119,13 +122,14 @@ Un test verde non dice quanto codice tocca. Il clover si produce con:
 
 ```console
 vendor/bin/phpunit --coverage-clover build/logs/clover.xml
-php tools/coverage_gate.php 45
+php tools/coverage_gate.php 55
 ```
 
 `coverage_gate.php` conta le righe eseguibili (non i metodi) e fallisce sotto la
-soglia. La soglia in CI è **45%**, sotto il valore attuale di proposito: deve
+soglia. La soglia in CI è **55%**, sotto il valore attuale di proposito: deve
 cogliere un crollo, non trasformare ogni refactoring in un negoziato. Il job
-`copertura` usa pcov e conserva il clover fra gli artifact.
+`copertura` usa pcov, conserva il clover fra gli artifact ed è anche l'unico
+che esegue la suite su PostgreSQL con PHP 8.5.
 
 ## Collaudo sui dati veri
 

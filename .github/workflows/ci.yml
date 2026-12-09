@@ -3,7 +3,29 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - '**/README.md'
+      - 'SECURITY.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - '**/README.md'
+      - 'SECURITY.md'
+
+# Commit di sola documentazione: nessun test legge docs/ né i README, quindi
+# una CI lì non verificherebbe nulla. CHANGELOG.md resta fuori dall'elenco
+# apposta: AppVersionTest legge la versione dal changelog vero, e il commit
+# che prepara una release deve passare dalla CI prima del tag.
+#
+# Due push ravvicinati facevano girare due CI complete, e la prima
+# verificava un commit che la seconda contiene già. Ora la nuova annulla
+# quella in corso sullo stesso ramo: il verde che conta è sull'ultimo commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 # Cache dei job
 #
@@ -27,14 +49,16 @@ on:
 # `playwright install --with-deps` aggiunge restano fuori: finiscono in /usr.
 
 jobs:
-  # PostgreSQL e' il database di sviluppo: la matrice PHP verifica le due
-  # versioni supportate.
+  # PostgreSQL e' il database di sviluppo. Qui gira su PHP 8.4, quello di
+  # produzione; PHP 8.5 su PostgreSQL lo verifica il job della copertura, che
+  # esegue la stessa suite con la stessa guardia sui salti. Prima la matrice
+  # aveva anche 8.5, e la suite completa girava due volte identica.
   postgres:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.4']
     name: PostgreSQL / PHP ${{ matrix.php }}
 
     # I test d'integrazione leggono da un database vero: le migrazioni creano
@@ -361,10 +385,11 @@ jobs:
   # La copertura non era misurata: `--no-coverage` in tutti i job teneva la CI
   # veloce ma lasciava invisibile quanto codice nessun test tocca. Qui si
   # produce il clover, si stampa il riepilogo e una soglia minima impedisce un
-  # crollo silenzioso.
+  # crollo silenzioso. È anche il job di PostgreSQL su PHP 8.5 (vedi sopra):
+  # se si toglie la copertura, 8.5 va rimesso nella matrice di `postgres`.
   copertura:
     runs-on: ubuntu-latest
-    name: Copertura / PHP 8.5
+    name: PostgreSQL / PHP 8.5 + copertura
 
     services:
       postgres:
