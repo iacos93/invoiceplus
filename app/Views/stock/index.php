@@ -18,8 +18,13 @@ $emptyMessage = $stato === 'low'
     : ($products === []
         ? trans('stock_no_products', '', 'Crea prima un prodotto: il magazzino segue le righe di fattura prese dal catalogo.')
         : trans('stock_empty', '', 'Nessun prodotto a magazzino: registra un carico o un inventario.'));
+
+// Come «Nuova fattura» nelle fatture: il comando di creazione sta nella testata,
+// non dentro lo stato vuoto, così resta lo stesso anche con l'elenco pieno.
+$actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form') . '">'
+         . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new_product', '', 'Nuovo prodotto') . '</a>';
 ?>
-<?= $this->include('layout/headerbar', ['title' => trans('stock', '', 'Magazzino'), 'actions' => '']) ?>
+<?= $this->include('layout/headerbar', ['title' => trans('stock', '', 'Magazzino'), 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form">
     <p class="ip-field-help" data-info-tip-for="#headerbar .headerbar-title"><?= esc(
@@ -52,8 +57,6 @@ $emptyMessage = $stato === 'low'
                         'message'   => $emptyMessage,
                         'filters'   => $filtriAttivi,
                         'clear_url' => site_url('stock'),
-                        'cta_url'   => $products === [] && $stato === '' ? site_url('products/form') : '',
-                        'cta_label' => $products === [] && $stato === '' ? trans('new_product', '', 'Nuovo prodotto') : '',
                     ]) ?>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
