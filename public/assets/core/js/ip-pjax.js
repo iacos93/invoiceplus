@@ -421,8 +421,9 @@
     // di quello che si sta guardando. Si allinea invece la card della lista
     // subito sotto le barre fisse, usando le altezze che layout/base.php misura
     // e pubblica come variabili CSS (le stesse del thead sticky).
-    function scrollToList() {
-        var list = document.querySelector('#main-content .ip-table-card')
+    function scrollToList(which) {
+        var list = listOfPager(typeof which === 'number' ? which : 0)
+            || document.querySelector('#main-content .ip-table-card')
             || document.querySelector('#main-content .table-content')
             || document.getElementById('content');
 
@@ -439,6 +440,50 @@
         window.scrollTo(0, Math.max(0, top));
     }
 
+    // La lista di un pager. Una card può tenerne due (Magazzino: prodotti, poi
+    // fatture da caricare): allinearsi alla card riportava in cima alla prima
+    // lista chi stava sfogliando la seconda. Si parte dal piè del pager e si
+    // risale ai fratelli che lo precedono fino alla sua tabella, compresi il
+    // titolo e l'aiuto della sezione; ci si ferma alla tabella di prima (che
+    // può anche non avere un pager: i prodotti del Magazzino non ne hanno).
+    // Con una tabella sola nella card resta la card intera, come prima.
+    function listOfPager(index) {
+        var pagers = document.querySelectorAll('#main-content .ip-pager');
+        var pager = pagers[index];
+        if (!pager) {
+            return null;
+        }
+
+        var card = pager.closest('.ip-table-card');
+        if (card && card.querySelectorAll('table').length < 2) {
+            return card;
+        }
+
+        // Il piè del pager è un figlio diretto della card: da lì si risale.
+        var block = pager;
+        while (block.parentElement && block.parentElement !== card) {
+            block = block.parentElement;
+        }
+
+        var top = null;
+        var tableSeen = false;
+        for (var el = block.previousElementSibling; el; el = el.previousElementSibling) {
+            var hasTable = el.matches('table') || !!el.querySelector('table');
+            if (hasTable && tableSeen) {
+                break;
+            }
+            if (hasTable) {
+                tableSeen = true;
+            }
+            if (el.matches('.card-header')) {
+                break;
+            }
+            top = el;
+        }
+
+        return top || card;
+    }
+
     // I pulsanti dei filtri — barra, pannello, mesi, commutatore
     // Clienti/Fornitori — non muovono la pagina ('keep'): chi li usa li ha
     // sotto il puntatore e spesso ne preme subito un altro (o estende con
@@ -452,12 +497,24 @@
             return 'keep';
         }
 
-        return link.closest('.ip-pager') ? 'list' : undefined;
+        var pager = link.closest('.ip-pager');
+        if (!pager) {
+            return undefined;
+        }
+
+        // Il numero del pager nella pagina, per ritrovarne la lista dopo il
+        // cambio (vedi listOfPager).
+        var index = Array.prototype.indexOf.call(document.querySelectorAll('#main-content .ip-pager'), pager);
+        return { list: index < 0 ? 0 : index };
     }
 
     function scrollAfterRender(saved) {
         if (saved === 'list') {
-            scrollToList();
+            scrollToList(0);
+            return;
+        }
+        if (saved && typeof saved === 'object') {
+            scrollToList(saved.list);
             return;
         }
 
@@ -511,6 +568,8 @@
             opts.scroll = window.scrollY;
         }
 
+        saveScroll();
+
         if (opts.push) {
             // Salva lo scroll della pagina che si sta lasciando: al ritorno
             // con il tasto Indietro si torna dove si era.
@@ -552,7 +611,7 @@
                 history.pushState(
                     {
                         pjax: true,
-                        scroll: (opts.scroll === 'list' || typeof opts.scroll === 'number') ? opts.scroll : 0
+                        scroll: (opts.scroll === 'list' || typeof opts.scroll === 'number' || (opts.scroll && typeof opts.scroll === 'object')) ? opts.scroll : 0
                     },
                     '',
                     finalUrl
@@ -684,6 +743,96 @@
         });
     }
 
+    /* ------------------------------------------------------------------
+       Scorrimento dopo un'azione
+       ------------------------------------------------------------------ */
+
+    // I POST (Elimina, «Non caricare», Salva) navigano per intero e il
+    // redirect riapre la pagina in cima: chi lavorava a metà di una lista
+    // perdeva il punto a ogni riga. La posizione di ogni indirizzo sta in
+    // sessionStorage; a un caricamento completo arrivato da una pagina
+    // dell'app (il ritorno di un redirect, mai un indirizzo digitato) si
+    // rimette quella dello stesso indirizzo, se è recente. Il numero di
+    // pagina lo rimette il server sul redirect (ListMemoryFilter): qui si
+    // ritrova solo la riga.
+    var SCROLL_KEY = 'ip-scroll-memory';
+    var SCROLL_MAX = 40;
+    var SCROLL_TTL = 30 * 60 * 1000;
+
+    function scrollKey() {
+        return window.location.pathname + window.location.search;
+    }
+
+    function readScrolls() {
+        try {
+            return JSON.parse(window.sessionStorage.getItem(SCROLL_KEY) || '{}') || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveScroll() {
+        var all = readScrolls();
+        var key = scrollKey();
+        delete all[key];
+        all[key] = { y: Math.round(window.scrollY), t: Date.now() };
+
+        var keys = Object.keys(all);
+        for (var i = 0; i < keys.length - SCROLL_MAX; i++) {
+            delete all[keys[i]];
+        }
+
+        try {
+            window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify(all));
+        } catch (e) {
+            // Storage pieno o assente: si torna in cima come prima.
+        }
+    }
+
+    function cameFromApp() {
+        var nav = window.performance && performance.getEntriesByType
+            ? performance.getEntriesByType('navigation')[0]
+            : null;
+
+        if (nav && nav.type !== 'navigate') {
+            return false;
+        }
+
+        try {
+            return document.referrer !== '' && new URL(document.referrer).origin === window.location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function initScrollMemory() {
+        if (cameFromApp() && window.location.hash.length < 2) {
+            var saved = readScrolls()[scrollKey()];
+            if (saved && Date.now() - saved.t < SCROLL_TTL && saved.y > 0) {
+                // 'instant': l'html ha scroll-behavior smooth, e la pagina
+                // appena aperta scorreva a vista dall'alto fino alla riga.
+                window.scrollTo({ top: saved.y, behavior: 'instant' });
+                // Un'immagine o un grafico che arriva dopo allunga la pagina:
+                // si riprova a caricamento finito.
+                window.addEventListener('load', function () {
+                    if (window.scrollY < saved.y) {
+                        window.scrollTo({ top: saved.y, behavior: 'instant' });
+                    }
+                }, { once: true });
+            }
+        }
+
+        var timer = null;
+        window.addEventListener('scroll', function () {
+            clearTimeout(timer);
+            timer = setTimeout(saveScroll, 150);
+        }, { passive: true });
+        window.addEventListener('pagehide', saveScroll);
+        // Un submit da codice (form.submit() della modale di conferma) non
+        // passa dall'evento submit: la posizione la tiene già lo scroll.
+        document.addEventListener('submit', saveScroll, true);
+    }
+
     function init() {
         if (started) {
             return;
@@ -691,6 +840,7 @@
         started = true;
 
         initHistory();
+        initScrollMemory();
 
         // Anche un'ancora nativa cambia l'indirizzo senza passare da swap():
         // il "back" dei form di contesto deve seguirla.

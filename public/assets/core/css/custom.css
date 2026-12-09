@@ -163,6 +163,10 @@
   /* Altezze dei controlli: due taglie, non sette. */
   --ip-control-h: 36px;
   --ip-control-h-sm: 30px;
+  /* Comandi della testata di pagina: 30px anche sul telefono, dove i due
+     token qui sopra salgono a 44 e 40 (15-movimento-rifiniture.css). L'area
+     di tocco la dà un ::before (16-mobile.css). */
+  --ip-header-btn-h: 30px;
 }
 html {
     font-size: var(--ip-text-lg);
@@ -1385,6 +1389,26 @@ hr {
 .ip-table-card:not(:has(.card-footer)) table > tfoot > tr:last-child > :last-child,
 .ip-doc-section:not(:has(.card-footer)) table > tfoot > tr:last-child > :last-child {
   border-bottom-right-radius: calc(var(--ip-radius) - 1px);
+}
+/* L'ultima riga della tabella che chiude il guscio non disegna la sua linea:
+   sotto c'è già quella del piè di card (pager, esportazioni) o il bordo della
+   card stessa. Con tutte e due si vedevano due righe parallele a 1px, e senza
+   piè la linea della cella, arrotondata come qui sopra, tracciava una curva
+   dentro l'angolo della card. Solo la tabella in fondo: una lista seguita da
+   un'altra sezione nella stessa card (Magazzino) tiene la sua linea, che la
+   separa dalla sezione sotto. */
+/* «Chiude la card»: dopo la tabella, a ogni livello fino alla card, non c'è
+   altro che il piè, script ed elementi nascosti. La tabella può stare dentro
+   .table-responsive, un form della selezione o un div: fino a tre livelli. */
+:is(.card, .ip-doc-section) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > * {
+  border-bottom-width: 0;
 }
 /* Importi allineati a destra con numeri tabulari per scansionare cifre */
 .table .amount,
@@ -9704,9 +9728,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    è nell'aria-label del bottone (title per il tooltip). */
 @media (max-width: 480px) {
   #headerbar .ip-doc-actions .ip-doc-actions__label { display: none; }
-  /* Con la sola icona il comando restava 34 px largo: sotto i 44 di un
-     bersaglio tattile, e quattro di loro stanno comunque in 194 px su 350. */
-  #headerbar .ip-doc-actions .btn { min-width: 44px; }
+  /* Con la sola icona il comando e' un quadrato da 30 px, come gli altri
+     comandi di testata sul telefono; il bersaglio da 44 lo da' il ::before
+     di 16-mobile.css, senza allargare la fila. */
+  /* #main-content e .btn ripetuta: la sagoma comune dei pulsanti ha un ID e
+     rimetteva i 12px di rientro, e il quadrato diventava 38x30. */
+  #main-content #headerbar .ip-doc-actions .btn.btn { min-width: var(--ip-header-btn-h); padding-inline: 0; }
 }
 /* Sotto i 768px «Altre azioni» e' i tre puntini: la freccia accanto sarebbe
    un secondo simbolo per lo stesso menu. Con la scritta, sopra, resta. */
@@ -16845,7 +16872,27 @@ input.form-control { line-height: normal; }
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  #main-content #headerbar .btn:has(> .ip-phone-sr) { min-width: 44px; justify-content: center; gap: 0; }
+  #main-content #headerbar .btn:has(> .ip-phone-sr) { min-width: var(--ip-header-btn-h); padding-inline: 0; justify-content: center; gap: 0; }
+}
+
+/* Comandi della testata sul tocco: disegnati a 30px come sul computer, non a
+   44. A 44 la testata del telefono diventava una fascia di pulsanti più alta
+   del titolo; il dito ha comunque i suoi 44px, dati da un ::before
+   trasparente che sporge di 7px per lato (vedi «Touch size without layout
+   shift» nelle regole di progetto). ::before e non ::after, che sui menu a
+   tendina con scritta disegna il triangolino. Un token a parte perché
+   --ip-control-h e -sm sul telefono salgono a 44 e 40. La classe .btn
+   ripetuta supera la sagoma comune, che sul tocco li porta a 44. */
+@media (pointer: coarse) {
+  #main-content #headerbar .btn.btn:not(.btn-lg, .btn-link, .input-group > .btn) {
+    position: relative;
+    min-height: var(--ip-header-btn-h);
+  }
+  #main-content #headerbar .btn.btn:not(.btn-lg, .btn-link, .input-group > .btn)::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
 }
 
 /* ---- bacheca ---- */

@@ -80,13 +80,24 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             return [...trovati, 'manca #main-content'];
         }
 
-        // Le sagome comuni: 30px i pulsanti, 44 sotto il dito.
+        // Le sagome comuni: 30px i pulsanti, 44 sotto il dito. Nella testata
+        // il pulsante resta disegnato a 30 anche sul tocco e il bersaglio da
+        // 44 lo dà un ::before trasparente: si misura quello.
         const minima = tocco ? 44 : 30;
         const esclusi = '.btn-lg, .btn-link, .index-options > .btn, .input-group > .btn, .ip-secret-group > .btn';
+        const bersaglio = (b: Element): number => {
+            const alto = b.getBoundingClientRect().height;
+            const prima = getComputedStyle(b, '::before');
+            if (!b.closest('#headerbar') || prima.position !== 'absolute') {
+                return alto;
+            }
+
+            return alto - parseFloat(prima.top) - parseFloat(prima.bottom);
+        };
 
         for (const b of contenuto.querySelectorAll('.btn')) {
-            if (visibile(b) && !b.matches(esclusi) && b.getBoundingClientRect().height < minima - 0.5) {
-                trovati.push(`pulsante alto ${b.getBoundingClientRect().height}px invece di ${minima}: ${nome(b)}`);
+            if (visibile(b) && !b.matches(esclusi) && bersaglio(b) < minima - 0.5) {
+                trovati.push(`pulsante alto ${bersaglio(b)}px invece di ${minima}: ${nome(b)}`);
             }
         }
 
@@ -102,6 +113,34 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             const distanza = dopo ? dopo.getBoundingClientRect().top - s.getBoundingClientRect().bottom : 12;
             if (Math.abs(distanza - 12) > 0.5) {
                 trovati.push(`riepilogo a ${distanza}px dalla card sotto invece di 12: ${nome(dopo as Element)}`);
+            }
+        }
+
+        // In fondo a una card c'è una linea sola: quella del piè (pager,
+        // esportazioni) o il bordo della card. L'ultima riga della tabella che
+        // ci arriva contro non aggiunge la sua, che faceva due righe parallele
+        // (e senza piè una curva dentro l'angolo arrotondato).
+        for (const guscio of contenuto.querySelectorAll('.card, .ip-doc-section')) {
+            const tabelle = [...guscio.querySelectorAll('table')].filter(visibile);
+            const tabella = tabelle[tabelle.length - 1];
+            if (!tabella) {
+                continue;
+            }
+
+            const righe = [...tabella.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr')].filter(visibile);
+            const ultima = righe[righe.length - 1];
+            const cella = ultima ? [...ultima.children].find(visibile) : undefined;
+            if (!cella || getComputedStyle(cella).display !== 'table-cell') {
+                continue;
+            }
+
+            const piede = [...guscio.querySelectorAll(':scope > .card-footer')].find(visibile);
+            const fondo = piede ? piede.getBoundingClientRect().top : guscio.getBoundingClientRect().bottom - parseFloat(getComputedStyle(guscio).borderBottomWidth);
+            const linea = parseFloat(getComputedStyle(cella).borderBottomWidth);
+            const lineaSotto = piede ? parseFloat(getComputedStyle(piede).borderTopWidth) : parseFloat(getComputedStyle(guscio).borderBottomWidth);
+
+            if (linea > 0 && lineaSotto > 0 && Math.abs(cella.getBoundingClientRect().bottom - fondo) < 1.5) {
+                trovati.push(`due linee in fondo alla card (riga della tabella + ${piede ? 'piè' : 'bordo'}): ${nome(guscio)}`);
             }
         }
 

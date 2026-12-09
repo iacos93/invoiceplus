@@ -437,6 +437,26 @@ hr {
 .ip-doc-section:not(:has(.card-footer)) table > tfoot > tr:last-child > :last-child {
   border-bottom-right-radius: calc(var(--ip-radius) - 1px);
 }
+/* L'ultima riga della tabella che chiude il guscio non disegna la sua linea:
+   sotto c'è già quella del piè di card (pager, esportazioni) o il bordo della
+   card stessa. Con tutte e due si vedevano due righe parallele a 1px, e senza
+   piè la linea della cella, arrotondata come qui sopra, tracciava una curva
+   dentro l'angolo della card. Solo la tabella in fondo: una lista seguita da
+   un'altra sezione nella stessa card (Magazzino) tiene la sua linea, che la
+   separa dalla sezione sotto. */
+/* «Chiude la card»: dopo la tabella, a ogni livello fino alla card, non c'è
+   altro che il piè, script ed elementi nascosti. La tabella può stare dentro
+   .table-responsive, un form della selezione o un div: fino a tre livelli. */
+:is(.card, .ip-doc-section) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))):not(:has(tfoot)) > tbody > tr:last-child > *,
+:is(.card, .ip-doc-section) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > *:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > table:not(:has(~ :not(script, template, style, .card-footer, [hidden], input[type="hidden"]))) > tfoot > tr:last-child > * {
+  border-bottom-width: 0;
+}
 /* Importi allineati a destra con numeri tabulari per scansionare cifre */
 .table .amount,
 .amount {

@@ -62,7 +62,9 @@ $routes->get('manifest.json', 'Manifest::index');
 $routes->get('t/open/(:segment)', 'EmailTracking::open/$1');
 
 // --- Area amministrativa (richiede login, user_type 1) ---
-$routes->group('', ['filter' => 'auth'], static function ($routes) {
+// listmemory: i redirect dopo un'azione tornano alla pagina e ai filtri della
+// lista da cui si è partiti (App\Libraries\ListMemory).
+$routes->group('', ['filter' => ['auth', 'listmemory']], static function ($routes) {
 
     $routes->get('dashboard', 'Dashboard::index');
 

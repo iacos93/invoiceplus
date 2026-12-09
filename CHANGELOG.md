@@ -9,6 +9,13 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.38.1] — 2026-12-09
+
+### Corretto
+- **Una linea sola in fondo alle liste.** L'ultima riga della tabella disegnava la sua linea sopra quella del piè con pager ed esportazioni, e si vedevano due righe parallele. Senza piè, la stessa linea si sommava al bordo della card e tracciava una curva dentro l'angolo arrotondato. Ora l'ultima riga non ha linea quando chiude la card. Una lista seguita da un'altra sezione nella stessa card, come nel Magazzino, la tiene. Il test di impaginazione controlla ogni card.
+- **Le liste ricordano pagina e posizione dopo un'azione.** «Non caricare» nel Magazzino, il carico di una fattura, le eliminazioni e i comandi in blocco riaprivano la lista dalla prima pagina e dall'alto. Ora il ritorno riprende pagina, righe per pagina, filtri e ordinamento che si stavano guardando, e la pagina torna allo stesso punto. Aprire la lista dal menu la mostra ancora dall'inizio. Nel Magazzino, inoltre, il pager delle fatture da caricare riportava in cima alla lista dei prodotti: ora si ferma sulla sua sezione.
+- **Pulsanti della testata più piccoli sul telefono.** Sul tocco i comandi in alto nella pagina erano disegnati a 44px, e «Personalizza finestre» in Bacheca occupava metà della riga accanto al titolo. Ora sono quadrati da 30px come sul computer, «Personalizza finestre» mostra solo l'icona, e l'area che risponde al dito resta di 44px grazie a un margine invisibile attorno al pulsante.
+
 ## [v0.38.0] — 2026-12-09
 
 ### Corretto

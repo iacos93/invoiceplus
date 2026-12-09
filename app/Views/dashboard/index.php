@@ -452,7 +452,9 @@ $windowsToggle = '<div class="ip-dash-personalize">'
     . '<button type="button" id="ip-windows-toggle" class="btn btn-sm ip-windows-toggle"'
     . ' aria-haspopup="true" aria-expanded="false">'
     . '<i class="fa fa-solid fa-sliders" aria-hidden="true"></i>'
-    . esc(trans('dashboard_personalize', '', 'Personalizza finestre'))
+    // Sul telefono resta l'icona, come gli altri comandi di testata: con la
+    // scritta il pulsante occupava metà della riga accanto al titolo.
+    . '<span class="ip-phone-sr">' . esc(trans('dashboard_personalize', '', 'Personalizza finestre')) . '</span>'
     . '</button>'
     . '<div id="ip-windows-panel" class="ip-windows-panel" hidden>'
     . '<div class="ip-windows-panel-title">' . esc(trans('dashboard_windows_title', '', 'Finestre della dashboard')) . '</div>';

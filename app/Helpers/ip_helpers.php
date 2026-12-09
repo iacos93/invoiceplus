@@ -2516,6 +2516,10 @@ if (!function_exists('list_page')) {
      */
     function list_page(string $group = 'default'): int
     {
+        // Chi legge la pagina disegna una lista: ListMemoryFilter ne ricorda
+        // l'indirizzo per i ritorni dopo un'azione.
+        \App\Libraries\ListMemory::segna();
+
         $selector = $group === 'default' ? 'page' : 'page_' . $group;
         $p = (int) (service('request')->getGet($selector) ?? 1);
         return $p > 0 ? $p : 1;

@@ -313,7 +313,27 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  #main-content #headerbar .btn:has(> .ip-phone-sr) { min-width: 44px; justify-content: center; gap: 0; }
+  #main-content #headerbar .btn:has(> .ip-phone-sr) { min-width: var(--ip-header-btn-h); padding-inline: 0; justify-content: center; gap: 0; }
+}
+
+/* Comandi della testata sul tocco: disegnati a 30px come sul computer, non a
+   44. A 44 la testata del telefono diventava una fascia di pulsanti più alta
+   del titolo; il dito ha comunque i suoi 44px, dati da un ::before
+   trasparente che sporge di 7px per lato (vedi «Touch size without layout
+   shift» nelle regole di progetto). ::before e non ::after, che sui menu a
+   tendina con scritta disegna il triangolino. Un token a parte perché
+   --ip-control-h e -sm sul telefono salgono a 44 e 40. La classe .btn
+   ripetuta supera la sagoma comune, che sul tocco li porta a 44. */
+@media (pointer: coarse) {
+  #main-content #headerbar .btn.btn:not(.btn-lg, .btn-link, .input-group > .btn) {
+    position: relative;
+    min-height: var(--ip-header-btn-h);
+  }
+  #main-content #headerbar .btn.btn:not(.btn-lg, .btn-link, .input-group > .btn)::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
 }
 
 /* ---- bacheca ---- */

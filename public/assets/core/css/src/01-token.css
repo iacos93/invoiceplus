@@ -161,6 +161,10 @@
   /* Altezze dei controlli: due taglie, non sette. */
   --ip-control-h: 36px;
   --ip-control-h-sm: 30px;
+  /* Comandi della testata di pagina: 30px anche sul telefono, dove i due
+     token qui sopra salgono a 44 e 40 (15-movimento-rifiniture.css). L'area
+     di tocco la dà un ::before (16-mobile.css). */
+  --ip-header-btn-h: 30px;
 }
 html {
     font-size: var(--ip-text-lg);
