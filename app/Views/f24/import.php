@@ -21,13 +21,17 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
             'unmatched' => ['text-bg-warning', trans('f24_receipt_unmatched', '', 'Da abbinare a mano')],
         ];
         ?>
-        <section class="ip-doc-section">
-            <div class="ip-doc-section__head">
-                <span class="ip-doc-step"><i class="fa fa-solid fa-check" aria-hidden="true"></i></span>
-                <h2 class="ip-doc-section__title">
-                    <?= trans('import_result', '', 'Esito') ?>:
-                    <?= (int) $matched ?> / <?= count($results) ?> <?= trans('f24_receipts_matched', '', 'quietanze registrate') ?>
-                </h2>
+        <?php /* Un elenco di file, quindi la card delle liste: nella sezione
+                 da documento la tabella non aveva il rientro della testata né
+                 le intestazioni delle altre liste. */ ?>
+        <div class="card ip-table-card">
+            <div class="card-header ip-table-card-header">
+                <div class="ip-table-card-title">
+                    <h2 class="ip-table-card-label">
+                        <?= trans('import_result', '', 'Esito') ?>:
+                        <?= (int) $matched ?> / <?= count($results) ?> <?= trans('f24_receipts_matched', '', 'quietanze registrate') ?>
+                    </h2>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table">
@@ -81,7 +85,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                     </tbody>
                 </table>
             </div>
-        </section>
+        </div>
     <?php endif; ?>
 
     <?php

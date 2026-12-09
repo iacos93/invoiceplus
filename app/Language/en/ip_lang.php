@@ -509,6 +509,7 @@ return array (
   'ie_history' => 'Import history',
   'ie_shortcuts_title' => 'Just one list?',
   'ie_shortcuts_hint' => 'Clients and suppliers can also be imported from their own page: download the template, paste the data and upload.',
+  'riba_include' => 'In the batch',
   'pwa_install' => 'Install app',
   'pwa_install_title' => 'Install Invoice+ as an app',
   'pwa_help_ios' => 'Tap Safari’s Share button and choose “Add to Home Screen”.',

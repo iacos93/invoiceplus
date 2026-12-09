@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.37.1] — 2026-12-09
+
+### Corretto
+- **RiBa ed esito dell'import F24 come le altre liste.** Le fatture da presentare e l'esito dell'importazione delle quietanze F24 stavano in una sezione da documento, con intestazioni, righe e rientri diversi dalle liste. Ora sono nella stessa card delle altre liste; su RiBa la casella resta anche sul telefono, dove ogni fattura diventa una scheda, e IBAN e scadenza non vanno più a capo.
+
 ## [v0.37.0] — 2026-12-09
 
 ### Modificato

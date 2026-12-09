@@ -519,6 +519,7 @@ return array (
   'ie_history' => 'Cronologia importazioni',
   'ie_shortcuts_title' => 'Solo un’anagrafica?',
   'ie_shortcuts_hint' => 'Clienti e fornitori si importano anche dalla loro pagina: scarichi il modello, incolli i dati e carichi.',
+  'riba_include' => 'Nel flusso',
   'pwa_install' => 'Installa app',
   'pwa_install_title' => 'Installa Invoice+ come app',
   'pwa_help_ios' => 'Tocca il tasto Condividi di Safari e scegli «Aggiungi alla schermata Home».',

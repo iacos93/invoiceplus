@@ -62,47 +62,57 @@ $actions = '<div class="headerbar-total">'
     <form method="POST" action="<?= site_url('riba/generate') ?>" id="riba_form">
         <?= csrf_field() ?>
 
-        <section class="ip-doc-section">
-            <div class="ip-doc-section__head">
-                <span class="ip-doc-step">1</span>
-                <h2 class="ip-doc-section__title"><?= trans('select_invoices', '', 'Fatture da presentare') ?></h2>
-                <span class="ip-doc-section__hint">
-                    <?= count($invoices) ?> <?= trans('with_riba_method', '', 'con metodo RiBa') ?>
-                </span>
+        <?php /* Una lista, non un documento: la stessa card delle altre
+                 liste (testata, intestazioni, righe, scheda sul telefono).
+                 Prima era una sezione da documento con il numero di passo
+                 «1» e la tabella delle righe fattura, e sembrava un'altra
+                 famiglia di pagine. */ ?>
+        <div class="card ip-table-card">
+            <div class="card-header ip-table-card-header">
+                <div class="ip-table-card-title">
+                    <h2 class="ip-table-card-label"><?= trans('select_invoices', '', 'Fatture da presentare') ?></h2>
+                    <span class="badge text-bg-secondary" title="<?= esc(trans('with_riba_method', '', 'con metodo RiBa'), 'attr') ?>"><?= count($invoices) ?></span>
+                </div>
             </div>
 
-            <div class="ip-doc-items">
-                <table class="ip-items-table">
+            <div class="table-responsive">
+                <table class="table table-hover ip-table-card-collapse">
                     <thead>
                     <tr>
-                        <th scope="col" class="ip-items-table__actions">
-                            <input type="checkbox" id="riba_all"
-                                   aria-label="<?= esc(trans('select_all', '', 'Seleziona tutte le fatture')) ?>">
+                        <th scope="col" class="ip-bulk-col">
+                            <label class="ip-bulk-hit">
+                                <input type="checkbox" class="form-check-input" id="riba_all"
+                                       aria-label="<?= esc(trans('select_all', '', 'Seleziona tutte le fatture'), 'attr') ?>">
+                            </label>
                         </th>
                         <?= \App\Libraries\ListSort::th('invoice', trans('invoice', '', 'Fattura'), $sort, $dir, current_url()) ?>
                         <?= \App\Libraries\ListSort::th('client', trans('client', '', 'Cliente'), $sort, $dir, current_url()) ?>
                         <?= \App\Libraries\ListSort::th('iban', trans('iban', '', 'IBAN debitore'), $sort, $dir, current_url()) ?>
-                        <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url(), 'ip-items-table__num') ?>
-                        <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Da incassare'), $sort, $dir, current_url(), 'ip-items-table__total') ?>
+                        <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Da incassare'), $sort, $dir, current_url(), 'amount') ?>
                     </tr>
                     </thead>
                     <tbody>
                     <?php foreach ($invoices as $inv): ?>
                         <?php $hasIban = !empty($inv['client_iban']); ?>
-                        <tr class="ip-item-row is-riba">
-                            <td class="ip-items-table__actions">
+                        <tr>
+                            <?php /* La casella resta anche sul telefono: qui scegliere
+                                     le fatture è lo scopo della pagina. */ ?>
+                            <td class="ip-bulk-col" data-label="<?= esc(trans('riba_include', '', 'Nel flusso'), 'attr') ?>">
                                 <?php // Preselezionate solo quelle domiciliabili: senza IBAN del
                                       // debitore la ricevuta entra nel flusso ma non si domicilia. ?>
-                                <input type="checkbox" name="invoice_ids[]" value="<?= (int) $inv['invoice_id'] ?>"
-                                       class="riba-check" <?= $hasIban ? 'checked' : '' ?>
-                                       aria-label="<?= esc(sprintf(trans('select_invoice', '', 'Seleziona fattura %s'), $inv['invoice_number'] ?: ('#' . $inv['invoice_id']))) ?>">
+                                <label class="ip-bulk-hit">
+                                    <input type="checkbox" name="invoice_ids[]" value="<?= (int) $inv['invoice_id'] ?>"
+                                           class="form-check-input riba-check" <?= $hasIban ? 'checked' : '' ?>
+                                           aria-label="<?= esc(sprintf(trans('select_invoice', '', 'Seleziona fattura %s'), $inv['invoice_number'] ?: ('#' . $inv['invoice_id'])), 'attr') ?>">
+                                </label>
                             </td>
-                            <td>
+                            <td data-cell="number" data-label="<?= esc(trans('invoice', '', 'Fattura'), 'attr') ?>">
                                 <span class="ip-num"><?= esc($inv['invoice_number'] ?: ('#' . $inv['invoice_id'])) ?></span>
                             </td>
-                            <td><?= esc(format_client($inv)) ?></td>
-                            <td>
-                                <?php if (!empty($inv['client_iban'])): ?>
+                            <td data-cell="client" data-label="<?= esc(trans('client', '', 'Cliente'), 'attr') ?>"><?= esc(format_client($inv)) ?></td>
+                            <td class="text-nowrap" data-label="<?= esc(trans('iban', '', 'IBAN debitore'), 'attr') ?>">
+                                <?php if ($hasIban): ?>
                                     <span class="ip-num"><?= esc($inv['client_iban']) ?></span>
                                 <?php else: ?>
                                     <span class="text-danger" title="<?= esc(trans('riba_no_iban', '', 'Senza IBAN la ricevuta non è domiciliabile'), 'attr') ?>">
@@ -110,14 +120,14 @@ $actions = '<div class="headerbar-total">'
                                     </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="ip-items-table__num"><?= esc(date_from_mysql($inv['invoice_date_due'])) ?></td>
-                            <td class="ip-items-table__total"><?= format_currency($inv['invoice_balance']) ?></td>
+                            <td class="text-nowrap" data-cell="due" data-label="<?= esc(trans('due_date', '', 'Scadenza'), 'attr') ?>"><?= esc(date_from_mysql($inv['invoice_date_due'])) ?></td>
+                            <td class="amount" data-label="<?= esc(trans('balance', '', 'Da incassare'), 'attr') ?>"><span class="ip-num"><?= format_currency($inv['invoice_balance']) ?></span></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
-        </section>
+        </div>
     </form>
     <?php endif; ?>
 </div>
