@@ -339,6 +339,14 @@
 .ip-recent-table > thead > tr > th {
   white-space: nowrap;
 }
+/* Note e codici: <small> e <code> sono 0.875em, che su un testo di 13px fa
+   11,4px, fra due gradini della scala (celle, aiuti dei moduli, segnaposto
+   dei modelli email). Nella pagina tornano a 12px, la misura dei metadati. */
+#main-content small,
+#main-content .small,
+#main-content code {
+  font-size: var(--ip-text-sm);
+}
 .ip-table-card .table > thead > tr > :first-child,
 .ip-table-card .table > tbody > tr > :first-child,
 .ip-table-card .table > tfoot > tr > :first-child {

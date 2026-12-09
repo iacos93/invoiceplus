@@ -121,7 +121,7 @@
    faceva crescere la griglia e lasciava le card affiancate di altezza
    diversa. Il dettaglio che non ci sta sta nel testo d'aiuto del titolo. */
 .ip-report-card__desc {
-    font-size: 12.5px;
+    font-size: var(--ip-text-base);
     color: var(--ip-text-muted);
     line-height: 1.5;
     margin: 0;
@@ -140,7 +140,7 @@
     align-items: center;
     gap: 6px;
     margin-bottom: 14px;
-    font-size: 12.5px;
+    font-size: var(--ip-text-sm);
 }
 
 .ip-report-nav a {
@@ -171,12 +171,15 @@
     margin-bottom: 18px;
 }
 
+/* Rientro delle altre card (18px): il filtro dei report teneva i 16px di
+   Bootstrap e il titolo stava due pixel fuori dalla verticale della pagina. */
 .ip-report-filter .card-header {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 13px;
+    padding-inline: var(--ip-card-pad-x);
+    font-size: var(--ip-text-base);
 }
 
 .ip-report-filter .card-header .card-header-icon {
@@ -286,7 +289,7 @@
    si riferisce: e' il dato che rende leggibile tutto il resto. */
 .ip-report-period {
     font-family: var(--ip-mono);
-    font-size: 11.5px;
+    font-size: var(--ip-text-sm);
     font-weight: 500;
     color: var(--ip-text-muted);
     margin-left: 8px;
@@ -307,7 +310,7 @@
 
 .ip-report-results tbody tr.ip-report-total > td.amount {
     font-family: var(--ip-display);
-    font-size: 15px;
+    font-size: var(--ip-text-md);
     letter-spacing: -0.01em;
 }
 
@@ -511,7 +514,7 @@
 .ip-rank-table td.ip-share-pct {
     text-align: right;
     font-variant-numeric: tabular-nums;
-    font-size: 12.5px;
+    font-size: var(--ip-text-sm);
     color: var(--ip-text-muted);
     white-space: nowrap;
 }
@@ -556,7 +559,7 @@
 }
 
 .ip-month-count {
-    font-size: 11.5px;
+    font-size: var(--ip-text-sm);
     color: var(--ip-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -645,7 +648,7 @@
     gap: 8px;
     padding: 10px 16px;
     border-top: 1px solid var(--ip-border-soft);
-    font-size: 11.5px;
+    font-size: var(--ip-text-sm);
     color: var(--ip-text-muted);
 }
 

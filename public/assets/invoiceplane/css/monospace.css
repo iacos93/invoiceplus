@@ -1,1 +1,6 @@
-.amount{font-family:Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-size:90%}
+/* Opzione «Importi a spaziatura fissa» (Impostazioni). Ereditata da
+   InvoicePlane con Menlo/Consolas al 90%: un secondo carattere a spaziatura
+   fissa accanto a quello dell'app, e un corpo (11,7px nelle liste, 12,6 nei
+   totali) fuori dalla scala. Ora usa il mono dell'app alla misura dei numeri
+   di documento (.ip-num). */
+.amount{font-family:var(--ip-mono);font-size:var(--ip-text-sm)}

@@ -1263,7 +1263,7 @@ html[data-theme="dark"] .ip-pager .pagination {
 .ip-desc-counter {
   display: block;
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: var(--ip-text-xs);
   line-height: 1.2;
   text-align: right;
   color: var(--ip-text-muted, #6c757d);

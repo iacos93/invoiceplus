@@ -1070,7 +1070,8 @@ body:has(.ip-topbar) {
   gap: 10px 16px;
 }
 #headerbar .headerbar-title {
-  font-size: 1.2rem;
+  /* Sulla scala dei token: 1.2rem dava 19,2px, fra due gradini. */
+  font-size: var(--ip-text-2xl);
   font-weight: 600;
   color: var(--ip-text);
   letter-spacing: -0.01em;
@@ -3957,6 +3958,14 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-recent-table > thead > tr > th {
   white-space: nowrap;
 }
+/* Note e codici: <small> e <code> sono 0.875em, che su un testo di 13px fa
+   11,4px, fra due gradini della scala (celle, aiuti dei moduli, segnaposto
+   dei modelli email). Nella pagina tornano a 12px, la misura dei metadati. */
+#main-content small,
+#main-content .small,
+#main-content code {
+  font-size: var(--ip-text-sm);
+}
 .ip-table-card .table > thead > tr > :first-child,
 .ip-table-card .table > tbody > tr > :first-child,
 .ip-table-card .table > tfoot > tr > :first-child {
@@ -6783,7 +6792,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
   .ip-window-header { padding: 8px 12px; }
   .ip-window-body--kpi { padding: 12px; }
   .ip-window-body--kpi .card-value {
-    font-size: 1.625rem;
+    font-size: var(--ip-text-3xl);
     margin: 2px 0 4px;
   }
   .ip-window-body--kpi .ip-window-trend .ip-spark { display: none; }
@@ -7063,11 +7072,12 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 /* Cifra KPI: dimensione calibrata sulla griglia a 3 colonne, in Fraunces
    (ereditata da 22c). Limitata ai viewport >= 576px: sotto i 575px vale gia'
-   la regola mobile (1.625rem) definita più sopra, che altrimenti perderebbe
-   per ordine di sorgente. */
+   la regola mobile (--ip-text-3xl) definita più sopra, che altrimenti
+   perderebbe per ordine di sorgente. 28px (--ip-text-4xl) e non 1.875rem:
+   30px stavano fra due gradini della scala. */
 @media (min-width: 576px) {
   .ip-window-body--kpi .card-value {
-    font-size: 1.875rem;
+    font-size: var(--ip-text-4xl);
     line-height: 1.05;
     margin: 4px 0 6px;
   }
@@ -10000,7 +10010,8 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    KPI e per l'Indice, il serif del registro contabile. */
 .ip-prospetto tr.is-result .ip-prospetto__amount {
   font-family: var(--ip-display);
-  font-size: 30px;
+  /* Come le cifre KPI della Bacheca: 28px, sulla scala. */
+  font-size: var(--ip-text-4xl);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -12496,7 +12507,7 @@ html[data-theme="dark"] .ip-pager .pagination {
 .ip-desc-counter {
   display: block;
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: var(--ip-text-xs);
   line-height: 1.2;
   text-align: right;
   color: var(--ip-text-muted, #6c757d);
@@ -13479,7 +13490,7 @@ html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2
 .ip-format-grid .ip-export-type{ min-height:104px; }
 
 /* --- Import: modello CSV, tracciato atteso e storico --- */
-.ip-mono-inline{ font-family: var(--ip-mono); font-size: .92em; }
+.ip-mono-inline{ font-family: var(--ip-mono); font-size: var(--ip-text-sm); }
 
 .ip-import-intro__order{
   display:flex; gap: var(--ip-space-4); align-items:flex-start;

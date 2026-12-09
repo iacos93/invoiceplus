@@ -121,7 +121,8 @@ body:has(.ip-topbar) {
   gap: 10px 16px;
 }
 #headerbar .headerbar-title {
-  font-size: 1.2rem;
+  /* Sulla scala dei token: 1.2rem dava 19,2px, fra due gradini. */
+  font-size: var(--ip-text-2xl);
   font-weight: 600;
   color: var(--ip-text);
   letter-spacing: -0.01em;

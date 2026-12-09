@@ -796,7 +796,7 @@ html[data-theme="dark"] #export_annual_note{ background:#1c271d; border-color:#2
 .ip-format-grid .ip-export-type{ min-height:104px; }
 
 /* --- Import: modello CSV, tracciato atteso e storico --- */
-.ip-mono-inline{ font-family: var(--ip-mono); font-size: .92em; }
+.ip-mono-inline{ font-family: var(--ip-mono); font-size: var(--ip-text-sm); }
 
 .ip-import-intro__order{
   display:flex; gap: var(--ip-space-4); align-items:flex-start;

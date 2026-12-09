@@ -105,6 +105,29 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
+        // Ogni testo sta su un gradino della scala dei token (01-token.css,
+        // da 10 a 32px). Fuori scala c'erano 11,7 (importi al 90%), 12,5 e 15
+        // nei report, 19,2 nel titolo di pagina: nessuno se ne accorge a
+        // occhio, ma la stessa cifra cambiava corpo da una pagina all'altra.
+        // Restano fuori i testi a 0 (etichette accessibili dei pulsanti
+        // «Opzioni») e la cifra dell'Indice in Bacheca, voluta più grande.
+        const scala = new Set([10, 11, 12, 13, 14, 16, 18, 20, 22, 28, 32]);
+        const segnalati = new Set<string>();
+        const testi = document.createTreeWalker(contenuto, NodeFilter.SHOW_TEXT);
+        for (let t = testi.nextNode(); t; t = testi.nextNode()) {
+            const el = t.parentElement;
+            if (!el || (t.textContent || '').trim().length < 2 || !visibile(el)
+                || el.closest('svg, iframe, .ip-indice .card-value, .ip-visually-hidden, .visually-hidden')) {
+                continue;
+            }
+
+            const corpo = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100;
+            if (corpo > 0 && !scala.has(corpo) && !segnalati.has(nome(el))) {
+                segnalati.add(nome(el));
+                trovati.push(`corpo ${corpo}px fuori dalla scala dei token: ${nome(el)}`);
+            }
+        }
+
         // Le tendine sono campi: 36px come gli altri, 30 le compatte.
         for (const s of contenuto.querySelectorAll('.ip-select__control')) {
             const attesa = s.closest('.ip-select--sm') ? 30 : 36;

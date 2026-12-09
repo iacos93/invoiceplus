@@ -9,6 +9,11 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.38.0] — 2026-12-09
+
+### Corretto
+- **Ogni testo sulla scala dei corpi.** Un controllo su tutte le pagine nei due temi (contrasto, distanza fra le card, raggi, rientri, corpi) ha trovato testi fra due gradini della scala: importi a 11,7px con l'opzione «Importi a spaziatura fissa», che usava anche Menlo/Consolas al posto del mono dell'app; titolo di pagina a 19,2px; cifre KPI a 30px; 11,5, 12,5 e 15px nei report; note e codici a 11,4px. Ora sono tutti su un gradino (12, 13, 14, 20 o 28px), e la testata dei filtri dei report rientra di 18px come le altre card. Il test di impaginazione segnala d'ora in poi ogni corpo fuori scala.
+
 ## [v0.37.1] — 2026-12-09
 
 ### Corretto

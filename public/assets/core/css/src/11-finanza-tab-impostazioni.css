@@ -121,7 +121,8 @@
    KPI e per l'Indice, il serif del registro contabile. */
 .ip-prospetto tr.is-result .ip-prospetto__amount {
   font-family: var(--ip-display);
-  font-size: 30px;
+  /* Come le cifre KPI della Bacheca: 28px, sulla scala. */
+  font-size: var(--ip-text-4xl);
   font-weight: 600;
   letter-spacing: -0.02em;
 }

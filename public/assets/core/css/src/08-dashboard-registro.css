@@ -273,7 +273,7 @@
   .ip-window-header { padding: 8px 12px; }
   .ip-window-body--kpi { padding: 12px; }
   .ip-window-body--kpi .card-value {
-    font-size: 1.625rem;
+    font-size: var(--ip-text-3xl);
     margin: 2px 0 4px;
   }
   .ip-window-body--kpi .ip-window-trend .ip-spark { display: none; }
@@ -553,11 +553,12 @@
 }
 /* Cifra KPI: dimensione calibrata sulla griglia a 3 colonne, in Fraunces
    (ereditata da 22c). Limitata ai viewport >= 576px: sotto i 575px vale gia'
-   la regola mobile (1.625rem) definita più sopra, che altrimenti perderebbe
-   per ordine di sorgente. */
+   la regola mobile (--ip-text-3xl) definita più sopra, che altrimenti
+   perderebbe per ordine di sorgente. 28px (--ip-text-4xl) e non 1.875rem:
+   30px stavano fra due gradini della scala. */
 @media (min-width: 576px) {
   .ip-window-body--kpi .card-value {
-    font-size: 1.875rem;
+    font-size: var(--ip-text-4xl);
     line-height: 1.05;
     margin: 4px 0 6px;
   }
