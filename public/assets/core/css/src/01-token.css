@@ -496,13 +496,15 @@ a:hover {
      non si vede. */
   --ip-focus-ring:    1px solid var(--ip-primary);
   --ip-focus-offset:  2px;
-  /* I campi non usano l'outline staccato dei bottoni: il loro focus è quello
-     del filtro della barra in alto, bordo blu con l'anello a contatto e il
-     campo che si solleva dalla pagina. Un campo ha già un bordo suo, e un
-     secondo anello a 2px di distanza lo raddoppiava invece di evidenziarlo.
-     Qui la sola ombra di sollevamento; l'anello lo scrive la regola, perché
-     un campo non valido lo vuole rosso. */
+  /* Ombra di sollevamento del focus, usata dai soli bottoni a fuoco da
+     tastiera. I campi non la usano: il loro focus è il solo bordo primary (o
+     rosso/verde se non valido/valido), senza ombra né alone. */
   --ip-field-focus-lift: 0 3px 10px rgba(0, 0, 0, 0.2);
+  /* Spessore del filo di focus dei campi, disegnato dentro il bordo (inset,
+     senza spostare il layout). Sul tema chiaro un bordo blu da 1px su bianco
+     si legge poco: il filo diventa di 2px. Il tema scuro lo azzera: il suo
+     primary chiaro basta da solo (vedi html[data-theme="dark"]). */
+  --ip-field-focus-inset: 1px;
   /* Scala di elevazione: --ip-shadow-md per pannelli fluttuanti (modali,
      dropdown, IPSelect/IPDatepicker gia' usano la propria), --ip-shadow-lg per
      overlay/drag. Prima l'unica ombra era --ip-shadow-sm: aprendo più livelli
@@ -649,6 +651,7 @@ html[data-theme="dark"] {
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
   --ip-focus-ring:        1px solid var(--ip-primary);
   --ip-focus-offset:      2px;
+  --ip-field-focus-inset: 0px;
   --ip-shadow-md:         0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.30);
   --ip-shadow-lg:         0 22px 56px -14px rgba(0, 0, 0, 0.70), 0 8px 20px rgba(0, 0, 0, 0.45);
   --ip-preview-bg:        #05070c;    /* scrivania dell'anteprima, sotto il canvas */

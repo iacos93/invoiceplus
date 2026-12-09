@@ -498,13 +498,15 @@ a:hover {
      non si vede. */
   --ip-focus-ring:    1px solid var(--ip-primary);
   --ip-focus-offset:  2px;
-  /* I campi non usano l'outline staccato dei bottoni: il loro focus è quello
-     del filtro della barra in alto, bordo blu con l'anello a contatto e il
-     campo che si solleva dalla pagina. Un campo ha già un bordo suo, e un
-     secondo anello a 2px di distanza lo raddoppiava invece di evidenziarlo.
-     Qui la sola ombra di sollevamento; l'anello lo scrive la regola, perché
-     un campo non valido lo vuole rosso. */
+  /* Ombra di sollevamento del focus, usata dai soli bottoni a fuoco da
+     tastiera. I campi non la usano: il loro focus è il solo bordo primary (o
+     rosso/verde se non valido/valido), senza ombra né alone. */
   --ip-field-focus-lift: 0 3px 10px rgba(0, 0, 0, 0.2);
+  /* Spessore del filo di focus dei campi, disegnato dentro il bordo (inset,
+     senza spostare il layout). Sul tema chiaro un bordo blu da 1px su bianco
+     si legge poco: il filo diventa di 2px. Il tema scuro lo azzera: il suo
+     primary chiaro basta da solo (vedi html[data-theme="dark"]). */
+  --ip-field-focus-inset: 1px;
   /* Scala di elevazione: --ip-shadow-md per pannelli fluttuanti (modali,
      dropdown, IPSelect/IPDatepicker gia' usano la propria), --ip-shadow-lg per
      overlay/drag. Prima l'unica ombra era --ip-shadow-sm: aprendo più livelli
@@ -651,6 +653,7 @@ html[data-theme="dark"] {
   --ip-shadow-sm:         0 1px 2px 0 rgba(0, 0, 0, 0.45);
   --ip-focus-ring:        1px solid var(--ip-primary);
   --ip-focus-offset:      2px;
+  --ip-field-focus-inset: 0px;
   --ip-shadow-md:         0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.30);
   --ip-shadow-lg:         0 22px 56px -14px rgba(0, 0, 0, 0.70), 0 8px 20px rgba(0, 0, 0, 0.45);
   --ip-preview-bg:        #05070c;    /* scrivania dell'anteprima, sotto il canvas */
@@ -1790,7 +1793,7 @@ select.form-control:focus,
 select.form-select:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 /* Select native <select class="form-control"> (markup legacy BS3) —
    niente freccia di sistema, padding destro per hover coerente con .form-select BS5. */
@@ -1836,7 +1839,7 @@ select.form-select.is-invalid { border-color: var(--ip-danger); }
 select.form-control.is-invalid:focus,
 select.form-select.is-invalid:focus {
   border-color: var(--ip-danger);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-danger);
 }
 .form-control.is-valid,
 select.form-control.is-valid,
@@ -1845,7 +1848,7 @@ select.form-select.is-valid { border-color: var(--ip-success); }
 select.form-control.is-valid:focus,
 select.form-select.is-valid:focus {
   border-color: var(--ip-success);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-success);
 }
 /* Placeholder grigio coerente con BS5 */
 .form-control::placeholder { color: var(--ip-text-muted); opacity: 1; }
@@ -2347,7 +2350,7 @@ input[type="radio"]:disabled {
 .ip-select.is-open .ip-select__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 .ip-select__control:disabled {
   background-color: var(--ip-bg);
@@ -2423,7 +2426,7 @@ input[type="radio"]:disabled {
 .ip-select-panel__input:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 .ip-select-panel__list {
   max-height: 260px;
@@ -2656,7 +2659,7 @@ input[type="radio"]:disabled {
 .ip-file.is-focused .ip-file__control {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 .ip-file__control:disabled {
   background-color: var(--ip-bg);
@@ -3725,7 +3728,7 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
 .ip-table-card-search.ip-live-search input.form-control:focus {
   border-color: var(--ip-primary);
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 
 /* Filtri compatti nella testata dell'elenco fatture: Stato, Tipo e Preferiti
@@ -5616,7 +5619,7 @@ html[data-theme="dark"] .login-logo--dark { display: block; }
 }
 .ip-auth-form-box .form-control.is-invalid:focus {
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-danger);
 }
 /* Campo codice di recupero: la cifra stampata in mono, come gli importi. */
 .ip-auth-form-box .form-control.is-mono {
@@ -8180,8 +8183,13 @@ span.ip-status-bar-seg { cursor: default; }
 /* Anno selezionato: prima era il blu pieno di Bootstrap con testo chiaro,
    l'unica tinta satura della barra, che stonava con il resto. Ora è la
    tinta soft del primario con testo primario, come le altre selezioni. */
+/* Anche durante la pressione (:active) la voce resta sulla tinta soft: la
+   regola di Bootstrap usa --bs-dropdown-link-active-bg, cioè il blu pieno
+   #0d6efd nel tema chiaro, e quel lampo al click sembrava un altro colore
+   rispetto alla selezione. */
 .ip-topbar-pair .ip-context__menu .dropdown-item.active,
-.ip-topbar-pair .ip-context__menu .dropdown-item.active:hover {
+.ip-topbar-pair .ip-context__menu .dropdown-item.active:hover,
+.ip-topbar-pair .ip-context__menu .dropdown-item:active {
   background: color-mix(in srgb, var(--ip-primary) 16%, transparent);
   color: var(--ip-primary);
   font-weight: 600;
@@ -10818,15 +10826,15 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }
 .ip-global-search__input:focus {
   outline: none;
-  /* Solo il bordo primary, come tutti i campi: nessuna ombra. */
+  /* Stesso filo primary di tutti i campi. */
   border-color: var(--ip-primary);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 /* Focus catturato sul wrapper (click sull'icona/risultati): il bordo resta
    primary anche quando il fuoco finisce sull'input figlio. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché

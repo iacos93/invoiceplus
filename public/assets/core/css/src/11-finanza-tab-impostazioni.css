@@ -964,15 +964,15 @@
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }
 .ip-global-search__input:focus {
   outline: none;
-  /* Solo il bordo primary, come tutti i campi: nessuna ombra. */
+  /* Stesso filo primary di tutti i campi. */
   border-color: var(--ip-primary);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 /* Focus catturato sul wrapper (click sull'icona/risultati): il bordo resta
    primary anche quando il fuoco finisce sull'input figlio. */
 .ip-global-search:focus-within .ip-global-search__input {
   border-color: var(--ip-primary);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--ip-field-focus-inset) var(--ip-primary);
 }
 
 /* Scorciatoia (Ctrl K, che su Mac diventa ⌘ K): indicata sul campo perché

@@ -1024,8 +1024,13 @@ span.ip-status-bar-seg { cursor: default; }
 /* Anno selezionato: prima era il blu pieno di Bootstrap con testo chiaro,
    l'unica tinta satura della barra, che stonava con il resto. Ora è la
    tinta soft del primario con testo primario, come le altre selezioni. */
+/* Anche durante la pressione (:active) la voce resta sulla tinta soft: la
+   regola di Bootstrap usa --bs-dropdown-link-active-bg, cioè il blu pieno
+   #0d6efd nel tema chiaro, e quel lampo al click sembrava un altro colore
+   rispetto alla selezione. */
 .ip-topbar-pair .ip-context__menu .dropdown-item.active,
-.ip-topbar-pair .ip-context__menu .dropdown-item.active:hover {
+.ip-topbar-pair .ip-context__menu .dropdown-item.active:hover,
+.ip-topbar-pair .ip-context__menu .dropdown-item:active {
   background: color-mix(in srgb, var(--ip-primary) 16%, transparent);
   color: var(--ip-primary);
   font-weight: 600;
