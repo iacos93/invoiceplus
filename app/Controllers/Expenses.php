@@ -40,6 +40,7 @@ class Expenses extends BaseController
         $months = $filtri['months'];
         $paid   = $filtri['paid'];
         $sign   = $filtri['sign'];
+        $stock  = $filtri['stock'];
 
         // L'anno degli importi sotto i mesi della barra periodo: uno solo,
         // quello scelto o l'anno in corso con «Tutti gli anni».
@@ -53,12 +54,12 @@ class Expenses extends BaseController
 
         $ordine = \App\Libraries\ListSort::leggi(['date', 'number', 'supplier', 'category', 'net', 'tax', 'total']);
 
-        $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page, $ordine['sort'], $ordine['dir']);
+        $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page, $ordine['sort'], $ordine['dir'], $stock);
 
         // Totali del periodo filtrato, non della pagina mostrata: con la
         // somma delle sole righe in pagina il piede sarebbe cambiato a ogni
         // cambio di pagina.
-        $periodTotals = $this->expenseModel->getPeriodTotals($year, $months, $paid, $sign);
+        $periodTotals = $this->expenseModel->getPeriodTotals($year, $months, $paid, $sign, $stock);
 
         return view('expenses/index', [
             'expenses'      => $expenses,
@@ -68,10 +69,11 @@ class Expenses extends BaseController
             'months'        => $months,
             'paid'          => $paid,
             'sign'          => $sign,
+            'stock'         => $stock,
             'sort'          => $ordine['sort'],
             'dir'           => $ordine['dir'],
             'period_totals' => $periodTotals,
-            'month_totals'  => $this->expenseModel->getMonthlyTotals($monthYear, $paid, $sign),
+            'month_totals'  => $this->expenseModel->getMonthlyTotals($monthYear, $paid, $sign, $stock),
             'month_year'    => $monthYear,
         ]);
     }
@@ -92,7 +94,7 @@ class Expenses extends BaseController
      *
      * @param array<string, mixed> $input
      *
-     * @return array{year: int, months: list<int>, paid: string, sign: string}
+     * @return array{year: int, months: list<int>, paid: string, sign: string, stock: string}
      */
     private function filtriLista(array $input): array
     {
@@ -101,6 +103,7 @@ class Expenses extends BaseController
             'months' => \App\Libraries\ListScope::mesi($input),
             'paid'   => \App\Libraries\ListScope::scelta($input, 'paid', ['open', 'paid']),
             'sign'   => \App\Libraries\ListScope::scelta($input, 'sign', ['invoice', 'credit']),
+            'stock'  => \App\Libraries\ListScope::scelta($input, 'stock', ['pending']),
         ];
     }
 
@@ -125,7 +128,8 @@ class Expenses extends BaseController
                 $filtri['year'],
                 $filtri['months'],
                 $filtri['paid'],
-                $filtri['sign']
+                $filtri['sign'],
+                $filtri['stock']
             );
         } else {
             $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($post['ids'] ?? [])))));

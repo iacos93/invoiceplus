@@ -9,6 +9,14 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+## [v0.36.0] — 2026-12-09
+
+### Aggiunto
+- **Spese: filtro «Magazzino».** Nell'intestazione della lista, accanto a Stato e Tipo, «Da caricare» lascia solo le fatture dei fornitori con righe che il carico non sa abbinare; si combina con gli altri filtri, con i totali del periodo e con le azioni di gruppo su tutte le righe filtrate.
+
+### Modificato
+- **Spese: «da caricare» nella colonna Stato.** Il rimando al carico in magazzino sta sotto lo stato del pagamento, come secondo stato della spesa, e non più sotto il numero del documento. Sotto il numero è sparita anche l'etichetta «XML», che quasi ogni riga ripeteva: l'anteprima della fattura elettronica resta nel menu della riga.
+
 ## [v0.35.3] — 2026-12-09
 
 ### Corretto

@@ -16501,6 +16501,32 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
    mostrava le g a metà. L'altezza del campo è fissa (--ip-control-h), quindi
    «normal» non sposta nulla. */
 input.form-control { line-height: normal; }
+
+/* Spese: il magazzino come seconda riga dello stato, sotto il pagamento.
+   Testo e non un secondo badge: due etichette colorate affiancate si
+   contendevano l'occhio, e quella del magazzino è un rimando da seguire. */
+.ip-expense-stock {
+  display: flex;
+  align-items: center;
+  gap: var(--ip-space-2);
+  width: max-content;
+  margin-top: var(--ip-space-2);
+  font-size: var(--ip-text-sm);
+  font-weight: 500;
+  color: var(--ip-warning-text);
+  text-decoration: none;
+}
+.ip-expense-stock:hover { text-decoration: underline; }
+/* Sulla scheda del telefono lo stato sta su una riga col fornitore: il
+   rimando affianca il badge invece di andare sotto. */
+@media (max-width: 575.98px) {
+  .ip-expense-stock { display: inline-flex; margin-top: 0; margin-left: var(--ip-space-3); }
+}
+@media (pointer: coarse) {
+  .ip-expense-stock { position: relative; }
+  .ip-expense-stock::after { content: ""; position: absolute; inset: -10px -6px; }
+}
+.ip-expense-stock:focus-visible { outline: var(--ip-focus-ring); outline-offset: var(--ip-focus-offset); border-radius: var(--ip-radius-sm); }
 /* -----------------------------------------------------------------------------
    Telefono e dito
    --------------------------------------------------------------------------

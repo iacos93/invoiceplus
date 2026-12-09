@@ -7,6 +7,9 @@ $this->setVar('pageTitle', trans('expenses', '', 'Spese'));
 $months     = is_array($months ?? null) ? $months : [];
 $paid       = (string) ($paid ?? '');
 $sign       = (string) ($sign ?? '');
+$stock      = (string) ($stock ?? '');
+// Il filtro magazzino viaggia con gli altri in ogni link di filtro.
+$stockQuery = $stock !== '' ? '&stock=' . $stock : '';
 $monthQuery = ip_month_query($months);
 // Stessa forma della lista fatture: anno e mesi (anche multipli) in un'unica
 // query, riusata dai pulsanti di filtro e dai link di esportazione.
@@ -20,8 +23,8 @@ $periodBase = $filterBase . ($sign !== '' ? '&sign=' . $sign : '');
 // volta sola (layout/list_filters) e resta identica su desktop e telefono.
 // Colonna e verso correnti vanno anche nei link dei filtri: senza, scegliere
 // uno stato riportava l'elenco all'ordine per data (ListSort::conOrdine).
-$btn = function ($key, $label) use ($periodBase, $paid) {
-    $q = $periodBase . ($key !== '' ? '&paid=' . $key : '');
+$btn = function ($key, $label) use ($periodBase, $paid, $stockQuery) {
+    $q = $periodBase . ($key !== '' ? '&paid=' . $key : '') . $stockQuery;
 
     return [
         'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $q),
@@ -33,14 +36,27 @@ $btn = function ($key, $label) use ($periodBase, $paid) {
 // Tipo documento: le note di credito ricevute sono spese con totale negativo,
 // non uno stato. Gruppo separato perché i due filtri si combinano (una nota
 // di credito può essere ancora da pagare o già chiusa).
-$signBtn = function ($value, $label) use ($filterBase, $sign, $paid) {
+$signBtn = function ($value, $label) use ($filterBase, $sign, $paid, $stockQuery) {
     $query = $filterBase . ($value !== '' ? '&sign=' . $value : '')
-           . ($paid !== '' ? '&paid=' . $paid : '');
+           . ($paid !== '' ? '&paid=' . $paid : '') . $stockQuery;
 
     return [
         'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $query),
         'label'  => $label,
         'active' => $sign === $value,
+    ];
+};
+
+// Magazzino: le fatture con righe che il carico non sa abbinare. È un lavoro
+// da fare, non uno stato del pagamento, e si combina con gli altri filtri.
+$stockBtn = function ($value, $label) use ($periodBase, $paid, $stock) {
+    $query = $periodBase . ($paid !== '' ? '&paid=' . $paid : '')
+           . ($value !== '' ? '&stock=' . $value : '');
+
+    return [
+        'url'    => \App\Libraries\ListSort::conOrdine(site_url('expenses') . $query),
+        'label'  => $label,
+        'active' => $stock === $value,
     ];
 };
 
@@ -59,6 +75,13 @@ $filterGroups = [
             $signBtn('', trans('all', '', 'Tutte')),
             $signBtn('invoice', trans('expenses', '', 'Spese')),
             $signBtn('credit', trans('credit_notes', '', 'Note di credito')),
+        ],
+    ],
+    [
+        'label'   => trans('stock', '', 'Magazzino'),
+        'buttons' => [
+            $stockBtn('', trans('all', '', 'Tutte')),
+            $stockBtn('pending', trans('stock_pending_filter', '', 'Da caricare')),
         ],
     ],
 ];
@@ -97,8 +120,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
     // La barra periodo ricostruisce l'URL da zero: ogni filtro che non
     // viaggia in extra_query sparisce al primo clic su un mese.
     'extra_query'       => array_filter([
-        'sign' => $sign,
-        'paid' => $paid,
+        'sign'  => $sign,
+        'paid'  => $paid,
+        'stock' => $stock,
     ], static fn ($v) => $v !== '' && $v !== null),
 ]) ?>
 
@@ -130,6 +154,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                     'month' => $months,
                     'paid'  => $paid,
                     'sign'  => $sign,
+                    'stock' => $stock,
                 ],
             ]) ?>
             <div class="ip-bulk-bar__actions">
@@ -243,28 +268,24 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                         <td data-cell="due" data-label="<?= esc(trans('date', '', 'Data')) ?>"><?= esc(date_from_mysql($expense['expense_date'])) ?></td>
                         <td data-cell="number" data-label="<?= esc(trans('number', '', 'Numero')) ?>">
                             <span class="ip-num"><?= esc($expense['expense_number'] ?: '—') ?></span>
-                            <?php $isXml = ($expense['expense_source'] ?? '') === 'xml'; $pending = (int) ($expense['expense_stock_pending'] ?? 0) > 0; ?>
-                            <?php if ($isXml || $pending): ?>
-                            <?php /* I segni della spesa stanno su una riga sola sotto il
-                                     numero: uno sotto l'altro portavano la riga a tre
-                                     righe di testo, il doppio delle altre. */ ?>
-                            <span class="ip-num-tags">
-                                <?php if ($isXml): ?>
-                                <?php /* Da fattura elettronica: utile sapere che i dati
-                                         non sono stati digitati a mano. */ ?>
-                                    <span class="badge ip-status text-bg-info ip-badge-tag" title="<?= esc($expense['expense_file'] ?? '', 'attr') ?>">XML</span>
-                                <?php endif; ?>
-                                <?php if ($pending): ?>
-                                <?php /* Righe nuove che nessun abbinamento riconosce: senza
-                                         questo segno il carico si fermerebbe in silenzio. */ ?>
-                                    <a class="badge ip-status text-bg-warning ip-badge-tag" href="<?= site_url('stock/receive/' . (int) $expense['expense_id']) ?>"
-                                       title="<?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $expense['expense_stock_pending']), 'attr') ?>"><?= esc(trans('stock_pending_badge', '', 'da caricare')) ?></a>
-                                <?php endif; ?>
-                            </span>
-                            <?php endif; ?>
                         </td>
                         <td data-cell="status" data-label="<?= esc(trans('status', '', 'Stato')) ?>">
                             <span class="badge ip-status <?= esc($expenseStatus['class'], 'attr') ?>"><?= esc($expenseStatus['label']) ?></span>
+                            <?php
+                            // Il magazzino è il secondo stato della spesa, accanto al
+                            // pagamento: stava sotto il numero, insieme a un «XML»
+                            // che quasi ogni riga ripeteva e che non diceva nulla di
+                            // nuovo (l'anteprima è nel menu della riga). Righe che
+                            // nessun abbinamento riconosce: senza questo segno il
+                            // carico si fermerebbe in silenzio.
+                            $pendingLines = (int) ($expense['expense_stock_pending'] ?? 0);
+                            ?>
+                            <?php if ($pendingLines > 0): ?>
+                                <a class="ip-expense-stock" href="<?= site_url('stock/receive/' . (int) $expense['expense_id']) ?>"
+                                   title="<?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), $pendingLines), 'attr') ?>">
+                                    <i class="fa fa-solid fa-cubes" aria-hidden="true"></i><?= esc(trans('stock_pending_filter', '', 'Da caricare')) ?>
+                                </a>
+                            <?php endif; ?>
                         </td>
                         <?php
                         // Categoria prima del fornitore: il fornitore prende lo

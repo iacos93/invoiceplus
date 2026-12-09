@@ -101,10 +101,10 @@ class ExpenseModel extends IpBaseModel
      * bancario e la lista, che però per mostrare una pagina passa da
      * getPage().
      */
-    public function getAll(int $year = 0, int|array $month = 0, string $paid = '', string $sign = ''): array
+    public function getAll(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', string $stock = ''): array
     {
         $this->withJoins();
-        $this->applyListFilters($year, $month, $paid, $sign);
+        $this->applyListFilters($year, $month, $paid, $sign, $stock);
 
         return $this->orderBy('ip_expenses.expense_date', 'DESC')
             ->orderBy('ip_expenses.expense_id', 'DESC')
@@ -119,10 +119,10 @@ class ExpenseModel extends IpBaseModel
      * di pagina da cui riprendere. Il conteggio per il badge e i totali del
      * periodo arrivano da getPeriodTotals(), non dalle righe mostrate.
      */
-    public function getPage(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', int $perPage = 15, int $page = 1, string $sort = '', string $dir = 'desc'): array
+    public function getPage(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', int $perPage = 15, int $page = 1, string $sort = '', string $dir = 'desc', string $stock = ''): array
     {
         $this->withJoins();
-        $this->applyListFilters($year, $month, $paid, $sign);
+        $this->applyListFilters($year, $month, $paid, $sign, $stock);
 
         \App\Libraries\ListSort::applica($this, [
             'date'     => ['ip_expenses.expense_date'],
@@ -149,10 +149,10 @@ class ExpenseModel extends IpBaseModel
      *
      * @return list<int>
      */
-    public function idsForList(int $year = 0, int|array $month = 0, string $paid = '', string $sign = ''): array
+    public function idsForList(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', string $stock = ''): array
     {
         $this->withJoins();
-        $this->applyListFilters($year, $month, $paid, $sign);
+        $this->applyListFilters($year, $month, $paid, $sign, $stock);
 
         $rows = $this->select('ip_expenses.expense_id')->findAll();
 
@@ -167,7 +167,7 @@ class ExpenseModel extends IpBaseModel
      *
      * @return array{count: int, net: float, tax: float, total: float, balance: float}
      */
-    public function getPeriodTotals(int $year = 0, int|array $month = 0, string $paid = '', string $sign = ''): array
+    public function getPeriodTotals(int $year = 0, int|array $month = 0, string $paid = '', string $sign = '', string $stock = ''): array
     {
         $builder = $this->db->table('ip_expenses')
             ->select('COUNT(*) AS documents, COALESCE(SUM(ip_expenses.expense_amount), 0) AS net, COALESCE(SUM(ip_expenses.expense_tax), 0) AS tax, COALESCE(SUM(ip_expenses.expense_total), 0) AS total, COALESCE(SUM(ip_expenses.expense_total - ip_expenses.expense_paid), 0) AS balance', false);
@@ -175,6 +175,7 @@ class ExpenseModel extends IpBaseModel
         PeriodFilter::applica($builder, 'ip_expenses.expense_date', $year, $month);
         $this->applyPaidFilter($builder, $paid);
         $this->applySignFilter($builder, $sign);
+        $this->applyStockFilter($builder, $stock);
 
         $row = scope_builder_to_company($builder, 'ip_expenses')->get()->getRowArray();
 
@@ -193,13 +194,14 @@ class ExpenseModel extends IpBaseModel
      *
      * @param int|array $month
      */
-    private function applyListFilters(int $year, int|array $month, string $paid, string $sign): void
+    private function applyListFilters(int $year, int|array $month, string $paid, string $sign, string $stock = ''): void
     {
         // Anno e mesi insieme: con l'anno noto i mesi diventano intervalli di
         // date, non un EXTRACT(MONTH ...) che l'indice non sa usare.
         PeriodFilter::applica($this, 'ip_expenses.expense_date', $year, $month);
         $this->applyPaidFilter($this, $paid);
         $this->applySignFilter($this, $sign);
+        $this->applyStockFilter($this, $stock);
         $this->scopeToCompany();
     }
 
@@ -210,7 +212,7 @@ class ExpenseModel extends IpBaseModel
      *
      * @return array<int, array{net: float, tax: float, total: float, balance: float}>
      */
-    public function getMonthlyTotals(int $year = 0, string $paid = '', string $sign = ''): array
+    public function getMonthlyTotals(int $year = 0, string $paid = '', string $sign = '', string $stock = ''): array
     {
         $out = [];
 
@@ -227,6 +229,7 @@ class ExpenseModel extends IpBaseModel
 
         $this->applyPaidFilter($builder, $paid);
         $this->applySignFilter($builder, $sign);
+        $this->applyStockFilter($builder, $stock);
 
         $builder = scope_builder_to_company($builder, 'ip_expenses')
             ->groupBy('m')
@@ -321,6 +324,24 @@ class ExpenseModel extends IpBaseModel
 
         if ($sign === 'invoice') {
             return $builder->where('ip_expenses.expense_total >=', 0);
+        }
+
+        return $builder;
+    }
+
+    /**
+     * Filtro magazzino: «pending» lascia le fatture con righe che nessun
+     * abbinamento riconosce, le stesse che il segno «da caricare» indica
+     * nella riga. Senza filtro andavano cercate scorrendo la lista.
+     *
+     * @param mixed $builder
+     *
+     * @return mixed
+     */
+    private function applyStockFilter($builder, string $stock)
+    {
+        if ($stock === 'pending') {
+            return $builder->where('ip_expenses.expense_stock_pending >', 0);
         }
 
         return $builder;

@@ -214,6 +214,7 @@ return array (
   'stock_line_unknown' => 'to match',
   'stock_factor' => 'Pieces per unit',
   'stock_lines_ignored' => 'Lines marked «Do not load», no longer proposed: %d.',
+  'stock_pending_filter' => 'To load',
   'stock_pending_badge' => 'to load',
   'stock_pending_title' => 'Lines to match: %d',
   'stock_pending_card' => 'Supplier invoices with lines to load',

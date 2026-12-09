@@ -219,6 +219,7 @@ return array (
   'stock_line_unknown' => 'da abbinare',
   'stock_factor' => 'Pezzi per unità',
   'stock_lines_ignored' => 'Righe segnate «Non caricare», non più proposte: %d.',
+  'stock_pending_filter' => 'Da caricare',
   'stock_pending_badge' => 'da caricare',
   'stock_pending_title' => 'Righe da abbinare: %d',
   'stock_pending_card' => 'Fatture fornitori con righe da caricare',

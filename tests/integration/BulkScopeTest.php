@@ -262,6 +262,49 @@ final class BulkScopeTest extends CIUnitTestCase
         );
     }
 
+    /**
+     * Il filtro magazzino viaggia col modulo come gli altri: «tutte» con
+     * «Da caricare» acceso tocca solo le spese con righe da abbinare.
+     */
+    public function testConTutteEDaCaricareSegnaPagatoSoloQuelleDaCaricare(): void
+    {
+        $this->testDb->table('ip_expenses')->where('expense_id', $this->spese[1])->update(['expense_stock_pending' => 2]);
+
+        $this->invia('/expenses/bulk', [
+            'bulk_action' => 'mark_paid',
+            'scope'       => 'all',
+            'year'        => (string) self::ANNO,
+            'stock'       => 'pending',
+        ], '/expenses?year=' . self::ANNO . '&stock=pending');
+
+        $this->assertSame(61.0, $this->numero('ip_expenses', 'expense_id', $this->spese[1], 'expense_paid'), 'La spesa da caricare doveva risultare pagata');
+        $this->assertSame(0.0, $this->numero('ip_expenses', 'expense_id', $this->spese[0], 'expense_paid'), 'Una spesa senza righe da caricare resta com\'era');
+    }
+
+    /**
+     * La lista filtrata mostra solo le spese da caricare, con il rimando al
+     * carico nella colonna Stato e non più sotto il numero; i totali del
+     * periodo seguono lo stesso filtro.
+     */
+    public function testIlFiltroDaCaricareMostraSoloLeSpeseDaCaricare(): void
+    {
+        $this->testDb->table('ip_expenses')->where('expense_id', $this->spese[1])->update(['expense_stock_pending' => 2]);
+
+        $html = $this->apri('/expenses?year=' . self::ANNO . '&stock=pending&per_page=100');
+
+        $this->assertStringContainsString('SSCOPE-2', $html);
+        $this->assertStringNotContainsString('SSCOPE-1', $html, 'Una spesa senza righe da caricare non doveva comparire');
+        $this->assertMatchesRegularExpression(
+            '#<td data-cell="status".*?class="ip-expense-stock" href="[^"]*stock/receive/' . $this->spese[1] . '"#s',
+            $html,
+            'Il rimando al carico doveva stare nella colonna Stato'
+        );
+        $this->assertStringNotContainsString('ip-num-tags', $html, 'Sotto il numero non devono più esserci segni');
+
+        $totali = (new \App\Models\ExpenseModel())->getPeriodTotals(self::ANNO, 0, '', '', 'pending');
+        $this->assertSame(1, $totali['count']);
+    }
+
     public function testConTutteIPagamentiCancellaAncheFuoriPagina(): void
     {
         $this->invia('/payments/bulk', [
