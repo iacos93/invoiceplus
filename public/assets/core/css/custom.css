@@ -1269,6 +1269,16 @@ body:has(.ip-topbar) {
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
+/* Angoli bassi del piè di card: .ip-table-card lascia overflow visibile (i
+   menu di riga devono poter uscire dalla tabella), quindi lo sfondo del
+   footer non veniva ritagliato dal raggio della card e nei due angoli bassi
+   arrivava squadrato fino al bordo, coprendo la curva. Il raggio è quello
+   della card meno il pixel del bordo, come per le celle d'angolo delle
+   tabelle senza footer. */
+.card > .card-footer:last-child {
+  border-bottom-left-radius: calc(var(--ip-radius) - 1px);
+  border-bottom-right-radius: calc(var(--ip-radius) - 1px);
+}
 /* Variante compatta: card annidate (es. note del cliente) — senza ombra,
    margine ridotto, padding del corpo allineato al resto. */
 .card.small {
@@ -3680,7 +3690,10 @@ html[data-theme="dark"] .ip-chart-month.is-active .ip-chart-label { fill: #fffff
    corredo standard delle liste generate, che dava al conteggio più peso
    del titolo stesso. !important: la utility BS5 .text-bg-secondary mette
    !important su fondo e colore. */
-.ip-table-card-title .badge.text-bg-secondary {
+/* Anche il conteggio di un blocco dentro la card (le fatture da caricare) è un
+   numero di contesto, non una pillola: stessa resa del conteggio in testata. */
+.ip-table-card-title .badge.text-bg-secondary,
+.ip-stock-block .badge.text-bg-secondary {
   padding: 0;
   font-size: var(--ip-text-base);
   font-weight: 400;
@@ -10793,8 +10806,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   background: var(--ip-bg-card, #fff);
   color: var(--ip-text);
   font-size: var(--ip-text-base);
-  /* Ombra di riposo leggera. */
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  /* Nessuna ombra a riposo: sul tema chiaro lasciava una sfumatura grigia
+     attorno al campo, contro la barra già senza ombra (vedi .ip-topbar).
+     Lo stacco lo dà il bordo; l'ombra compare solo col fuoco. */
   transition: border-color var(--ip-transition), box-shadow var(--ip-transition);
 }
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }
@@ -14412,11 +14426,20 @@ tr.is-selectable:has(input:checked) > td { background: var(--ip-primary-soft); }
 .ip-mepa-item .form-check-input:disabled { opacity: .7; }
 .ip-mepa-item .form-check-input:disabled ~ .form-check-label { opacity: 1; color: var(--ip-text-muted); }
 
-/* Carico dagli acquisti: la nota resta visibile (spiega l'automatismo), le
-   righe già caricate restano leggibili ma chiaramente concluse. */
-.ip-receive-help { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0 0 var(--ip-card-gap); }
+/* Carico dagli acquisti: le righe già caricate restano leggibili ma
+   chiaramente concluse, e la spiegazione sta dietro la «i» del titolo.
+   Le righe che non passano dal magazzino si nominano sotto la tabella, senza
+   selettore né quantità, perché non c'è niente da abbinare. */
+.ip-receive-skip { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; }
 .ip-receive-done td { color: var(--ip-text-muted); }
-.ip-stock-pending-help { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin: 0; padding: var(--ip-space-4) var(--ip-card-pad-x) 0; }
+/* Magazzino è una card sola: la testata porta titolo, conteggio e ricerca, il
+   corpo le due liste (fatture da caricare, prodotti) e in fondo il modulo del
+   movimento. I blocchi stanno sul bordo della card come le righe. */
+.ip-stock-block { display: flex; align-items: center; gap: var(--ip-space-4); padding: var(--ip-space-5) var(--ip-card-pad-x) 0; }
+.ip-stock-notice { margin: var(--ip-space-5) var(--ip-card-pad-x) 0; }
+.ip-stock-form { margin-top: var(--ip-space-6); padding: var(--ip-card-body-y) var(--ip-card-pad-x); border-top: 1px solid var(--ip-border-soft); }
+/* Dentro il modulo il titolo lo porta già il blocco: niente padding doppio. */
+.ip-stock-form > .ip-stock-block { padding: 0 0 var(--ip-space-5); }
 
 /* Liste fatture, preventivi e spese: il nome del cliente (o del fornitore,
    con la partita IVA sotto) occupa lo spazio che
@@ -16188,6 +16211,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-receive-table th:nth-child(2) { width: 34%; }
   .ip-receive-table th:nth-child(3) { width: 16%; }
 }
+/* La data del carico è un campo solo: nella griglia a due colonne si prendeva
+   tutta la card e diventava una casella lunga un metro per dieci caratteri. */
+.ip-receive-date { grid-template-columns: minmax(0, 220px); }
 
 /* Intestazioni ordinabili (ListSort::th): testo dell'intestazione e un
    triangolo disegnato in CSS, sempre della stessa misura. A riposo è tenue,

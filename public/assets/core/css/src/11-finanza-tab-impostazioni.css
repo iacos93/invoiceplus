@@ -956,8 +956,9 @@
   background: var(--ip-bg-card, #fff);
   color: var(--ip-text);
   font-size: var(--ip-text-base);
-  /* Ombra di riposo leggera. */
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  /* Nessuna ombra a riposo: sul tema chiaro lasciava una sfumatura grigia
+     attorno al campo, contro la barra già senza ombra (vedi .ip-topbar).
+     Lo stacco lo dà il bordo; l'ombra compare solo col fuoco. */
   transition: border-color var(--ip-transition), box-shadow var(--ip-transition);
 }
 .ip-global-search__input::placeholder { color: var(--ip-text-muted); }

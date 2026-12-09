@@ -329,6 +329,16 @@ body:has(.ip-topbar) {
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
+/* Angoli bassi del piè di card: .ip-table-card lascia overflow visibile (i
+   menu di riga devono poter uscire dalla tabella), quindi lo sfondo del
+   footer non veniva ritagliato dal raggio della card e nei due angoli bassi
+   arrivava squadrato fino al bordo, coprendo la curva. Il raggio è quello
+   della card meno il pixel del bordo, come per le celle d'angolo delle
+   tabelle senza footer. */
+.card > .card-footer:last-child {
+  border-bottom-left-radius: calc(var(--ip-radius) - 1px);
+  border-bottom-right-radius: calc(var(--ip-radius) - 1px);
+}
 /* Variante compatta: card annidate (es. note del cliente) — senza ombra,
    margine ridotto, padding del corpo allineato al resto. */
 .card.small {
