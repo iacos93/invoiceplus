@@ -24,12 +24,20 @@ class CustomFields extends BaseController
 
     public function index()
     {
+        $tabelle = $this->customFieldModel->customTables();
+        $dove    = \App\Libraries\ListScope::scelta(
+            ['dove' => service('request')->getGet('dove')],
+            'dove',
+            array_keys($tabelle)
+        );
+
         $data = [
-            'custom_fields'      => $this->customFieldModel->getAllOrdered(list_per_page(), list_page('ip_custom_fields')),
-            'custom_tables'      => $this->customFieldModel->customTables(),
+            'custom_fields'      => $this->customFieldModel->getAllOrdered(list_per_page(), list_page('ip_custom_fields'), $dove === '' ? [] : ['dove' => $dove]),
+            'custom_tables'      => $tabelle,
             'custom_value_types' => $this->customFieldModel->customValueTypes(),
             'pager'              => $this->customFieldModel->pager,
             'group'              => 'ip_custom_fields',
+            'dove'               => $dove,
         ];
 
         return view('custom_fields/index', $data);

@@ -85,7 +85,10 @@
    corredo standard delle liste generate, che dava al conteggio più peso
    del titolo stesso. !important: la utility BS5 .text-bg-secondary mette
    !important su fondo e colore. */
-.ip-table-card-title .badge.text-bg-secondary {
+/* Anche il conteggio di un blocco dentro la card (le fatture da caricare) è un
+   numero di contesto, non una pillola: stessa resa del conteggio in testata. */
+.ip-table-card-title .badge.text-bg-secondary,
+.ip-stock-block .badge.text-bg-secondary {
   padding: 0;
   font-size: var(--ip-text-base);
   font-weight: 400;

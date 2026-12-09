@@ -89,6 +89,41 @@ final class ListFiltersTest extends CIUnitTestCase
         );
     }
 
+    public function testUnGruppoPortaTutteELeScelteConIlValoreScelto(): void
+    {
+        $gruppo = ListFilters::gruppo('Tipo', 'type', ['a' => 'Alfa', 'b' => 'Beta'], 'b', '/units');
+
+        $this->assertSame('Tipo', $gruppo['label']);
+        $this->assertSame(['Tutte', 'Alfa', 'Beta'], array_column($gruppo['buttons'], 'label'), 'La prima voce è sempre «Tutte»');
+        $this->assertSame([false, false, true], array_column($gruppo['buttons'], 'active'), 'Il valore scelto non è segnato');
+        $this->assertStringContainsString('type=b', $gruppo['buttons'][2]['url']);
+        $this->assertStringNotContainsString('type=', $gruppo['buttons'][0]['url'], 'Il «Tutte» deve togliere il parametro, non scriverlo vuoto');
+    }
+
+    public function testUnFiltroCambiatoNonPerdeGliAltriELOrdineTornaUnaVoltaSola(): void
+    {
+        $request = service('request');
+        $request->setGlobal('get', [
+            'type'           => 'a',
+            'dove'           => 'ip_invoices',
+            'page_ip_units'  => '3',
+            'sort'           => 'name',
+            'dir'            => 'desc',
+        ]);
+
+        $gruppo = ListFilters::gruppo('Tipo', 'type', ['a' => 'Alfa', 'b' => 'Beta'], 'a', '/units');
+        $url    = $gruppo['buttons'][2]['url'];
+
+        $this->assertStringContainsString('type=b', $url);
+        $this->assertStringContainsString('dove=ip_invoices', $url, 'Il filtro cambiato ha perso le altre scelte');
+        $this->assertStringContainsString('sort=name', $url, 'L\'ordinamento scelto è sparito dal link del filtro');
+        $this->assertStringContainsString('dir=desc', $url);
+        $this->assertSame(1, substr_count($url, 'sort='), 'L\'ordinamento è scritto due volte nello stesso indirizzo');
+        $this->assertStringNotContainsString('page_ip_units', $url, 'Cambiando filtro si deve tornare alla prima pagina');
+
+        $request->setGlobal('get', []);
+    }
+
     public function testIlMeseSiNominaConIlSuoAnnoAncheSeLAnnoEQuelloDellaTopbar(): void
     {
         $etichette = ListFilters::etichette([], 2026, [12], 2026);

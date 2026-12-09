@@ -10,30 +10,21 @@ $history = array_merge(
 );
 usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date']);
 ?>
-<?= $this->include('layout/headerbar', ['title' => $product['product_name'] . ' · ' . format_amount($level), 'actions' => $actions]) ?>
+<?= $this->include('layout/headerbar', ['title' => $product['product_name'], 'actions' => $actions]) ?>
 
 <div id="content" class="ip-doc-form">
-    <?= view('stock/movement_form', ['product' => $product]) ?>
-
-    <section class="ip-doc-section">
-            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_alerts', '', 'Avviso di sottoscorta') ?></h2></div>
-            <div class="ip-doc-section__body">
-        <form method="POST" action="<?= site_url('stock/minimum/' . (int) $product['product_id']) ?>">
-            <?= csrf_field() ?>
-            <div class="ip-doc-grid">
-                <div class="ip-doc-field">
-                    <label class="ip-doc-label" for="product_min_stock"><?= trans('stock_minimum', '', 'Scorta minima') ?></label>
-                    <input type="text" inputmode="decimal" name="product_min_stock" id="product_min_stock" class="form-control"
-                       value="<?= ($product['product_min_stock'] ?? null) === null ? '' : esc(format_amount($product['product_min_stock'])) ?>">
-                </div>
-            </div>
-            <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
-        </form>
-            </div>
-        </section>
-
     <?php if ($history !== []): ?>
         <div class="card ip-table-card">
+            <div class="card-header ip-table-card-header">
+                <div class="ip-table-card-title">
+                    <span class="ip-table-card-label"><?= esc(trans('stock_movements', '', 'Movimenti')) ?></span>
+                    <span class="badge text-bg-secondary"><?= count($history) ?></span>
+                </div>
+                <div class="ip-stock-level">
+                    <span class="ip-stock-level__label"><?= esc(trans('stock_level', '', 'Giacenza')) ?></span>
+                    <strong><?= esc(format_amount($level)) ?></strong>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover ip-table-card-collapse">
                     <thead><tr>
@@ -64,11 +55,15 @@ usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date'])
                                 <?php if (!$isSale): ?>
                                     <form method="POST" action="<?= site_url('stock/delete/' . (int) $row['movement_id']) ?>">
                                         <?= csrf_field() ?>
+                                        <?php // Azione unica della riga: icona sola, con il nome
+                                              // per chi legge con uno schermo. Il pulsante a testo
+                                              // in ogni riga pesava più dei movimenti stessi. ?>
                                         <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="confirm"
                                                 data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
                                                 data-confirm-body="<?= esc(trans('stock_delete_warning', '', 'Eliminare il movimento?'), 'attr') ?>"
-                                                data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1">
-                                            <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> <?= trans('delete', '', 'Elimina') ?>
+                                                data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
+                                                title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>">
+                                            <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i><span class="visually-hidden"><?= trans('delete', '', 'Elimina') ?></span>
                                         </button>
                                     </form>
                                 <?php else: ?>—<?php endif; ?>
@@ -79,6 +74,49 @@ usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date'])
                 </table>
             </div>
         </div>
+    <?php else: ?>
+        <div class="card ip-table-card">
+            <div class="card-header ip-table-card-header">
+                <div class="ip-table-card-title">
+                    <span class="ip-table-card-label"><?= esc(trans('stock_movements', '', 'Movimenti')) ?></span>
+                </div>
+                <div class="ip-stock-level">
+                    <span class="ip-stock-level__label"><?= esc(trans('stock_level', '', 'Giacenza')) ?></span>
+                    <strong><?= esc(format_amount($level)) ?></strong>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table ip-table-card-collapse">
+                    <tbody>
+                    <?= $this->include('layout/empty_row', [
+                        'colspan' => 4,
+                        'icon'    => 'fa-solid fa-clock-rotate-left',
+                        'message' => trans('stock_no_movements', '', 'Nessun movimento registrato: il primo carico fissa la data da cui il magazzino comincia a contare.'),
+                    ]) ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     <?php endif; ?>
+
+    <?= view('stock/movement_form', ['product' => $product]) ?>
+
+    <section class="ip-doc-section">
+        <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_alerts', '', 'Avviso di sottoscorta') ?></h2></div>
+        <div class="ip-doc-section__body">
+            <form method="POST" action="<?= site_url('stock/minimum/' . (int) $product['product_id']) ?>">
+                <?= csrf_field() ?>
+                <div class="ip-doc-grid">
+                    <div class="ip-doc-field">
+                        <label class="ip-doc-label" for="product_min_stock"><?= trans('stock_minimum', '', 'Scorta minima') ?></label>
+                        <input type="text" inputmode="decimal" name="product_min_stock" id="product_min_stock" class="form-control ip-input-short"
+                               value="<?= ($product['product_min_stock'] ?? null) === null ? '' : esc(format_amount($product['product_min_stock'])) ?>">
+                        <p class="ip-field-help"><?= esc(trans('stock_minimum_help', '', 'Sotto questa quantità il prodotto è segnato «Sotto scorta» nell\'elenco e il titolare riceve un\'email. Vuoto vuol dire nessun avviso.')) ?></p>
+                    </div>
+                </div>
+                <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('save', '', 'Salva') ?></button></div>
+            </form>
+        </div>
+    </section>
 </div>
 <?= $this->endSection() ?>

@@ -21,10 +21,17 @@ class TaxRates extends BaseController
 
     public function index()
     {
+        $natura = \App\Libraries\ListScope::scelta(
+            ['natura' => service('request')->getGet('natura')],
+            'natura',
+            ['ordinaria', 'esente', 'reverse']
+        );
+
         $data = [
-            'tax_rates' => $this->taxRateModel->getAllOrdered(list_per_page(), list_page('ip_tax_rates')),
+            'tax_rates' => $this->taxRateModel->getAllOrdered(list_per_page(), list_page('ip_tax_rates'), $natura === '' ? [] : ['natura' => $natura]),
             'pager'     => $this->taxRateModel->pager,
             'group'     => 'ip_tax_rates',
+            'natura'    => $natura,
         ];
 
         return view('tax_rates/index', $data);

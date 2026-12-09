@@ -26,9 +26,29 @@ class CustomValues extends BaseController
 
     public function index()
     {
+        // «Dove» come per i campi: la lista è già tutta in memoria (una riga
+        // per campo con i suoi valori), quindi si taglia qui senza una query.
+        $tabelle = $this->customFieldModel->customTables();
+        $dove    = \App\Libraries\ListScope::scelta(
+            ['dove' => service('request')->getGet('dove')],
+            'dove',
+            array_keys($tabelle)
+        );
+
+        $valori = $this->customValueModel->getGrouped();
+
+        if ($dove !== '') {
+            $valori = array_values(array_filter(
+                $valori,
+                static fn (array $riga): bool => (string) ($riga['custom_field_table'] ?? '') === $dove
+            ));
+        }
+
         $data = [
-            'custom_values'      => $this->customValueModel->getGrouped(),
+            'custom_values'      => $valori,
             'custom_value_types' => $this->customFieldModel->customValueTypes(),
+            'custom_tables'      => $tabelle,
+            'dove'               => $dove,
         ];
 
         return view('custom_values/index', $data);

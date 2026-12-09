@@ -42,6 +42,67 @@ final class ListFilters
     }
 
     /**
+     * Un gruppo di filtro a scelte singole per la testata di una lista: un
+     * menu con il valore scelto sul pulsante e una voce per valore.
+     *
+     * La prima voce è sempre «Tutte», cioè nessun filtro: la stessa forma che
+     * il componente compatto disegna per fatture e preventivi. Ogni voce è un
+     * indirizzo, quindi una lista filtrata si copia e si conserva; l'ordine
+     * scelto viaggia con i link (ListSort::conOrdine) e le altre scelte
+     * restano, così i filtri si combinano invece di scambiarsi.
+     *
+     * @param array<string, string> $scelte valore del parametro => etichetta;
+     *                                       'none' vuol dire righe senza il
+     *                                       riferimento, se la lista lo offre
+     *
+     * @return array{label: string, buttons: list<array{url: string, label: string, active: bool}>}
+     */
+    public static function gruppo(string $label, string $parametro, array $scelte, string $corrente, string $baseUrl, string $tutte = 'Tutte'): array
+    {
+        $voci    = ['' => $tutte] + $scelte;
+        $buttons = [];
+
+        foreach ($voci as $valore => $testo) {
+            $buttons[] = [
+                'url'    => self::indirizzo($baseUrl, $parametro, (string) $valore),
+                'label'  => $testo,
+                'active' => $corrente === (string) $valore,
+            ];
+        }
+
+        return ['label' => $label, 'buttons' => $buttons];
+    }
+
+    /**
+     * L'indirizzo della lista con un filtro portato a un altro valore: gli
+     * altri filtri restano com'erano e la pagina si perde (un filtro diverso
+     * non ha le stesse righe per pagina).
+     */
+    private static function indirizzo(string $baseUrl, string $parametro, string $valore): string
+    {
+        $filtri = (array) service('request')->getGet();
+
+        foreach (array_keys($filtri) as $chiave) {
+            $chiave = (string) $chiave;
+
+            // La pagina si perde (un filtro diverso non ha le stesse righe) e
+            // l'ordine lo riaccoda conOrdine(): lasciarlo qui lo scriverebbe
+            // due volte nello stesso indirizzo.
+            if ($chiave === $parametro
+                || in_array($chiave, ['page', 'sort', 'dir', 'ordine'], true)
+                || str_starts_with($chiave, 'page_')) {
+                unset($filtri[$chiave]);
+            }
+        }
+
+        if ($valore !== '') {
+            $filtri[$parametro] = $valore;
+        }
+
+        return ListSort::conOrdine($baseUrl . ($filtri === [] ? '' : '?' . http_build_query($filtri)));
+    }
+
+    /**
      * I gruppi di layout/list_filters in forma «Gruppo: valore».
      *
      * La prima voce di ogni gruppo è sempre il «Tutte» che equivale a nessun

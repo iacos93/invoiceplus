@@ -1722,6 +1722,17 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-receive-table th:nth-child(2) { width: 34%; }
   .ip-receive-table th:nth-child(3) { width: 16%; }
 }
+/* La data del carico è un campo solo: nella griglia a due colonne si prendeva
+   tutta la card e diventava una casella lunga un metro per dieci caratteri. */
+/* Data del carico nella testata della card, accanto al titolo delle righe: era
+   una card a sé per un campo solo, staccata dalle righe a cui si riferisce. */
+.ip-receive-date { display: flex; align-items: center; gap: var(--ip-space-5); }
+.ip-receive-date .ip-doc-label { margin: 0; white-space: nowrap; }
+.ip-receive-date .form-control { width: 150px; }
+@media (max-width: 575.98px) {
+  .ip-receive-date { width: 100%; }
+  .ip-receive-date .form-control { flex: 1 1 auto; width: auto; }
+}
 
 /* Intestazioni ordinabili (ListSort::th): testo dell'intestazione e un
    triangolo disegnato in CSS, sempre della stessa misura. A riposo è tenue,

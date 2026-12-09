@@ -20,10 +20,15 @@ class PurchaseStockLoader
         $this->links     = new SupplierProductLinkModel();
     }
 
-    /** @return list<int> indici delle righe della spesa già caricate */
-    public function loadedLines(int $expenseId): array
+    /**
+     * @param int|null $companyId azienda esplicita: il riallineamento dei
+     *                            conteggi gira da riga di comando, senza sessione
+     *
+     * @return list<int> indici delle righe della spesa già caricate
+     */
+    public function loadedLines(int $expenseId, ?int $companyId = null): array
     {
-        $rows = $this->movements->scopeToCompany()
+        $rows = $this->movements->scopeToCompany($companyId)
             ->select('expense_line')
             ->where('expense_id', $expenseId)
             ->where('expense_line IS NOT NULL')

@@ -99,8 +99,16 @@ class CustomFieldModel extends IpBaseModel
     /**
      * Tutti i campi ordinati come default_order_by() CI3.
      */
-    public function getAllOrdered(?int $perPage = null, int $page = 1): array
+    public function getAllOrdered(?int $perPage = null, int $page = 1, array $filters = []): array
     {
+        // «Dove»: la tabella a cui il campo appartiene. Un valore che non è
+        // una tabella del modello non filtra (arriva dall'indirizzo).
+        $dove = (string) ($filters['dove'] ?? '');
+
+        if (isset($this->customTables()[$dove])) {
+            $this->where('custom_field_table', $dove);
+        }
+
         $this->orderBy('custom_field_table', 'ASC')
              ->orderBy('custom_field_order', 'ASC')
              ->orderBy('custom_field_label', 'ASC');

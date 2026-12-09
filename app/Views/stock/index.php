@@ -1,74 +1,61 @@
 <?= $this->extend('layout/base') ?>
 <?= $this->section('content') ?>
-<?php $this->setVar('pageTitle', trans('stock', '', 'Magazzino')); ?>
+<?php
+$this->setVar('pageTitle', trans('stock', '', 'Magazzino'));
+
+// La testata porta un filtro, non una seconda casella «Cerca»: i prodotti li
+// trova la ricerca globale in topbar. «Sotto scorta» è il taglio che quella
+// ricerca non sa fare, e sostituisce la fascia gialla che elencava gli stessi
+// prodotti della tabella restando ferma mentre si scorreva l'elenco.
+$stato        = (string) ($stato ?? '');
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('stock_state', '', 'Stato'), 'stato', ['low' => trans('stock_low', '', 'Sotto scorta')], $stato, site_url('stock'), trans('all', '', 'Tutte')),
+];
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, 0, [], 0);
+
+$emptyMessage = $stato === 'low'
+    ? trans('stock_no_low', '', 'Nessun prodotto sotto la scorta minima.')
+    : ($products === []
+        ? trans('stock_no_products', '', 'Crea prima un prodotto: il magazzino segue le righe di fattura prese dal catalogo.')
+        : trans('stock_empty', '', 'Nessun prodotto a magazzino: registra un carico o un inventario.'));
+?>
 <?= $this->include('layout/headerbar', ['title' => trans('stock', '', 'Magazzino'), 'actions' => '']) ?>
 
 <div id="content" class="ip-doc-form">
-    <div class="alert alert-info small">
-        <i class="fa fa-solid fa-info-circle" aria-hidden="true"></i>
-        <?= trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo si scalano da sole le quantità fatturate (bozze escluse) e quelle dei DDT di vendita, omaggio e campionatura non ancora fatturati.') ?>
-    </div>
+    <p class="ip-field-help" data-info-tip-for="#headerbar .headerbar-title"><?= esc(
+        trans('stock_help', '', 'Compaiono i prodotti con almeno un movimento. Dalla data del primo si scalano da sole le quantità fatturate (bozze escluse) e quelle dei DDT di vendita, omaggio e campionatura non ancora fatturati.')
+        . ' ' . trans('stock_low_email', '', 'Quando un prodotto scende sotto la scorta minima arriva anche un\'email al titolare.')
+    ) ?></p>
 
-    <?php if ($lowStock !== []): ?>
-        <div class="alert alert-warning small" role="status">
-            <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
-            <?= esc(sprintf(trans('stock_low_banner', '', 'Sotto la scorta minima: %s.'), implode(', ', array_map(
-                static fn(array $p): string => trim($p['product_sku'] . ' ' . $p['product_name']) . ' (' . format_amount((float) $p['level']) . ')',
-                $lowStock
-            )))) ?>
-            <?= esc(trans('stock_low_email', '', 'Quando un prodotto ci scende arriva anche un\'email al titolare.')) ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($pending !== []): ?>
-        <div class="card ip-table-card">
-            <div class="card-header ip-table-card-header">
-                <div class="ip-table-card-title">
-                    <span class="ip-table-card-label"><?= esc(trans('stock_pending_card', '', 'Fatture fornitori con righe da caricare')) ?></span>
-                    <span class="badge text-bg-warning"><?= count($pending) ?></span>
-                </div>
+    <div class="card ip-table-card">
+        <div class="card-header ip-table-card-header">
+            <div class="ip-table-card-title">
+                <span class="ip-table-card-label"><?= esc(trans('stock', '', 'Magazzino')) ?></span>
+                <span class="badge text-bg-secondary"><?= count($rows) ?></span>
             </div>
-            <p class="ip-stock-pending-help"><?= esc(trans('stock_pending_help', '', 'Righe nuove che nessun abbinamento riconosce: abbinale a un prodotto o segnale «Non caricare».')) ?></p>
-            <div class="table-responsive">
-                <table class="table table-hover ip-table-card-collapse">
-                    <tbody>
-                    <?php foreach ($pending as $e): ?>
-                        <tr>
-                            <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>"><?= esc(date_from_mysql(substr((string) $e['expense_date'], 0, 10))) ?></td>
-                            <td data-label="<?= esc(trans('supplier', '', 'Fornitore'), 'attr') ?>"><a href="<?= site_url('stock/receive/' . (int) $e['expense_id']) ?>"><?= esc(trim($e['supplier_name'] . ' ' . $e['expense_number'])) ?></a></td>
-                            <td class="text-end" data-label="<?= esc(trans('stock_line_unknown', '', 'da abbinare'), 'attr') ?>"><?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $e['expense_stock_pending'])) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
-    <?php endif; ?>
 
-    <?php if ($products !== []): ?>
-        <?= view('stock/movement_form', ['products' => $products]) ?>
-    <?php endif; ?>
-
-    <?php if ($rows === []): ?>
-        <div class="empty-state card">
-            <div class="card-body empty-body">
-                <i class="fa fa-solid fa-cubes empty-state-icon" aria-hidden="true"></i>
-                <p class="empty-state-text"><?= $products === []
-                    ? trans('stock_no_products', '', 'Crea prima un prodotto: il magazzino segue le righe di fattura prese dal catalogo.')
-                    : trans('stock_empty', '', 'Nessun prodotto a magazzino: registra un carico o un inventario.') ?></p>
-            </div>
-        </div>
-    <?php else: ?>
-        <div class="card ip-table-card">
-            <div class="table-responsive">
-                <table class="table table-hover ip-table-card-collapse">
-                    <thead><tr>
-                        <th scope="col"><?= trans('product', '', 'Prodotto') ?></th>
-                        <th scope="col" class="text-end"><?= trans('stock_level', '', 'Giacenza') ?></th>
-                        <th scope="col" class="text-end"><?= trans('stock_minimum', '', 'Scorta minima') ?></th>
-                        <th scope="col" class="text-end"><?= trans('stock_value', '', 'Valore al costo') ?></th>
-                    </tr></thead>
-                    <tbody>
+        <div class="table-responsive">
+            <table class="table table-hover ip-table-card-collapse" id="stock-list-table">
+                <thead><tr>
+                    <th scope="col"><?= trans('product', '', 'Prodotto') ?></th>
+                    <th scope="col" class="text-end"><?= trans('stock_level', '', 'Giacenza') ?></th>
+                    <th scope="col" class="text-end"><?= trans('stock_minimum', '', 'Scorta minima') ?></th>
+                    <th scope="col" class="text-end"><?= trans('stock_value', '', 'Valore al costo') ?></th>
+                </tr></thead>
+                <tbody>
+                <?php if ($rows === []): ?>
+                    <?= $this->include('layout/empty_row', [
+                        'colspan'   => 4,
+                        'icon'      => 'fa-solid fa-cubes',
+                        'message'   => $emptyMessage,
+                        'filters'   => $filtriAttivi,
+                        'clear_url' => site_url('stock'),
+                        'cta_url'   => $products === [] && $stato === '' ? site_url('products/form') : '',
+                        'cta_label' => $products === [] && $stato === '' ? trans('new_product', '', 'Nuovo prodotto') : '',
+                    ]) ?>
+                <?php else: ?>
                     <?php foreach ($rows as $row): ?>
                         <tr>
                             <td data-label="<?= esc(trans('product', '', 'Prodotto'), 'attr') ?>">
@@ -82,10 +69,35 @@
                             <td data-label="<?= esc(trans('stock_value', '', 'Valore al costo'), 'attr') ?>" class="text-end text-nowrap"><?= format_currency($row['value']) ?></td>
                         </tr>
                     <?php endforeach; ?>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php if ($pending !== []): ?>
+            <div class="ip-stock-block">
+                <span class="ip-table-card-label" id="stock-pending-title"><?= esc(trans('stock_pending_card', '', 'Fatture fornitori con righe da caricare')) ?></span>
+                <span class="badge text-bg-secondary"><?= count($pending) ?></span>
+            </div>
+            <p class="ip-field-help" data-info-tip-for="stock-pending-title"><?= esc(trans('stock_pending_help', '', 'Righe nuove che nessun abbinamento riconosce: abbinale a un prodotto o segnale «Non caricare».')) ?></p>
+            <div class="table-responsive">
+                <table class="table table-hover ip-table-card-collapse">
+                    <tbody>
+                    <?php foreach ($pending as $e): ?>
+                        <tr>
+                            <td data-label="<?= esc(trans('date', '', 'Data'), 'attr') ?>"><?= esc(date_from_mysql(substr((string) $e['expense_date'], 0, 10))) ?></td>
+                            <td data-label="<?= esc(trans('supplier', '', 'Fornitore'), 'attr') ?>"><a href="<?= site_url('stock/receive/' . (int) $e['expense_id']) ?>"><?= esc(trim($e['supplier_name'] . ' ' . $e['expense_number'])) ?></a></td>
+                            <td class="text-end" data-label="<?= esc(trans('stock_line_unknown', '', 'da abbinare'), 'attr') ?>"><?= esc(sprintf(trans('stock_pending_title', '', 'Righe da abbinare: %d'), (int) $e['expense_stock_pending'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($products !== []): ?>
+            <?= view('stock/movement_form', ['products' => $products, 'compact' => true]) ?>
+        <?php endif; ?>
+    </div>
 </div>
 <?= $this->endSection() ?>

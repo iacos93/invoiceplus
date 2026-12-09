@@ -27,9 +27,25 @@ class Users extends BaseController
 
     public function index()
     {
+        // Tipo utente: la ricerca è quella globale in topbar, questo menu dice
+        // quali utenti (amministratori, clienti, sola lettura) si vogliono
+        // vedere. Un valore fuori elenco vale «tutti».
+        $tipo = \App\Libraries\ListScope::scelta(
+            ['tipo' => service('request')->getGet('tipo')],
+            'tipo',
+            ['1', '2', '3']
+        );
+
+        $utenti = $this->userModel->orderBy('user_name', 'ASC');
+
+        if ($tipo !== '') {
+            $utenti->where('user_type', (int) $tipo);
+        }
+
         $data = [
-            'users'      => $this->userModel->orderBy('user_name', 'ASC')->findAll(),
+            'users'      => $utenti->findAll(),
             'user_types' => $this->userModel->userTypes(),
+            'tipo'       => $tipo,
         ];
 
         return view('users/index', $data);

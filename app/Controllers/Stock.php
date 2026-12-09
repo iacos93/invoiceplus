@@ -20,7 +20,7 @@ class Stock extends BaseController
         // Aperta la pagina, lo stato «sotto scorta» si allinea subito ai
         // movimenti appena fatti: il conteggio in menu non aspetta il cron.
         // L'email resta al cron, che avvisa una volta per discesa.
-        $alert = (new \App\Services\StockAlert())->refresh();
+        (new \App\Services\StockAlert())->refresh();
 
         $model     = new StockMovementModel();
         $movements = $model->byProduct();
@@ -51,7 +51,15 @@ class Stock extends BaseController
             ->orderBy('expense_date', 'DESC')
             ->findAll(20);
 
-        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending, 'lowStock' => $alert['low']]);
+        // Il taglio «Sotto scorta» è un filtro della testata, come negli altri
+        // elenchi: le righe sono già in memoria, quindi si tagliano qui.
+        $stato = \App\Libraries\ListScope::scelta((array) service('request')->getGet(), 'stato', ['low']);
+
+        if ($stato === 'low') {
+            $rows = array_values(array_filter($rows, static fn(array $row): bool => (bool) $row['low']));
+        }
+
+        return view('stock/index', ['rows' => $rows, 'products' => $products, 'pending' => $pending, 'stato' => $stato]);
     }
 
     public function view(int $productId)

@@ -164,8 +164,29 @@ class PaymentMethodModel extends IpBaseModel
         return parent::saveRecord($id, $dbArray);
     }
 
-    public function getAllOrdered(?int $perPage = null, int $page = 1): array
+    /**
+     * Elenco ordinato per nome, ristretto al conto scelto nella testata:
+     * 'own' = il metodo indica un conto suo, 'default' = usa il predefinito
+     * dell'azienda. È la differenza che si vede sulle coordinate stampate in
+     * fattura, quindi vale la pena leggerla in un colpo.
+     *
+     * @param array<string, string> $filters
+     */
+    public function getAllOrdered(?int $perPage = null, int $page = 1, array $filters = []): array
     {
+        $conto = (string) ($filters['conto'] ?? '');
+
+        if ($conto === 'own') {
+            $this->where('payment_method_bank_account_id >', 0);
+        } elseif ($conto === 'default') {
+            // Zero e NULL sono lo stesso caso: nessun conto indicato (le righe
+            // vecchie hanno zero, quelle nuove NULL).
+            $this->groupStart()
+                 ->where('payment_method_bank_account_id', null)
+                 ->orWhere('payment_method_bank_account_id', 0)
+                 ->groupEnd();
+        }
+
         $this->orderBy('payment_method_name', 'ASC');
 
         return $this->listFetch($perPage, $page);

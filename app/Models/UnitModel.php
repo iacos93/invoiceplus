@@ -65,11 +65,39 @@ class UnitModel extends IpBaseModel
             (new UnitTypeModel())->labels()
         );
     }
+
     /**
-     * Lista ordinata come nell'originale CI3 (default_order_by).
+     * Lista ordinata come nell'originale CI3 (default_order_by), ristretta al
+     * tipo scelto nella testata.
+     *
+     * «Altro» vale quello che la colonna mostra sotto Altro: le unità senza
+     * tipo e quelle con un tipo che l'app non conosce, che i gruppi mettono
+     * lì. Filtrare solo unit_type = 'altro' lasciava fuori proprio quelle
+     * righe, e la lista sembrava sbagliata.
+     *
+     * @param array<string, string> $filters
      */
-    public function getAllOrdered(?int $perPage = null, int $page = 1): array
+    public function getAllOrdered(?int $perPage = null, int $page = 1, array $filters = []): array
     {
+        $tipo   = (string) ($filters['type'] ?? '');
+        $codici = array_keys((new UnitTypeModel())->labels());
+
+        if ($tipo === UnitTypeCatalog::ALTRO) {
+            // Tutti i tipi noti tranne «altro»: una riga che non è in questo
+            // elenco (o è vuota) finisce nella colonna sotto Altro.
+            $noti = array_values(array_diff($codici, [UnitTypeCatalog::ALTRO]));
+
+            if ($noti !== []) {
+                $this->groupStart()
+                     ->where('unit_type', null)
+                     ->orWhere('unit_type', '')
+                     ->orWhereNotIn('unit_type', $noti)
+                     ->groupEnd();
+            }
+        } elseif (in_array($tipo, $codici, true)) {
+            $this->where('unit_type', $tipo);
+        }
+
         $this->orderBy('unit_name', 'ASC');
 
         return $this->listFetch($perPage, $page);

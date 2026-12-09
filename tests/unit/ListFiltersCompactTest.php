@@ -161,6 +161,13 @@ final class ListFiltersCompactTest extends CIUnitTestCase
             'clients/index.php'   => false,
             'suppliers/index.php' => false,
             'payments/index.php'  => true,
+            'products/index.php'  => true,
+            'units/index.php'     => true,
+            'tax_rates/index.php' => true,
+            'users/index.php'     => true,
+            'payment_methods/index.php' => true,
+            'custom_fields/index.php'   => true,
+            'custom_values/index.php'   => true,
         ];
 
         foreach ($viste as $vista => $diretto) {
@@ -174,6 +181,28 @@ final class ListFiltersCompactTest extends CIUnitTestCase
             );
             $this->assertStringNotContainsString('id="submenu"', $sorgente, $vista . ': la fascia dei filtri è rimasta');
             $this->assertStringNotContainsString('submenu-toggle', $sorgente, $vista . ': resta il vecchio pulsante «Filtra»');
+            $this->assertStringNotContainsString('ip-live-search', $sorgente, $vista . ': resta la seconda ricerca in lista');
+        }
+    }
+
+    /**
+     * Le liste di configurazione senza un taglio naturale (famiglie, serie dei
+     * documenti, conti, modelli email) non hanno una seconda casella «Cerca»:
+     * la ricerca è quella globale in topbar, e la testata della card dice solo
+     * cosa si sta guardando.
+     */
+    public function testLeListeSenzaFiltriNonHannoLaSecondaRicerca(): void
+    {
+        $viste = [
+            'families/index.php',
+            'invoice_groups/index.php',
+            'bank_accounts/index.php',
+            'email_templates/index.php',
+        ];
+
+        foreach ($viste as $vista) {
+            $sorgente = (string) file_get_contents(APPPATH . 'Views/' . $vista);
+
             $this->assertStringNotContainsString('ip-live-search', $sorgente, $vista . ': resta la seconda ricerca in lista');
         }
     }

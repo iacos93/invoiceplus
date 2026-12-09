@@ -48,13 +48,6 @@ $usageText = static function (array $counts): string {
                 <span class="ip-table-card-label"><?= esc(trans('bank_accounts', '', 'Conti di saldo')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_bank_accounts') : count($bank_accounts) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#bank-accounts-list-table"
-                 data-empty-text="<?= esc(trans('no_search_results', '', 'Nessun conto corrisponde alla ricerca.'), 'attr') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca conto, banca o IBAN…'), 'attr') ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
         </div>
 
         <div class="table-responsive">

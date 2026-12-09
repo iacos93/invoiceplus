@@ -5,6 +5,17 @@
 $this->setVar('pageTitle', trans('users'));
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('users/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
+
+// Filtro per tipo utente nella testata della card: la ricerca è quella
+// globale in topbar, e qui resta il taglio che quella non sa fare.
+$scelteTipo = [];
+foreach (($user_types ?? []) as $idTipo => $chiaveTipo) {
+    $scelteTipo[(string) $idTipo] = trans($chiaveTipo);
+}
+
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('user_type'), 'tipo', $scelteTipo, (string) ($tipo ?? ''), site_url('users'), trans('all', '', 'Tutte')),
+];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('users'), 'actions' => $actions]) ?>
 
@@ -15,12 +26,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('users/form') .
                 <span class="ip-table-card-label"><?= esc(trans('users')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($users) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#users-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca utente…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">

@@ -21,7 +21,17 @@ class PaymentMethods extends BaseController
 
     public function index()
     {
-        $paymentMethods = $this->paymentMethodModel->getAllOrdered(list_per_page(), list_page('ip_payment_methods'));
+        $conto = \App\Libraries\ListScope::scelta(
+            ['conto' => service('request')->getGet('conto')],
+            'conto',
+            ['own', 'default']
+        );
+
+        $paymentMethods = $this->paymentMethodModel->getAllOrdered(
+            list_per_page(),
+            list_page('ip_payment_methods'),
+            $conto === '' ? [] : ['conto' => $conto]
+        );
 
         // I conteggi servono solo ai metodi della pagina: filtrarli evita di
         // aggregare anche quelli che l'utente non sta guardando.
@@ -42,6 +52,7 @@ class PaymentMethods extends BaseController
             // (che è il primo conto se nessuno è marcato tale).
             'bank_accounts'   => (new BankAccountModel())->getAllOrdered(),
             'default_account' => (new BankAccountModel())->getDefault(),
+            'conto'           => $conto,
         ];
 
         return view('payment_methods/index', $data);

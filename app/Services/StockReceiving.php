@@ -7,10 +7,10 @@ namespace App\Services;
  *
  * La parte pura decide, riga per riga, cosa caricare: una riga si riconosce
  * dal codice articolo del fornitore (stabile anche se la descrizione cambia)
- * o, senza codice, dalla descrizione normalizzata. Sconti, premi, abbuoni e
- * spese accessorie (TipoCessionePrestazione) e righe a quantità zero non sono
- * merce; una riga collegata al prodotto 0 è stata segnata «Non caricare» e
- * non si propone più. Il fattore converte l'unità del fornitore in quella del
+ * o, senza codice, dalla descrizione normalizzata. Sconti, premi, abbuoni,
+ * spese accessorie (TipoCessionePrestazione), righe a importo zero e righe a
+ * quantità zero non sono merce; una riga collegata al prodotto 0 è stata
+ * segnata «Non caricare» e non si propone più. Il fattore converte l'unità del fornitore in quella del
  * magazzino (1 confezione = 12 pezzi). Il carico vero lo fa il controller o l'importatore, nella stessa
  * transazione che ricorda i collegamenti.
  */
@@ -39,9 +39,50 @@ class StockReceiving
 
     public static function isGoods(array $line): bool
     {
+        // Una riga senza importo non è un acquisto. I gestionali dei fornitori
+        // ci scrivono i riferimenti a DDT e ordini («** Rif. …») e il
+        // riempitivo «-»: il tracciato non porta la Quantita su quelle righe e
+        // il parser la legge come 1, quindi senza questo controllo il
+        // magazzino chiedeva un prodotto per un rimando a un altro documento.
+        $amount = abs((float) ($line['total'] ?? 0)) + abs((float) ($line['price'] ?? 0));
+
         return empty($line['type'])
+            && $amount > 0
             && abs((float) ($line['quantity'] ?? 0)) > 0
             && self::lineKey($line) !== '';
+    }
+
+    /**
+     * Divide le righe fra quelle da abbinare e quelle che non passano dal
+     * magazzino, che la pagina nomina sotto la tabella invece di mostrare con
+     * un selettore e una quantità: non c'è niente da scegliere su un
+     * riferimento a un DDT.
+     *
+     * @param list<array<string, mixed>> $lines
+     * @param list<array<string, mixed>> $plan
+     *
+     * @return array{goods: array<int, array<string, mixed>>, skipped: list<string>}
+     */
+    public static function split(array $lines, array $plan): array
+    {
+        $goods   = [];
+        $skipped = [];
+
+        foreach ($lines as $i => $line) {
+            if (($plan[$i]['status'] ?? null) === self::STATUS_SKIP) {
+                $name = trim((string) ($line['description'] ?? ''));
+
+                if ($name !== '') {
+                    $skipped[] = mb_substr($name, 0, 120);
+                }
+
+                continue;
+            }
+
+            $goods[$i] = $line;
+        }
+
+        return ['goods' => $goods, 'skipped' => $skipped];
     }
 
     /**

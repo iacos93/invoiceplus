@@ -21,9 +21,12 @@ class SupplierProductLinkModel extends IpBaseModel
      * verso un prodotto eliminato (non deve ricevere carichi); restano dentro
      * le righe segnate «Non caricare» (prodotto 0).
      *
+     * Passando l'azienda si legge quella e non quella in sessione: il
+     * riallineamento dei conteggi gira da riga di comando, senza sessione.
+     *
      * @return array<string, array{product_id: int, factor: float}>
      */
-    public function forSupplier(int $supplierId): array
+    public function forSupplier(int $supplierId, ?int $companyId = null): array
     {
         if ($supplierId <= 0) {
             return [];
@@ -34,7 +37,12 @@ class SupplierProductLinkModel extends IpBaseModel
             ->join('ip_products p', 'p.product_id = l.product_id', 'left')
             ->where('l.supplier_id', $supplierId)
             ->groupStart()->where('p.product_id IS NOT NULL')->orWhere('l.product_id', 0)->groupEnd();
-        scope_builder_to_company($builder, 'l');
+
+        if ($companyId === null) {
+            scope_builder_to_company($builder, 'l');
+        } else {
+            $builder->where('l.company_id', $companyId);
+        }
 
         $out = [];
         foreach ($builder->get()->getResultArray() as $row) {

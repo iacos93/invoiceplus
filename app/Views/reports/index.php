@@ -16,33 +16,32 @@
             'slug'  => 'sales_by_client',
             'icon'  => 'fa-solid fa-users',
             'label' => trans('sales_by_client'),
-            'desc'  => trans('sales_by_client_desc', '', 'Vendite e numero fatture per cliente nel periodo selezionato.'),
+            'desc'  => trans('sales_by_client_desc', '', 'Fatturato e conteggio per cliente.'),
         ],
         [
             'slug'  => 'payment_history',
             'icon'  => 'fa-solid fa-credit-card',
             'label' => trans('payment_history'),
-            'desc'  => trans('payment_history_desc', '', 'Storico dei pagamenti registrati nel periodo selezionato.'),
+            'desc'  => trans('payment_history_desc', '', 'Incassi registrati nel periodo.'),
         ],
         [
             'slug'  => 'invoice_aging',
             'icon'  => 'fa-solid fa-hourglass-half',
             'label' => trans('invoice_aging'),
-            'desc'  => trans('invoice_aging_desc', '', 'Fatture scadute classificate per fascia di ritardo.'),
+            'desc'  => trans('invoice_aging_desc', '', 'Scaduto per fascia di ritardo.'),
         ],
         [
             'slug'  => 'sales_by_year',
             'icon'  => 'fa-solid fa-calendar',
             'label' => trans('sales_by_date'),
-            'desc'  => trans('sales_by_year_desc', '', 'Vendite per anno e trimestre, con o senza imposte.'),
+            'desc'  => trans('sales_by_year_desc', '', 'Anni e trimestri, con o senza imposte.'),
         ],
     ];
     ?>
 
-    <p class="ip-report-intro">
-        Quattro prospetti sui dati dell'azienda attiva. Si aprono già calcolati
-        sul periodo scelto nel contesto e ognuno conserva i propri filtri: da
-        qui si sceglie la domanda, nella pagina si cambia il periodo.
+    <?php // La spiegazione va dietro la «i» del titolo: lo script in layout/base.php la sposta e nasconde il paragrafo. ?>
+    <p class="ip-field-help" data-info-tip-for="#headerbar .headerbar-title">
+        <?= esc(trans('reports_intro', '', 'Quattro prospetti sui dati dell\'azienda attiva. Ognuno si apre già calcolato sul periodo scelto nel contesto e conserva i propri filtri: qui si sceglie il prospetto, nella pagina si cambia il periodo.')) ?>
     </p>
 
     <div class="ip-report-hub">

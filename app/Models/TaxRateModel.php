@@ -138,10 +138,34 @@ class TaxRateModel extends IpBaseModel
     }
 
     /**
-     * Lista ordinata come nell'originale CI3 (default_order_by).
+     * Lista ordinata come nell'originale CI3 (default_order_by), ristretta al
+     * tipo di Natura scelto nella testata.
+     *
+     * Tre tagli e non uno per codice: i codici sono venti e cambiano con le
+     * leggi, mentre le domande vere sono tre — aliquota ordinaria, operazione
+     * senza imposta, inversione contabile (i codici N6, che il resto dell'app
+     * tratta già come gruppo a sé).
+     *
+     * @param array<string, string> $filters
      */
-    public function getAllOrdered(?int $perPage = null, int $page = 1): array
+    public function getAllOrdered(?int $perPage = null, int $page = 1, array $filters = []): array
     {
+        $natura = (string) ($filters['natura'] ?? '');
+
+        if ($natura === 'ordinaria') {
+            // Aliquota IVA ordinaria: nessun codice Natura, né NULL né vuoto.
+            $this->groupStart()
+                 ->where('tax_rate_natura', null)
+                 ->orWhere('tax_rate_natura', '')
+                 ->groupEnd();
+        } elseif ($natura === 'esente') {
+            $this->where('tax_rate_natura IS NOT NULL', null, false)
+                 ->where('tax_rate_natura !=', '')
+                 ->notLike('tax_rate_natura', 'N6.');
+        } elseif ($natura === 'reverse') {
+            $this->like('tax_rate_natura', 'N6.');
+        }
+
         $this->orderBy('tax_rate_percent', 'ASC');
 
         return $this->listFetch($perPage, $page);

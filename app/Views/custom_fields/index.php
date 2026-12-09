@@ -5,6 +5,18 @@
 $this->setVar('pageTitle', trans('custom_fields'));
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('custom_fields/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
+
+// «Dove»: i campi si leggono per documento (cliente, fattura, preventivo,
+// pagamento, utente). La lista dei campi è corta, la ricerca è quella globale
+// in topbar; questo menu dice quali campi appartengono a cosa.
+$scelteDove = [];
+foreach (($custom_tables ?? []) as $tabella => $chiave) {
+    $scelteDove[$tabella] = trans($chiave);
+}
+
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('table'), 'dove', $scelteDove, (string) ($dove ?? ''), site_url('custom_fields'), trans('all', '', 'Tutte')),
+];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('custom_fields'), 'actions' => $actions]) ?>
 
@@ -15,12 +27,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('custom_fields/
                 <span class="ip-table-card-label"><?= esc(trans('custom_fields')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_custom_fields') : count($custom_fields) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#custom-fields-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca campo personalizzato…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">

@@ -5,6 +5,40 @@
 <?php
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
+
+// Ricerca e filtri non convivono nella stessa testata: la casella «Cerca» della
+// card era la seconda della pagina, dopo quella globale in topbar, con la stessa
+// parola e un risultato diverso. Il catalogo lo trova la ricerca globale; qui
+// restano i tagli che la ricerca globale non sa fare — famiglia, unità e imposta
+// — come menu con il valore scelto sul pulsante, lo stesso componente degli
+// altri elenchi. Ogni voce è un indirizzo, quindi un elenco filtrato si copia e
+// si conserva; l'ordinamento scelto viaggia con i link (ListSort::conOrdine).
+$filtri = array_merge(['family' => '', 'unit' => '', 'tax' => ''], is_array($filtri ?? null) ? $filtri : []);
+
+// Le scelte dei menu nascono dalle righe già caricate dal controller, più la
+// voce per le righe senza riferimento: i prodotti importati o scritti in fretta
+// non hanno famiglia né unità, ed erano proprio quelli da sistemare.
+$scelte = static function (array $righe, string $id, string $label, string $nessuno): array {
+    $voci = [];
+
+    foreach ($righe as $riga) {
+        $voci[(string) $riga[$id]] = (string) $riga[$label];
+    }
+
+    $voci['none'] = $nessuno;
+
+    return $voci;
+};
+
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('family'), 'family', $scelte($families ?? [], 'family_id', 'family_name', trans('no_family', '', 'Senza famiglia')), $filtri['family'], site_url('products'), trans('all', '', 'Tutte')),
+    \App\Libraries\ListFilters::gruppo(trans('product_unit'), 'unit', $scelte($units ?? [], 'unit_id', 'unit_name', trans('no_unit', '', 'Senza unità')), $filtri['unit'], site_url('products'), trans('all', '', 'Tutte')),
+    \App\Libraries\ListFilters::gruppo(trans('tax_rate'), 'tax', $scelte($tax_rates ?? [], 'tax_rate_id', 'tax_rate_name', trans('no_tax_rate', '', 'Senza imposta')), $filtri['tax'], site_url('products'), trans('all', '', 'Tutte')),
+];
+
+// Perché l'elenco è vuoto: senza le etichette, un filtro lasciato acceso
+// sembrava un catalogo senza prodotti.
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, 0, [], 0);
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('products'), 'actions' => $actions]) ?>
 
@@ -15,12 +49,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
                 <span class="ip-table-card-label"><?= esc(trans('products')) ?></span>
                 <span class="badge text-bg-secondary"><?= (int) $pager->getTotal('ip_products') ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#products-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca prodotto…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <?= \App\Libraries\ListSort::select(['family' => trans('family'), 'sku' => trans('product_sku'), 'name' => trans('product_name'), 'price' => trans('product_price'), 'unit' => trans('product_unit'), 'tax' => trans('tax_rate')], $sort, $dir, current_url()) ?>
@@ -82,7 +111,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('products/form'
                 <?= $this->include('layout/empty_row', [
                     'colspan'   => 8,
                     'icon'      => 'fa-solid fa-database',
-                    'message'   => trans('no_products'),
+                    'message'   => $filtriAttivi === []
+                        ? trans('no_products')
+                        : trans('no_products_filtered', '', 'Nessun prodotto con questi filtri.'),
+                    'filters'   => $filtriAttivi,
+                    'clear_url' => site_url('products'),
                     'cta_url'   => site_url('products/form'),
                     'cta_label' => trans('new_product', '', 'Nuovo prodotto'),
                 ]) ?>

@@ -59,6 +59,35 @@ final class StockReceivingTest extends CIUnitTestCase
         $this->assertSame(1, StockReceiving::pending($piano), 'solo la riga sconosciuta resta da segnalare');
     }
 
+    public function testIRiferimentiELeRigheVuoteNonSonoMerce(): void
+    {
+        // Come li scrive un fornitore vero: nessuna Quantita, importo zero,
+        // descrizione che è solo un rimando a un altro documento.
+        $riferimento = ['description' => '** Rif. Doc. di trasporto 439 del 30/01/2026', 'quantity' => 1.0, 'price' => 0.0, 'total' => 0.0, 'codes' => [], 'type' => null];
+        $riempitivo  = ['description' => '-', 'quantity' => 1.0, 'price' => 0.0, 'total' => 0.0, 'codes' => [], 'type' => null];
+        $merce       = ['description' => 'Carta A4', 'quantity' => 2.0, 'price' => 5.0, 'total' => 10.0, 'codes' => ['SKU' => 'A4-80'], 'type' => null];
+
+        $piano = StockReceiving::plan([$riferimento, $riempitivo, $merce], [], []);
+
+        $this->assertSame(StockReceiving::STATUS_SKIP, $piano[0]['status']);
+        $this->assertSame(StockReceiving::STATUS_SKIP, $piano[1]['status']);
+        $this->assertSame(StockReceiving::STATUS_UNKNOWN, $piano[2]['status']);
+        $this->assertSame(1, StockReceiving::pending($piano), 'solo la merce chiede un abbinamento');
+
+        $diviso = StockReceiving::split([$riferimento, $riempitivo, $merce], $piano);
+        $this->assertSame([2], array_keys($diviso['goods']), 'la tabella mostra la sola merce');
+        $this->assertSame(['** Rif. Doc. di trasporto 439 del 30/01/2026', '-'], $diviso['skipped']);
+    }
+
+    public function testUnaRigaSenzaImportoNonEntraInMagazzino(): void
+    {
+        // Con la quantità dichiarata ma senza prezzo non si è comprato niente:
+        // resta fuori anche se il codice articolo la renderebbe riconoscibile.
+        $omaggio = ['description' => 'Carta omaggio', 'quantity' => 3.0, 'price' => 0.0, 'total' => 0.0, 'codes' => ['SKU' => 'OM-1'], 'type' => null];
+
+        $this->assertFalse(StockReceiving::isGoods($omaggio));
+    }
+
     public function testUnaRigaInNegativoContaPerQuanto(): void
     {
         $riga  = $this->riga('Toner', -3, ['SKU' => 'T1']);

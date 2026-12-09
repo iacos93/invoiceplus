@@ -27,29 +27,33 @@ test('login e cambio tema persistente', async ({ page }) => {
     await expect(html).toHaveAttribute('data-theme', 'light');
 });
 
-test('la ricerca in elenco filtra le righe senza ricaricare la pagina', async ({ page }) => {
+test('le liste di configurazione non hanno una seconda ricerca: solo i filtri in testata', async ({ page }) => {
     await login(page);
-    // I clienti e gli altri elenchi documento hanno perso la casella «Cerca»
-    // della card (la ricerca globale in topbar li trova già): resta nelle
-    // liste di configurazione come i prodotti, dove filtra le righe in pagina.
+
+    // Una sola ricerca per pagina, quella globale in alto: la testata della
+    // card non ha una casella «Cerca», ha i filtri che la ricerca globale non
+    // sa fare (tipo, famiglia, dove).
+    const attese: Record<string, number> = {
+        '/units': 1,
+        '/tax_rates': 1,
+        '/products': 3,
+    };
+
+    for (const [percorso, filtri] of Object.entries(attese)) {
+        await page.goto(percorso);
+
+        const testata = page.locator('#content .ip-table-card-header');
+        await expect(testata.locator('.ip-live-search')).toHaveCount(0);
+        await expect(testata.locator('.ip-filter-select')).toHaveCount(filtri);
+    }
+});
+
+test('la lista prodotti cerca solo dalla topbar e filtra nella testata', async ({ page }) => {
+    await login(page);
     await page.goto('/products');
 
-    // Il test non conosce i nomi: in CI arrivano dal seed, in locale dalla
-    // copia del database di lavoro. Conta il comportamento, non il dato.
-    const righe = page.locator('#products-list-table tbody tr:not(.empty-row):not(.ip-filter-empty-row)');
-    await expect(righe.first()).toBeVisible();
-    const iniziali = await righe.count();
-    const urlPrima = page.url();
-
-    const campo = page.locator('.ip-live-search input[name="filter_query"]');
-    await campo.fill('zzz-nessun-prodotto');
-
-    await expect(page.locator('#products-list-table .ip-filter-empty-row')).toBeVisible();
-    await expect(righe.filter({ visible: true })).toHaveCount(0);
-    await expect(page).toHaveURL(urlPrima);
-
-    await campo.fill('');
-    await expect(righe.filter({ visible: true })).toHaveCount(iniziali);
+    const testata = page.locator('#content .ip-table-card-header');
+    await expect(testata.locator('.ip-filter-select').first()).toContainText('Famiglia');
 });
 
 test('Ctrl+K porta il focus nella ricerca globale', async ({ page }) => {

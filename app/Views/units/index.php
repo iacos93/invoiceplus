@@ -7,6 +7,17 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('unit_types')
          . '<i class="fa fa-solid fa-tags" aria-hidden="true"></i> ' . esc(trans('unit_types', '', 'Tipologie di unità')) . '</a> '
          . '<a class="btn btn-sm btn-primary" href="' . site_url('units/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
+
+// I filtri nella testata della card, non una seconda casella «Cerca»: le unità
+// le trova la ricerca globale in topbar, e qui resta il taglio che quella non
+// sa fare — il tipo. «Altro» è lo stesso gruppo della colonna: le unità senza
+// tipo e quelle con un tipo che l'app non conosce.
+$scelteTipo = $unit_types ?? [];
+
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('type', '', 'Tipo'), 'type', $scelteTipo, (string) ($tipo ?? ''), site_url('units'), trans('all', '', 'Tutte')),
+];
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, 0, [], 0);
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('units'), 'actions' => $actions]) ?>
 
@@ -17,12 +28,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('unit_types')
                 <span class="ip-table-card-label"><?= esc(trans('units')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_units') : count($units) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#units-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca unità…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">
@@ -74,7 +80,9 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('unit_types')
                 <?= $this->include('layout/empty_row', [
                     'colspan'   => 3,
                     'icon'      => 'fa-solid fa-cubes',
-                    'message'   => trans('no_units'),
+                    'message'   => $filtriAttivi === [] ? trans('no_units') : trans('no_units_filtered', '', 'Nessuna unità con questi filtri.'),
+                    'filters'   => $filtriAttivi,
+                    'clear_url' => site_url('units'),
                     'cta_url'   => site_url('units/form'),
                     'cta_label' => trans('new'),
                 ]) ?>

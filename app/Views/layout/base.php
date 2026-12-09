@@ -655,16 +655,29 @@
 
         function enhance(root) {
             (root || document).querySelectorAll('.ip-field-help, .ip-number-help').forEach(function (help) {
-                if (help.dataset.ipInfoTip || help.hidden || help.closest('[data-no-info-tip]')) { return; }
+                // Un testo nascosto per scelta non è un aiuto da spostare; uno
+                // nascosto da noi (segnato con ipInfoTip) invece va ricontrollato:
+                // la «i» può essere sparita con la testata ridisegnata.
+                if (help.hidden && !help.dataset.ipInfoTip) { return; }
+                if (help.closest('[data-no-info-tip]')) { return; }
                 var text = help.textContent.replace(/\s+/g, ' ').trim();
                 if (text.length < MIN) { return; }
                 var field = help.parentElement;
                 // Un aiuto di sezione, senza campo, indica con data-info-tip-for
-                // il titolo a cui appendere la «i».
-                var label = help.dataset.infoTipFor
-                    ? document.getElementById(help.dataset.infoTipFor)
+                // l'id del titolo a cui appendere la «i», oppure un selettore CSS
+                // (per il titolo di pagina, che non ha un id: «#headerbar .headerbar-title»).
+                var forSel = help.dataset.infoTipFor;
+                var label = forSel
+                    ? (forSel.charAt(0) === '#' ? document.querySelector(forSel) : document.getElementById(forSel))
                     : (field ? field.querySelector(':scope > label, :scope > .ip-doc-label') : null);
                 if (!label) { return; }
+
+                // Il paragrafo è già stato spostato e la «i» è ancora là: niente
+                // da fare. Se invece è rimasto il segno ma la «i» non c'è più
+                // (un inizializzatore che rigira su una parte della pagina dopo
+                // che il titolo è stato ridisegnato), il segno va scartato: la
+                // «i» si ricrea, altrimenti il fumetto non tornava più.
+                if (help.dataset.ipInfoTip && label.querySelector('.ip-info-tip')) { return; }
 
                 help.dataset.ipInfoTip = '1';
                 // Due testi sotto lo stesso campo: una «i» sola, i testi in fila.

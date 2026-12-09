@@ -112,4 +112,22 @@ final class ListScope
             ? (string) $valore
             : $predefinito;
     }
+
+    /**
+     * Il taglio di un menu di filtro che sceglie un record (famiglia, unità,
+     * imposta): un id positivo, oppure 'none' per le righe senza quel
+     * riferimento, che in un catalogo importato sono una parte vera del
+     * catalogo. Qualunque altra cosa vale «nessun filtro»: il valore arriva
+     * dall'indirizzo e un link storpiato non deve svuotare la lista.
+     */
+    public static function idScelto(mixed $valore): string
+    {
+        $valore = is_int($valore) ? (string) $valore : (is_string($valore) ? trim($valore) : '');
+
+        if ($valore === 'none') {
+            return 'none';
+        }
+
+        return ctype_digit($valore) && (int) $valore > 0 ? $valore : '';
+    }
 }

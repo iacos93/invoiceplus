@@ -5,6 +5,18 @@
 $this->setVar('pageTitle', trans('tax_rates'));
 $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('tax_rates/form') . '">'
          . '<i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>';
+
+// I filtri nella testata della card: la ricerca è quella globale in topbar,
+// qui resta il taglio delle Nature — ordinaria, senza imposta, inversione
+// contabile — che è la domanda vera quando si cerca un'aliquota.
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('tax_rate_natura', '', 'Natura IVA'), 'natura', [
+        'ordinaria' => trans('tax_rate_natura_none_short', '', 'IVA ordinaria'),
+        'esente'    => trans('natura_esente', '', 'Esente o non imponibile'),
+        'reverse'   => trans('tax_natura_reverse', '', 'Inversione contabile'),
+    ], (string) ($natura ?? ''), site_url('tax_rates'), trans('all', '', 'Tutte')),
+];
+$filtriAttivi = \App\Libraries\ListFilters::etichette($filterGroups, 0, [], 0);
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('tax_rates'), 'actions' => $actions]) ?>
 
@@ -15,12 +27,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('tax_rates/form
                 <span class="ip-table-card-label"><?= esc(trans('tax_rates')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_tax_rates') : count($tax_rates) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#tax-rates-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca aliquota…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">
@@ -95,7 +102,9 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('tax_rates/form
                 <?= $this->include('layout/empty_row', [
                     'colspan'   => 4,
                     'icon'      => 'fa-solid fa-percent',
-                    'message'   => trans('no_tax_rates'),
+                    'message'   => $filtriAttivi === [] ? trans('no_tax_rates') : trans('no_tax_rates_filtered', '', 'Nessuna aliquota con questi filtri.'),
+                    'filters'   => $filtriAttivi,
+                    'clear_url' => site_url('tax_rates'),
                     'cta_url'   => site_url('tax_rates/form'),
                     'cta_label' => trans('new'),
                 ]) ?>

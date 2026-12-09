@@ -2,6 +2,18 @@
 <?= $this->section('content') ?>
 <?php $this->setVar('pageTitle', trans('custom_values')); ?>
 <?php $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('custom_fields/form') . '"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new') . '</a>'; ?>
+<?php
+// «Dove»: i valori si leggono per documento, come i campi che li usano. La
+// ricerca è quella globale in topbar, qui resta il taglio per tabella.
+$scelteDove = [];
+foreach (($custom_tables ?? []) as $tabella => $chiave) {
+    $scelteDove[$tabella] = trans($chiave);
+}
+
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('table'), 'dove', $scelteDove, (string) ($dove ?? ''), site_url('custom_values'), trans('all', '', 'Tutte')),
+];
+?>
 <?= $this->include('layout/headerbar', ['title' => trans('custom_values'), 'actions' => $actions]) ?>
 
 <div id="content" class="table-content">
@@ -11,12 +23,7 @@
                 <span class="ip-table-card-label"><?= esc(trans('custom_values')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($custom_values) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#custom-values-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca campo…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">

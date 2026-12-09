@@ -17,12 +17,6 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('families/mep
                 <span class="ip-table-card-label"><?= esc(trans('families')) ?></span>
                 <span class="badge text-bg-secondary"><?= count($families) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#families-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca famiglia…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
         </div>
 
         <div class="table-responsive">

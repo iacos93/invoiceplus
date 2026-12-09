@@ -76,10 +76,17 @@ class ProductModel extends IpBaseModel
      *
      * La lista è paginata: il catalogo cresce con i dati utente e il resto
      * dell'app legge una pagina alla volta.
+     *
+     * $filters sono i tagli scelti nella testata della lista (family, unit,
+     * tax); il valore 'none' seleziona le righe senza quel riferimento, che in
+     * un catalogo importato sono una parte vera del catalogo e non un errore.
+     *
+     * @param array<string, string> $filters
      */
-    public function getAllWithJoins(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc'): array
+    public function getAllWithJoins(?int $perPage = null, int $page = 1, string $sort = '', string $dir = 'asc', array $filters = []): array
     {
         $this->scopeToCompany();
+        $this->applyCatalogFilters($filters);
 
         $this->select('ip_products.*, ip_families.family_name, ip_units.unit_name, ip_tax_rates.tax_rate_percent')
             ->join('ip_families', 'ip_families.family_id = ip_products.family_id', 'left')
@@ -104,6 +111,32 @@ class ProductModel extends IpBaseModel
         }
 
         return $this->listFetch($perPage, $page, 'ip_products');
+    }
+
+    /**
+     * Applica i tre tagli della testata alla query del catalogo. Un valore
+     * vuoto o non riconosciuto non filtra: il parametro arriva dall'indirizzo
+     * e un link alterato non deve svuotare la lista.
+     *
+     * @param array<string, string> $filters
+     */
+    private function applyCatalogFilters(array $filters): void
+    {
+        $colonne = ['family' => 'family_id', 'unit' => 'unit_id', 'tax' => 'tax_rate_id'];
+
+        foreach ($colonne as $chiave => $colonna) {
+            $valore = (string) ($filters[$chiave] ?? '');
+
+            if ($valore === 'none') {
+                $this->where('ip_products.' . $colonna, null);
+
+                continue;
+            }
+
+            if (ctype_digit($valore) && (int) $valore > 0) {
+                $this->where('ip_products.' . $colonna, (int) $valore);
+            }
+        }
     }
 
     /**

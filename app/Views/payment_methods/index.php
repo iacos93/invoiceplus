@@ -35,6 +35,15 @@ $usageText = static function (array $counts): string {
 
     return implode(' · ', $parts);
 };
+
+// Conto stampato dal metodo: proprio o predefinito dell'azienda. È la scelta
+// che decide le coordinate sulla fattura, quindi un filtro, non una ricerca.
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(trans('bank_account', '', 'Conto'), 'conto', [
+        'own'     => trans('account_own', '', 'Conto proprio'),
+        'default' => trans('account_default', '', 'Predefinito'),
+    ], (string) ($conto ?? ''), site_url('payment_methods'), trans('all', '', 'Tutte')),
+];
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('payment_methods'), 'actions' => $actions]) ?>
 
@@ -62,13 +71,7 @@ $usageText = static function (array $counts): string {
                 <span class="ip-table-card-label"><?= esc(trans('payment_methods')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_payment_methods') : count($payment_methods) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#payment-methods-list-table"
-                 data-empty-text="<?= esc(trans('no_payment_methods_found'), 'attr') ?>">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca metodo di pagamento…'), 'attr') ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
 
         <div class="table-responsive">

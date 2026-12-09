@@ -23,15 +23,26 @@ class Units extends BaseController
 
     public function index()
     {
-        // Le tipologie stanno in tabella: le etichette servono alla colonna Tipo.
+        // Le tipologie stanno in tabella: le etichette servono sia al filtro
+        // della testata sia alla colonna Tipo.
         $etichette = (new UnitTypeModel())->labels();
 
+        // Tipo di unità: un valore dell'elenco («altro» comprende le unità
+        // senza tipo), qualunque altra cosa vale «tutte» — il valore arriva
+        // dall'indirizzo.
+        $tipo = \App\Libraries\ListScope::scelta(
+            ['type' => service('request')->getGet('type')],
+            'type',
+            array_keys($etichette)
+        );
+
         $data = [
-            'units'       => $this->unitModel->getAllOrdered(list_per_page(), list_page('ip_units')),
+            'units'       => $this->unitModel->getAllOrdered(list_per_page(), list_page('ip_units'), $tipo === '' ? [] : ['type' => $tipo]),
             'pager'       => $this->unitModel->pager,
             'group'       => 'ip_units',
             'unit_types'  => $etichette,
             'type_labels' => $etichette,
+            'tipo'        => $tipo,
         ];
 
         return view('units/index', $data);

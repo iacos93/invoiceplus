@@ -2,6 +2,7 @@
 
 use App\Libraries\PurchaseInvoiceImporter;
 use App\Services\PurchaseStockLoader;
+use App\Services\StockPendingSync;
 use App\Services\StockReceiving;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -140,6 +141,23 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(-60.0, (float) $mov['quantity'], 0.0001, '5 confezioni da 12 tornano al fornitore');
     }
 
+    public function testIlConteggioDelleSpeseGiaSalvateSiRiallinea(): void
+    {
+        $importata = $this->importa('ACQ-6');
+        $id        = (int) $importata['expense_id'];
+
+        // Il conteggio scritto all'import è quello di prima delle regole
+        // nuove: sommava anche il riferimento al DDT, che non è merce.
+        $this->testDb->table('ip_expenses')->where('expense_id', $id)->update(['expense_stock_pending' => 2]);
+        $this->assertSame(2, $this->pendenti($id));
+
+        $stats = (new StockPendingSync())->run();
+
+        $this->assertSame(1, $this->pendenti($id), 'resta la sola riga di merce');
+        $this->assertGreaterThanOrEqual(1, $stats['changed']);
+        $this->assertSame(0, (new StockPendingSync())->run()['changed'], 'il secondo giro non cambia niente');
+    }
+
     public function testScortaMinimaAvvisaUnaVoltaPerDiscesa(): void
     {
         $azienda = $_SESSION['active_company_id'];
@@ -204,6 +222,10 @@ final class PurchaseStockLoadTest extends CIUnitTestCase
             . '<Descrizione>Toner nero</Descrizione><Quantita>5.00</Quantita><PrezzoUnitario>10.00</PrezzoUnitario><PrezzoTotale>50.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee>'
             . '<DettaglioLinee><NumeroLinea>2</NumeroLinea><TipoCessionePrestazione>SC</TipoCessionePrestazione>'
             . '<Descrizione>Sconto</Descrizione><Quantita>1.00</Quantita><PrezzoUnitario>-10.00</PrezzoUnitario><PrezzoTotale>-10.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee>'
+            // Riferimento a un altro documento: importo zero, nessuna Quantita.
+            . '<DettaglioLinee><NumeroLinea>3</NumeroLinea>'
+            . '<Descrizione>** Rif. Doc. di trasporto 439 del 30/01/2026</Descrizione>'
+            . '<PrezzoUnitario>0.00</PrezzoUnitario><PrezzoTotale>0.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee>'
             . '<DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>40.00</ImponibileImporto><Imposta>8.80</Imposta></DatiRiepilogo>'
             . '</DatiBeniServizi></FatturaElettronicaBody></p:FatturaElettronica>';
     }

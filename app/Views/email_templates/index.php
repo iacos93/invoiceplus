@@ -15,12 +15,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('email_template
                 <span class="ip-table-card-label"><?= esc(trans('email_templates')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_email_templates') : count($email_templates) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#email-templates-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca template…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
         </div>
 
         <div class="table-responsive">

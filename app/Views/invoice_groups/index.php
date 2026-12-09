@@ -15,12 +15,6 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . ip_resource_url('invoice
                 <span class="ip-table-card-label"><?= esc(trans('invoice_groups')) ?></span>
                 <span class="badge text-bg-secondary"><?= isset($pager) ? $pager->getTotal('ip_invoice_groups') : count($invoice_groups) ?></span>
             </div>
-            <div class="ip-live-search ip-table-card-search" data-target="#invoice-groups-list-table">
-                <i class="fa fa-solid fa-search" aria-hidden="true"></i>
-                <input type="text" name="filter_query" class="form-control"
-                       placeholder="<?= esc(trans('search', '', 'Cerca gruppo…')) ?>" autocomplete="off"
-                       aria-label="<?= esc(trans('search', '', 'Cerca')) ?>">
-            </div>
         </div>
 
         <div class="table-responsive">

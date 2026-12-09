@@ -52,6 +52,20 @@ final class ListScopeTest extends CIUnitTestCase
         $this->assertSame([2], ListScope::mesi(['month' => ['2', '2']]));
     }
 
+    public function testAFilterIdIsAnIdOrTheNoneChoice(): void
+    {
+        $this->assertSame('7', ListScope::idScelto('7'));
+        $this->assertSame('7', ListScope::idScelto(7));
+        $this->assertSame('none', ListScope::idScelto('none'));
+        // Un id inesistente o un valore inventato non filtrano: la lista
+        // resterebbe vuota per un link storpiato, non per una scelta.
+        $this->assertSame('', ListScope::idScelto('0'));
+        $this->assertSame('', ListScope::idScelto('-3'));
+        $this->assertSame('', ListScope::idScelto('abc'));
+        $this->assertSame('', ListScope::idScelto(['7']));
+        $this->assertSame('', ListScope::idScelto(null));
+    }
+
     public function testAChoiceOnlyPassesTheAllowedValues(): void
     {
         $this->assertSame('credit', ListScope::scelta(['sign' => 'credit'], 'sign', ['invoice', 'credit']));

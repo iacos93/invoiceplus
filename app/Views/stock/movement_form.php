@@ -1,12 +1,17 @@
 <?php
-/** Modulo di un movimento: $products per scegliere, oppure $product fisso. */
+/**
+ * Modulo di un movimento: $products per scegliere, oppure $product fisso.
+ *
+ * $compact lo rende una sezione della card dell'elenco (Magazzino) invece di
+ * una card a sé: è lo stesso modulo, cambia solo il guscio attorno.
+ */
+$compactForm = !empty($compact);
+
+ob_start();
 ?>
-<section class="ip-doc-section">
-            <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_new_movement', '', 'Nuovo movimento') ?></h2></div>
-            <div class="ip-doc-section__body">
     <form method="POST" action="<?= site_url('stock/save') ?>">
         <?= csrf_field() ?>
-        <div class="ip-doc-grid">
+        <div class="ip-doc-grid ip-stock-form__grid<?= isset($product) ? ' ip-stock-form__grid--single' : '' ?>">
             <?php if (isset($product)): ?>
                 <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>">
             <?php else: ?>
@@ -35,12 +40,26 @@
                 <label class="ip-doc-label" for="quantity"><?= trans('quantity', '', 'Quantità') ?></label>
                 <input type="text" inputmode="decimal" name="quantity" id="quantity" class="form-control">
             </div>
-            <div class="ip-doc-field ip-doc-field--full">
+            <div class="ip-doc-field">
                 <label class="ip-doc-label" for="movement_note"><?= trans('notes', '', 'Note') ?></label>
                 <input type="text" name="movement_note" id="movement_note" class="form-control" maxlength="190">
             </div>
         </div>
         <div class="ip-form-actions"><button type="submit" class="btn btn-sm btn-success"><i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('stock_register', '', 'Registra') ?></button></div>
     </form>
+<?php
+$movementForm = (string) ob_get_clean();
+?>
+<?php if ($compactForm): ?>
+    <div class="ip-stock-form">
+        <div class="ip-stock-block"><span class="ip-table-card-label"><?= esc(trans('stock_new_movement', '', 'Nuovo movimento')) ?></span></div>
+        <?= $movementForm ?>
     </div>
-        </section>
+<?php else: ?>
+    <section class="ip-doc-section">
+        <div class="ip-doc-section__head"><h2 class="ip-doc-section__title"><?= trans('stock_new_movement', '', 'Nuovo movimento') ?></h2></div>
+        <div class="ip-doc-section__body">
+            <?= $movementForm ?>
+        </div>
+    </section>
+<?php endif; ?>

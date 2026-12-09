@@ -8,8 +8,8 @@ farebbe una persona, sull'applicazione avviata da `php spark serve`.
 
 - accesso con email e password, fino alla Bacheca;
 - cambio tema dal menu utente, con la scelta che sopravvive al ricaricamento;
-- ricerca in elenco (Anagrafiche) che sostituisce i risultati senza cambiare
-  pagina;
+- una sola ricerca per pagina: le liste di configurazione non hanno la casella
+  «Cerca» nella testata della card, solo i filtri;
 - `Ctrl+K` / `Cmd+K` che porta il focus nella ricerca globale;
 - menu utente che si apre senza spostarsi (un'animazione su `transform` lo
   faceva saltare);

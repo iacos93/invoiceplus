@@ -9,6 +9,12 @@ namespace App\Controllers;
  * (fatture, preventivi, clienti, DDT, spese, prodotti) e restituisce JSON
  * raggruppato: il dropdown deve poter mostrare il tipo di ciascun risultato.
  *
+ * Ci sono anche i due vocabolari che non hanno filtri nella loro lista —
+ * famiglie prodotto (centinaia di voci, fra cui le categorie MePA) e metodi di
+ * pagamento: senza, chi toglie la casella «Cerca» dalla card non avrebbe piu'
+ * nessun modo di trovare una voce, e la ricerca globale e' l'unica che
+ * l'applicazione offre.
+ *
  * Risponde in GET perche' non modifica nulla — e perche' con la protezione
  * CSRF via cookie httponly il token non e' leggibile dal JS.
  */
@@ -22,7 +28,7 @@ class Search extends BaseController
         $query = trim((string) service('request')->getGet('q'));
 
         // Sotto i tre caratteri ogni ricerca restituirebbe mezzo archivio: con
-        // due, una query su sei tabelle fra join e LIKE non filtrati, per un
+        // due, una query su otto tabelle fra join e LIKE non filtrati, per un
         // risultato che l'utente non stava ancora cercando. La soglia è la
         // stessa del campo (scripts.js), altrimenti il pannello si apriva
         // vuoto.
@@ -37,6 +43,8 @@ class Search extends BaseController
             $this->deliveryNotes($query),
             $this->expenses($query),
             $this->products($query),
+            $this->families($query),
+            $this->paymentMethods($query),
         ], static fn ($group) => $group !== null));
 
         return $this->response->setJSON(['query' => $query, 'groups' => $groups]);
@@ -205,6 +213,46 @@ class Search extends BaseController
             'subtitle' => trim(($r['expense_number'] ?: '') . ' · ' . date_from_mysql($r['expense_date']), ' ·'),
             'meta'     => format_currency($r['expense_total']),
             'url'      => site_url('expenses/form/' . (int) $r['expense_id']),
+        ], $rows));
+    }
+
+    private function families(string $query): ?array
+    {
+        // Le famiglie sono un vocabolario globale (senza company_id): la lista
+        // può arrivare a centinaia di voci dalle categorie MePA, e senza
+        // questa ricerca si potevano solo scorrere.
+        $builder = db_connect()->table('ip_families')
+            ->select('family_id, family_name');
+
+        $this->like($builder, 'ip_families.family_name', $query);
+
+        $rows = $builder->orderBy('family_name', 'ASC')->limit(self::PER_GROUP)->get()->getResultArray();
+
+        return $this->group(trans('families', '', 'Famiglie'), 'fa-solid fa-folder', array_map(static fn ($r) => [
+            'title'    => $r['family_name'],
+            'subtitle' => trans('family', '', 'Famiglia'),
+            'meta'     => '',
+            'url'      => site_url('families/form/' . (int) $r['family_id']),
+        ], $rows));
+    }
+
+    private function paymentMethods(string $query): ?array
+    {
+        $builder = db_connect()->table('ip_payment_methods')
+            ->select('payment_method_id, payment_method_name, payment_method_sdi_code');
+
+        // Il codice della modalità SdI si cerca insieme al nome: chi ricorda
+        // «MP12» ma non come si chiama il metodo lo trova lo stesso.
+        $this->like($builder, "CONCAT_WS('^', ip_payment_methods.payment_method_name,
+            COALESCE(ip_payment_methods.payment_method_sdi_code, ''))", $query);
+
+        $rows = $builder->orderBy('payment_method_name', 'ASC')->limit(self::PER_GROUP)->get()->getResultArray();
+
+        return $this->group(trans('payment_methods', '', 'Metodi di pagamento'), 'fa-regular fa-credit-card', array_map(static fn ($r) => [
+            'title'    => $r['payment_method_name'],
+            'subtitle' => \App\Models\PaymentMethodModel::sdiCodeLabel($r['payment_method_sdi_code'] ?: null),
+            'meta'     => '',
+            'url'      => site_url('payment_methods/form/' . (int) $r['payment_method_id']),
         ], $rows));
     }
 
