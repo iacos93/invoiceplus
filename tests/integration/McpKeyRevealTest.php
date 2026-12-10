@@ -97,9 +97,11 @@ final class McpKeyRevealTest extends CIUnitTestCase
      */
     public function testConChiaveInEnvLaRigenerazioneVieneRifiutata(): void
     {
-        $prima = (string) $this->testDb->query(
-            "SELECT setting_value FROM ip_settings WHERE setting_key = 'mcp_key'"
-        )->getRow()->setting_value;
+        // La riga la scrive il test: nella copia locale c'era già, in CI no, e
+        // leggerla dava null. Il valore è di comodo, conta solo che non cambi.
+        $this->testDb->table('ip_settings')->where('setting_key', 'mcp_key')->delete();
+        $this->testDb->table('ip_settings')->insert(['setting_key' => 'mcp_key', 'setting_value' => 'CHIAVE-PRECEDENTE']);
+        $prima = 'CHIAVE-PRECEDENTE';
 
         $stato = $this->rimuoviChiaveEnv();
         $_ENV['mcp.key'] = 'CHIAVE-DA-ENV';
