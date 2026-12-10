@@ -21,7 +21,7 @@
  * cache intermedia dell'indirizzo nudo non blocca un aggiornamento, e lo
  * script viene ricontrollato a ogni caricamento invece di essere riusato.
  */
-const VERSIONE = 'v5';
+const VERSIONE = 'v6';   // anche offline.html è in cache: cambiarla vuol dire cambiare questa
 const CACHE_STATICI = 'invoiceplus-statici-' + VERSIONE;
 const BASE = new URL('./', self.location).pathname;   // l'app può stare in una sottocartella
 const OFFLINE = BASE + 'offline.html';

@@ -6,46 +6,139 @@
     <meta name="robots" content="NOINDEX,NOFOLLOW">
     <title>Sei offline · Invoice+</title>
     <!-- Pagina statica mostrata dal service worker quando la rete manca. Non
-         carica nulla dall'app: stili in linea, così regge anche a cache vuota. -->
+         carica nulla dalla rete: stili in linea, così regge anche a cache vuota.
+
+         Il tema è quello scelto nell'app (localStorage ip-theme), con lo stesso
+         script di layout/theme_head.php: prima la pagina seguiva solo il
+         sistema operativo, e chi usava l'app in chiaro con il Mac in scuro
+         passava di colpo a una pagina scura (o il contrario). -->
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('ip-theme'); } catch (e) { t = null; }
+            if (t !== 'light' && t !== 'dark') {
+                t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
     <style>
-        :root { color-scheme: light dark; }
+        /* Gli stessi valori dei token di 01-token.css: la pagina non può leggere
+           custom.css (l'indirizzo cambia con ?v= e la rete non c'è), quindi li
+           ripete. Se cambia la palette dell'app, va cambiata anche qui. */
+        :root {
+            color-scheme: light;
+            --ip-bg: #f1f3f7;
+            --ip-bg-card: #ffffff;
+            --ip-border: #d0d7e2;
+            --ip-text: #0f141d;
+            --ip-text-muted: #5b6474;
+            --ip-primary: #0b6cb0;
+            --ip-primary-hover: #095a94;
+            --ip-on-primary: #ffffff;
+            --ip-radius: 4px;
+            --ip-radius-sm: 3px;
+            --ip-shadow-sm: 0 1px 2px 0 rgba(24, 24, 27, 0.05);
+            --ip-card-pad-x: 18px;
+            --ip-focus-ring: 1px solid var(--ip-primary);
+            --ip-focus-offset: 2px;
+            --ip-field-focus-lift: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --ip-bg: #0a0d14;
+            --ip-bg-card: #131824;
+            --ip-border: #2a3550;
+            --ip-text: #e9edf3;
+            --ip-text-muted: #98a2b3;
+            --ip-primary: #5ab9fc;
+            --ip-primary-hover: #7ccaff;
+            --ip-on-primary: var(--ip-bg);
+            --ip-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+        }
+        * { box-sizing: border-box; }
         body {
-            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-            background: #f6f6f7; color: #1e1e23; padding: 24px; box-sizing: border-box;
+            margin: 0; min-height: 100vh; min-height: 100dvh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+            background: var(--ip-bg); color: var(--ip-text);
+            font: 400 14px/1.5 "Epilogue", system-ui, -apple-system, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
-        main { max-width: 420px; text-align: center; }
-        h1 { font-size: 22px; margin: 20px 0 8px; }
-        p { margin: 0 0 20px; line-height: 1.5; color: #5a5a66; }
+        /* Una card come quelle dell'app: il testo prende la sua larghezza e va
+           a capo dove finisce lei, non su una misura scritta a mano. */
+        main {
+            width: 100%; max-width: 440px;
+            padding: 32px var(--ip-card-pad-x) 28px;
+            background: var(--ip-bg-card);
+            border: 1px solid var(--ip-border);
+            border-radius: var(--ip-radius);
+            box-shadow: var(--ip-shadow-sm);
+            text-align: center;
+        }
+        svg { display: block; margin: 0 auto; }
+        h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: 16px 0 6px; }
+        p { margin: 0 0 20px; font-size: 13px; color: var(--ip-text-muted); }
+        /* Il bottone d'azione dell'app: 30px, testo 12px, raggio piccolo;
+           44px dove si tocca col dito. */
         button {
-            font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 8px;
-            background: #1E73B8; color: #fff; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 30px; padding: 0 12px;
+            font: inherit; font-size: 12px; font-weight: 600;
+            border: 1px solid var(--ip-primary); border-radius: var(--ip-radius-sm);
+            background: var(--ip-primary); color: var(--ip-on-primary); cursor: pointer;
         }
-        button:focus-visible { outline: 3px solid #9FD3FA; outline-offset: 2px; }
-        @media (prefers-color-scheme: dark) {
-            body { background: #151518; color: #f1f1f4; }
-            p { color: #a9a9b6; }
+        button:hover { background: var(--ip-primary-hover); border-color: var(--ip-primary-hover); }
+        button:focus-visible {
+            outline: var(--ip-focus-ring); outline-offset: var(--ip-focus-offset);
+            box-shadow: var(--ip-field-focus-lift);
         }
+        @media (pointer: coarse) { button { height: 44px; padding: 0 16px; } }
     </style>
 </head>
 <body>
 <main>
     <!-- Segno in linea: la pagina compare a qualunque indirizzo dell'app, e un
          percorso relativo a un'immagine punterebbe ogni volta altrove. È lo
-         stesso disegno di assets/core/img/pwa-icon.svg (tre righe e croce, nelle
-         stesse proporzioni): una copia scritta a mano se ne era allontanata. -->
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="72" height="72" aria-hidden="true">
-        <rect width="22" height="22" rx="6" fill="#1E73B8"/>
-        <g transform="translate(-1.8 -2)">
-            <rect x="5.4" y="5.6" width="13.2" height="2.5" rx="1.25" fill="#fff"/>
-            <rect x="5.4" y="10.2" width="7.4" height="2.5" rx="1.25" fill="#fff" opacity=".8"/>
-            <rect x="5.4" y="14.8" width="4.2" height="2.5" rx="1.25" fill="#fff" opacity=".6"/>
-            <path fill="#9FD3FA" d="M14.5 11.6h2.6v3.1h3.1v2.6h-3.1v3.1h-2.6v-3.1h-3.1v-2.6h3.1Z"/>
-        </g>
+         stesso disegno di layout/brand_mark.php, con i suoi angoli: la
+         piastrella dell'icona PWA è più tonda perché il sistema la ritaglia, ma
+         dentro l'app il segno ha il raggio corto del design system. -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="56" height="56" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="22" rx="3" fill="#1E73B8"/>
+        <rect x="5.4" y="5.6" width="13.2" height="2.5" rx="1.25" fill="#fff"/>
+        <rect x="5.4" y="10.2" width="7.4" height="2.5" rx="1.25" fill="#fff" opacity=".8"/>
+        <rect x="5.4" y="14.8" width="4.2" height="2.5" rx="1.25" fill="#fff" opacity=".6"/>
+        <path fill="#9FD3FA" d="M14.5 11.6h2.6v3.1h3.1v2.6h-3.1v3.1h-2.6v-3.1h-3.1v-2.6h3.1Z"/>
     </svg>
     <h1>Sei offline</h1>
-    <p>Invoice+ lavora sui dati del server e non ne tiene copie sul dispositivo: senza rete non può mostrarli. Appena la connessione torna, riprova.</p>
-    <button type="button" onclick="location.reload()">Riprova</button>
+    <p>Invoice+ lavora sui dati del server e non ne tiene copie sul dispositivo: senza rete non può mostrarli. La pagina si ricarica da sola quando la connessione torna.</p>
+    <button type="button" id="riprova">Riprova</button>
 </main>
+<script>
+    (function () {
+        var riprova = function () { location.reload(); };
+        document.getElementById('riprova').addEventListener('click', riprova);
+        // Chi lascia la scheda aperta non deve accorgersi da solo che la rete
+        // è tornata.
+        window.addEventListener('online', riprova);
+
+        // Epilogue, il carattere dell'app. Il file non si può chiedere alla
+        // rete, e l'indirizzo relativo cambierebbe a ogni pagina: lo si prende
+        // dalla cache del service worker, dove c'è se l'app è già stata aperta
+        // (con il suo ?v=, per questo ignoreSearch). Se manca resta il
+        // carattere di sistema, senza errori.
+        if (!window.caches || !window.FontFace || !document.fonts) { return; }
+        caches.match(new URL('assets/core/fonts/epilogue-latin.woff2', (navigator.serviceWorker && navigator.serviceWorker.controller)
+                ? navigator.serviceWorker.controller.scriptURL : location.href).href, { ignoreSearch: true })
+            .then(function (r) { return r ? r.arrayBuffer() : null; })
+            .then(function (buf) {
+                if (!buf) { return; }
+                var font = new FontFace('Epilogue', buf, { weight: '400 700', style: 'normal' });
+                document.fonts.add(font);
+                return font.load();
+            })
+            .catch(function () {});
+    })();
+</script>
 </body>
 </html>
