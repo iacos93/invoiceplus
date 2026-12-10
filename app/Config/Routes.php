@@ -172,6 +172,7 @@ $routes->group('', ['filter' => ['auth', 'listmemory']], static function ($route
 
     // --- Modulo: reconciliation (riconciliazione bancaria) ---
     $routes->get('reconciliation', 'Reconciliation::index');
+    $routes->get('reconciliation/documents', 'Reconciliation::documents');
     $routes->post('reconciliation/import', 'Reconciliation::import');
     $routes->post('reconciliation/match', 'Reconciliation::match');
     $routes->post('reconciliation/unmatch/(:num)', 'Reconciliation::unmatch/$1');

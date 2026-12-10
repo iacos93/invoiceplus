@@ -11,6 +11,7 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ### Aggiunto
 - **Prima nota su tutti i conti insieme e filtro entrate/uscite.** Il conto si sceglie nella testata della card, con saldo e numero di movimenti: da «Tutti i conti» si passa a un conto solo senza perdere periodo e filtro. La tabella aggregata ha la colonna Conto con un unico saldo progressivo, e «Tutto / Entrate / Uscite» filtra le righe senza alterare i totali.
+- **«Scegli documento» in Riconciliazione.** Quando il movimento non ha candidati utili — per esempio cita «fatture 80 e 81» ma la banca scrive un nome diverso — si può cercare una fattura o una spesa esistente per numero, cliente o fornitore e abbinarla come fa il pulsante «Abbina». La ricerca resta nell'azienda attiva.
 
 ### Modificato
 - **Prima nota: export CSV nel piè della card.** Il pulsante «Esporta CSV» è passato dalla testata della pagina al footer della lista, accanto al selettore delle righe e al pager, come nelle altre liste; segue la vista e i filtri attivi.
@@ -19,6 +20,7 @@ Le regole per scrivere le voci e preparare una release sono in
 ### Corretto
 - **La pagina «Sei offline» ha l'aspetto dell'app.** Usava il carattere di sistema, un pulsante più grande degli altri e seguiva solo il tema del sistema operativo. Ora usa Epilogue (dalla cache, se l'app è già stata aperta), i colori e il pulsante dell'app dentro una card, segue il tema scelto nell'app e si ricarica da sola quando la connessione torna.
 - **«Genera» non crea più una chiave MCP inutile quando `mcp.key` è nell'`.env`.** La pagina dell'integrazione mostrava la nuova chiave e aggiornava lo snippet del client, ma il server continuava a confrontare quella dell'`.env`: i client configurati non si collegavano e non c'era modo di capirlo. Ora il pulsante è disabilitato, il testo di aiuto dice dove va cambiata la chiave e la richiesta di rigenerazione viene rifiutata anche se chiamata direttamente.
+- **Bonifici che saldano più fatture, anche se una è già pagata.** I numeri brevi dopo «nrr.» in serie («80 e 81») ora sono riconosciuti, e una fattura già saldata citata in causale conta come importo già coperto: il pagamento non finisce tutto sul residuo aperto, sovrappagandolo.
 
 ## [v0.38.3] — 2026-12-09
 

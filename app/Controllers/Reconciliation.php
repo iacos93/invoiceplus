@@ -9,6 +9,8 @@ use App\Models\BankAccountModel;
 use App\Models\BankRuleModel;
 use App\Models\BankTransactionLinkModel;
 use App\Models\BankTransactionModel;
+use App\Models\ExpenseModel;
+use App\Models\InvoiceModel;
 use App\Services\ReconciliationService;
 
 /**
@@ -70,6 +72,79 @@ class Reconciliation extends BaseController
             'state'        => $state,
             'accounts'     => (new BankAccountModel())->getAllOrdered(),
         ]);
+    }
+
+    /* -------------------------------------------------- scelta manuale */
+
+    /**
+     * Documenti esistenti da abbinare a mano: la riga del movimento propone
+     * solo i candidati del punteggio, ma una causale può citare un documento
+     * che il punteggio non riconosce (numeri brevi, ragioni sociali diverse).
+     * Ricerca di sola lettura, sempre nell'azienda attiva.
+     */
+    public function documents()
+    {
+        $request = service('request');
+        $q       = trim((string) $request->getGet('q'));
+
+        if (mb_strlen($q) < 2) {
+            return $this->response->setJSON([]);
+        }
+
+        $type    = (string) $request->getGet('type');
+        $results = [];
+
+        if ($type !== 'expense') {
+            $invoices = (new InvoiceModel())
+                ->select('ip_invoices.invoice_id, ip_invoices.invoice_number, ip_clients.client_name, ip_invoice_amounts.invoice_total, ip_invoice_amounts.invoice_balance')
+                ->join('ip_clients', 'ip_clients.client_id = ip_invoices.client_id', 'left')
+                ->join('ip_invoice_amounts', 'ip_invoice_amounts.invoice_id = ip_invoices.invoice_id', 'left')
+                ->scopeToCompany()
+                ->groupStart()
+                    ->like('ip_invoices.invoice_number', $q)
+                    ->orLike('ip_clients.client_name', $q)
+                ->groupEnd()
+                ->orderBy('ip_invoices.invoice_id', 'DESC')
+                ->limit(12)
+                ->findAll();
+
+            foreach ($invoices as $invoice) {
+                $results[] = [
+                    'type'   => 'invoice',
+                    'id'     => (int) $invoice['invoice_id'],
+                    'label'  => trim('Fattura ' . ($invoice['invoice_number'] ?: '#' . $invoice['invoice_id'])
+                        . ($invoice['client_name'] ? ' · ' . $invoice['client_name'] : '')),
+                    'amount' => (float) ($invoice['invoice_total'] ?? 0),
+                    'open'   => (float) ($invoice['invoice_balance'] ?? 0),
+                ];
+            }
+        }
+
+        if ($type !== 'invoice') {
+            $expenses = (new ExpenseModel())
+                ->select('expense_id, expense_number, supplier_name, expense_total, expense_paid')
+                ->scopeToCompany()
+                ->groupStart()
+                    ->like('expense_number', $q)
+                    ->orLike('supplier_name', $q)
+                ->groupEnd()
+                ->orderBy('expense_id', 'DESC')
+                ->limit(12)
+                ->findAll();
+
+            foreach ($expenses as $expense) {
+                $results[] = [
+                    'type'   => 'expense',
+                    'id'     => (int) $expense['expense_id'],
+                    'label'  => trim('Spesa ' . ($expense['expense_number'] ?: '#' . $expense['expense_id'])
+                        . ($expense['supplier_name'] ? ' · ' . $expense['supplier_name'] : '')),
+                    'amount' => (float) ($expense['expense_total'] ?? 0),
+                    'open'   => round((float) $expense['expense_total'] - (float) $expense['expense_paid'], 2),
+                ];
+            }
+        }
+
+        return $this->response->setJSON(array_slice($results, 0, 24));
     }
 
     /* ------------------------------------------------------ import file */

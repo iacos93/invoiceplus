@@ -180,15 +180,34 @@ final class ReconciliationService
             }
         }
 
+        // I documenti già saldati citati in causale portano il loro importo:
+        // «80 e 81» per 366 € copre 122 € (già registrati) più 244 € da
+        // registrare. Senza questo conto tutta la cifra andrebbe sull'unico
+        // residuo aperto, sovrappagandolo.
+        $totaleSaldati = 0.0;
+
         foreach ($documents as $i => $document) {
-            if ($settled[$i] && $this->alreadyCovered($document)) {
+            if (!$settled[$i]) {
+                continue;
+            }
+
+            if ($this->alreadyCovered($document)) {
                 return 'Il documento è già collegato a un altro movimento per l\'intero importo: un secondo addebito (doppio addebito, storno) va classificato con un\'etichetta, non collegato, oppure annulla prima l\'altro abbinamento.';
             }
+
+            $totaleSaldati += $this->documentTotal($document);
         }
 
         $amount = abs((float) $transaction['transaction_amount']);
-        $shares = array_fill(0, count($documents), 0.0);
-        foreach (self::allocate($amount, array_values($open)) as $n => $share) {
+
+        if ($totaleSaldati > $amount + 0.02) {
+            return 'I documenti già saldati citati nella causale superano l\'importo del movimento: controlla i riferimenti prima di abbinare.';
+        }
+
+        $daRipartire = round(max(0.0, $amount - $totaleSaldati), 2);
+        $shares      = array_fill(0, count($documents), 0.0);
+
+        foreach (self::allocate($daRipartire, array_values($open)) as $n => $share) {
             $shares[array_keys($open)[$n]] = $share;
         }
 
@@ -196,9 +215,11 @@ final class ReconciliationService
             foreach ($documents as $i => $document) {
                 if ($settled[$i]) {
                     // Con un solo documento il collegamento porta l'importo
-                    // intero, altrimenti zero: la ripartizione resta ai
-                    // documenti ancora aperti.
-                    $linkAmount = count($documents) === 1 ? $amount : 0.0;
+                    // intero; con più documenti porta la parte già saldata di
+                    // questo documento, e la ripartizione resta agli aperti.
+                    $linkAmount = count($documents) === 1
+                        ? $amount
+                        : $this->documentTotal($document);
 
                     if (! $this->linkSettled($transaction, $document, $linkAmount)) {
                         return false;
@@ -341,6 +362,14 @@ final class ReconciliationService
         }
 
         return $shares;
+    }
+
+    /** @param array{type: string, row: array<string, mixed>, open: float} $document */
+    private function documentTotal(array $document): float
+    {
+        $field = $document['type'] === 'invoice' ? 'invoice_total' : 'expense_total';
+
+        return abs((float) ($document['row'][$field] ?? 0));
     }
 
     /**

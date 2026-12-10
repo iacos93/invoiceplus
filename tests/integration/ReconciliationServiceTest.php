@@ -5,6 +5,7 @@ use App\Models\ItemAmountModel;
 use App\Services\ReconciliationService;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\FeatureTestTrait;
 
 /**
  * Le scritture della riconciliazione sul database vero: pagamenti creati,
@@ -18,6 +19,8 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class ReconciliationServiceTest extends CIUnitTestCase
 {
+    use FeatureTestTrait;
+
     private const DB_COPY = 'invoiceplane_posttest';
 
     private ?BaseConnection $testDb = null;
@@ -374,6 +377,67 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertTrue(db_bool($this->rilettura($abbinato)['is_reconciled']));
         $this->assertNotEmpty($this->rilettura($altro));
         $this->assertSame(0.0, $this->saldo($fattura));
+    }
+
+    public function testLaRicercaManualedeiDocumentiRestaNellAzienda(): void
+    {
+        $mia   = $this->fattura('RIC-TEST/970', 366.0, '2026-09-01');
+        $altra = $this->fattura('RIC-TEST/971', 366.0, '2026-09-01');
+        $this->testDb->table('ip_invoices')->where('invoice_id', $altra)->update(['company_id' => 999999]);
+
+        $risposta = $this->withSession([
+            'user_id'           => 1,
+            'user_type'         => 1,
+            'user_name'         => 'Admin',
+            'active_company_id' => 1,
+        ])->get('/reconciliation/documents?q=RIC-TEST/970');
+
+        $this->assertSame(200, $risposta->response()->getStatusCode());
+        $righe = json_decode((string) $risposta->response()->getBody(), true) ?: [];
+        $id    = array_map('intval', array_column($righe, 'id'));
+
+        $this->assertContains($mia, $id);
+        $this->assertNotContains($altra, $id, 'Un documento di un’altra azienda non è scegliibile');
+
+        $breve = $this->withSession(['user_id' => 1, 'user_type' => 1, 'active_company_id' => 1])
+            ->get('/reconciliation/documents?q=R');
+
+        $this->assertSame([], json_decode((string) $breve->response()->getBody(), true));
+    }
+
+    public function testLaPaginaOffreLaSceltaManualeDelDocumento(): void
+    {
+        $html = (string) $this->withSession([
+            'user_id'           => 1,
+            'user_type'         => 1,
+            'active_company_id' => 1,
+        ])->get('/reconciliation')->response()->getBody();
+
+        $this->assertStringContainsString('ip-recon-pick', $html);
+        $this->assertStringContainsString('ip-pick-modal', $html);
+    }
+
+    public function testUnPagamentoCheCopreSaldataEApertaNonSovrappaga(): void
+    {
+        $saldata = $this->fattura('RIC-TEST/961', 122.0, '2026-08-24');
+        $this->testDb->table('ip_invoices')->where('invoice_id', $saldata)->update(['invoice_status_id' => 4]);
+        $this->testDb->table('ip_invoice_amounts')->where('invoice_id', $saldata)->update(['invoice_paid' => 122, 'invoice_balance' => 0]);
+
+        $aperta = $this->fattura('RIC-TEST/962', 244.0, '2026-08-24');
+        $mov    = $this->movimento(366.0, 'SALDO Vs. FATTURE nrr. RIC-TEST/961 RIC-TEST/962');
+
+        $this->assertNull((new ReconciliationService())->attach($mov, ['invoice:' . $saldata, 'invoice:' . $aperta]));
+
+        $this->assertSame(0.0, $this->saldo($aperta), 'Sulla fattura aperta va solo il residuo, non tutto il pagamento');
+        $this->assertSame(244.0, round((float) $this->testDb->table('ip_payments')
+            ->where('invoice_id', $aperta)->get()->getRow('payment_amount'), 2));
+        $this->assertSame(0, (int) $this->testDb->table('ip_payments')->where('invoice_id', $saldata)->countAllResults());
+
+        $links = $this->collegamenti($mov);
+        $this->assertCount(2, $links);
+        $importi = array_map(static fn (array $l): float => round((float) $l['link_amount'], 2), $links);
+        sort($importi);
+        $this->assertSame([122.0, 244.0], $importi);
     }
 
     public function testUnaFatturaGiaSaldataSiCollegaSenzaSecondoIncasso(): void

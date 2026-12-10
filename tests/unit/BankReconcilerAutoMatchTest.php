@@ -52,7 +52,7 @@ final class BankReconcilerAutoMatchTest extends CIUnitTestCase
     {
         $r = new BankReconciler();
 
-        foreach (['invoicesCache' => $fatture, 'expensesCache' => $spese] as $proprieta => $valore) {
+        foreach (['invoicesCache' => $fatture, 'expensesCache' => $spese, 'linkedCache' => []] as $proprieta => $valore) {
             (new ReflectionProperty(BankReconciler::class, $proprieta))->setValue($r, $valore);
         }
 
@@ -192,6 +192,36 @@ final class BankReconcilerAutoMatchTest extends CIUnitTestCase
         $this->assertNull($r->autoTargetsFor(
             $this->movimento(-29.99, 'Mario Rossi — Ordine 12345', '2026-11-30')
         ));
+    }
+
+    public function testFatture80E81ConUnaGiaSaldataChiudonoEsatte(): void
+    {
+        $saldata = $this->fattura(1, '80', 122.0, 0.0, '2026-08-24');
+        $saldata['invoice_status_id'] = 4;
+        $aperta = $this->fattura(2, '81', 244.0, 244.0, '2026-08-24');
+
+        $r = $this->riconciliatore([$saldata, $aperta]);
+        $movimento = $this->movimento(366.0, 'SALDO Vs. FATTURE nrr. 80 e 81 anno 2026', '2026-09-01');
+
+        $candidati = $r->candidatesFor($movimento);
+
+        $this->assertSame('multi', $candidati[0]['type']);
+        $this->assertSame(['invoice:1', 'invoice:2'], $candidati[0]['targets']);
+        $this->assertTrue($candidati[0]['exact']);
+        $this->assertSame(122.0, $candidati[0]['covered']);
+        $this->assertSame(['invoice:1', 'invoice:2'], $r->autoTargetsFor($movimento));
+    }
+
+    public function testDueNumeriBreviSenzaParolaFatturaNonBastano(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(1, '80', 122.0, 122.0, '2026-08-24'),
+            $this->fattura(2, '81', 244.0, 244.0, '2026-08-24'),
+        ]);
+
+        $this->assertNull($r->autoTargetsFor(
+            $this->movimento(366.0, 'PAGAMENTO VARIO 80 E 81', '2026-09-01')
+        ), 'Senza «fatture» i numeri da due cifre non sono riferimenti');
     }
 
     public function testCombinazioneCheNonTornaResta(): void

@@ -249,6 +249,11 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                      un'azione secondaria. Ora è un pulsante
                                      accanto all'abbinamento che apre il modulo
                                      sotto la riga. */ ?>
+                            <button type="button" class="btn btn-sm btn-secondary ip-recon-pick"
+                                    data-transaction="<?= (int) $t['transaction_id'] ?>"
+                                    title="<?= esc(trans('pick_document_hint', '', 'Abbina a una fattura o a una spesa esistente'), 'attr') ?>">
+                                <i class="fa fa-solid fa-magnifying-glass" aria-hidden="true"></i><?= trans('pick_document', '', 'Scegli documento') ?>
+                            </button>
                             <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn"
                                     aria-expanded="false" aria-controls="<?= $panel ?>"
                                     title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
@@ -413,6 +418,30 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
     </section>
 </div>
 
+<?php /* Scelta manuale: i candidati automatici non coprono i casi in cui la
+         causale cita un numero breve o una denominazione diversa. */ ?>
+<div class="modal fade" id="ip-pick-modal" tabindex="-1" aria-labelledby="ip-pick-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="ip-pick-title"><?= trans('pick_document', '', 'Scegli documento') ?></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
+            </div>
+            <div class="modal-body">
+                <label class="ip-doc-label" for="ip-pick-q"><?= trans('pick_document_search', '', 'Numero, cliente o fornitore') ?></label>
+                <input type="search" id="ip-pick-q" class="form-control" minlength="2" autocomplete="off">
+                <div id="ip-pick-results" class="ip-pick-results mt-2" aria-live="polite"></div>
+                <p class="ip-field-help"><?= trans('pick_document_help', '', 'Scegli un documento esistente anche se non compare fra i suggerimenti: l’abbinamento registra il pagamento come gli altri.') ?></p>
+            </div>
+        </div>
+    </div>
+</div>
+<form method="POST" action="<?= site_url('reconciliation/match') ?>" id="ip-pick-form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="transaction_id" id="ip-pick-transaction">
+    <input type="hidden" name="target" id="ip-pick-target">
+</form>
+
 <?php /* Il nome del file scelto va mostrato: la drop-zone da sola non dice
          cosa verrà caricato, e con il trascinamento non c'è nessun campo che
          lo mostri. Lo script sta dentro il contenuto sostituito da pjax, così
@@ -476,6 +505,81 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             }
             setTimeout(function () { drop.classList.remove('is-dragover'); }, 80);
         });
+    });
+})();
+
+(function () {
+    "use strict";
+    // Il documento scelto a mano viaggia sulla stessa route dell'Abbina:
+    // il controller riceve "tipo:id" e usa i servizi di sempre.
+    var modalEl = document.getElementById('ip-pick-modal');
+    var form    = document.getElementById('ip-pick-form');
+    if (!modalEl || !form || !window.bootstrap || !bootstrap.Modal) { return; }
+
+    var input      = document.getElementById('ip-pick-q');
+    var results    = document.getElementById('ip-pick-results');
+    var transactionInput = document.getElementById('ip-pick-transaction');
+    var targetInput      = document.getElementById('ip-pick-target');
+    var modal      = bootstrap.Modal.getOrCreateInstance(modalEl);
+    var url        = '<?= site_url('reconciliation/documents') ?>';
+    var timer      = null;
+    var richiesta  = 0;
+    var transactionId = '0';
+
+    function money(value) {
+        return new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(value || 0);
+    }
+
+    function render(items) {
+        results.textContent = '';
+        if (!items.length) {
+            results.textContent = '<?= esc(trans('pick_document_empty', '', 'Nessun documento trovato.'), 'js') ?>';
+            return;
+        }
+        items.forEach(function (item) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-secondary d-block w-100 mb-2 ip-pick-result';
+            btn.setAttribute('data-target', item.type + ':' + item.id);
+            btn.textContent = item.label + ' · ' + money(item.amount)
+                + (item.open < item.amount - 0.01 ? ' · residuo ' + money(item.open) : '');
+            results.appendChild(btn);
+        });
+    }
+
+    function search() {
+        var q = input.value.trim();
+        var numero = ++richiesta;
+        if (q.length < 2) { results.textContent = ''; return; }
+        fetch(url + '?q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (items) { if (numero === richiesta) { render(items); } })
+            .catch(function () { if (numero === richiesta) { results.textContent = ''; } });
+    }
+
+    if (typeof ipOn === 'function') {
+        ipOn(document, 'click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.ip-recon-pick') : null;
+            if (!btn) { return; }
+            transactionId = btn.getAttribute('data-transaction') || '0';
+            input.value = '';
+            results.textContent = '';
+            modal.show();
+            input.focus();
+        });
+    }
+
+    input.addEventListener('input', function () {
+        if (timer) { clearTimeout(timer); }
+        timer = setTimeout(search, 300);
+    });
+
+    results.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-target]') : null;
+        if (!btn) { return; }
+        transactionInput.value = transactionId;
+        targetInput.value = btn.getAttribute('data-target');
+        form.submit();
     });
 })();
 </script>

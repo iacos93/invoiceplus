@@ -121,7 +121,7 @@ class BankReconciler
      * l'importo (il confronto era solo su importi positivi) e una nota emessa
      * citata in causale veniva proposta per un incasso.
      *
-     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>, open: float, mentioned: bool, named: bool, exact: bool, targets?: list<string>}>
+     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>, open: float, covered: float, mentioned: bool, named: bool, settled: bool, exact: bool, targets?: list<string>}>
      */
     public function candidatesFor(array $transaction): array
     {
@@ -140,14 +140,16 @@ class BankReconciler
      * citato e se il movimento chiude esattamente il residuo.
      *
      * @param list<string> $reasons
-     * @return array{open: float, mentioned: bool, named: bool, exact: bool}
+     * @return array{open: float, covered: float, mentioned: bool, named: bool, settled: bool, exact: bool}
      */
     private static function signals(array $reasons, float $open, float $amount): array
     {
         return [
             'open'      => round($open, 2),
+            'covered'   => 0.0,
             'mentioned' => in_array('numero documento nella causale', $reasons, true),
             'named'     => in_array('nome corrispondente nella causale', $reasons, true),
+            'settled'   => abs($open) <= 0.004,
             'exact'     => abs($open - $amount) <= self::AMOUNT_TOLERANCE,
         ];
     }
@@ -171,7 +173,7 @@ class BankReconciler
 
         foreach (['invoice', 'expense'] as $type) {
             $mentioned = array_values(array_filter($candidates,
-                static fn ($c) => $c['type'] === $type && $c['mentioned'] && $c['open'] > 0));
+                static fn ($c) => $c['type'] === $type && $c['mentioned'] && $c['open'] >= -0.004));
 
             if (count($mentioned) < 2) {
                 continue;
@@ -179,8 +181,21 @@ class BankReconciler
 
             usort($mentioned, static fn ($a, $b) => strcmp((string) $a['date'], (string) $b['date']));
 
-            $open  = array_sum(array_column($mentioned, 'open'));
-            $exact = abs($open - $amount) <= self::AMOUNT_TOLERANCE;
+            $open    = array_sum(array_column($mentioned, 'open'));
+            $covered = 0.0;
+
+            // Un documento già saldato citato in causale non ha residuo, ma il
+            // suo importo fa parte del pagamento: «80 e 81» da 122 + 244 = 366
+            // deve riconoscersi come saldo esatto anche se la 81 è l'unica
+            // ancora aperta.
+            foreach ($mentioned as $candidate) {
+                if ($candidate['settled']) {
+                    $covered += abs((float) $candidate['amount']);
+                }
+            }
+
+            $totale = $open + $covered;
+            $exact  = abs($totale - $amount) <= self::AMOUNT_TOLERANCE;
 
             $combined[] = [
                 'type'      => 'multi',
@@ -189,15 +204,18 @@ class BankReconciler
                 'label'     => ($type === 'invoice' ? 'Fatture ' : 'Spese ')
                     . implode(' + ', array_map(static fn ($c) => strtok((string) $c['label'], ' '), $mentioned)),
                 'date'      => (string) $mentioned[0]['date'],
-                'amount'    => round($open, 2),
+                'amount'    => round($totale, 2),
                 // Sopra a ogni candidato singolo (al massimo 60+30+10) quando
                 // la somma torna, sotto quando non torna.
                 'score'     => $exact ? 110 : 65,
                 'reasons'   => $exact
-                    ? ['numeri dei documenti nella causale', 'somma dei residui corrispondente']
+                    ? ['numeri dei documenti nella causale', 'somma dei residui e dei documenti già saldati corrispondente']
                     : ['numeri dei documenti nella causale'],
                 'open'      => round($open, 2),
+                'covered'   => round($covered, 2),
                 'mentioned' => true,
+                'named'     => false,
+                'settled'   => false,
                 'exact'     => $exact,
             ];
         }
@@ -543,25 +561,34 @@ class BankReconciler
 
     private const INVOICE_WORDS = ['FATTURA', 'FATTURE', 'FATT', 'FT', 'FAT', 'INVOICE'];
 
-    private const NUMBER_WORDS = ['N', 'NR', 'NUM', 'NUMERO', 'NO'];
+    private const NUMBER_WORDS = ['N', 'NR', 'NRR', 'NUM', 'NUMERO', 'NO'];
+
+    /** Congiunzioni fra più numeri della stessa causale: «fatture 80 e 81». */
+    private const CONJUNCTION_WORDS = ['E', 'ED', 'AND'];
 
     /** @param list<string> $words */
     private static function afterInvoiceWord(array $words, string $number): bool
     {
-        foreach ($words as $i => $word) {
-            if ($word !== $number || $i === 0) {
+        $index = array_search($number, $words, true);
+
+        if ($index === false || $index === 0) {
+            return false;
+        }
+
+        // Si guarda indietro oltre «nrr.» e oltre gli altri numeri della
+        // serie: in «FATTURE NRR 80 E 81» anche l'81 è citato, non solo l'80.
+        for ($i = $index - 1, $salti = 0; $i >= 0 && $salti < 5; $i--, $salti++) {
+            $word = $words[$i];
+
+            // Si saltano solo i numeri della stessa serie: un anno a quattro
+            // cifre non può essere il «44» di «FATTURA 2026/44».
+            if (in_array($word, self::NUMBER_WORDS, true)
+                || in_array($word, self::CONJUNCTION_WORDS, true)
+                || (ctype_digit($word) && strlen($word) <= strlen($number))) {
                 continue;
             }
 
-            $before = $words[$i - 1];
-
-            if (in_array($before, self::NUMBER_WORDS, true) && $i >= 2) {
-                $before = $words[$i - 2];
-            }
-
-            if (in_array($before, self::INVOICE_WORDS, true)) {
-                return true;
-            }
+            return in_array($word, self::INVOICE_WORDS, true);
         }
 
         return false;
