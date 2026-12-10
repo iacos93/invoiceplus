@@ -20,6 +20,9 @@ final class PrimaNota
     /**
      * @param list<array{date: string, amount: float, description: string, kind: string, url?: ?string}> $entries
      *        importo con segno: positivo entra, negativo esce
+     * @param 'in'|'out'|null                                                   $kind
+     *        filtra le righe mostrate senza toccare i totali né il saldo
+     *        progressivo: guardare solo le entrate non cambia il saldo del conto
      *
      * @return array{
      *     opening: float,
@@ -30,7 +33,7 @@ final class PrimaNota
      *     before_opening: int
      * }
      */
-    public static function build(float $opening, ?string $openingDate, array $entries, ?string $from = null, ?string $to = null): array
+    public static function build(float $opening, ?string $openingDate, array $entries, ?string $from = null, ?string $to = null, ?string $kind = null): array
     {
         $openingDate = self::day($openingDate);
         $from        = self::day($from);
@@ -76,6 +79,10 @@ final class PrimaNota
             $balance += $amount;
             $amount >= 0 ? $in += $amount : $out -= $amount;
 
+            if (($kind === 'in' && $amount < 0) || ($kind === 'out' && $amount >= 0)) {
+                continue;
+            }
+
             $rows[] = [
                 'date'        => $date,
                 'amount'      => $amount,
@@ -99,30 +106,208 @@ final class PrimaNota
     }
 
     /**
+     * Più conti insieme, o uno solo con l'elenco degli altri a corredo. Ogni
+     * conto tiene la propria data di apertura: i movimenti precedenti sono già
+     * nel suo saldo iniziale e non vanno contati due volte. Nella vista
+     * «Tutti i conti» le righe di tutti confluiscono in un unico saldo
+     * progressivo, mentre il riepilogo dei conti resta disponibile in entrambi
+     * i modi per passare da uno all'altro senza ripetere il periodo.
+     *
+     * @param list<array{id: int, name: string, opening: float, opening_date: ?string}>                    $accounts
+     * @param list<array{date: string, amount: float, description: string, kind: string, account_id: int}> $entries
+     *
+     * @return array{opening: float, rows: list<array<string, mixed>>, in: float, out: float, closing: float, before_opening: int, accounts: list<array{id: int, name: string, balance: float, count: int}>}
+     */
+    public static function buildAll(
+        array $accounts,
+        array $entries,
+        ?string $from = null,
+        ?string $to = null,
+        ?string $kind = null,
+        ?int $onlyAccount = null
+    ): array {
+        [$ledgers, $sidebar] = self::ledgersByAccount($accounts, $entries, $from, $to, $kind);
+
+        if ($onlyAccount !== null && isset($ledgers[$onlyAccount])) {
+            return self::forAccount($ledgers[$onlyAccount], $onlyAccount, $accounts, $sidebar);
+        }
+
+        return self::merge($ledgers, $accounts, $sidebar);
+    }
+
+    /**
+     * @param list<array{id: int, name: string, opening: float, opening_date: ?string}> $accounts
+     * @param list<array<string, mixed>>                                               $entries
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: list<array{id: int, name: string, balance: float, count: int}>}
+     */
+    private static function ledgersByAccount(array $accounts, array $entries, ?string $from, ?string $to, ?string $kind): array
+    {
+        $byAccount = [];
+        $ledgers   = [];
+        $sidebar   = [];
+
+        foreach ($accounts as $account) {
+            $id             = (int) $account['id'];
+            $byAccount[$id] = [];
+        }
+        foreach ($entries as $entry) {
+            $id = (int) ($entry['account_id'] ?? 0);
+
+            if (isset($byAccount[$id])) {
+                $byAccount[$id][] = $entry;
+            }
+        }
+
+        foreach ($accounts as $account) {
+            $id           = (int) $account['id'];
+            $ledgers[$id] = self::build(
+                (float) $account['opening'],
+                $account['opening_date'] ?? null,
+                $byAccount[$id],
+                $from,
+                $to,
+                $kind
+            );
+            $sidebar[] = [
+                'id'      => $id,
+                'name'    => (string) $account['name'],
+                'balance' => $ledgers[$id]['closing'],
+                'count'   => count($ledgers[$id]['rows']),
+            ];
+        }
+
+        return [$ledgers, $sidebar];
+    }
+
+    /**
+     * @param array<string, mixed>                                                     $ledger
+     * @param list<array{id: int, name: string, opening: float, opening_date: ?string}> $accounts
+     * @param list<array{id: int, name: string, balance: float, count: int}>            $sidebar
+     *
+     * @return array<string, mixed>
+     */
+    private static function forAccount(array $ledger, int $id, array $accounts, array $sidebar): array
+    {
+        $name = '';
+
+        foreach ($accounts as $account) {
+            if ((int) $account['id'] === $id) {
+                $name = (string) $account['name'];
+                break;
+            }
+        }
+
+        foreach ($ledger['rows'] as $i => $row) {
+            $ledger['rows'][$i]['account_id']   = $id;
+            $ledger['rows'][$i]['account_name'] = $name;
+        }
+
+        return $ledger + ['accounts' => $sidebar];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>>                                          $ledgers
+     * @param list<array{id: int, name: string, opening: float, opening_date: ?string}> $accounts
+     * @param list<array{id: int, name: string, balance: float, count: int}>            $sidebar
+     *
+     * @return array<string, mixed>
+     */
+    private static function merge(array $ledgers, array $accounts, array $sidebar): array
+    {
+        $names = [];
+
+        foreach ($accounts as $account) {
+            $names[(int) $account['id']] = (string) $account['name'];
+        }
+
+        $rows    = [];
+        $opening = 0.0;
+        $in      = 0.0;
+        $out     = 0.0;
+        $before  = 0;
+
+        foreach ($ledgers as $id => $ledger) {
+            $opening += $ledger['opening'];
+            $in      += $ledger['in'];
+            $out     += $ledger['out'];
+            $before  += $ledger['before_opening'];
+
+            foreach ($ledger['rows'] as $row) {
+                $row['account_id']   = $id;
+                $row['account_name'] = $names[$id] ?? '';
+                $rows[]              = $row;
+            }
+        }
+
+        // A parità di data contano il segno (entrate prima) e il conto: il
+        // saldo progressivo non deve cambiare tra due visite della lista.
+        usort($rows, static function (array $a, array $b): int {
+            return [$a['date'], $a['amount'] < 0 ? 1 : 0, $a['account_id']]
+                <=> [$b['date'], $b['amount'] < 0 ? 1 : 0, $b['account_id']];
+        });
+
+        $balance = $opening;
+
+        foreach ($rows as $i => $row) {
+            $balance             = round($balance + $row['amount'], 2);
+            $rows[$i]['balance'] = $balance;
+        }
+
+        return [
+            'opening'        => round($opening, 2),
+            'rows'           => $rows,
+            'in'             => round($in, 2),
+            'out'            => round($out, 2),
+            'closing'        => round($balance, 2),
+            'before_opening' => $before,
+            'accounts'       => $sidebar,
+        ];
+    }
+
+    /** @return list<string> */
+    public static function csvHeader(bool $withAccount = false): array
+    {
+        return $withAccount
+            ? ['Conto', 'Data', 'Descrizione', 'Entrate', 'Uscite', 'Saldo']
+            : ['Data', 'Descrizione', 'Entrate', 'Uscite', 'Saldo'];
+    }
+
+    /**
      * Righe per il commercialista, da passare a CsvWriter::toString(): le
      * cifre restano numeri con la virgola decimale, come nelle altre
      * esportazioni, e le entrate e le uscite stanno in due colonne.
      *
-     * @param array{opening: float, rows: list<array{date: string, amount: float, description: string, balance: float}>, closing: float} $ledger
+     * @param array{opening: float, rows: list<array<string, mixed>>, closing: float} $ledger
      *
      * @return list<list<string>>
      */
-    public static function csvRows(array $ledger): array
+    public static function csvRows(array $ledger, bool $withAccount = false): array
     {
         $num  = static fn (float $v): string => number_format($v, 2, ',', '');
-        $rows = [['', 'Saldo iniziale', '', '', $num($ledger['opening'])]];
+        $rows = [$withAccount
+            ? ['', '', 'Saldo iniziale', '', '', $num($ledger['opening'])]
+            : ['', 'Saldo iniziale', '', '', $num($ledger['opening'])]];
 
         foreach ($ledger['rows'] as $row) {
-            $rows[] = [
+            $cells = [
                 $row['date'],
                 $row['description'],
                 $row['amount'] >= 0 ? $num($row['amount']) : '',
                 $row['amount'] < 0 ? $num(-$row['amount']) : '',
                 $num($row['balance']),
             ];
+
+            if ($withAccount) {
+                array_unshift($cells, (string) ($row['account_name'] ?? ''));
+            }
+
+            $rows[] = $cells;
         }
 
-        $rows[] = ['', 'Saldo finale', '', '', $num($ledger['closing'])];
+        $rows[] = $withAccount
+            ? ['', '', 'Saldo finale', '', '', $num($ledger['closing'])]
+            : ['', 'Saldo finale', '', '', $num($ledger['closing'])];
 
         return $rows;
     }

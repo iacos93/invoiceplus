@@ -9,10 +9,14 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Aggiunto
+- **Prima nota su tutti i conti insieme e filtro entrate/uscite.** L'elenco a sinistra mostra il saldo e il numero di movimenti di ogni conto: da «Tutti i conti» si passa a un conto solo senza perdere periodo e filtro, e la tabella aggregata ha la colonna Conto con un unico saldo progressivo. «Tutto / Entrate / Uscite» filtra le righe senza alterare i totali, e l'export CSV segue la vista scelta.
+
 ### Modificato
 - **Nome e importo abbinano da soli in Riconciliazione.** Prima serviva il numero del documento nella causale: un addebito con fornitore e importo esatti restava «Solo importo» e andava confermato a mano. Ora il nome del cliente/fornitore nella causale è un segnale forte quanto il numero, purché l'importo chiuda esattamente il residuo e nessun altro documento con lo stesso nome chiuda lo stesso importo. Quando c'è solo l'importo con un nome diverso la proposta resta debole e va verificata.
 
 ### Corretto
+- **Prima nota: riepilogo staccato dalle card e card affiancate allineate.** L'elenco dei conti e la tabella partivano a 12px di distanza perché la tabella prendeva il margine da card adiacente, e il riepilogo toccava il blocco sotto perché il nuovo contenitore non era una card. Ora la distanza fra le card la fa la griglia e il riepilogo torna a 12px come sulle altre pagine; il test di impaginazione controlla entrambe su desktop e telefono.
 - **«Genera» non crea più una chiave MCP inutile quando `mcp.key` è nell'`.env`.** La pagina dell'integrazione mostrava la nuova chiave e aggiornava lo snippet del client, ma il server continuava a confrontare quella dell'`.env`: i client configurati non si collegavano e non c'era modo di capirlo. Ora il pulsante è disabilitato, il testo di aiuto dice dove va cambiata la chiave e la richiesta di rigenerazione viene rifiutata anche se chiamata direttamente.
 
 ## [v0.38.3] — 2026-12-09

@@ -22,7 +22,8 @@ const PAGINE = [
     '/f24', '/f24/form', '/f24/import', '/riba',
     '/products', '/products/form', '/families', '/families/form', '/units', '/units/form',
     '/tasks/status/all', '/tasks/form', '/projects', '/projects/form',
-    '/calendar?vista=elenco', '/calendar?vista=mese', '/reconciliation', '/finance',
+    '/calendar?vista=elenco', '/calendar?vista=mese', '/reconciliation',
+    '/prima_nota', '/prima_nota?account=all', '/finance',
     '/management', '/management/cashflow', '/management/accounts', '/management/budget', '/management/assign',
     '/import/form', '/reports', '/reports/invoice_aging', '/reports/payment_history',
     '/reports/sales_by_client', '/reports/sales_by_year',
@@ -161,6 +162,18 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             const da = prima ? prima.getBoundingClientRect().bottom : (testata as Element).getBoundingClientRect().bottom;
             if (Math.abs(cima - da - atteso) > 1) {
                 trovati.push(`riepilogo a ${Math.round(cima - da)}px ${prima ? 'dal blocco sopra' : 'dalla testata'} invece di ${atteso}`);
+            }
+        }
+
+        // Le due card della prima nota affiancate partono dalla stessa riga:
+        // il margine del dock sulla tabella le sfalsava di 12px. Su telefono
+        // sono impilate, quindi la misura vale solo con due colonne.
+        const primaNota = contenuto.querySelector('.ip-prima-nota-layout');
+        if (primaNota && visibile(primaNota)
+            && getComputedStyle(primaNota).gridTemplateColumns.split(' ').length === 2) {
+            const [nav, tabella] = [...primaNota.children].filter(visibile);
+            if (nav && tabella && Math.abs(nav.getBoundingClientRect().top - tabella.getBoundingClientRect().top) > 1) {
+                trovati.push(`card della prima nota sfalsate di ${Math.round(Math.abs(nav.getBoundingClientRect().top - tabella.getBoundingClientRect().top))}px`);
             }
         }
 

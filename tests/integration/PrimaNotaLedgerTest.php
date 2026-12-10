@@ -22,9 +22,10 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
     /** @var array<string, mixed> */
     private array $originalTests = [];
 
-    private int $conto   = 0;
-    private int $cliente = 0;
-    private int $fattura = 0;
+    private int $conto        = 0;
+    private int $secondoConto = 0;
+    private int $cliente      = 0;
+    private int $fattura      = 0;
 
     protected function setUp(): void
     {
@@ -86,6 +87,11 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         if ($this->testDb !== null) {
             $this->testDb->table('ip_bank_transactions')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_payments')->where('bank_account_id', $this->conto)->delete();
+
+            if ($this->secondoConto > 0) {
+                $this->testDb->table('ip_payments')->where('bank_account_id', $this->secondoConto)->delete();
+                $this->testDb->table('ip_bank_accounts')->where('bank_account_id', $this->secondoConto)->delete();
+            }
             $this->testDb->query('DELETE FROM ip_expense_payments WHERE expense_id IN (SELECT expense_id FROM ip_expenses WHERE bank_account_id = ?)', [$this->conto]);
             $this->testDb->table('ip_expenses')->where('bank_account_id', $this->conto)->delete();
             $this->testDb->table('ip_invoices')->where('invoice_id', $this->fattura)->delete();
@@ -104,7 +110,7 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         $spesa = (int) $this->testDb->table('ip_expenses')->where('bank_account_id', $this->conto)->get()->getRowArray()['expense_id'];
         $this->testDb->table('ip_expense_payments')->insert(['expense_id' => $spesa, 'payment_date' => '2199-03-10', 'payment_amount' => 0.01]);
 
-        $righe = array_values(array_filter((new BankAccountModel())->ledgerEntries($this->conto), static fn (array $r): bool => $r['kind'] === 'expense'));
+        $righe = array_values(array_filter((new BankAccountModel())->ledgerEntries([$this->conto]), static fn (array $r): bool => $r['kind'] === 'expense'));
 
         $this->assertCount(1, $righe, 'Un arrotondamento da 0,01 € non è un movimento a sé');
         $this->assertEqualsWithDelta(-120.01, $righe[0]['amount'], 0.001);
@@ -119,7 +125,7 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         $nota = PrimaNota::build(
             (float) $account['bank_account_opening_balance'],
             $account['bank_account_opening_date'],
-            $model->ledgerEntries($this->conto)
+            $model->ledgerEntries([$this->conto])
         );
 
         $this->assertSame(1380.0, $nota['closing']);
@@ -150,7 +156,7 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         $nota    = PrimaNota::build(
             (float) $account['bank_account_opening_balance'],
             $account['bank_account_opening_date'],
-            $model->ledgerEntries($this->conto)
+            $model->ledgerEntries([$this->conto])
         );
 
         $this->assertSame(1342.0, $nota['closing']);
@@ -158,6 +164,58 @@ final class PrimaNotaLedgerTest extends CIUnitTestCase
         $this->assertContains('COMMISSIONE PROVA · da abbinare', array_column($nota['rows'], 'description'));
         $this->assertContains('F24 PROVA · Imposte', array_column($nota['rows'], 'description'));
         $this->assertNotContains('BONIFICO PROVA', array_column($nota['rows'], 'description'));
+    }
+
+    public function testLaVistaTuttiIContiLeggeIPagamentiDiOgniConto(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert([
+            'bank_account_name'            => 'Conto Secondo Prima Nota',
+            'bank_account_iban'            => 'IT60X0542811101000000123456',
+            'bank_account_opening_balance' => 50,
+            'company_id'                   => 1,
+        ]);
+        $this->secondoConto = (int) $this->testDb->insertID();
+
+        $this->testDb->table('ip_payments')->insert([
+            'invoice_id' => $this->fattura, 'payment_date' => '2199-03-20', 'payment_amount' => 25,
+            'bank_account_id' => $this->secondoConto, 'payment_method_id' => 0,
+        ]);
+
+        $model    = new BankAccountModel();
+        $catalogo = [];
+
+        foreach ($model->getAllOrdered() as $account) {
+            $catalogo[] = [
+                'id'           => (int) $account['bank_account_id'],
+                'name'         => (string) $account['bank_account_name'],
+                'opening'      => (float) $account['bank_account_opening_balance'],
+                'opening_date' => $account['bank_account_opening_date'] ?? null,
+            ];
+        }
+
+        $nota    = PrimaNota::buildAll($catalogo, $model->ledgerEntries());
+        $secondo = $this->secondoConto;
+        $righe   = array_values(array_filter(
+            $nota['rows'],
+            static fn (array $r): bool => $r['account_id'] === $secondo
+        ));
+
+        $this->assertCount(1, $righe);
+        $this->assertSame('Conto Secondo Prima Nota', $righe[0]['account_name']);
+        $this->assertSame(25.0, $righe[0]['amount']);
+
+        $conto = null;
+
+        foreach ($nota['accounts'] as $a) {
+            if ($a['id'] === $this->secondoConto) {
+                $conto = $a;
+            }
+        }
+
+        $this->assertNotNull($conto);
+        $this->assertSame(75.0, $conto['balance']);
+        $this->assertSame($model->balances([$this->secondoConto])[$this->secondoConto]['balance'], $conto['balance']);
+        $this->assertEqualsWithDelta(array_sum(array_column($nota['accounts'], 'balance')), $nota['closing'], 0.001);
     }
 
     private function dropConnections(): void

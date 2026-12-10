@@ -472,7 +472,8 @@ class BankAccountModel extends IpBaseModel
     private function undocumentedMovements(?array $accountIds, int $companyId): array
     {
         $builder = $this->db->table('ip_bank_transactions t')
-            ->select('t.bank_account_id, t.transaction_date, t.transaction_amount, t.transaction_description, t.transaction_label')
+            ->select('t.bank_account_id, t.transaction_date, t.transaction_amount, t.transaction_description, t.transaction_label, a.bank_account_name AS account_name')
+            ->join('ip_bank_accounts a', 'a.bank_account_id = t.bank_account_id', 'inner')
             ->where('t.bank_account_id >', 0)
             ->groupStart()
                 ->where('t.is_reconciled', false)
@@ -524,41 +525,52 @@ class BankAccountModel extends IpBaseModel
     }
 
     /**
-     * Righe della prima nota di un conto: gli incassi, le spese e i movimenti
-     * dell'estratto senza documento che balances() somma, una per una, con il
-     * segno (positivo entra). Il conto
-     * deve essere dell'azienda attiva: lo verifica il chiamante con
-     * findScoped(). Il periodo lo applica PrimaNota::build(), che deve vedere
-     * anche le righe precedenti per il saldo di partenza.
+     * Righe della prima nota: gli incassi, le spese e i movimenti dell'estratto
+     * senza documento che balances() somma, una per una, con il segno (positivo
+     * entra). Senza $accountIds si leggono tutti i conti dell'azienda attiva:
+     * è la vista «Tutti i conti». Ogni riga porta il conto, così la stessa
+     * lettura serve alla lista di un conto e a quella di tutti.
      *
-     * @return list<array{date: string, amount: float, description: string, kind: string, url: string}>
+     * Il periodo lo applica PrimaNota::build(), che deve vedere anche le righe
+     * precedenti per il saldo di partenza.
+     *
+     * @param list<int>|null $accountIds
+     *
+     * @return list<array{date: string, amount: float, description: string, kind: string, url: string, account_id: int, account_name: string}>
      */
-    public function ledgerEntries(int $accountId): array
+    public function ledgerEntries(?array $accountIds = null): array
     {
         $companyId = (int) active_company_id();
 
-        $incassi = $this->perimetro(
-            $this->db->table('ip_payments p')
-                     ->select('p.payment_id, p.payment_date, p.payment_amount, p.payment_note, i.invoice_id, i.invoice_number, c.client_name')
-                     ->join('ip_invoices i', 'i.invoice_id = p.invoice_id', 'inner')
-                     ->join('ip_clients c', 'c.client_id = i.client_id', 'left')
-                     ->where('p.bank_account_id', $accountId),
-            'i',
-            $companyId
-        )->orderBy('p.payment_date', 'ASC')->orderBy('p.payment_id', 'ASC')->get()->getResultArray();
+        $incassiQuery = $this->db->table('ip_payments p')
+            ->select('p.payment_id, p.payment_date, p.payment_amount, p.payment_note, i.invoice_id, i.invoice_number, c.client_name, p.bank_account_id AS account_id, a.bank_account_name AS account_name')
+            ->join('ip_invoices i', 'i.invoice_id = p.invoice_id', 'inner')
+            ->join('ip_clients c', 'c.client_id = i.client_id', 'left')
+            ->join('ip_bank_accounts a', 'a.bank_account_id = p.bank_account_id', 'inner');
 
-        $spese = $this->perimetro(
-            $this->db->table('ip_expense_payments ep')
-                     // Più pagamenti della stessa spesa nello stesso giorno sono
-                     // una riga sola: un arrotondamento da 0,01 € compariva
-                     // come movimento a sé.
-                     ->select('e.expense_id, ep.payment_date AS expense_date, SUM(ep.payment_amount) AS expense_amount, MIN(ep.expense_payment_id) AS first_payment, e.expense_number, e.supplier_name, e.expense_note')
-                     ->join('ip_expenses e', 'e.expense_id = ep.expense_id', 'inner')
-                     ->where('e.bank_account_id', $accountId)
-                     ->groupBy('e.expense_id, ep.payment_date, e.expense_number, e.supplier_name, e.expense_note'),
-            'e',
-            $companyId
-        )->orderBy('ep.payment_date', 'ASC')->orderBy('first_payment', 'ASC')->get()->getResultArray();
+        if ($accountIds !== null) {
+            $incassiQuery->whereIn('p.bank_account_id', $accountIds);
+        }
+
+        $incassi = $this->perimetro($incassiQuery, 'i', $companyId)
+            ->orderBy('p.payment_date', 'ASC')->orderBy('p.payment_id', 'ASC')->get()->getResultArray();
+
+        $speseQuery = $this->db->table('ip_expense_payments ep')
+            // Più pagamenti della stessa spesa nello stesso giorno sono una
+            // riga sola: un arrotondamento da 0,01 € compariva come movimento
+            // a sé. Il conto entra nel GROUP BY perché lo si legge nella riga:
+            // MariaDB con ONLY_FULL_GROUP_BY e PostgreSQL lo chiedono.
+            ->select('e.expense_id, ep.payment_date AS expense_date, SUM(ep.payment_amount) AS expense_amount, MIN(ep.expense_payment_id) AS first_payment, e.expense_number, e.supplier_name, e.expense_note, e.bank_account_id AS account_id, a.bank_account_name AS account_name')
+            ->join('ip_expenses e', 'e.expense_id = ep.expense_id', 'inner')
+            ->join('ip_bank_accounts a', 'a.bank_account_id = e.bank_account_id', 'inner')
+            ->groupBy('e.expense_id, ep.payment_date, e.expense_number, e.supplier_name, e.expense_note, e.bank_account_id, a.bank_account_name');
+
+        if ($accountIds !== null) {
+            $speseQuery->whereIn('e.bank_account_id', $accountIds);
+        }
+
+        $spese = $this->perimetro($speseQuery, 'e', $companyId)
+            ->orderBy('ep.payment_date', 'ASC')->orderBy('first_payment', 'ASC')->get()->getResultArray();
 
         $righe = [];
 
@@ -571,6 +583,8 @@ class BankAccountModel extends IpBaseModel
                                  . (empty($p['client_name']) ? '' : ' · ' . $p['client_name'])),
                 'kind'        => 'payment',
                 'url'         => 'invoices/view/' . (int) $p['invoice_id'],
+                'account_id'   => (int) $p['account_id'],
+                'account_name' => (string) ($p['account_name'] ?? ''),
             ];
         }
 
@@ -585,10 +599,12 @@ class BankAccountModel extends IpBaseModel
                                  . ($chi !== '' ? ' · ' . $chi : ($nota !== '' ? ' · ' . mb_strimwidth($nota, 0, 60, '…') : '')),
                 'kind'        => 'expense',
                 'url'         => 'expenses/form/' . (int) $e['expense_id'],
+                'account_id'   => (int) $e['account_id'],
+                'account_name' => (string) ($e['account_name'] ?? ''),
             ];
         }
 
-        foreach ($this->undocumentedMovements([$accountId], $companyId) as $m) {
+        foreach ($this->undocumentedMovements($accountIds, $companyId) as $m) {
             // Il periodo e la data di apertura li applica PrimaNota::build().
             $righe[] = [
                 'date'        => substr((string) $m['transaction_date'], 0, 10),
@@ -600,6 +616,8 @@ class BankAccountModel extends IpBaseModel
                 ),
                 'kind'        => 'movement',
                 'url'         => 'reconciliation',
+                'account_id'   => (int) $m['bank_account_id'],
+                'account_name' => (string) ($m['account_name'] ?? ''),
             ];
         }
 
