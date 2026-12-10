@@ -500,35 +500,33 @@ class Companies extends BaseController
             return redirect()->to('/companies');
         }
 
-        // Verso ip_companies non c'e' chiave esterna: eliminare solo la riga
-        // lascerebbe clienti, fatture, serie e impostazioni con un company_id
-        // che non esiste piu'. Non sarebbero visibili a nessuna azienda e non
-        // comparirebbero nemmeno in companies:orphans, che guarda solo i NULL.
-        // Quindi: se ha dati, non si elimina; si disattiva.
-        $linked = (new \App\Services\CompanyOrphanReport())->countForCompany($id);
+        // Un'azienda con dati si disattiva, non si elimina: le regole (e
+        // l'eccezione per le serie create con l'azienda) stanno nel servizio.
+        $deletion = new \App\Services\CompanyDeletion();
+        $linked   = $deletion->blockers($id);
 
         if ($linked['total'] > 0) {
-            $dettaglio = [];
-
-            foreach ($linked['tables'] as $table => $righe) {
-                $dettaglio[] = $table . ': ' . $righe;
-            }
+            $dettaglio = $deletion->describe($linked['tables']);
 
             log_message('warning', 'Eliminazione azienda {company} rifiutata: {total} righe collegate ({dettaglio})', [
                 'company'   => $id,
                 'total'     => $linked['total'],
-                'dettaglio' => implode(', ', $dettaglio),
+                'dettaglio' => $dettaglio,
             ]);
 
             session()->setFlashdata('alert_error',
-                'Questa azienda ha ancora ' . $linked['total'] . ' righe collegate (clienti, documenti, '
-                . 'serie, impostazioni). Non viene eliminata: disattivala, cosi\' i dati restano '
-                . 'consultabili e nessun documento resta senza azienda.');
+                'Questa azienda ha ancora dati collegati (' . $dettaglio . '). Non viene eliminata: '
+                . 'disattivala, cosi\' i dati restano consultabili e nessun documento resta senza azienda.');
 
             return redirect()->to('/companies');
         }
 
-        $this->companyModel->delete($id);
+        if (! $deletion->delete($id)) {
+            session()->setFlashdata('alert_error', 'Eliminazione non riuscita: l\'azienda e le sue serie non sono state toccate. Riprova.');
+
+            return redirect()->to('/companies');
+        }
+
         session()->setFlashdata('alert_success', 'Azienda eliminata correttamente');
 
         return redirect()->to('/companies');
