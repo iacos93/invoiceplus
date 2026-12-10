@@ -84,67 +84,107 @@ class Reconciliation extends BaseController
      */
     public function documents()
     {
-        $request = service('request');
-        $q       = trim((string) $request->getGet('q'));
+        $request   = service('request');
+        $q         = trim((string) $request->getGet('q'));
+        $rawAmount = trim((string) $request->getGet('amount'));
+        $amount    = $rawAmount !== '' && is_numeric($rawAmount) ? abs((float) $rawAmount) : null;
 
-        if (mb_strlen($q) < 2) {
+        if (mb_strlen($q) < 2 && $amount === null) {
             return $this->response->setJSON([]);
         }
 
-        $type    = (string) $request->getGet('type');
-        $results = [];
+        $type       = (string) $request->getGet('type');
+        $perTesto   = [];
+        $perImporto = [];
+        $visti      = [];
+
+        $add = static function (array &$text, array &$value, array &$seen, array $entry): void {
+            $key = $entry['type'] . ':' . $entry['id'];
+
+            if (isset($seen[$key])) {
+                return;
+            }
+
+            $seen[$key] = true;
+
+            if ($entry['reason'] === 'testo') {
+                $text[] = $entry;
+            } else {
+                $value[] = $entry;
+            }
+        };
 
         if ($type !== 'expense') {
-            $invoices = (new InvoiceModel())
+            $query = (new InvoiceModel())
                 ->select('ip_invoices.invoice_id, ip_invoices.invoice_number, ip_clients.client_name, ip_invoice_amounts.invoice_total, ip_invoice_amounts.invoice_balance')
                 ->join('ip_clients', 'ip_clients.client_id = ip_invoices.client_id', 'left')
                 ->join('ip_invoice_amounts', 'ip_invoice_amounts.invoice_id = ip_invoices.invoice_id', 'left')
-                ->scopeToCompany()
-                ->groupStart()
+                ->scopeToCompany();
+
+            if (mb_strlen($q) >= 2) {
+                $query->groupStart()
                     ->like('ip_invoices.invoice_number', $q)
                     ->orLike('ip_clients.client_name', $q)
-                ->groupEnd()
-                ->orderBy('ip_invoices.invoice_id', 'DESC')
-                ->limit(12)
-                ->findAll();
+                ->groupEnd();
+            }
 
-            foreach ($invoices as $invoice) {
-                $results[] = [
+            foreach ($query->orderBy('ip_invoices.invoice_id', 'DESC')->limit(30)->findAll() as $invoice) {
+                $total   = (float) ($invoice['invoice_total'] ?? 0);
+                $open    = (float) ($invoice['invoice_balance'] ?? 0);
+                $byText  = mb_strlen($q) >= 2 && (stripos((string) $invoice['invoice_number'], $q) !== false
+                    || stripos((string) ($invoice['client_name'] ?? ''), $q) !== false);
+                $byValue = $amount !== null && (abs($total - $amount) <= 0.02 || abs($open - $amount) <= 0.02);
+
+                if (!$byText && !$byValue) {
+                    continue;
+                }
+
+                $add($perTesto, $perImporto, $visti, [
                     'type'   => 'invoice',
                     'id'     => (int) $invoice['invoice_id'],
                     'label'  => trim('Fattura ' . ($invoice['invoice_number'] ?: '#' . $invoice['invoice_id'])
                         . ($invoice['client_name'] ? ' · ' . $invoice['client_name'] : '')),
-                    'amount' => (float) ($invoice['invoice_total'] ?? 0),
-                    'open'   => (float) ($invoice['invoice_balance'] ?? 0),
-                ];
+                    'amount' => $total,
+                    'open'   => $open,
+                    'reason' => $byText ? 'testo' : 'importo',
+                ]);
             }
         }
 
         if ($type !== 'invoice') {
-            $expenses = (new ExpenseModel())
-                ->select('expense_id, expense_number, supplier_name, expense_total, expense_paid')
-                ->scopeToCompany()
-                ->groupStart()
+            $query = (new ExpenseModel())->scopeToCompany();
+
+            if (mb_strlen($q) >= 2) {
+                $query->groupStart()
                     ->like('expense_number', $q)
                     ->orLike('supplier_name', $q)
-                ->groupEnd()
-                ->orderBy('expense_id', 'DESC')
-                ->limit(12)
-                ->findAll();
+                ->groupEnd();
+            }
 
-            foreach ($expenses as $expense) {
-                $results[] = [
+            foreach ($query->orderBy('expense_id', 'DESC')->limit(30)->findAll() as $expense) {
+                $total   = (float) ($expense['expense_total'] ?? 0);
+                $open    = round($total - (float) $expense['expense_paid'], 2);
+                $byText  = mb_strlen($q) >= 2 && (stripos((string) $expense['expense_number'], $q) !== false
+                    || stripos((string) ($expense['supplier_name'] ?? ''), $q) !== false);
+                $byValue = $amount !== null && (abs($total - $amount) <= 0.02 || abs($open - $amount) <= 0.02);
+
+                if (!$byText && !$byValue) {
+                    continue;
+                }
+
+                $add($perTesto, $perImporto, $visti, [
                     'type'   => 'expense',
                     'id'     => (int) $expense['expense_id'],
                     'label'  => trim('Spesa ' . ($expense['expense_number'] ?: '#' . $expense['expense_id'])
                         . ($expense['supplier_name'] ? ' · ' . $expense['supplier_name'] : '')),
-                    'amount' => (float) ($expense['expense_total'] ?? 0),
-                    'open'   => round((float) $expense['expense_total'] - (float) $expense['expense_paid'], 2),
-                ];
+                    'amount' => $total,
+                    'open'   => $open,
+                    'reason' => $byText ? 'testo' : 'importo',
+                ]);
             }
         }
 
-        return $this->response->setJSON(array_slice($results, 0, 24));
+        return $this->response->setJSON(array_slice(array_merge($perTesto, $perImporto), 0, 24));
     }
 
     /* ------------------------------------------------------ import file */

@@ -16,6 +16,7 @@ Le regole per scrivere le voci e preparare una release sono in
 ### Modificato
 - **Prima nota: export CSV nel piè della card.** Il pulsante «Esporta CSV» è passato dalla testata della pagina al footer della lista, accanto al selettore delle righe e al pager, come nelle altre liste; segue la vista e i filtri attivi.
 - **Nome e importo abbinano da soli in Riconciliazione.** Prima serviva il numero del documento nella causale: un addebito con fornitore e importo esatti restava «Solo importo» e andava confermato a mano. Ora il nome del cliente/fornitore nella causale è un segnale forte quanto il numero, purché l'importo chiuda esattamente il residuo e nessun altro documento con lo stesso nome chiuda lo stesso importo. Quando c'è solo l'importo con un nome diverso la proposta resta debole e va verificata.
+- **«Scegli documento» mostra subito i documenti plausibili.** All'apertura cerca già la prima parola utile della causale e i documenti con lo stesso importo del movimento, ordinando prima quelli che corrispondono per nome o numero e segnalando «Solo importo» quelli trovati per la sola cifra.
 
 ### Corretto
 - **La pagina «Sei offline» ha l'aspetto dell'app.** Usava il carattere di sistema, un pulsante più grande degli altri e seguiva solo il tema del sistema operativo. Ora usa Epilogue (dalla cache, se l'app è già stata aperta), i colori e il pulsante dell'app dentro una card, segue il tema scelto nell'app e si ricarica da sola quando la connessione torna.

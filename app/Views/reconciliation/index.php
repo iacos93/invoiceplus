@@ -249,8 +249,22 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                      un'azione secondaria. Ora è un pulsante
                                      accanto all'abbinamento che apre il modulo
                                      sotto la riga. */ ?>
+                            <?php
+                            // Prima parola utile della causale: apre la ricerca
+                            // con un indizio, senza costringere a digitare.
+                            $pickStop  = ['SALDO', 'PAGAMENTO', 'BONIFICO', 'FATTURE', 'FATTURA', 'NRR', 'NUMERO', 'DEL', 'DELLA', 'VS', 'ANNO', 'ADDEBITO', 'CARTA', 'SDD', 'PAG', 'PER'];
+                            $pickQuery = '';
+                            foreach (preg_split('/[^\p{L}\p{N}]+/u', mb_strtoupper((string) $t['transaction_description'])) ?: [] as $pickWord) {
+                                if (mb_strlen($pickWord) >= 3 && !in_array($pickWord, $pickStop, true)) {
+                                    $pickQuery = $pickWord;
+                                    break;
+                                }
+                            }
+                            ?>
                             <button type="button" class="btn btn-sm btn-secondary ip-recon-pick"
                                     data-transaction="<?= (int) $t['transaction_id'] ?>"
+                                    data-query="<?= esc($pickQuery, 'attr') ?>"
+                                    data-amount="<?= esc((string) abs((float) $t['transaction_amount']), 'attr') ?>"
                                     title="<?= esc(trans('pick_document_hint', '', 'Abbina a una fattura o a una spesa esistente'), 'attr') ?>">
                                 <i class="fa fa-solid fa-magnifying-glass" aria-hidden="true"></i><?= trans('pick_document', '', 'Scegli documento') ?>
                             </button>
@@ -525,6 +539,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
     var timer      = null;
     var richiesta  = 0;
     var transactionId = '0';
+    var amount = '';
 
     function money(value) {
         return new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(value || 0);
@@ -542,7 +557,8 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             btn.className = 'btn btn-secondary d-block w-100 mb-2 ip-pick-result';
             btn.setAttribute('data-target', item.type + ':' + item.id);
             btn.textContent = item.label + ' · ' + money(item.amount)
-                + (item.open < item.amount - 0.01 ? ' · residuo ' + money(item.open) : '');
+                + (item.open < item.amount - 0.01 ? ' · residuo ' + money(item.open) : '')
+                + (item.reason === 'importo' ? ' · <?= esc(trans('amount_only', '', 'Solo importo'), 'js') ?>' : '');
             results.appendChild(btn);
         });
     }
@@ -550,8 +566,14 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
     function search() {
         var q = input.value.trim();
         var numero = ++richiesta;
-        if (q.length < 2) { results.textContent = ''; return; }
-        fetch(url + '?q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+        var params = [];
+
+        if (q.length >= 2) { params.push('q=' + encodeURIComponent(q)); }
+        if (amount && parseFloat(amount) > 0) { params.push('amount=' + encodeURIComponent(amount)); }
+
+        if (!params.length) { results.textContent = ''; return; }
+
+        fetch(url + '?' + params.join('&'), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
             .then(function (r) { return r.ok ? r.json() : []; })
             .then(function (items) { if (numero === richiesta) { render(items); } })
             .catch(function () { if (numero === richiesta) { results.textContent = ''; } });
@@ -562,10 +584,12 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             var btn = e.target.closest ? e.target.closest('.ip-recon-pick') : null;
             if (!btn) { return; }
             transactionId = btn.getAttribute('data-transaction') || '0';
-            input.value = '';
+            amount = btn.getAttribute('data-amount') || '';
+            input.value = btn.getAttribute('data-query') || '';
             results.textContent = '';
             modal.show();
             input.focus();
+            search();
         });
     }
 

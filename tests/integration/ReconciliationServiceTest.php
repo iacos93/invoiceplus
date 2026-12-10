@@ -403,6 +403,24 @@ final class ReconciliationServiceTest extends CIUnitTestCase
             ->get('/reconciliation/documents?q=R');
 
         $this->assertSame([], json_decode((string) $breve->response()->getBody(), true));
+
+        // Aprire la modale senza digitare: l'importo del movimento basta per
+        // mostrare i documenti plausibili, con il motivo della proposta.
+        $perImporto = $this->withSession(['user_id' => 1, 'user_type' => 1, 'active_company_id' => 1])
+            ->get('/reconciliation/documents?amount=366')->response()->getBody();
+        $righe = json_decode((string) $perImporto, true) ?: [];
+
+        $this->assertContains($mia, array_map('intval', array_column($righe, 'id')));
+        $this->assertNotContains($altra, array_map('intval', array_column($righe, 'id')));
+        $this->assertSame('importo', array_values(array_filter($righe,
+            static fn (array $r): bool => (int) $r['id'] === $mia))[0]['reason'] ?? null);
+
+        $perTesto = $this->withSession(['user_id' => 1, 'user_type' => 1, 'active_company_id' => 1])
+            ->get('/reconciliation/documents?q=RIC-TEST/970&amount=366')->response()->getBody();
+        $righe = json_decode((string) $perTesto, true) ?: [];
+
+        $this->assertSame('testo', array_values(array_filter($righe,
+            static fn (array $r): bool => (int) $r['id'] === $mia))[0]['reason'] ?? null);
     }
 
     public function testLaPaginaOffreLaSceltaManualeDelDocumento(): void
