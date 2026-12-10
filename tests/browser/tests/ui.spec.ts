@@ -165,16 +165,15 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
-        // Le due card della prima nota affiancate partono dalla stessa riga:
-        // il margine del dock sulla tabella le sfalsava di 12px. Su telefono
-        // sono impilate, quindi la misura vale solo con due colonne.
-        const primaNota = contenuto.querySelector('.ip-prima-nota-layout');
-        if (primaNota && visibile(primaNota)
-            && getComputedStyle(primaNota).gridTemplateColumns.split(' ').length === 2) {
-            const [nav, tabella] = [...primaNota.children].filter(visibile);
-            if (nav && tabella && Math.abs(nav.getBoundingClientRect().top - tabella.getBoundingClientRect().top) > 1) {
-                trovati.push(`card della prima nota sfalsate di ${Math.round(Math.abs(nav.getBoundingClientRect().top - tabella.getBoundingClientRect().top))}px`);
-            }
+        // Prima nota: il conto si sceglie nella testata della card e l'export
+        // sta nel piè con pager e righe per pagina, non nella barra in alto.
+        const selettoreConto = contenuto.querySelector('#pn_account');
+        if (selettoreConto && !selettoreConto.closest('.ip-table-card .card-header')) {
+            trovati.push('selettore del conto fuori dalla testata della card');
+        }
+        const esporta = [...contenuto.querySelectorAll('a')].find((a) => (a.getAttribute('href') || '').includes('/prima_nota/export'));
+        if (esporta && !esporta.closest('.ip-table-card .card-footer')) {
+            trovati.push('export CSV fuori dal piè della card');
         }
 
         // In fondo a una card c'è una linea sola: quella del piè (pager,
