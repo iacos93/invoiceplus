@@ -121,11 +121,29 @@ class Reconciliation extends BaseController
                 ->join('ip_invoice_amounts', 'ip_invoice_amounts.invoice_id = ip_invoices.invoice_id', 'left')
                 ->scopeToCompany();
 
-            if (mb_strlen($q) >= 2) {
-                $query->groupStart()
-                    ->like('ip_invoices.invoice_number', $q)
-                    ->orLike('ip_clients.client_name', $q)
-                ->groupEnd();
+            if (mb_strlen($q) >= 2 || $amount !== null) {
+                $lo = number_format($amount - 0.02, 2, '.', '');
+                $hi = number_format($amount + 0.02, 2, '.', '');
+
+                $query->groupStart();
+
+                if (mb_strlen($q) >= 2) {
+                    $query->like('ip_invoices.invoice_number', $q)
+                        ->orLike('ip_clients.client_name', $q);
+                }
+
+                if ($amount !== null) {
+                    if (mb_strlen($q) >= 2) {
+                        $query->orGroupStart();
+                    }
+                    $query->where('ip_invoice_amounts.invoice_total BETWEEN ' . $lo . ' AND ' . $hi, null, false)
+                        ->orWhere('ip_invoice_amounts.invoice_balance BETWEEN ' . $lo . ' AND ' . $hi, null, false);
+                    if (mb_strlen($q) >= 2) {
+                        $query->groupEnd();
+                    }
+                }
+
+                $query->groupEnd();
             }
 
             foreach ($query->orderBy('ip_invoices.invoice_id', 'DESC')->limit(30)->findAll() as $invoice) {
@@ -154,11 +172,28 @@ class Reconciliation extends BaseController
         if ($type !== 'invoice') {
             $query = (new ExpenseModel())->scopeToCompany();
 
-            if (mb_strlen($q) >= 2) {
-                $query->groupStart()
-                    ->like('expense_number', $q)
-                    ->orLike('supplier_name', $q)
-                ->groupEnd();
+            if (mb_strlen($q) >= 2 || $amount !== null) {
+                $lo = number_format($amount - 0.02, 2, '.', '');
+                $hi = number_format($amount + 0.02, 2, '.', '');
+
+                $query->groupStart();
+
+                if (mb_strlen($q) >= 2) {
+                    $query->like('expense_number', $q)->orLike('supplier_name', $q);
+                }
+
+                if ($amount !== null) {
+                    if (mb_strlen($q) >= 2) {
+                        $query->orGroupStart();
+                    }
+                    $query->where('expense_total BETWEEN ' . $lo . ' AND ' . $hi, null, false)
+                        ->orWhere('(expense_total - expense_paid) BETWEEN ' . $lo . ' AND ' . $hi, null, false);
+                    if (mb_strlen($q) >= 2) {
+                        $query->groupEnd();
+                    }
+                }
+
+                $query->groupEnd();
             }
 
             foreach ($query->orderBy('expense_id', 'DESC')->limit(30)->findAll() as $expense) {

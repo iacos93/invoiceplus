@@ -381,8 +381,9 @@ final class ReconciliationServiceTest extends CIUnitTestCase
 
     public function testLaRicercaManualedeiDocumentiRestaNellAzienda(): void
     {
-        $mia   = $this->fattura('RIC-TEST/970', 366.0, '2026-09-01');
-        $altra = $this->fattura('RIC-TEST/971', 366.0, '2026-09-01');
+        $mia     = $this->fattura('RIC-TEST/970', 366.0, '2026-09-01');
+        $altra   = $this->fattura('RIC-TEST/971', 366.0, '2026-09-01');
+        $coevane = $this->fattura('RIC-TEST/972', 366.0, '2026-09-01');
         $this->testDb->table('ip_invoices')->where('invoice_id', $altra)->update(['company_id' => 999999]);
 
         $risposta = $this->withSession([
@@ -421,6 +422,9 @@ final class ReconciliationServiceTest extends CIUnitTestCase
 
         $this->assertSame('testo', array_values(array_filter($righe,
             static fn (array $r): bool => (int) $r['id'] === $mia))[0]['reason'] ?? null);
+        $this->assertSame('importo', array_values(array_filter($righe,
+            static fn (array $r): bool => (int) $r['id'] === $coevane))[0]['reason'] ?? null,
+            'Un documento con lo stesso importo compare anche se il nome non corrisponde');
     }
 
     public function testLaPaginaOffreLaSceltaManualeDelDocumento(): void
