@@ -312,6 +312,8 @@ return array (
   'max_quantity' => 'Quantità massima',
   'mcp_key' => 'Chiave MCP',
   'mcp_key_help' => 'Token del server MCP (/mcp) usato dagli agenti AI esterni. Rigenerarla invalida subito i client già configurati.',
+  'mcp_key_from_env_help' => 'La chiave è definita in .env (mcp.key) e ha la precedenza su quella salvata nell\'applicazione: per cambiarla modifica quel valore. La rigenerazione da questa pagina è disabilitata perché creerebbe una chiave che il server non userebbe.',
+  'mcp_key_from_env_error' => 'La chiave MCP è gestita da .env (mcp.key): cambia quel valore per ruotarla.',
   'mcp_key_placeholder' => 'Chiave configurata: premi Copia per mostrarla e copiarla',
   'mcp_key_placeholder_empty' => 'Nessuna chiave configurata: generala per attivare l\'integrazione',
   'mcp_key_copied' => 'Chiave copiata negli appunti',

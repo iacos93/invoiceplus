@@ -64,7 +64,7 @@ class McpSettings extends BaseController
      */
     public function revealKey()
     {
-        $envKey = trim((string) env('mcp.key', ''));
+        $envKey = $this->envKey();
         $key    = $envKey !== '' ? $envKey : decrypt_secret((string) get_setting('mcp_key', ''));
 
         if ($key === '') {
@@ -88,6 +88,18 @@ class McpSettings extends BaseController
      */
     public function getKey()
     {
+        // mcp.key in .env vince su ip_settings in Mcp::authenticated(): qui si
+        // salverebbe una chiave nuova che il server non confronta mai, e la
+        // pagina la mostrerebbe come se fosse quella in uso. Meglio rifiutare
+        // e dire dove va cambiata davvero.
+        if ($this->envKey() !== '') {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => trans('mcp_key_from_env_error'),
+                'token'   => csrf_hash(),
+            ]);
+        }
+
         $key = generate_key(32);
 
         // Salvata cifrata (Cryptor, chiave da encryption.key): il DB non
@@ -100,5 +112,11 @@ class McpSettings extends BaseController
             'key'     => $key,
             'token'   => csrf_hash(),
         ]);
+    }
+
+    /** La chiave che il server usa davvero: .env vince sul database. */
+    private function envKey(): string
+    {
+        return trim((string) env('mcp.key', ''));
     }
 }

@@ -212,7 +212,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             // Si mostra attenuata e con il pulsante secondario,
                             // così l'occhio va prima ai riscontri veri.
                             $best   = $t['candidates'][0];
-                            $strong = !empty($best['mentioned']);
+                            $strong = !empty($best['mentioned']) || !empty($best['named']);
                             ?>
                             <form method="POST" action="<?= site_url('reconciliation/match') ?>" class="ip-recon-match">
                                 <?= csrf_field() ?>

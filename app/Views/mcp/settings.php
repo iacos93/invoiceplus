@@ -363,6 +363,13 @@ $mcpUrl       = site_url('mcp');
             postJson('<?= site_url('mcp/ajax/get_key') ?>')
                 .then(function (data) {
                     if (!data || !data.key) {
+                        // Il server può rifiutare la rigenerazione quando la
+                        // chiave viene da .env: il messaggio dice dove cambiarla.
+                        showToast(
+                            (data && data.message) || '<?= esc(trans('mcp_key_generate_failed', '', 'Generazione non riuscita: ricarica la pagina e riprova'), 'js') ?>',
+                            'warning'
+                        );
+
                         return;
                     }
                     // Il server salva già la chiave cifrata e non la rimanda

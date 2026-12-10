@@ -15,7 +15,11 @@
 // possibili (badge "attivo", campo "nessuna chiave configurata"). Conta la
 // chiave effettivamente in uso, non solo quella nel database: con mcp.key in
 // .env l'integrazione è attiva.
-$mcpKeySet = mcp_key_configured();
+$mcpKeySet     = mcp_key_configured();
+// Con mcp.key in .env il server confronta sempre quel valore: «Genera»
+// scriverebbe una chiave nuova nel database che nessuno userebbe. Il pulsante
+// si disabilita e il testo di aiuto dice dove va cambiata davvero.
+$mcpKeyFromEnv = trim((string) env('mcp.key', '')) !== '';
 ?>
 <div class="ip-doc-field ip-doc-field--wide">
     <label class="ip-doc-label" for="mcp_key">
@@ -37,6 +41,7 @@ $mcpKeySet = mcp_key_configured();
             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
         </button>
         <button id="btn_generate_mcp_key" type="button" class="btn btn-secondary"
+                <?= $mcpKeyFromEnv ? 'disabled' : '' ?>
                 data-bs-toggle="confirm" data-confirm-callback="ipMcpRegenerateKey"
                 data-confirm-title="<?= esc(trans('mcp_regenerate_title', '', 'Rigenerare la chiave?'), 'attr') ?>"
                 data-confirm-body="<?= esc(trans('mcp_regenerate_confirm'), 'attr') ?>"
@@ -44,5 +49,5 @@ $mcpKeySet = mcp_key_configured();
             <i class="fa fa-solid fa-rotate" aria-hidden="true"></i> <?= trans('generate') ?>
         </button>
     </div>
-    <p class="ip-field-help"><?= trans('mcp_key_help') ?></p>
+    <p class="ip-field-help"><?= $mcpKeyFromEnv ? trans('mcp_key_from_env_help') : trans('mcp_key_help') ?></p>
 </div>

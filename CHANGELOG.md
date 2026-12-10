@@ -9,6 +9,12 @@ Le regole per scrivere le voci e preparare una release sono in
 
 ## [Non pubblicata]
 
+### Modificato
+- **Nome e importo abbinano da soli in Riconciliazione.** Prima serviva il numero del documento nella causale: un addebito con fornitore e importo esatti restava «Solo importo» e andava confermato a mano. Ora il nome del cliente/fornitore nella causale è un segnale forte quanto il numero, purché l'importo chiuda esattamente il residuo e nessun altro documento con lo stesso nome chiuda lo stesso importo. Quando c'è solo l'importo con un nome diverso la proposta resta debole e va verificata.
+
+### Corretto
+- **«Genera» non crea più una chiave MCP inutile quando `mcp.key` è nell'`.env`.** La pagina dell'integrazione mostrava la nuova chiave e aggiornava lo snippet del client, ma il server continuava a confrontare quella dell'`.env`: i client configurati non si collegavano e non c'era modo di capirlo. Ora il pulsante è disabilitato, il testo di aiuto dice dove va cambiata la chiave e la richiesta di rigenerazione viene rifiutata anche se chiamata direttamente.
+
 ## [v0.38.3] — 2026-12-09
 
 ### Corretto

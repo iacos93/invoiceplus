@@ -15,10 +15,14 @@ use App\Services\InvoiceMath;
  * l'errore si scopre mesi dopo in fase di riconciliazione contabile. Qui si
  * propongono candidati con un punteggio, la scelta resta all'utente.
  *
- * Il punteggio combina tre segnali, dal più al meno affidabile:
+ * Il punteggio combina quattro segnali, dal più al meno affidabile:
  *   - numero del documento citato nella causale  → quasi certezza
+ *   - nome del cliente/fornitore nella causale   → quasi certezza
  *   - importo coincidente                        → forte
  *   - vicinanza fra le date                      → debole, serve a ordinare
+ *
+ * Il nome conta quanto il numero solo quando l'importo chiude esattamente il
+ * residuo: da solo, o con un importo diverso, resta un candidato da confermare.
  */
 class BankReconciler
 {
@@ -35,6 +39,17 @@ class BankReconciler
 
     /** Tolleranza sull'importo: arrotondamenti e commissioni di pochi centesimi. */
     private const AMOUNT_TOLERANCE = 0.02;
+
+    /** Il nome del documento pesa meno del numero, ma più della sola data. */
+    private const NAME_SCORE = 50;
+
+    /** Particelle e forme giuridiche che non distinguono un nominativo. */
+    private const NAME_STOPWORDS = [
+        'SRL', 'SRLS', 'SPA', 'SNC', 'SAS', 'SAA', 'LTD', 'INC', 'GMBH', 'SARL',
+        'ET', 'CIE', 'S', 'A', 'R', 'L', 'DI', 'DEL', 'DELLA', 'DELLO', 'DEI', 'DEGLI', 'DELLE',
+        'IL', 'LO', 'LA', 'I', 'GLI', 'LE', 'UNIPERSONALE', 'SEDE', 'SECONDARIA',
+        'SOCIETA', 'RESPONSABILITA', 'LIMITATA',
+    ];
 
     /**
      * Cache per-istanza di fatture e spese aperte. Reconciliation::index()
@@ -106,7 +121,7 @@ class BankReconciler
      * l'importo (il confronto era solo su importi positivi) e una nota emessa
      * citata in causale veniva proposta per un incasso.
      *
-     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>, open: float, mentioned: bool, exact: bool, targets?: list<string>}>
+     * @return list<array{type: string, id: int, label: string, date: string, amount: float, score: int, reasons: list<string>, open: float, mentioned: bool, named: bool, exact: bool, targets?: list<string>}>
      */
     public function candidatesFor(array $transaction): array
     {
@@ -125,13 +140,14 @@ class BankReconciler
      * citato e se il movimento chiude esattamente il residuo.
      *
      * @param list<string> $reasons
-     * @return array{open: float, mentioned: bool, exact: bool}
+     * @return array{open: float, mentioned: bool, named: bool, exact: bool}
      */
     private static function signals(array $reasons, float $open, float $amount): array
     {
         return [
             'open'      => round($open, 2),
             'mentioned' => in_array('numero documento nella causale', $reasons, true),
+            'named'     => in_array('nome corrispondente nella causale', $reasons, true),
             'exact'     => abs($open - $amount) <= self::AMOUNT_TOLERANCE,
         ];
     }
@@ -192,12 +208,14 @@ class BankReconciler
     /**
      * I documenti da abbinare senza chiedere, oppure null.
      *
-     * Solo quando i due segnali forti dicono la stessa cosa e nessun altro
-     * documento li contende: il numero è citato in causale e il movimento
+     * Solo quando un segnale forte dice la stessa cosa e nessun altro documento
+     * lo contende: il numero o il nominativo è citato in causale e il movimento
      * chiude esattamente il residuo (di un documento o della combinazione
-     * citata), e nessun altro candidato è citato. Un dubbio qualsiasi lascia
-     * il movimento alla scelta dell'utente, perché un incasso sulla fattura
-     * sbagliata si scopre solo in quadratura.
+     * citata). Un altro documento citato per numero blocca comunque, anche con
+     * importo diverso; uno con lo stesso nome blocca solo se chiude a sua volta
+     * lo stesso importo, così due spese dello stesso fornitore restano
+     * distinte dalla cifra. Un dubbio qualsiasi lascia il movimento all'utente,
+     * perché un incasso sulla fattura sbagliata si scopre solo in quadratura.
      *
      * @return list<string>|null obiettivi "tipo:id"
      */
@@ -206,7 +224,7 @@ class BankReconciler
         $candidates = $this->candidatesFor($transaction);
         $best       = $candidates[0] ?? null;
 
-        if ($best === null || ! $best['mentioned'] || ! $best['exact']) {
+        if ($best === null || ! ($best['mentioned'] || $best['named']) || ! $best['exact']) {
             return null;
         }
 
@@ -215,7 +233,11 @@ class BankReconciler
         foreach (array_slice($candidates, 1) as $other) {
             $otherTargets = $other['type'] === 'multi' ? $other['targets'] : [$other['type'] . ':' . $other['id']];
 
-            if ($other['mentioned'] && array_diff($otherTargets, $targets) !== []) {
+            if (array_diff($otherTargets, $targets) === []) {
+                continue;
+            }
+
+            if ($other['mentioned'] || ($other['named'] && $other['exact'])) {
                 return null;
             }
         }
@@ -276,6 +298,7 @@ class BankReconciler
                 $amount,
                 [$balance * $sign, $total * $sign, $due * $sign],
                 $number,
+                format_client($invoice),
                 (string) $invoice['invoice_date_created'],
                 $reasons
             );
@@ -322,6 +345,7 @@ class BankReconciler
                 $amount,
                 [$open * $sign, $total * $sign],
                 (string) ($expense['expense_number'] ?? ''),
+                (string) ($expense['supplier_name'] ?? ''),
                 (string) $expense['expense_date'],
                 $reasons
             );
@@ -354,7 +378,7 @@ class BankReconciler
      * @param list<float> $amounts
      * @param list<string>|null $reasons popolato con le motivazioni
      */
-    private function score(array $transaction, float $amount, array $amounts, string $number, string $date, ?array &$reasons): int
+    private function score(array $transaction, float $amount, array $amounts, string $number, string $name, string $date, ?array &$reasons): int
     {
         $reasons = [];
         $score   = 0;
@@ -370,6 +394,11 @@ class BankReconciler
         if ($number !== '' && $this->mentions($description, $number)) {
             $score   += 60;
             $reasons[] = 'numero documento nella causale';
+        }
+
+        if ($name !== '' && self::mentionsName($description, $name)) {
+            $score     += self::NAME_SCORE;
+            $reasons[] = 'nome corrispondente nella causale';
         }
 
         foreach ($amounts as $candidateAmount) {
@@ -453,6 +482,63 @@ class BankReconciler
             && count($progressives) === 1
             && strlen($progressives[0]) >= 3
             && in_array($progressives[0], $words, true);
+    }
+
+    /**
+     * Il nominativo del documento compare nella causale?
+     *
+     * Le banche scrivono il nome in modo diverso dall'anagrafica (maiuscole,
+     * forma giuridica abbreviata, apostrofi, "Wallet digitale" attaccato): si
+     * confrontano le parole significative, in sequenza, dopo aver tolto le
+     * particelle e le forme giuridiche che non distinguono nessuno. Non basta
+     * una parola corta da sola, altrimenti "La" o "SP" troverebbero qualunque
+     * causale.
+     */
+    private static function mentionsName(string $description, string $name): bool
+    {
+        $hay    = self::nameWords($description);
+        $needle = self::nameWords($name);
+
+        if ($needle === []) {
+            return false;
+        }
+
+        if (count($needle) === 1 && strlen($needle[0]) < 5) {
+            return false;
+        }
+
+        for ($i = 0, $last = count($hay) - count($needle); $i <= $last; $i++) {
+            if (array_slice($hay, $i, count($needle)) === $needle) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private static function nameWords(string $value): array
+    {
+        // TRANSLIT su macOS separa l'accento con un backtick ("Citt`a"): le
+        // parole non tornerebbero più uguali a quelle della causale. Si
+        // sostituiscono le vocali accentate comuni e poi si butta via il
+        // rimanente non-ASCII, senza introdurre caratteri spurii.
+        $folded = strtr($value, [
+            'à' => 'a', 'á' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a',
+            'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+            'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o',
+            'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u',
+            'ç' => 'c', 'ñ' => 'n',
+            'À' => 'A', 'Á' => 'A', 'È' => 'E', 'É' => 'E', 'Ì' => 'I',
+            'Ò' => 'O', 'Ù' => 'U', 'Ç' => 'C', 'Ñ' => 'N',
+        ]);
+        $ascii = iconv('UTF-8', 'ASCII//IGNORE', $folded);
+
+        return array_values(array_filter(
+            self::words($ascii === false ? $value : $ascii),
+            static fn (string $word): bool => !in_array($word, self::NAME_STOPWORDS, true)
+        ));
     }
 
     private const INVOICE_WORDS = ['FATTURA', 'FATTURE', 'FATT', 'FT', 'FAT', 'INVOICE'];

@@ -36,6 +36,18 @@ final class BankReconcilerAutoMatchTest extends CIUnitTestCase
         ];
     }
 
+    private function spesa(int $id, string $numero, float $totale, float $pagato, string $fornitore): array
+    {
+        return [
+            'expense_id'     => $id,
+            'expense_number' => $numero,
+            'expense_total'  => $totale,
+            'expense_paid'   => $pagato,
+            'expense_date'   => '2026-11-30',
+            'supplier_name'  => $fornitore,
+        ];
+    }
+
     private function riconciliatore(array $fatture, array $spese = []): BankReconciler
     {
         $r = new BankReconciler();
@@ -114,6 +126,72 @@ final class BankReconcilerAutoMatchTest extends CIUnitTestCase
         $this->assertSame(['invoice:1', 'invoice:2'], $primo['targets'], 'In ordine di data, la più vecchia per prima');
         $this->assertSame(366.0, $primo['amount']);
         $this->assertSame(['invoice:1', 'invoice:2'], $r->autoTargetsFor($movimento));
+    }
+
+    public function testNomeEImportoEsattoSenzaNumeroSiAbbinano(): void
+    {
+        $r = $this->riconciliatore([], [$this->spesa(1, '123/2026', 29.99, 0.0, 'Mario Rossi')]);
+
+        $this->assertSame(
+            ['expense:1'],
+            $r->autoTargetsFor($this->movimento(-29.99, 'Mario Rossi — Ordine 12345 del 30 Novembre 2026', '2026-11-30'))
+        );
+    }
+
+    public function testFatturaConNomeEImportoEsattoSiAbbina(): void
+    {
+        $fattura = $this->fattura(1, '2026/A/447', 122.0, 122.0);
+        $fattura['client_name'] = 'Istituto Rossi';
+
+        $r = $this->riconciliatore([$fattura]);
+
+        $this->assertSame(
+            ['invoice:1'],
+            $r->autoTargetsFor($this->movimento(122.0, 'ISTITUTO ROSSI — PAGAMENTO', '2026-03-20'))
+        );
+    }
+
+    public function testSoloImportoConNomeDiversoRestaManuale(): void
+    {
+        $r = $this->riconciliatore([], [$this->spesa(1, '123/2026', 29.99, 0.0, 'Altro Fornitore')]);
+
+        $this->assertNull($r->autoTargetsFor(
+            $this->movimento(-29.99, 'Mario Rossi — Ordine 12345', '2026-11-30')
+        ));
+    }
+
+    public function testNomeConResiduoNonEsattoRestaManuale(): void
+    {
+        $r = $this->riconciliatore([], [$this->spesa(1, '123/2026', 109.0, 10.0, 'Mario Rossi')]);
+
+        $this->assertNull($r->autoTargetsFor(
+            $this->movimento(-50.0, 'Mario Rossi — Ordine 12345', '2026-11-30')
+        ));
+    }
+
+    public function testDueSpeseStessoFornitoreSoloUnaEsattaSiAbbinano(): void
+    {
+        $r = $this->riconciliatore([], [
+            $this->spesa(1, '123/2026', 29.99, 0.0, 'Mario Rossi'),
+            $this->spesa(2, '124/2026', 50.0, 0.0, 'Mario Rossi'),
+        ]);
+
+        $this->assertSame(
+            ['expense:1'],
+            $r->autoTargetsFor($this->movimento(-29.99, 'Mario Rossi — Ordine 12345', '2026-11-30'))
+        );
+    }
+
+    public function testDueSpeseStessoFornitoreStessoImportoRestanoManuali(): void
+    {
+        $r = $this->riconciliatore([], [
+            $this->spesa(1, '123/2026', 29.99, 0.0, 'Mario Rossi'),
+            $this->spesa(2, '124/2026', 29.99, 0.0, 'Mario Rossi'),
+        ]);
+
+        $this->assertNull($r->autoTargetsFor(
+            $this->movimento(-29.99, 'Mario Rossi — Ordine 12345', '2026-11-30')
+        ));
     }
 
     public function testCombinazioneCheNonTornaResta(): void

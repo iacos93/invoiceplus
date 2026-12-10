@@ -308,6 +308,8 @@ return array (
   'max_quantity' => 'Maximum Quantity',
   'mcp_key' => 'MCP Key',
   'mcp_key_help' => 'Token of the MCP server (/mcp) used by external AI agents. Regenerating it immediately invalidates already configured clients.',
+  'mcp_key_from_env_help' => 'The key is defined in .env (mcp.key) and takes precedence over the one saved in the application: edit that value to change it. Regeneration from this page is disabled because it would create a key the server would not use.',
+  'mcp_key_from_env_error' => 'The MCP key is managed in .env (mcp.key): change that value to rotate it.',
   'mcp_key_placeholder' => 'Key configured: press Copy to show and copy it',
   'mcp_key_placeholder_empty' => 'No key configured: generate one to enable the integration',
   'mcp_key_copied' => 'Key copied to clipboard',

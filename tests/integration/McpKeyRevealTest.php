@@ -70,7 +70,15 @@ final class McpKeyRevealTest extends CIUnitTestCase
 
     public function testLaChiaveGenerataSiSalvaCifrata(): void
     {
-        $risposta = $this->inviaPost('/mcp/ajax/get_key');
+        // Con mcp.key in .env la rigenerazione è rifiutata: il test della
+        // generazione deve lavorare senza quell'override.
+        $stato = $this->rimuoviChiaveEnv();
+
+        try {
+            $risposta = $this->inviaPost('/mcp/ajax/get_key');
+        } finally {
+            $this->ripristinaChiaveEnv($stato);
+        }
 
         $this->assertTrue($risposta['json']['success'] ?? false);
         $this->assertNotSame('', (string) ($risposta['json']['key'] ?? ''));
@@ -83,26 +91,62 @@ final class McpKeyRevealTest extends CIUnitTestCase
         $this->assertSame($risposta['json']['key'], decrypt_secret($salvata));
     }
 
-    public function testLaCopiaRestituisceLaChiaveCheIlServerAccettaDavvero(): void
+    /**
+     * Chiave in .env: il server la usa davvero e «Genera» non deve scrivere
+     * una seconda chiave inutile nel database.
+     */
+    public function testConChiaveInEnvLaRigenerazioneVieneRifiutata(): void
     {
-        $generata = $this->inviaPost('/mcp/ajax/get_key');
+        $prima = (string) $this->testDb->query(
+            "SELECT setting_value FROM ip_settings WHERE setting_key = 'mcp_key'"
+        )->getRow()->setting_value;
 
-        $rivelata = $this->inviaPost('/mcp/ajax/reveal_key', $generata['json']['token'] ?? null);
+        $stato = $this->rimuoviChiaveEnv();
+        $_ENV['mcp.key'] = 'CHIAVE-DA-ENV';
 
-        $this->assertTrue($rivelata['json']['success'] ?? false);
-
-        // Ciò che il pulsante copia deve essere ciò che /mcp confronta: la
-        // chiave di .env quando c'è, altrimenti quella cifrata nelle
-        // impostazioni. Se qui si copiasse una cosa e il server ne aspettasse
-        // un'altra, il client configurato non si collegherebbe.
-        $attesa = trim((string) env('mcp.key', ''));
-
-        if ($attesa === '') {
-            $attesa = decrypt_secret((string) get_setting('mcp_key', ''));
+        try {
+            $risposta = $this->inviaPost('/mcp/ajax/get_key');
+        } finally {
+            $this->ripristinaChiaveEnv($stato);
         }
 
-        $this->assertNotSame('', $attesa, 'Serve una chiave configurata per provare la copia');
-        $this->assertSame($attesa, $rivelata['json']['key'] ?? null);
+        $this->assertFalse($risposta['json']['success'] ?? true);
+        $this->assertArrayNotHasKey('key', $risposta['json']);
+        $this->assertStringContainsString('mcp.key', (string) ($risposta['json']['message'] ?? ''));
+
+        $dopo = (string) $this->testDb->query(
+            "SELECT setting_value FROM ip_settings WHERE setting_key = 'mcp_key'"
+        )->getRow()->setting_value;
+
+        $this->assertSame($prima, $dopo, 'La rigenerazione rifiutata non tocca il database');
+    }
+
+    public function testLaCopiaRestituisceLaChiaveCheIlServerAccettaDavvero(): void
+    {
+        $stato = $this->rimuoviChiaveEnv();
+
+        try {
+            $generata = $this->inviaPost('/mcp/ajax/get_key');
+
+            $rivelata = $this->inviaPost('/mcp/ajax/reveal_key', $generata['json']['token'] ?? null);
+
+            $this->assertTrue($rivelata['json']['success'] ?? false);
+
+            // Ciò che il pulsante copia deve essere ciò che /mcp confronta: la
+            // chiave di .env quando c'è, altrimenti quella cifrata nelle
+            // impostazioni. Se qui si copiasse una cosa e il server ne aspettasse
+            // un'altra, il client configurato non si collegherebbe.
+            $attesa = trim((string) env('mcp.key', ''));
+
+            if ($attesa === '') {
+                $attesa = decrypt_secret((string) get_setting('mcp_key', ''));
+            }
+
+            $this->assertNotSame('', $attesa, 'Serve una chiave configurata per provare la copia');
+            $this->assertSame($attesa, $rivelata['json']['key'] ?? null);
+        } finally {
+            $this->ripristinaChiaveEnv($stato);
+        }
     }
 
     /**
@@ -239,5 +283,38 @@ final class McpKeyRevealTest extends CIUnitTestCase
         config('Database')->tests = $this->originalTests;
 
         $this->resetConnections();
+    }
+
+    /**
+     * Toglie mcp.key dal processo e restituisce lo stato da ripristinare:
+     * env() legge $_ENV, $_SERVER e getenv(), e i test condividono il processo.
+     *
+     * @return array{?string, ?string, string|false}
+     */
+    private function rimuoviChiaveEnv(): array
+    {
+        $stato = [$_ENV['mcp.key'] ?? null, $_SERVER['mcp.key'] ?? null, getenv('mcp.key')];
+
+        putenv('mcp.key');
+        unset($_ENV['mcp.key'], $_SERVER['mcp.key']);
+
+        return $stato;
+    }
+
+    /** @param array{?string, ?string, string|false} $stato */
+    private function ripristinaChiaveEnv(array $stato): void
+    {
+        putenv('mcp.key');
+        unset($_ENV['mcp.key'], $_SERVER['mcp.key']);
+
+        if ($stato[0] !== null) {
+            $_ENV['mcp.key'] = $stato[0];
+        }
+        if ($stato[1] !== null) {
+            $_SERVER['mcp.key'] = $stato[1];
+        }
+        if ($stato[2] !== false) {
+            putenv('mcp.key=' . $stato[2]);
+        }
     }
 }

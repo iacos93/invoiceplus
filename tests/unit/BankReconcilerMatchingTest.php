@@ -194,6 +194,53 @@ final class BankReconcilerMatchingTest extends CIUnitTestCase
         $this->assertCount(5, $this->riconciliatore($fatture)->candidatesFor($this->movimento(100.00, '2026-03-05')));
     }
 
+    public function testIlNomeNellaCausaleEUnSegnaleForte(): void
+    {
+        $fattura = $this->fattura(1, '123/2026', 29.99, 29.99, '2026-11-30');
+        $fattura['client_name'] = 'Mario Rossi';
+
+        $r = $this->riconciliatore([$fattura]);
+        $c = $r->candidatesFor($this->movimento(29.99, '2026-11-30', 'Mario Rossi — Ordine 12345'));
+
+        $this->assertContains('nome corrispondente nella causale', $c[0]['reasons']);
+        $this->assertTrue($c[0]['named']);
+    }
+
+    public function testNomeDiversoNonEUnSegnale(): void
+    {
+        $fattura = $this->fattura(1, '123/2026', 29.99, 29.99, '2026-11-30');
+        $fattura['client_name'] = 'Mario Rossi';
+
+        $r = $this->riconciliatore([$fattura]);
+        $c = $r->candidatesFor($this->movimento(29.99, '2026-11-30', 'BONIFICO VARIO'));
+
+        $this->assertNotContains('nome corrispondente nella causale', $c[0]['reasons']);
+        $this->assertFalse($c[0]['named']);
+    }
+
+    public function testFormaGiuridicaEAccentiNonImpedisconoIlNome(): void
+    {
+        $spesa = $this->spesa(7, 'F-9', 29.99, 0.0, '2026-11-30');
+        $spesa['supplier_name'] = "Città di Esempio S.r.l.";
+
+        $r = $this->riconciliatore([], [$spesa]);
+        $c = $r->candidatesFor($this->movimento(-29.99, '2026-11-30', 'CITTA DI ESEMPIO SRL — Wallet digitale'));
+
+        $this->assertContains('nome corrispondente nella causale', $c[0]['reasons']);
+    }
+
+    public function testIlNomePesaPiuDellaSolaImporto(): void
+    {
+        $conNome = $this->fattura(1, '2026/10', 50.0, 50.0, '2026-03-01');
+        $conNome['client_name'] = 'Mario Rossi';
+        $soloImporto = $this->fattura(2, '2026/11', 100.0, 100.0, '2026-03-01');
+
+        $r = $this->riconciliatore([$conNome, $soloImporto]);
+        $c = $r->candidatesFor($this->movimento(100.0, '2026-03-05', 'Mario Rossi'));
+
+        $this->assertSame([1, 2], array_column($c, 'id'), 'Il nome vince anche sull’importo esatto');
+    }
+
     public function testUnaDataIllegibileEscludeIlCandidato(): void
     {
         $r = $this->riconciliatore([$this->fattura(1, '2026/10', 100.00, 100.00, '')]);
