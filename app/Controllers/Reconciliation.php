@@ -146,7 +146,7 @@ class Reconciliation extends BaseController
                 $query->groupEnd();
             }
 
-            foreach ($query->orderBy('ip_invoices.invoice_id', 'DESC')->limit(30)->findAll() as $invoice) {
+            foreach ($query->orderBy('ip_invoices.invoice_id', 'DESC')->limit(100)->findAll() as $invoice) {
                 $total   = (float) ($invoice['invoice_total'] ?? 0);
                 $open    = (float) ($invoice['invoice_balance'] ?? 0);
                 $byText  = mb_strlen($q) >= 2 && (stripos((string) $invoice['invoice_number'], $q) !== false
@@ -196,7 +196,7 @@ class Reconciliation extends BaseController
                 $query->groupEnd();
             }
 
-            foreach ($query->orderBy('expense_id', 'DESC')->limit(30)->findAll() as $expense) {
+            foreach ($query->orderBy('expense_id', 'DESC')->limit(100)->findAll() as $expense) {
                 $total   = (float) ($expense['expense_total'] ?? 0);
                 $open    = round($total - (float) $expense['expense_paid'], 2);
                 $byText  = mb_strlen($q) >= 2 && (stripos((string) $expense['expense_number'], $q) !== false
@@ -219,7 +219,10 @@ class Reconciliation extends BaseController
             }
         }
 
-        return $this->response->setJSON(array_slice(array_merge($perTesto, $perImporto), 0, 24));
+        $trovati = (new \App\Services\DocumentPicker())
+            ->prepare(array_merge($perTesto, $perImporto), $amount, $request->getGet('direction') === 'out');
+
+        return $this->response->setJSON(array_slice($trovati, 0, 24));
     }
 
     /* ------------------------------------------------------ import file */

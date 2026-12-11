@@ -14957,6 +14957,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 
 .ip-recon-action {
   display: flex;
+  /* Con proposta, «Scegli documento» e «Prima nota» la colonna non basta
+     sempre: i comandi scendono sotto, invece di spezzare il testo in due. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--ip-space-4);
@@ -14964,7 +14967,14 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   padding-left: var(--ip-space-6);
   border-left: 1px solid var(--ip-border-soft);
 }
-.ip-recon-match { display: flex; align-items: center; gap: var(--ip-space-4); width: 100%; min-width: 0; }
+.ip-recon-match { display: flex; align-items: center; gap: var(--ip-space-4); flex: 1 1 260px; min-width: 0; }
+.ip-recon-action .btn { white-space: nowrap; }
+/* «Prima nota» aperto si legge come «Classifica» aperto. */
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-expense-btn[aria-expanded="true"] {
+  background: var(--ip-primary-soft);
+  border-color: var(--ip-primary);
+  color: var(--ip-primary);
+}
 .ip-recon-match .ip-select,
 .ip-recon-match select { flex: 1 1 auto; min-width: 0; }
 .ip-recon-match .btn { flex: 0 0 auto; }
@@ -15005,7 +15015,7 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    pulsante «Opzioni» delle righe). Selettore rinforzato: la regola comune
    dei pulsanti (:is(#main-content, .modal) .btn:not(...)) pesa due classi in
    più e, senza, rimetteva il testo a 12px fuori dal quadrato. */
-#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn {
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn) {
   flex: 0 0 auto;
   width: var(--ip-control-h-sm);
   padding-inline: 0;
@@ -15013,14 +15023,14 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   gap: 0;
   font-size: 0;
 }
-#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn .fa { font-size: var(--ip-text-sm); }
-#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn[aria-expanded="true"] {
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn) .fa { font-size: var(--ip-text-sm); }
+#main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn)[aria-expanded="true"] {
   background: var(--ip-primary-soft);
   border-color: var(--ip-primary);
   color: var(--ip-primary);
 }
 @media (pointer: coarse) {
-  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn { width: 44px; }
+  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn) { width: 44px; }
 }
 /* Eliminazione di un movimento aperto: stesso quadrato del pulsante
    Classifica, con l'icona del cestino che vira al rosso solo al passaggio,
@@ -15049,6 +15059,44 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-top: 1px solid var(--ip-border-soft);
   font-size: var(--ip-text-sm);
 }
+/* «Scegli documento»: il movimento in testa, sotto una riga per documento con
+   nome e stato a sinistra e importo incolonnato a destra. Non sono .btn: la
+   regola comune li fisserebbe a 30px, su una riga sola. */
+.ip-pick-movement,
+.ip-pick-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ip-space-5);
+}
+.ip-pick-movement {
+  padding: var(--ip-space-4) var(--ip-space-5);
+  margin-bottom: var(--ip-space-5);
+  background: var(--ip-primary-soft);
+  border-radius: var(--ip-radius);
+  font-size: var(--ip-text-sm);
+}
+.ip-pick-movement > span,
+.ip-pick-result__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ip-pick-movement__date { color: var(--ip-text-muted); }
+.ip-pick-results { max-height: min(52vh, 460px); overflow-y: auto; }
+.ip-pick-result {
+  width: 100%;
+  padding: var(--ip-space-4) var(--ip-space-3);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ip-border-soft);
+  color: var(--ip-text);
+  text-align: left;
+}
+.ip-pick-result:hover:not(:disabled) { background: var(--ip-primary-soft); }
+.ip-pick-result:focus-visible { outline: var(--ip-focus-ring); outline-offset: -1px; }
+.ip-pick-result:disabled { color: var(--ip-text-muted); cursor: not-allowed; }
+.ip-pick-result__label { font-size: var(--ip-text-base); font-weight: 600; }
+.ip-pick-result__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ip-space-3); font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
+.ip-pick-tag.is-open { color: var(--ip-warning-text); font-weight: 600; }
+.ip-pick-tag.is-same { color: var(--ip-success-text); font-weight: 600; }
+.ip-pick-amount { flex: 0 0 auto; font-family: var(--ip-mono); white-space: nowrap; }
 /* Proposta sostenuta dal solo importo: un indizio, non un riscontro. */
 .ip-recon-suggest.is-weak { background: transparent; border-color: var(--ip-border); }
 .ip-recon-suggest.is-weak .ip-recon-suggest__label { font-weight: 500; color: var(--ip-text-muted); }

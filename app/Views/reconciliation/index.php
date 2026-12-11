@@ -143,6 +143,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 $ts     = strtotime((string) $t['transaction_date']);
                 ?>
                 <?php $panel = 'recon-classify-' . (int) $t['transaction_id']; ?>
+                <?php $expensePanel = 'recon-expense-' . (int) $t['transaction_id']; ?>
                 <li class="ip-recon-row<?= $done ? ' is-done' : '' ?>">
                     <span class="ip-recon-date" aria-label="<?= esc(date_from_mysql($t['transaction_date']), 'attr') ?>">
                         <span class="ip-recon-date__day"><?= $ts ? date('d', $ts) : '' ?></span>
@@ -265,6 +266,9 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     data-transaction="<?= (int) $t['transaction_id'] ?>"
                                     data-query="<?= esc($pickQuery, 'attr') ?>"
                                     data-amount="<?= esc((string) abs((float) $t['transaction_amount']), 'attr') ?>"
+                                    data-direction="<?= $isIn ? 'in' : 'out' ?>"
+                                    data-date="<?= esc(date_from_mysql($t['transaction_date']), 'attr') ?>"
+                                    data-description="<?= esc((string) $t['transaction_description'], 'attr') ?>"
                                     title="<?= esc(trans('pick_document_hint', '', 'Abbina a una fattura o a una spesa esistente'), 'attr') ?>">
                                 <i class="fa fa-solid fa-magnifying-glass" aria-hidden="true"></i><?= trans('pick_document', '', 'Scegli documento') ?>
                             </button>
@@ -273,6 +277,20 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
                                 <i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?>
                             </button>
+                            <?php /* La spesa stava in fondo al pannello di
+                                     «Classifica», un quadrato con la sola
+                                     icona delle etichette: chi cercava come
+                                     mettere in prima nota un'uscita senza
+                                     fattura non la trovava. Ora ha un
+                                     pulsante suo, solo sulle uscite, che apre
+                                     un pannello con il solo modulo della spesa. */ ?>
+                            <?php if (!$isIn): ?>
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn ip-recon-expense-btn"
+                                        aria-expanded="false" aria-controls="<?= $expensePanel ?>"
+                                        title="<?= esc(trans('record_expense_hint', '', 'Senza fattura: registra la spesa in prima nota'), 'attr') ?>">
+                                    <i class="fa fa-solid fa-receipt" aria-hidden="true"></i><?= trans('record_in_prima_nota', '', 'Prima nota') ?>
+                                </button>
+                            <?php endif; ?>
                             <form method="POST" action="<?= site_url('reconciliation/delete') ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="transaction_ids[]" value="<?= (int) $t['transaction_id'] ?>">
@@ -313,7 +331,9 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                          pannello si presentano allo stesso modo. */ ?>
                                 <button type="submit" class="btn btn-primary"><i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?></button>
                             </form>
-                            <?php if ((float) $t['transaction_amount'] < 0): ?>
+                        </div>
+                        <?php if (!$isIn): ?>
+                        <div class="ip-recon-classify" id="<?= $expensePanel ?>" hidden>
                                 <?php /* Un'uscita senza fattura (carta, farmacia, pedaggio)
                                          è un costo: diventa una spesa già pagata sul conto
                                          del movimento. Il fornitore proposto è la causale
@@ -324,7 +344,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="transaction_id" value="<?= (int) $t['transaction_id'] ?>">
                                     <div>
-                                        <label class="ip-doc-label" for="<?= $fid ?>_supplier"><?= trans('expense_from_movement', '', 'Oppure registra come spesa: fornitore') ?></label>
+                                        <label class="ip-doc-label" for="<?= $fid ?>_supplier"><?= trans('expense_from_movement', '', 'Fornitore o descrizione della spesa') ?></label>
                                         <input type="text" class="form-control" id="<?= $fid ?>_supplier" name="supplier_name" maxlength="150" required
                                                value="<?= esc(mb_substr($ip_supplier, 0, 150), 'attr') ?>">
                                     </div>
@@ -340,8 +360,8 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     </div>
                                     <button type="submit" class="btn btn-primary"><i class="fa fa-solid fa-check" aria-hidden="true"></i><?= trans('record_expense', '', 'Registra spesa') ?></button>
                                 </form>
-                            <?php endif; ?>
                         </div>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
@@ -435,13 +455,19 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
 <?php /* Scelta manuale: i candidati automatici non coprono i casi in cui la
          causale cita un numero breve o una denominazione diversa. */ ?>
 <div class="modal fade" id="ip-pick-modal" tabindex="-1" aria-labelledby="ip-pick-title" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="ip-pick-title"><?= trans('pick_document', '', 'Scegli documento') ?></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
             </div>
             <div class="modal-body">
+                <?php /* La finestra copre la lista: senza il movimento qui
+                         sopra si sceglie il documento a memoria. */ ?>
+                <div class="ip-pick-movement">
+                    <span><span id="ip-pick-movement-text" class="ip-pick-movement__text"></span><span id="ip-pick-movement-date" class="ip-pick-movement__date"></span></span>
+                    <strong id="ip-pick-movement-amount" class="ip-pick-amount"></strong>
+                </div>
                 <label class="ip-doc-label" for="ip-pick-q"><?= trans('pick_document_search', '', 'Numero, cliente o fornitore') ?></label>
                 <input type="search" id="ip-pick-q" class="form-control" minlength="2" autocomplete="off">
                 <div id="ip-pick-results" class="ip-pick-results mt-2" aria-live="polite"></div>
@@ -473,6 +499,17 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             var panel = document.getElementById(btn.getAttribute('aria-controls'));
             if (!panel) { return; }
             var open = panel.hidden;
+            // Classifica e prima nota sono due esiti alternativi dello stesso
+            // movimento: aprirne uno chiude l'altro, o la riga si allunga di
+            // due moduli che si escludono a vicenda.
+            if (open) {
+                var row = btn.closest('.ip-recon-row');
+                (row ? row.querySelectorAll('.ip-recon-classify-btn[aria-expanded="true"]') : []).forEach(function (other) {
+                    var otherPanel = document.getElementById(other.getAttribute('aria-controls'));
+                    if (otherPanel) { otherPanel.hidden = true; }
+                    other.setAttribute('aria-expanded', 'false');
+                });
+            }
             panel.hidden = !open;
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
             if (open) {
@@ -540,9 +577,12 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
     var richiesta  = 0;
     var transactionId = '0';
     var amount = '';
+    var direction = 'in';
 
     function money(value) {
-        return new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(value || 0);
+        // In italiano il browser non separa le migliaia sotto 10.000: il resto
+        // dell'app sì.
+        return new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', useGrouping: 'always'}).format(value || 0);
     }
 
     function render(items) {
@@ -554,13 +594,37 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         items.forEach(function (item) {
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'btn btn-secondary d-block w-100 mb-2 ip-pick-result';
+            btn.className = 'ip-pick-result';
             btn.setAttribute('data-target', item.type + ':' + item.id);
-            btn.textContent = item.label + ' · ' + money(item.amount)
-                + (item.open < item.amount - 0.01 ? ' · residuo ' + money(item.open) : '')
-                + (item.reason === 'importo' ? ' · <?= esc(trans('amount_only', '', 'Solo importo'), 'js') ?>' : '');
+            btn.disabled = !!item.linked;
+
+            var main = span(btn, 'ip-pick-result__main');
+            span(main, 'ip-pick-result__label', item.label);
+            var meta = span(main, 'ip-pick-result__meta');
+            if (item.date_label) { span(meta, '', item.date_label); }
+            if (item.linked) {
+                span(meta, 'ip-pick-tag', '<?= esc(trans('pick_linked', '', 'Già abbinato'), 'js') ?>');
+            } else if (item.settled) {
+                span(meta, 'ip-pick-tag', '<?= esc(trans('pick_settled', '', 'Saldato'), 'js') ?>');
+            } else if (item.open < item.amount - 0.01) {
+                span(meta, 'ip-pick-tag is-open', '<?= esc(trans('pick_open', '', 'Residuo'), 'js') ?> ' + money(item.open));
+            } else {
+                span(meta, 'ip-pick-tag is-open', '<?= esc(trans('pick_to_pay', '', 'Da saldare'), 'js') ?>');
+            }
+            if (item.same_amount) { span(meta, 'ip-pick-tag is-same', '<?= esc(trans('pick_same_amount', '', 'Importo uguale'), 'js') ?>'); }
+
+            span(btn, 'ip-pick-amount', money(item.amount));
             results.appendChild(btn);
         });
+    }
+
+    // textContent, mai innerHTML: nomi e numeri arrivano dall'archivio.
+    function span(parent, className, text) {
+        var el = document.createElement('span');
+        el.className = className;
+        if (text) { el.textContent = text; }
+        parent.appendChild(el);
+        return el;
     }
 
     function search() {
@@ -572,6 +636,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         if (amount && parseFloat(amount) > 0) { params.push('amount=' + encodeURIComponent(amount)); }
 
         if (!params.length) { results.textContent = ''; return; }
+        params.push('direction=' + direction);
 
         fetch(url + '?' + params.join('&'), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
             .then(function (r) { return r.ok ? r.json() : []; })
@@ -585,6 +650,10 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             if (!btn) { return; }
             transactionId = btn.getAttribute('data-transaction') || '0';
             amount = btn.getAttribute('data-amount') || '';
+            direction = btn.getAttribute('data-direction') || 'in';
+            document.getElementById('ip-pick-movement-text').textContent = btn.getAttribute('data-description') || '';
+            document.getElementById('ip-pick-movement-date').textContent = btn.getAttribute('data-date') || '';
+            document.getElementById('ip-pick-movement-amount').textContent = money((direction === 'out' ? -1 : 1) * parseFloat(amount || '0'));
             input.value = btn.getAttribute('data-query') || '';
             results.textContent = '';
             modal.show();
