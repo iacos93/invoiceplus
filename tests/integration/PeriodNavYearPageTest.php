@@ -124,6 +124,11 @@ final class PeriodNavYearPageTest extends CIUnitTestCase
      *
      * È il caso segnalato: in fattura la barra mostrava il dicembre dell'anno
      * prima accanto ai mesi dell'anno in corso.
+     *
+     * Il dicembre in corso non è vuoto: il seed dei test mette una fattura a
+     * CURRENT_DATE - 10, che a dicembre cade nel mese mostrato. L'importo
+     * atteso si legge quindi dalla copia, non si scrive nel test: il mese
+     * scorso questa prova passava solo perché il seed cadeva a novembre.
      */
     public function testIlDicembreMostratoNonSommaGliAnni(): void
     {
@@ -137,8 +142,25 @@ final class PeriodNavYearPageTest extends CIUnitTestCase
         $html    = (string) $risposta->response()->getBody();
         $dicembre = $this->importoDelMese($html, 12);
 
-        $this->assertStringContainsString('100', $dicembre, 'Il dicembre mostrato non è quello dell\'anno in corso');
-        $this->assertStringNotContainsString('1.000', $dicembre, 'Il dicembre mostrato somma gli anni');
+        $atteso    = $this->totaleDelMese(12, $anno);
+        $tuttiAnni = $this->totaleDelMese(12, null);
+
+        $this->assertSame(
+            $this->formato($atteso),
+            $dicembre,
+            'Il dicembre mostrato non è quello dell\'anno in corso'
+        );
+
+        // Il dicembre dell'anno prima porta 900 in più: se la barra sommasse
+        // gli anni il totale sarebbe un altro. Il confronto salta solo se un
+        // nota di credito di dicembre compensasse esattamente quei 900.
+        if ($tuttiAnni !== $atteso) {
+            $this->assertNotSame(
+                $this->formato($tuttiAnni),
+                $dicembre,
+                'Il dicembre mostrato somma gli anni'
+            );
+        }
     }
 
     /**
@@ -183,7 +205,8 @@ final class PeriodNavYearPageTest extends CIUnitTestCase
     }
 
     /**
-     * Il testo della voce del mese nella barra (nome e importo).
+     * L'importo della voce del mese nella barra, senza il nome del mese: il
+     * confronto è con un totale letto dal database, non con una sua parte.
      */
     private function importoDelMese(string $html, int $mese): string
     {
@@ -191,7 +214,42 @@ final class PeriodNavYearPageTest extends CIUnitTestCase
             return '';
         }
 
-        return trim((string) preg_replace('/\s+/', ' ', strip_tags($trovato[1])));
+        if (preg_match('/class="ip-period-month-amount"[^>]*>(.*?)<\/span>/s', $trovato[1], $importo) !== 1) {
+            return '';
+        }
+
+        return trim((string) preg_replace('/\s+/', ' ', strip_tags($importo[1])));
+    }
+
+    /**
+     * Il totale del mese come lo calcola la barra: fatture dell'azienda 1,
+     * importi da ip_invoice_amounts, senza filtro di stato («all»). Con anno
+     * null somma tutti gli anni.
+     */
+    private function totaleDelMese(int $mese, ?int $anno): float
+    {
+        $sql = 'SELECT COALESCE(SUM(a.invoice_total), 0) AS totale
+                FROM ip_invoices i
+                LEFT JOIN ip_invoice_amounts a ON a.invoice_id = i.invoice_id
+                WHERE i.company_id = 1 AND EXTRACT(MONTH FROM i.invoice_date_created) = ?';
+        $params = [$mese];
+
+        if ($anno !== null) {
+            $sql .= ' AND EXTRACT(YEAR FROM i.invoice_date_created) = ?';
+            $params[] = $anno;
+        }
+
+        return (float) $this->testDb->query($sql, $params)->getRow()->totale;
+    }
+
+    /**
+     * L'importo come lo scrive la barra: format_currency() usa lo spazio
+     * inseparabile prima del simbolo, che qui è stato reso uno spazio normale
+     * insieme agli altri spazi del testo.
+     */
+    private function formato(float $importo): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', format_currency($importo, 0)));
     }
 
     /** @return array<string, mixed> */
