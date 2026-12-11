@@ -148,6 +148,7 @@
                             <?php foreach ($companyForms as $key => [$icon, $label, $hint]): ?>
                                 <label class="ip-type-choice__option <?= $companyForm === $key ? 'is-active' : '' ?>">
                                     <input type="radio" name="company_form" value="<?= $key ?>"
+                                        data-regime-auto="<?= esc(\App\Libraries\RegimeFiscale::automaticForForm($key), 'attr') ?>"
                                         <?= $companyForm === $key ? 'checked' : '' ?>>
                                     <i class="fa <?= $icon ?>" aria-hidden="true"></i>
                                     <span class="ip-type-choice__label"><?= esc($label) ?></span>
@@ -177,20 +178,46 @@
                             <label class="ip-doc-label" for="company_regime_fiscale">
                                 <?= trans('regime_fiscale', '', 'Regime fiscale in fattura elettronica') ?>
                             </label>
-                            <?php $regimeScelto = (string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale')); ?>
+                            <?php
+                            // Il regime segue la forma: RF19 vale solo per il
+                            // forfettario, RF01/RF02 solo per le altre. Un
+                            // codice rimasto da una forma precedente non si
+                            // mostra selezionato, altrimenti sembrerebbe che
+                            // uscirà nel file (resolve() lo scarta comunque).
+                            // «auto» e non vuoto: con il valore vuoto IPSelect
+                            // legge la voce come segnaposto e non la lascia
+                            // più scegliere, quindi non si potrebbe tornare
+                            // all'automatico dopo aver scelto un codice.
+                            $regimeScelto = strtoupper(trim((string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale'))));
+                            if ($regimeScelto === '' || ! \App\Libraries\RegimeFiscale::fitsForm($regimeScelto, $companyForm)) {
+                                $regimeScelto = 'auto';
+                            }
+
+                            // La voce dell'automatico dice il codice che uscirà
+                            // davvero: «RF01» su una società, «RF19» sul
+                            // forfettario. Il modello resta in data-auto-label
+                            // per il cambio di forma lato script.
+                            $autoLabel = trans('regime_fiscale_auto', '', 'Automatico (%s)');
+                            $autoCode  = \App\Libraries\RegimeFiscale::automaticForForm($companyForm);
+                            ?>
                             <select name="company_regime_fiscale" id="company_regime_fiscale" class="form-control simple-select"
-                                    data-minimum-results-for-search="Infinity">
-                                <option value=""<?= $regimeScelto === '' ? ' selected' : '' ?>>
-                                    <?= esc(trans('regime_fiscale_auto', '', 'Automatico (RF19 per il forfettario, altrimenti RF01)')) ?>
+                                    data-minimum-results-for-search="Infinity"
+                                    data-auto-label="<?= esc($autoLabel, 'attr') ?>">
+                                <option value="auto"<?= $regimeScelto === 'auto' ? ' selected' : '' ?>>
+                                    <?= esc(sprintf($autoLabel, $autoCode)) ?>
                                 </option>
                                 <?php foreach (\App\Libraries\RegimeFiscale::all() as $codice => $descrizione): ?>
-                                    <option value="<?= esc($codice, 'attr') ?>"<?= $regimeScelto === $codice ? ' selected' : '' ?>>
+                                    <?php $forme = \App\Libraries\RegimeFiscale::formsFor($codice); ?>
+                                    <option value="<?= esc($codice, 'attr') ?>"
+                                            data-forms="<?= esc(implode(',', $forme), 'attr') ?>"
+                                            <?= in_array($companyForm, $forme, true) ? '' : 'hidden' ?>
+                                            <?= $regimeScelto === $codice ? 'selected' : '' ?>>
                                         <?= esc($codice . ' — ' . $descrizione) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                             <p class="ip-number-help">
-                                <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
+                                <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF01, RF02 e RF19 seguono la forma aziendale: RF19 è solo del forfettario, RF01 e RF02 dell\'ordinario e delle società. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
                             </p>
                             <?php if (!empty($errors['company_regime_fiscale'])): ?>
                                 <span class="ip-field-error"><?= esc($errors['company_regime_fiscale']) ?></span>
@@ -582,6 +609,7 @@
         var group   = document.getElementById('ip-company-form');
         var fields  = document.querySelectorAll('.ip-regime-field');
         var heads   = document.querySelectorAll('.ip-doc-subgroup[data-regime-heading]');
+        var regime  = document.getElementById('company_regime_fiscale');
 
         if (!group) { return; }
 
@@ -605,6 +633,48 @@
 
             fields.forEach(function (field) { toggle(field, current); });
             heads.forEach(function (head) { toggle(head, current); });
+
+            // Anche i codici del regime seguono la forma: RF19 sparisce
+            // quando si sceglie l'ordinario o la società, RF01/RF02 quando si
+            // sceglie il forfettario. Se il codice scelto non vale più, si
+            // torna all'automatico invece di lasciarlo selezionato e non
+            // visibile nell'elenco.
+            if (!regime) { return; }
+
+            var scelto = regime.options[regime.selectedIndex];
+
+            Array.prototype.forEach.call(regime.options, function (option) {
+                // L'automatico non ha data-forms: resta sempre la prima voce.
+                if (!option.dataset.forms) { return; }
+                option.hidden = option.dataset.forms.split(',').indexOf(current) === -1;
+            });
+
+            // La voce dell'automatico dice il codice che uscirà per la forma
+            // scelta. Il pannello del selettore copia i testi alla prima
+            // apertura, quindi se è già costruito va aggiornato anche lì.
+            var checked = group.querySelector('input[name="company_form"]:checked');
+            var auto    = regime.querySelector('option[value="auto"]');
+
+            if (checked && auto && checked.dataset.regimeAuto) {
+                var label   = (regime.dataset.autoLabel || 'Automatico (%s)').replace('%s', checked.dataset.regimeAuto);
+                var wrapEl  = regime.closest('.ip-select');
+                var control = wrapEl ? wrapEl.querySelector('.ip-select__control') : null;
+                var panel   = control && control.getAttribute('aria-controls')
+                    ? document.getElementById(control.getAttribute('aria-controls'))
+                    : null;
+                var item    = panel ? panel.querySelector('.ip-select-option[data-value="auto"]') : null;
+
+                auto.textContent = label;
+                if (item) { item.textContent = label; }
+
+                // Il setter di IPSelect chiama render(): riscrivere lo stesso
+                // valore basta a far comparire subito la nuova etichetta.
+                if (regime.value === 'auto') { regime.value = 'auto'; }
+            }
+
+            if (scelto && scelto.dataset.forms && scelto.dataset.forms.split(',').indexOf(current) === -1) {
+                regime.value = 'auto';
+            }
         }
 
         group.addEventListener('change', applyRegime);

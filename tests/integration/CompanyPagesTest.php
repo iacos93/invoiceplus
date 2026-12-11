@@ -4,6 +4,7 @@ use App\Models\SettingModel;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
 
 /**
  * Le due pagine delle aziende: l'elenco a schede e la scheda di modifica.
@@ -113,6 +114,80 @@ final class CompanyPagesTest extends CIUnitTestCase
     }
 
     /**
+     * Il regime fiscale segue la forma: RF19 è il forfettario, RF01/RF02
+     * l'ordinario. Una società di capitali non deve poter scegliere il
+     * forfettario, e un codice rimasto da una forma precedente non deve
+     * nemmeno risultare selezionato: uscirebbe nel file e lo SdI lo
+     * scarterebbe.
+     */
+    public function testIlRegimeFiscaleSegueLaForma(): void
+    {
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_form' => 'societa_capitali', 'company_regime_fiscale' => null]);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"][@selected]')->length,
+            'Senza una scelta il regime è automatico'
+        );
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF19"][@hidden]')->length,
+            'La società di capitali non può scegliere il forfettario'
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF01"][@hidden]')->length,
+            'L\'ordinario resta per la società di capitali'
+        );
+
+        $auto = $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"]')->item(0);
+        $this->assertNotNull($auto);
+        $this->assertStringContainsString('RF01', (string) $auto->textContent, 'L\'automatico della società è RF01');
+        $this->assertStringNotContainsString('RF19', (string) $auto->textContent, 'L\'automatico non nomina il forfettario');
+
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_form' => 'forfettario', 'company_regime_fiscale' => 'RF19']);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF19"][@selected]')->length,
+            'Nel forfettario RF19 resta selezionato'
+        );
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF01"][@hidden]')->length,
+            'Il forfettario non può dichiarare l\'ordinario'
+        );
+
+        $auto = $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"]')->item(0);
+        $this->assertNotNull($auto);
+        $this->assertStringContainsString('RF19', (string) $auto->textContent, 'L\'automatico del forfettario è RF19');
+        $this->assertStringNotContainsString('RF01', (string) $auto->textContent, 'L\'automatico non nomina l\'ordinario');
+
+        // Un RF19 rimasto su una società non si presenta come scelto.
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_form' => 'societa_capitali', 'company_regime_fiscale' => 'RF19']);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"][@selected]')->length,
+            'Un regime che non vale per la forma torna a mostrarsi automatico'
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF19"][@selected]')->length,
+            'RF19 non deve risultare scelto su una società di capitali'
+        );
+    }
+
+    /**
      * L'elenco è fatto di schede, una per azienda, con le azioni nel piè della
      * scheda: nella tabella precedente la colonna «Opzioni» spariva sotto i
      * 768px, e dal telefono non si poteva più cambiare azienda né modificarla.
@@ -202,6 +277,56 @@ final class CompanyPagesTest extends CIUnitTestCase
             $xpath->query('//p[@data-scheme="separata"][@hidden]')->length,
             'Con artigiani la gestione separata non si descrive più'
         );
+    }
+
+    /**
+     * Il salvataggio non tiene un regime che non vale per la forma: la pagina
+     * vecchia, o una richiesta diretta, non devono poter lasciare RF19 su una
+     * società di capitali, che poi uscirebbe nel file.
+     */
+    public function testUnRegimeCheNonValePerLaFormaNonSiSalva(): void
+    {
+        $risposta = $this->inviaConToken('/companies/form/1', [
+            'company_name'           => 'Collaudo Regime',
+            'company_form'           => 'societa_capitali',
+            'company_regime_fiscale' => 'RF19',
+            'company_is_active'      => '1',
+        ], '/companies/form/1');
+
+        $risposta->assertRedirectTo('/companies');
+
+        $riga = $this->testDb->table('ip_companies')->where('company_id', 1)->get()->getRow();
+
+        $this->assertSame('', (string) $riga->company_regime_fiscale, 'RF19 non vale per una società di capitali');
+
+        // Il salvataggio è riuscito, ma la correzione va detta.
+        $this->assertStringContainsString(
+            'Il regime RF19 non vale per la forma scelta',
+            (string) session()->getFlashdata('alert_warning')
+        );
+    }
+
+    private function inviaConToken(string $url, array $dati, string $paginaModulo): TestResponse
+    {
+        $pagina = $this->withSession($this->sessione())->get($paginaModulo);
+        $html   = (string) $pagina->response()->getBody();
+
+        $token = null;
+
+        foreach ([
+            '/name="csrf_test_name"[^>]*value="([^"]+)"/',
+            '/value="([^"]+)"[^>]*name="csrf_test_name"/',
+        ] as $schema) {
+            if (preg_match($schema, $html, $trovato)) {
+                $token = $trovato[1];
+                break;
+            }
+        }
+
+        $this->assertNotNull($token, "Nessun token CSRF nella pagina {$paginaModulo}");
+
+        return $this->withSession($this->sessione())
+            ->post($url, $dati + ['csrf_test_name' => $token]);
     }
 
     private function pagina(string $url): string

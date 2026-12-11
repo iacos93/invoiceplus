@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\RegimeFiscale;
 use App\Models\CompanyModel;
 use App\Models\CompanyPrevidenzaModel;
 use App\Models\ExpenseCategoryModel;
@@ -112,6 +113,15 @@ class Companies extends BaseController
                 }
             }
 
+            // Il regime fiscale segue la forma aziendale (RegimeFiscale::forForm):
+            // «auto» è la voce dell'automatico, e un codice rimasto da una forma
+            // precedente torna automatico invece di restare salvato e uscire nel
+            // file. La correzione si dice con un avviso dopo il salvataggio.
+            [$post['company_regime_fiscale'], $regimeScartato] = RegimeFiscale::normalize(
+                $post['company_regime_fiscale'] ?? null,
+                $post['company_form'] ?? null
+            );
+
             // I loghi si controllano prima di salvare qualsiasi cosa: un file
             // sbagliato riporta al modulo senza aver scritto mezza azienda.
             $logoErrors = [];
@@ -142,6 +152,14 @@ class Companies extends BaseController
                         'Azienda creata. Configurazione iniziale: ' . $created . '.');
                 } else {
                     session()->setFlashdata('alert_success', 'Azienda aggiornata correttamente');
+                }
+
+                if ($regimeScartato !== null) {
+                    session()->setFlashdata('alert_warning', sprintf(
+                        trans('regime_fiscale_corrected', '', 'Il regime %s non vale per la forma scelta: è tornato automatico (%s).'),
+                        $regimeScartato,
+                        RegimeFiscale::automaticForForm((string) ($post['company_form'] ?? ''))
+                    ));
                 }
 
                 return redirect()->to('/companies');

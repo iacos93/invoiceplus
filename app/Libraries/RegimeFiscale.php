@@ -51,27 +51,121 @@ final class RegimeFiscale
     }
 
     /**
+     * Le forme aziendali per cui un codice vale.
+     *
+     * Solo i regimi di tassazione del reddito che l'applicazione stessa
+     * distingue dipendono dalla forma: RF19 è il forfettario, RF01 l'ordinario
+     * (con RF02, i vecchi minimi, che ne è l'alternativa). I regimi speciali
+     * IVA — RF04–RF17 — e gli altri restano per tutte le forme, perché
+     * convivono con qualsiasi di esse: un forfettario che vende a domicilio
+     * dichiara RF13, non RF19.
+     *
+     * @return list<string>
+     */
+    public static function formsFor(string $code): array
+    {
+        return match (strtoupper(trim($code))) {
+            'RF19'         => ['forfettario'],
+            'RF01', 'RF02' => ['semplificato', 'societa_capitali'],
+            default        => ['forfettario', 'semplificato', 'societa_capitali'],
+        };
+    }
+
+    /**
+     * I codici che la tendina può offrire per una forma aziendale.
+     *
+     * @return array<string, string> codice => descrizione
+     */
+    public static function forForm(?string $form): array
+    {
+        // Forma assente o sconosciuta = quella che il resto dell'applicazione
+        // usa come ripiego (FinanceReport::forYear), così la tendina non
+        // resta vuota su un'azienda creata prima che il campo esistesse.
+        $form = in_array($form, ['forfettario', 'semplificato', 'societa_capitali'], true)
+            ? $form
+            : 'semplificato';
+
+        return array_filter(
+            self::all(),
+            static fn (string $codice): bool => in_array($form, self::formsFor($codice), true),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+    /**
+     * Il codice che la forma produce da sola, quando non ne è stato scelto uno.
+     */
+    public static function automaticForForm(?string $form): string
+    {
+        return (string) $form === 'forfettario' ? 'RF19' : 'RF01';
+    }
+
+    /**
+     * Il codice da salvare per la forma scelta, e quello scartato.
+     *
+     * «auto» è la voce dell'automatico e si salva come vuoto. Un codice valido
+     * ma di un'altra forma non si salva: è la forma l'ultima parola, e quel
+     * codice uscirebbe nel file. Il secondo valore dice quale è stato
+     * scartato (null se nessuno), così la scheda può avvisare invece di
+     * correggere in silenzio. Un codice fuori elenco resta com'è: lo rifiuta
+     * la validazione dell'azienda.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    public static function normalize(?string $code, ?string $form): array
+    {
+        $code = strtoupper(trim((string) $code));
+
+        if ($code === '' || $code === 'AUTO') {
+            return ['', null];
+        }
+
+        if (self::isValid($code) && ! self::fitsForm($code, $form)) {
+            return ['', $code];
+        }
+
+        return [$code, null];
+    }
+
+    /**
+     * Se un codice può stare con la forma aziendale scelta.
+     *
+     * Vuoto (automatico) va sempre bene; un codice fuori elenco no.
+     */
+    public static function fitsForm(?string $code, ?string $form): bool
+    {
+        $code = strtoupper(trim((string) $code));
+
+        return $code === '' || array_key_exists($code, self::forForm($form));
+    }
+
+    /**
      * Il codice da scrivere nel documento.
      *
      * In ordine: quello scelto sull'azienda; il vecchio campo personalizzato
      * dell'utente, se qualcuno lo usa ancora; RF19 per chi ha la forma
      * «forfettario»; RF01 negli altri casi. Un valore non riconosciuto non
-     * passa: finirebbe nel file e lo SdI scarterebbe la fattura.
+     * passa: finirebbe nel file e lo SdI scarterebbe la fattura. Lo stesso
+     * vale per un codice rimasto da una forma precedente (un RF19 su una
+     * società di capitali): è come se non fosse stato scelto, perché la forma
+     * è l'ultima parola.
      *
      * @param array<string, mixed> $company
      */
     public static function resolve(array $company, ?string $legacyCustom = null): string
     {
+        $form   = $company['company_form'] ?? null;
         $chosen = strtoupper(trim((string) ($company['company_regime_fiscale'] ?? '')));
-        if (self::isValid($chosen)) {
+
+        if (self::isValid($chosen) && self::fitsForm($chosen, $form)) {
             return $chosen;
         }
 
         $legacy = strtoupper(trim((string) $legacyCustom));
-        if (self::isValid($legacy)) {
+        if (self::isValid($legacy) && self::fitsForm($legacy, $form)) {
             return $legacy;
         }
 
-        return (string) ($company['company_form'] ?? '') === 'forfettario' ? 'RF19' : 'RF01';
+        return self::automaticForForm($form);
     }
 }
