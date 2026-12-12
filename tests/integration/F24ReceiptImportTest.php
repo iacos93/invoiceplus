@@ -495,6 +495,79 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * Una quietanza allegata prima che il modulo la leggesse: aprendo la
+     * delega, i tributi si mostrano compilati dal PDF già conservato, con
+     * data e protocollo — senza ricaricare il file.
+     */
+    public function testLaSchedaCompilaITributiDallaQuietanzaGiàAllegata(): void
+    {
+        $versamento = '2041-06-16';
+        $protocollo = '41061612345678901-000012';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.250,50              0,00\n"
+                    . "ERARIO   6099    2040             0,00            250,50\n";
+
+        $f24Id = $this->delegaAperta(555.55, date('Y-m-d'));
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_receipt_file' => $this->allegatoDiProva($this->quietanzaPdf(1000.0, $versamento, $protocollo, $righe)),
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertStringContainsString('value="1040"', $html, 'Il codice tributo letto dalla quietanza allegata non compare');
+        $this->assertStringContainsString('value="2041"', $html, 'L\'anno letto dalla quietanza allegata non compare');
+        $this->assertStringContainsString('value="1.250,50"', $html, 'L\'importo a debito letto dalla quietanza allegata non compare');
+        $this->assertStringContainsString('value="6099"', $html, 'Il secondo tributo letto non compare');
+        $this->assertStringContainsString('value="250,50"', $html, 'L\'importo a credito letto non compare');
+        $this->assertStringContainsString('value="' . $protocollo . '"', $html, 'Il protocollo letto non è nel campo nascosto');
+        $this->assertStringContainsString('value="' . date_from_mysql($versamento) . '"', $html, 'La data di versamento letta non è nel campo');
+        $this->assertStringContainsString('2 tributi letti dalla quietanza', $html, 'La scheda non dice che le righe vengono dal PDF');
+    }
+
+    /** I tributi già salvati vincono sulla quietanza allegata: non si rileggono. */
+    public function testLaSchedaConRigheGiàSalvateNonLeRileggeDallaQuietanza(): void
+    {
+        $righe = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+               . "ERARIO   1040    2041         1.250,50              0,00\n";
+
+        $f24Id = $this->delegaAperta(555.55, date('Y-m-d'));
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_receipt_file' => $this->allegatoDiProva($this->quietanzaPdf(1250.50, '2041-06-16', '41061612345678901-000013', $righe)),
+        ]);
+
+        $this->assertTrue((new App\Models\F24LineModel())->replaceFor($f24Id, [[
+            'f24_line_code' => '1040', 'f24_line_year' => 2041,
+            'f24_line_debit' => 555.50, 'f24_line_credit' => 0.0, 'f24_line_order' => 1,
+        ]]), 'Le righe di prova non si sono salvate');
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertStringContainsString('value="555,50"', $html, 'La scheda non mostra il tributo già salvato');
+        $this->assertStringNotContainsString('value="1.250,50"', $html, 'La scheda ha riletto il PDF invece di tenere le righe salvate');
+        // La frase sta anche nello script della pagina ('%d tributi…'): si
+        // guarda il testo reso nell'avviso, non il sorgente.
+        $this->assertStringNotContainsString('>1 tributi letti dalla quietanza<', $html, 'La scheda dice di aver letto righe che non ha letto');
+    }
+
+    /** Quietanza allegata senza testo (scansione): la sezione Tributi vuota porta il motivo. */
+    public function testLaSchedaConQuietanzaSenzaTestoDicePerchéITributiMancano(): void
+    {
+        $percorso = tempnam(sys_get_temp_dir(), 'quietanza');
+        $this->assertNotFalse($percorso, 'Non riesco a creare il PDF temporaneo');
+        file_put_contents($percorso, pdf_render('<p></p>'));
+        $this->daCancellare[] = $percorso;
+
+        $f24Id = $this->delegaAperta(555.55, date('Y-m-d'));
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_receipt_file' => $this->allegatoDiProva($percorso),
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertStringContainsString('Il PDF non contiene testo', $html, 'La scheda non spiega perché i tributi sono vuoti');
+    }
+
+    /**
      * Una quietanza rifiutata non ferma quelle caricate con lei: quella buona
      * si scrive, quella rifiutata resta senza protocollo e senza allegato con
      * il motivo in pagina, e il suo file viene cancellato.

@@ -124,7 +124,7 @@
                                  script non lo riempie, e fuori dal fumetto della
                                  «i» (data-no-info-tip) perché è un messaggio, non
                                  un aiuto. */ ?>
-                        <p class="ip-number-help" id="f24-receipt-status" role="status" data-no-info-tip hidden></p>
+                        <p class="ip-number-help<?= !empty($receipt_note_error) ? ' ip-field-error' : '' ?>" id="f24-receipt-status" role="status" data-no-info-tip<?= empty($receipt_note) ? ' hidden' : '' ?>><?= esc($receipt_note ?? '') ?></p>
                         <?php if ($model->formValue('f24_receipt_file') && !empty($f24_id)): ?>
                             <p class="ip-number-help">
                                 <i class="fa fa-solid fa-receipt" aria-hidden="true"></i>

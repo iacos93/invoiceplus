@@ -113,12 +113,15 @@ class F24 extends BaseController
             // garantisce F24ReceiptParser::lines()). La lettura dal vivo
             // mentre si sceglie il file sta in parseReceipt(); questo è il
             // ripiego per chi salva senza averla vista comparire.
+            $linesFromReceipt = false;
+
             if ($parsed['lines'] === [] && $parsed['errors'] === [] && $receipt instanceof UploadedFile) {
                 $letta = $this->readReceipt($receipt);
 
                 if ($letta !== null) {
                     if ($letta['lines'] !== []) {
-                        $parsed['lines'] = $letta['lines'];
+                        $parsed['lines']     = $letta['lines'];
+                        $linesFromReceipt    = true;
                     } elseif (($post['f24_amount'] ?? '') === '' && $letta['amount'] !== null) {
                         $post['f24_amount'] = number_format($letta['amount'], 2, '.', '');
                     }
@@ -212,7 +215,11 @@ class F24 extends BaseController
                 $errors['f24_lines'] = implode(' ', $parsed['errors']);
             }
 
-            return view('f24/form', $this->formData($id, $errors, self::postedLines($post)));
+            // Le righe lette dalla quietanza si rimostrano tali e quali: il
+            // file non torna nel modulo, e ricomparire vuote farebbe
+            // ricredere che serva ricaricarlo. Quelle scritte (anche male)
+            // restano quelle dell'utente, da correggere.
+            return view('f24/form', $this->formData($id, $errors, $linesFromReceipt ? $parsed['lines'] : self::postedLines($post)));
         }
 
         // findScoped() prima di prepForm(): il record va cercato dentro il
@@ -255,17 +262,28 @@ class F24 extends BaseController
     }
 
     /**
-     * @param list<array<string, mixed>>|null $lines righe da mostrare; null = quelle salvate della delega
+     * @param list<array<string, mixed>>|null $lines righe da mostrare; null = quelle salvate della delega, o quelle lette dalla quietanza già allegata se salvate non ce ne sono
      */
     private function formData(?int $id, array $errors, ?array $lines = null): array
     {
-        $lines ??= $id ? (new F24LineModel())->forF24($id) : [];
+        $receiptNote      = null;
+        $receiptNoteError = false;
+
+        if ($lines === null) {
+            $lines = $id ? (new F24LineModel())->forF24($id) : [];
+
+            if ($id && $lines === []) {
+                [$lines, $receiptNote, $receiptNoteError] = $this->linesFromStoredReceipt();
+            }
+        }
 
         return [
-            'f24_id'        => $id,
-            'errors'        => $errors,
-            'lines'         => $lines,
-            'model'         => $this->model,
+            'f24_id'             => $id,
+            'errors'             => $errors,
+            'lines'              => $lines,
+            'receipt_note'       => $receiptNote,
+            'receipt_note_error' => $receiptNoteError,
+            'model'              => $this->model,
             'bank_accounts' => (new BankAccountModel())->getAllOrdered(),
             // Credito IVA 6099: disponibile, già compensato in altre deleghe
             // dell'anno e quanto ne porta questa. Si calcola con le righe
@@ -273,6 +291,67 @@ class F24 extends BaseController
             // prima di salvare; non blocca il salvataggio.
             'vat_credit'    => F24VatCredit::forDelega($id, (string) $this->model->formValue('f24_due_date'), $lines),
         ];
+    }
+
+    /**
+     * Le righe dei tributi lette dalla quietanza già allegata, per mostrarle
+     * compilate nel modulo: una quietanza caricata prima che il modulo la
+     * leggesse non deve costringere a ricaricarla o a trascrivere i tributi.
+     *
+     * Vale solo per la vista: importo, data e protocollo riempiono i campi
+     * solo se vuoti (sono i formValues della scheda, non la riga salvata), e
+     * le righe si scrivono solo se la delega si salva. Se il PDF non si
+     * lascia leggere, il motivo torna come avviso: una sezione Tributi vuota
+     * senza spiegazione sembra un riconoscimento mancato.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: ?string, 2: bool} righe, avviso per la scheda, se l'avviso è un errore
+     */
+    private function linesFromStoredReceipt(): array
+    {
+        $stored = (string) $this->model->formValue('f24_receipt_file');
+
+        if ($stored === '') {
+            return [[], null, false];
+        }
+
+        $path = WRITEPATH . 'uploads/f24/' . basename($stored);
+
+        if (!is_file($path)) {
+            return [[], null, false];
+        }
+
+        $lettura = F24ReceiptParser::read($path);
+        $parser  = new F24ReceiptParser();
+        $data    = $parser->parse($lettura['text']);
+        $lines   = $parser->lines($lettura['text'], $data['amount']);
+
+        // I campi che il PDF sa dire si mostrano compilati anche quando le
+        // righe non tornano: importo, data e protocollo restano utili.
+        if (empty($this->model->formValue('f24_amount')) && $data['amount'] !== null) {
+            $this->model->formValues['f24_amount'] = $data['amount'];
+        }
+
+        if (empty($this->model->formValue('f24_paid_date')) && $data['date'] !== null) {
+            $this->model->formValues['f24_paid_date'] = $data['date'];
+        }
+
+        if (empty($this->model->formValue('f24_receipt_protocol')) && $data['protocol'] !== null) {
+            $this->model->formValues['f24_receipt_protocol'] = $data['protocol'];
+        }
+
+        if ($lines !== []) {
+            return [$lines, sprintf(trans('f24_receipt_parsed_lines', '', '%d tributi letti dalla quietanza'), count($lines)), false];
+        }
+
+        if ($lettura['missing'] !== null) {
+            return [[], $this->receiptUnreadableReason($lettura['missing']), true];
+        }
+
+        if ($data['amount'] !== null) {
+            return [[], trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.'), true];
+        }
+
+        return [[], $this->receiptUnreadableReason(null), true];
     }
 
     /**
