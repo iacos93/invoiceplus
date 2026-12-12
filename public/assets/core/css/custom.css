@@ -9864,9 +9864,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    campi, non un testo da leggere — ma i campi hanno una misura propria:
    prima erano larghi quanto la cella, e con la finestra a 1600 il codice
    tributo diventava una casella da 300px per due caratteri. Le colonne
-   fisse (anno, debito, credito, cestino) si fermano alla misura del loro
-   contenuto; l'unica elastica è il codice, che tiene campo ed estremi
-   sulla stessa colonna.
+   fisse (anno, debito, credito) si fermano alla misura del loro contenuto;
+   il codice tiene campo ed estremi sulla stessa colonna; l'ultima colonna,
+   le azioni, prende quello che resta e porta il cestino al bordo destro.
 
    Sotto i 768px cinque campi su una riga non ci stanno: la tabella diventa
    una scheda per riga, con l'etichetta sopra ogni campo (data-label emesso
@@ -9929,12 +9929,17 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-f24-lines > tbody > tr > td { box-sizing: border-box; }
 /* Colonne fisse. L'anno si chiama «Anno» e non «Anno di riferimento»: il
    nome per esteso resta nell'aria-label del campo, ma in testata non entra
-   nella colonna da 120px senza allargarla a vuoto. */
-.ip-f24-lines > thead > tr > th:nth-child(1) { width: auto; }
+   nella colonna da 120px senza allargarla a vuoto.
+   Il codice ha 208px: i 200 del campo più gli 8 di stacco dalla colonna
+   successiva. L'elasticità sta nell'ultima colonna, quella delle azioni, che
+   porta il cestino al bordo destro. Prima stava nel codice: a 1440 il campo
+   restava a sinistra e anno e importi finivano a mezzo metro di distanza,
+   con un vuoto in mezzo alla tabella. */
+.ip-f24-lines > thead > tr > th:nth-child(1) { width: 208px; }
 .ip-f24-lines > thead > tr > th:nth-child(2) { width: 120px; }
 .ip-f24-lines > thead > tr > th:nth-child(3),
 .ip-f24-lines > thead > tr > th:nth-child(4) { width: 150px; }
-.ip-f24-lines > thead > tr > th:nth-child(5) { width: 40px; }
+.ip-f24-lines > thead > tr > th:nth-child(5) { width: auto; }
 
 .ip-f24-lines > tbody > tr > td {
   padding: var(--ip-space-4);
@@ -9950,6 +9955,11 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .ip-f24-lines > tbody > tr > td:first-child { padding-inline-start: 0; }
 .ip-f24-lines > thead > tr > th:last-child,
 .ip-f24-lines > tbody > tr > td:last-child { padding-inline-end: 0; }
+/* La colonna delle azioni è quella elastica: lo spazio che riceve fa da
+   distanza fra l'ultimo importo e il cestino. Senza lo stacco iniziale il
+   pulsante (37px) ci sta anche quando la tabella si stringe a 768px, dove
+   alla colonna restano 38px. */
+.ip-f24-lines > tbody > tr > td.ip-f24-line__actions { padding-inline-start: 0; }
 .ip-f24-lines > tbody > tr:last-child > td {
   padding-bottom: 0;
   border-bottom: 0;
