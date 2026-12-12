@@ -105,12 +105,9 @@
                                 <div class="ip-header-actions mt-2">
                                     <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
                                     <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
-                                    <form method="post" action="<?= site_url('f24/remove-document/' . (int) $f24_id . '/model') ?>" class="ip-inline-form">
-                                        <?= csrf_field() ?>
-                                        <button type="submit" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
-                                            <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
-                                        </button>
-                                    </form>
+                                    <button type="submit" form="f24-remove-model" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
+                                        <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
+                                    </button>
                                 </div>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -139,12 +136,9 @@
                             <div class="ip-header-actions mt-2">
                                 <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
                                 <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
-                                <form method="post" action="<?= site_url('f24/remove-document/' . (int) $f24_id . '/receipt') ?>" class="ip-inline-form">
-                                    <?= csrf_field() ?>
-                                    <button type="submit" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
-                                        <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
-                                    </button>
-                                </form>
+                                <button type="submit" form="f24-remove-receipt" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
+                                    <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
+                                </button>
                             </div>
                         <?php endif; ?>
                         <?php if (!empty($errors['f24_receipt_protocol'])): ?><span class="ip-field-error"><?= esc($errors['f24_receipt_protocol']) ?></span><?php endif; ?>
@@ -237,6 +231,19 @@
         </section>
     </div>
 </form>
+<?php /* I form di rimozione stanno fuori dal form principale: un form dentro un
+         form non è valido, e il browser lo scarta facendo finire il click sul
+         form grande. I pulsanti li richiamano con l'attributo form="...". */ ?>
+<?php if (!empty($f24_id) && $model->formValue('f24_file')): ?>
+<form method="post" action="<?= site_url('f24/remove-document/' . (int) $f24_id . '/model') ?>" id="f24-remove-model" class="ip-inline-form">
+    <?= csrf_field() ?>
+</form>
+<?php endif; ?>
+<?php if (!empty($f24_id) && $model->formValue('f24_receipt_file')): ?>
+<form method="post" action="<?= site_url('f24/remove-document/' . (int) $f24_id . '/receipt') ?>" id="f24-remove-receipt" class="ip-inline-form">
+    <?= csrf_field() ?>
+</form>
+<?php endif; ?>
 <script>
     (function () {
         // Agganciato alla sezione, che ogni navigazione parziale ricrea: niente
