@@ -224,17 +224,18 @@ final class F24ReceiptImportTest extends CIUnitTestCase
 
     /**
      * Una quietanza con righe INPS e INAIL: anche la riga INAIL arriva sulla
-     * delega creata, con la causale nuda (senza il suffisso dopo «|») e
-     * l'anno nullo quando il periodo è vuoto nella stampa. Prima la sezione
-     * INAIL non si leggeva, il saldo non tornava e la delega restava senza
-     * tributi pur avendo importo, data e protocollo letti.
+     * delega creata, con la causale completa del suffisso («801234|D») e
+     * l'anno ricavato dal suffisso dell'estremità («|41» → 2041), dato che
+     * il periodo è vuoto nella stampa. Ogni riga conserva la sua sezione.
+     * Prima la sezione INAIL non si leggeva, il saldo non tornava e la
+     * delega restava senza tributi pur avendo importo, data e protocollo letti.
      */
     public function testLeRigheInpsEInailArrivanoSullaDelegaCreata(): void
     {
         $versamento = '2041-06-16';
         $righe      = "DETTAGLIO DEI TRIBUTI\n"
                     . " INPS   5200  CF       01234567890123456  1 2041 12 2041  745,20  0,00\n"
-                    . " INAIL  54321 801234|D 0101198001234567                 254,80  0,00\n";
+                    . " INAIL  54321 801234|D 0101198001234567|41              254,80  0,00\n";
 
         $this->withRoutes([
             ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
@@ -253,8 +254,10 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertCount(2, $lines);
         $this->assertSame('CF', $lines[0]['f24_line_code']);
         $this->assertSame(2041, (int) $lines[0]['f24_line_year']);
-        $this->assertSame('801234', $lines[1]['f24_line_code'], 'La causale INAIL va salvata senza il suffisso «|D» della stampa');
-        $this->assertNull($lines[1]['f24_line_year'], 'Il periodo vuoto resta un anno nullo, come lo accetta il modulo');
+        $this->assertSame('INPS', $lines[0]['f24_line_section']);
+        $this->assertSame('801234|D', $lines[1]['f24_line_code'], 'La causale INAIL va salvata completa del suffisso, com’è nella quietanza');
+        $this->assertSame(2041, (int) $lines[1]['f24_line_year'], 'L’anno viene dal suffisso «|41» dell’estremità, il periodo è vuoto');
+        $this->assertSame('INAIL', $lines[1]['f24_line_section']);
         $this->assertSame(254.8, round((float) $lines[1]['f24_line_debit'], 2));
     }
 
@@ -736,6 +739,77 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
         $this->assertStringNotContainsString('value="1040"', $html, 'Le righe tolte non devono ricomparire dal PDF');
         $this->assertStringNotContainsString('>2 tributi letti dalla quietanza<', $html, 'La scheda non deve annunciare righe che non ha letto');
+    }
+
+    /**
+     * La scheda mostra i tributi in blocchi per sezione, come nel dettaglio
+     * della quietanza: INPS prima di INAIL, ognuno col suo titolo, e la
+     * sezione nascosta in ogni riga così il salvataggio la conserva.
+     */
+    public function testLaSchedaRaggruppaITributiPerSezione(): void
+    {
+        $f24Id = $this->delegaAperta(1000.0, date('Y-m-d'));
+
+        $this->assertTrue((new App\Models\F24LineModel())->replaceFor($f24Id, [
+            ['f24_line_code' => '801234|D', 'f24_line_year' => 2041, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INAIL', 'f24_line_order' => 1],
+            ['f24_line_code' => 'CF', 'f24_line_year' => 2041, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INPS', 'f24_line_order' => 2],
+        ]));
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertStringContainsString('data-f24-section="INAIL"', $html, 'Manca il blocco INAIL');
+        $this->assertStringContainsString('data-f24-section="INPS"', $html, 'Manca il blocco INPS');
+        $this->assertStringContainsString('value="801234|D"', $html, 'La causale INAIL completa non compare');
+        $this->assertStringContainsString('name="line_section[]" value="INAIL"', $html, 'La sezione non viaggia nascosta nella riga');
+        $this->assertLessThan(
+            strpos($html, 'data-f24-section="INAIL"'),
+            strpos($html, 'data-f24-section="INPS"'),
+            'I blocchi seguono l’ordine del dettaglio Agenzia, non quello di salvataggio'
+        );
+    }
+
+    /**
+     * Salvare il modulo con righe di sezioni diverse: sezione, causale col
+     * suffisso e anno finiscono in tabella come sono stati mostrati, e alla
+     * riapertura le righe tornano nei loro blocchi.
+     */
+    public function testIlSalvataggioConservaSezioneECausaleInail(): void
+    {
+        F24ImportazioneDiProva::$file = [];
+
+        $f24Id = $this->delegaAperta(555.55, '2041-06-16');
+
+        $this->withRoutes([
+            ['GET', 'f24/form', '\F24ImportazioneDiProva::form'],
+            ['POST', 'f24/form', '\F24ImportazioneDiProva::form'],
+        ]);
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/form/' . $f24Id, [
+            'csrf_test_name'       => $trovato[1],
+            'f24_due_date'         => date_from_mysql('2041-06-16'),
+            'f24_amount'           => '1.000,00',
+            'f24_period'           => '06/2041',
+            'line_section'         => ['INPS', 'INAIL'],
+            'line_code'            => ['CF', '801234|D'],
+            'line_year'            => ['2041', '2041'],
+            'line_debit'           => ['745,20', '254,80'],
+            'line_credit'          => ['', ''],
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il modulo con causale INAIL col suffisso deve salvarsi');
+
+        $lines = (new App\Models\F24LineModel())->forF24($f24Id);
+
+        $this->assertCount(2, $lines);
+        $this->assertSame('INPS', $lines[0]['f24_line_section']);
+        $this->assertSame('INAIL', $lines[1]['f24_line_section']);
+        $this->assertSame('801234|D', $lines[1]['f24_line_code']);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+        $this->assertStringContainsString('data-f24-section="INAIL"', $html, 'Alla riapertura la riga INAIL deve tornare nel suo blocco');
     }
 
     /**

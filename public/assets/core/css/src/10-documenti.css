@@ -1561,6 +1561,19 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* Blocchi per sezione dei tributi, come nel dettaglio della quietanza:
+   il titolo ha lo stesso taglio di quello di sezione della scheda
+   (--ip-text-md, 600, stessa spaziatura), e tra un blocco e l'altro sta
+   lo spazio tra le card, non un margine a mano. */
+.ip-f24-block + .ip-f24-block { margin-top: var(--ip-card-gap); }
+.ip-f24-block__title {
+  font-size: var(--ip-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: inherit;
+  margin: 0 0 var(--ip-space-3);
+}
+.ip-f24-lines-total-row { margin: var(--ip-space-3) 0 0; }
 /* Senza righe l'intestazione annuncia colonne che non ci sono: resta il
    pulsante, e la spiegazione sopra dice già che le righe sono facoltative. */
 .ip-f24-lines:not(:has(tbody tr)) thead { display: none; }

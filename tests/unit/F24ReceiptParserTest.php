@@ -160,9 +160,9 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $lines  = $parser->lines($text, $parser->parse($text)['amount']);
 
         $this->assertCount(3, $lines);
-        $this->assertSame(['f24_line_code' => '1040', 'f24_line_year' => 2025, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_order' => 1], $lines[0]);
+        $this->assertSame(['f24_line_code' => '1040', 'f24_line_year' => 2025, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 1], $lines[0]);
         // Un solo importo, sotto «a credito»: è il credito compensato.
-        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2024, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2024, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 2], $lines[1]);
         $this->assertSame('CF', $lines[2]['f24_line_code']);
         $this->assertSame(2025, $lines[2]['f24_line_year']);
     }
@@ -195,29 +195,29 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $lines = (new F24ReceiptParser())->lines($text, 1650.0);
 
         $this->assertCount(7, $lines);
-        $this->assertSame(['f24_line_code' => '3802', 'f24_line_year' => 2025, 'f24_line_debit' => 200.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => '3802', 'f24_line_year' => 2025, 'f24_line_debit' => 200.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'REGIONI', 'f24_line_order' => 2], $lines[1]);
         // Un solo importo, sotto «a credito»: è il credito compensato.
-        $this->assertSame(['f24_line_code' => '3805', 'f24_line_year' => 2025, 'f24_line_debit' => 0.0, 'f24_line_credit' => 50.0, 'f24_line_order' => 3], $lines[2]);
+        $this->assertSame(['f24_line_code' => '3805', 'f24_line_year' => 2025, 'f24_line_debit' => 0.0, 'f24_line_credit' => 50.0, 'f24_line_section' => 'REGIONI', 'f24_line_order' => 3], $lines[2]);
         // Casella X e numero immobili prima del tributo non sono il codice:
         // il tributo è l'ultima cifra a quattro prima dell'anno.
-        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2025, 'f24_line_debit' => 300.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 4], $lines[3]);
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2025, 'f24_line_debit' => 300.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 4], $lines[3]);
         // Con la rateazione presente il tributo è quello che la precede.
-        $this->assertSame(['f24_line_code' => '3600', 'f24_line_year' => 2025, 'f24_line_debit' => 40.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 5], $lines[4]);
-        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2024, 'f24_line_debit' => 100.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 6], $lines[5]);
+        $this->assertSame(['f24_line_code' => '3600', 'f24_line_year' => 2025, 'f24_line_debit' => 40.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 5], $lines[4]);
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2024, 'f24_line_debit' => 100.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 6], $lines[5]);
         // Codice ente numerico: è l'ente, non il tributo — sotto l'intestazione
         // IMU la riga non va letta con il tracciato dell'Erario.
-        $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 7], $lines[6]);
+        $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 7], $lines[6]);
     }
 
     /**
      * Quietanza dell'Agenzia con righe INPS e INAIL: protocollo, data e saldo
      * a caselle, dettaglio con prefisso di sezione su ogni riga. L'INAIL ha
-     * il periodo di riferimento vuoto e la causale col suffisso «|D» che la
-     * stampa attacca: nel modulo il codice tributo è da due a sei caratteri
-     * alfanumerici, quindi resta la causale nuda e l'anno è null — senza,
-     * il salvataggio della scheda rifiuterebbe la riga letta dal PDF.
-     * Senza la sezione INAIL la riga mancava, il saldo non tornava e i
-     * tributi restavano da scrivere a mano pur essendo nel documento.
+     * il periodo di riferimento vuoto: la causale si tiene completa del
+     * suffisso «|D» com'è nella stampa, e l'anno si ricava dal suffisso
+     * «|25» dell'estremità identificativa. Ogni riga dichiara la sua sezione,
+     * per mostrarle raggruppate per tipologia come nel documento. Senza la
+     * sezione INAIL la riga mancava, il saldo non tornava e i tributi
+     * restavano da scrivere a mano pur essendo nel documento.
      */
     public function testRigheInpsEInailDellaQuietanzaAgenzia(): void
     {
@@ -227,27 +227,29 @@ final class F24ReceiptParserTest extends CIUnitTestCase
               . "DETTAGLIO DEI TRIBUTI\n"
               . "          sezione           codice        causale                 estremi identificativi          periodo di riferimento        importo a debito             importo a credito\n"
               . " INPS                      5200  CF       01234567890123456          1 2025 12 2025     745,20      0,00\n"
-              . " INAIL                     54321 801234|D 0101198001234567                                                        254,80      0,00\n";
+              . " INAIL                     54321 801234|D 0101198001234567|25                                                     254,80      0,00\n";
 
         $parser = new F24ReceiptParser();
         $lines  = $parser->lines($text, $parser->parse($text)['amount']);
 
         $this->assertCount(2, $lines);
-        $this->assertSame(['f24_line_code' => 'CF', 'f24_line_year' => 2025, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_order' => 1], $lines[0]);
-        $this->assertSame(['f24_line_code' => '801234', 'f24_line_year' => null, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => 'CF', 'f24_line_year' => 2025, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INPS', 'f24_line_order' => 1], $lines[0]);
+        $this->assertSame(['f24_line_code' => '801234|D', 'f24_line_year' => 2025, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INAIL', 'f24_line_order' => 2], $lines[1]);
 
         // Il giro completo: le righe mostrate nel modulo si risalvano senza
         // errori, come le riscriverebbe chi le corregge a mano.
         $post = [
-            'line_code'   => array_column($lines, 'f24_line_code'),
-            'line_year'   => array_map(static fn ($l) => $l['f24_line_year'] === null ? '' : (string) $l['f24_line_year'], $lines),
-            'line_debit'  => ['745,20', '254,80'],
-            'line_credit' => ['', ''],
+            'line_section' => array_column($lines, 'f24_line_section'),
+            'line_code'    => array_column($lines, 'f24_line_code'),
+            'line_year'    => array_map(static fn ($l) => $l['f24_line_year'] === null ? '' : (string) $l['f24_line_year'], $lines),
+            'line_debit'   => ['745,20', '254,80'],
+            'line_credit'  => ['', ''],
         ];
         $viaModulo = F24Lines::fromPost($post, static fn (string $v): string => str_replace(',', '.', str_replace('.', '', $v)));
 
         $this->assertSame([], $viaModulo['errors'], 'La riga INAIL letta dal PDF deve superare la validazione del modulo');
         $this->assertCount(2, $viaModulo['lines']);
+        $this->assertSame('INAIL', $viaModulo['lines'][1]['f24_line_section']);
     }
 
     /**
@@ -266,6 +268,7 @@ final class F24ReceiptParserTest extends CIUnitTestCase
 
         $this->assertSame(['801234', '801235'], array_column($lines, 'f24_line_code'));
         $this->assertSame([2024, 2025], array_column($lines, 'f24_line_year'));
+        $this->assertSame(['INAIL', 'INAIL'], array_column($lines, 'f24_line_section'));
 
         $malformata = "SEZIONE INAIL\n"
                     . "54321 801234 0101198001234567 3 2024 9 2024 200,00 0,00\n"

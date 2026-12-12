@@ -166,41 +166,27 @@
             <div class="ip-doc-section__body">
                 <p class="ip-number-help ip-f24-lines-help"><?= trans('f24_lines_help', '', 'Facoltativo. Con le righe l\'importo è il loro saldo; il credito IVA 6099 si scala da solo dalla liquidazione.') ?></p>
                 <?php if (!empty($errors['f24_lines'])): ?><p class="ip-field-error" role="alert"><?= esc($errors['f24_lines']) ?></p><?php endif; ?>
-                <div class="table-responsive">
-                    <table class="table ip-f24-lines">
-                        <thead>
-                        <tr>
-                            <th scope="col"><?= trans('f24_line_code', '', 'Codice tributo') ?></th>
-                            <th scope="col"><?= trans('f24_line_year', '', 'Anno di riferimento') ?></th>
-                            <th scope="col" class="text-end"><?= trans('f24_line_debit', '', 'A debito') ?></th>
-                            <th scope="col" class="text-end"><?= trans('f24_line_credit', '', 'A credito') ?></th>
-                            <th scope="col"><span class="visually-hidden"><?= trans('actions', '', 'Azioni') ?></span></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <?php foreach ($lines ?? [] as $line): ?>
-                            <?= view('f24/partial_line', ['line' => [
-                                'code'   => (string) ($line['f24_line_code'] ?? ''),
-                                'year'   => (string) ($line['f24_line_year'] ?? ''),
-                                'debit'  => $lineAmount($line['f24_line_debit'] ?? ''),
-                                'credit' => $lineAmount($line['f24_line_credit'] ?? ''),
-                            ]]) ?>
-                        <?php endforeach; ?>
-                        </tbody>
-                        <tfoot>
-                        <tr>
-                            <td colspan="2">
-                                <button type="button" class="btn btn-secondary" data-f24-add>
-                                    <i class="fa fa-solid fa-plus" aria-hidden="true"></i> <?= trans('f24_line_add', '', 'Aggiungi tributo') ?>
-                                </button>
-                            </td>
-                            <td colspan="3" class="text-end">
-                                <span class="ip-f24-lines__total" data-f24-total aria-live="polite"></span>
-                            </td>
-                        </tr>
-                        </tfoot>
-                    </table>
+                <?php /* Blocchi per sezione, come nel dettaglio della quietanza:
+                         ogni tipologia ha il suo titolo e la sua tabella; le righe
+                         lette dal PDF finiscono nel blocco della loro sezione. */ ?>
+                <div data-f24-blocks>
+                    <?php foreach (($line_groups ?? []) as $section => $group): ?>
+                        <?= view('f24/partial_lines_block', [
+                            'section' => $section,
+                            'label'   => $group['label'],
+                            'rows'    => array_map(static fn (array $line): array => [
+                                'code'    => (string) ($line['f24_line_code'] ?? ''),
+                                'year'    => (string) ($line['f24_line_year'] ?? ''),
+                                'debit'   => $lineAmount($line['f24_line_debit'] ?? ''),
+                                'credit'  => $lineAmount($line['f24_line_credit'] ?? ''),
+                                'section' => (string) ($line['f24_line_section'] ?? $section),
+                            ], $group['lines']),
+                        ]) ?>
+                    <?php endforeach; ?>
                 </div>
+                <p class="text-end ip-f24-lines-total-row">
+                    <span class="ip-f24-lines__total" data-f24-total aria-live="polite"></span>
+                </p>
                 <?php /* Controllo del credito IVA 6099: dice quanto credito resta
                          per l'anno della delega e quanto ne hanno già preso le
                          altre. Non blocca il salvataggio — un 6099 che supera il
@@ -227,6 +213,7 @@
                     </p>
                 </div>
                 <template id="f24-line-template"><?= view('f24/partial_line', ['line' => ['code' => '', 'year' => '', 'debit' => '', 'credit' => '']]) ?></template>
+                <template id="f24-block-template"><?= view('f24/partial_lines_block', ['section' => 'ERARIO', 'label' => '', 'rows' => []]) ?></template>
             </div>
         </section>
     </div>
@@ -250,10 +237,35 @@
         // ascoltatori su document che si moltiplicherebbero a ogni visita.
         const box = document.getElementById('f24-lines');
         if (!box) { return; }
-        const body = box.querySelector('tbody');
+        const blocksEl = box.querySelector('[data-f24-blocks]');
         const amount = document.getElementById('f24_amount');
         const totalEl = box.querySelector('[data-f24-total]');
         const tpl = document.getElementById('f24-line-template');
+        const blockTpl = document.getElementById('f24-block-template');
+        const sectionOrder = <?= json_encode(\App\Services\F24Lines::SECTIONS) ?>;
+
+        // Una riga nuova nasce nel blocco della sua sezione: il campo nascosto
+        // porta la sezione, così al salvataggio la riga torna nel suo blocco.
+        const makeRow = (l, section) => {
+            const row = tpl.content.cloneNode(true).firstElementChild;
+            row.querySelector('[name="line_section[]"]').value = section;
+            row.querySelector('[name="line_code[]"]').value = l.code || '';
+            row.querySelector('[name="line_year[]"]').value = l.year ?? '';
+            row.querySelector('[name="line_debit[]"]').value = l.debit || '';
+            row.querySelector('[name="line_credit[]"]').value = l.credit || '';
+            return row;
+        };
+
+        // Un blocco resta finché ha righe; tolta l'ultima sparisce, tranne
+        // quando è l'unico: la sezione vuota deve tenere il suo pulsante.
+        const pruneBlocks = () => {
+            const blocks = blocksEl ? blocksEl.querySelectorAll('.ip-f24-block') : [];
+            if (blocks.length > 1) {
+                blocks.forEach((block) => {
+                    if (!block.querySelector('tbody tr')) { block.remove(); }
+                });
+            }
+        };
         const th = box.dataset.thousands || '.';
         const dec = box.dataset.decimal || ',';
         const curSym = box.dataset.currencySymbol || '€';
@@ -308,7 +320,7 @@
         // campo diventa di sola lettura, e il server lo ricalcola comunque.
         const refresh = () => {
             let debit = 0, credit = 0, filled = 0, bad = false, vat = 0;
-            body.querySelectorAll('tr').forEach((tr) => {
+            box.querySelectorAll('tbody tr').forEach((tr) => {
                 const d = parse(tr.querySelector('[name="line_debit[]"]').value);
                 const c = parse(tr.querySelector('[name="line_credit[]"]').value);
                 const code = tr.querySelector('[name="line_code[]"]').value.trim();
@@ -338,14 +350,18 @@
         };
 
         box.addEventListener('click', (e) => {
-            if (e.target.closest('[data-f24-add]')) {
-                body.appendChild(tpl.content.cloneNode(true));
-                body.lastElementChild.querySelector('input').focus();
+            const add = e.target.closest('[data-f24-add]');
+            if (add) {
+                const block = add.closest('.ip-f24-block');
+                const row = makeRow({}, block ? block.dataset.f24Section : 'ERARIO');
+                block.querySelector('tbody').appendChild(row);
+                row.querySelector('input[type="text"]').focus();
                 refresh();
             }
             const remove = e.target.closest('[data-f24-remove]');
             if (remove) {
                 remove.closest('tr').remove();
+                pruneBlocks();
                 refresh();
             }
         });
@@ -411,14 +427,25 @@
                         if (j.protocol && protocolInput) { protocolInput.value = j.protocol; }
 
                         if (j.lines && j.lines.length) {
-                            body.replaceChildren();
+                            // I blocchi si rifanno dalle sezioni del documento,
+                            // come nel dettaglio della quietanza: le righe del
+                            // PDF entrano nel blocco della loro tipologia.
+                            blocksEl.replaceChildren();
+                            const bySection = new Map();
                             j.lines.forEach((l) => {
-                                const row = tpl.content.cloneNode(true).firstElementChild;
-                                row.querySelector('[name="line_code[]"]').value = l.code;
-                                row.querySelector('[name="line_year[]"]').value = l.year ?? '';
-                                row.querySelector('[name="line_debit[]"]').value = l.debit;
-                                row.querySelector('[name="line_credit[]"]').value = l.credit;
-                                body.appendChild(row);
+                                const s = String(l.section || 'ERARIO').toUpperCase();
+                                if (!bySection.has(s)) { bySection.set(s, { label: l.section_label || s, lines: [] }); }
+                                bySection.get(s).lines.push(l);
+                            });
+                            const ordered = sectionOrder.filter((s) => bySection.has(s))
+                                .concat([...bySection.keys()].filter((s) => !sectionOrder.includes(s)));
+                            ordered.forEach((s) => {
+                                const group = bySection.get(s);
+                                const block = blockTpl.content.cloneNode(true).firstElementChild;
+                                block.dataset.f24Section = s;
+                                block.querySelector('.ip-f24-block__title').textContent = group.label;
+                                group.lines.forEach((l) => block.querySelector('tbody').appendChild(makeRow(l, s)));
+                                blocksEl.appendChild(block);
                             });
                             // Stesso giro di chi scrive a mano: il saldo delle
                             // righe riscrive l'importo e lo chiude in sola lettura.

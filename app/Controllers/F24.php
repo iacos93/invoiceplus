@@ -291,6 +291,7 @@ class F24 extends BaseController
             'f24_id'             => $id,
             'errors'             => $errors,
             'lines'              => $lines,
+            'line_groups'        => self::groupLinesBySection($lines),
             'receipt_note'       => $receiptNote,
             'receipt_note_error' => $receiptNoteError,
             'model'              => $this->model,
@@ -301,6 +302,57 @@ class F24 extends BaseController
             // prima di salvare; non blocca il salvataggio.
             'vat_credit'    => F24VatCredit::forDelega($id, (string) $this->model->formValue('f24_due_date'), $lines),
         ];
+    }
+
+    /**
+     * Le righe raggruppate per sezione, nell'ordine del dettaglio Agenzia:
+     * il modulo le mostra in blocchi separati per tipologia, come la
+     * quietanza. Una sezione assente o non riconosciuta finisce nel blocco
+     * Erario, che è quello di default delle righe scritte a mano. Senza
+     * righe resta il blocco Erario vuoto, col suo «Aggiungi tributo».
+     *
+     * @param list<array<string, mixed>> $lines
+     *
+     * @return array<string, array{label: string, lines: list<array<string, mixed>>}>
+     */
+    private static function groupLinesBySection(array $lines): array
+    {
+        $groups = [];
+
+        foreach ($lines as $line) {
+            $section = strtoupper((string) ($line['f24_line_section'] ?? ''));
+
+            if (!in_array($section, F24Lines::SECTIONS, true)) {
+                $section = 'ERARIO';
+            }
+
+            $groups[$section][] = $line;
+        }
+
+        $ordered = [];
+
+        foreach (F24Lines::SECTIONS as $section) {
+            if (isset($groups[$section])) {
+                $ordered[$section] = ['label' => self::sectionLabel($section), 'lines' => $groups[$section]];
+            }
+        }
+
+        return $ordered ?: ['ERARIO' => ['label' => self::sectionLabel('ERARIO'), 'lines' => []]];
+    }
+
+    /** L'etichetta di una sezione del dettaglio tributi, come la stampa l'Agenzia. */
+    private static function sectionLabel(string $section): string
+    {
+        $fallback = match ($section) {
+            'INPS'     => 'INPS',
+            'INAIL'    => 'INAIL',
+            'REGIONI'  => 'Regioni',
+            'IMU'      => 'IMU e altri tributi locali',
+            'ALTRI'    => 'Altri enti',
+            default    => 'Erario',
+        };
+
+        return trans('f24_section_' . strtolower($section), '', $fallback);
     }
 
     /**
@@ -520,10 +572,11 @@ class F24 extends BaseController
 
         foreach (array_values((array) ($post['line_code'] ?? [])) as $i => $code) {
             $rows[] = [
-                'f24_line_code'   => (string) $code,
-                'f24_line_year'   => (string) (array_values((array) ($post['line_year'] ?? []))[$i] ?? ''),
-                'f24_line_debit'  => (string) (array_values((array) ($post['line_debit'] ?? []))[$i] ?? ''),
-                'f24_line_credit' => (string) (array_values((array) ($post['line_credit'] ?? []))[$i] ?? ''),
+                'f24_line_code'    => (string) $code,
+                'f24_line_year'    => (string) (array_values((array) ($post['line_year'] ?? []))[$i] ?? ''),
+                'f24_line_debit'   => (string) (array_values((array) ($post['line_debit'] ?? []))[$i] ?? ''),
+                'f24_line_credit'  => (string) (array_values((array) ($post['line_credit'] ?? []))[$i] ?? ''),
+                'f24_line_section' => (string) (array_values((array) ($post['line_section'] ?? []))[$i] ?? ''),
             ];
         }
 
@@ -674,10 +727,12 @@ class F24 extends BaseController
             'date_display' => $letta['date'] !== null ? date_from_mysql($letta['date']) : null,
             'protocol'     => $letta['protocol'],
             'lines'        => array_map(static fn (array $l): array => [
-                'code'   => $l['f24_line_code'],
-                'year'   => $l['f24_line_year'],
-                'debit'  => $money((float) $l['f24_line_debit']),
-                'credit' => $money((float) $l['f24_line_credit']),
+                'code'          => $l['f24_line_code'],
+                'year'          => $l['f24_line_year'],
+                'debit'         => $money((float) $l['f24_line_debit']),
+                'credit'        => $money((float) $l['f24_line_credit']),
+                'section'       => $l['f24_line_section'],
+                'section_label' => self::sectionLabel($l['f24_line_section']),
             ], $letta['lines']),
             'error'        => $error,
             'warning'      => $warning,

@@ -28,7 +28,7 @@ final class F24LinesTest extends TestCase
 
         $this->assertSame([], $r['errors']);
         $this->assertCount(2, $r['lines']);
-        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0.0, 'f24_line_credit' => 200.1, 'f24_line_order' => 2], $r['lines'][1]);
+        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0.0, 'f24_line_credit' => 200.1, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 2], $r['lines'][1]);
         $this->assertSame(1000.0, F24Lines::balance($r['lines']));
     }
 
@@ -44,6 +44,26 @@ final class F24LinesTest extends TestCase
         $this->assertCount(4, $r['errors']);
         $this->assertStringContainsString('Riga 1', $r['errors'][0]);
         $this->assertStringContainsString('Riga 4: manca', $r['errors'][3]);
+    }
+
+    /**
+     * La sezione arriva col blocco in cui la riga sta: causale INAIL col
+     * suffisso dopo «|» che la validazione accetta, sezione fuori elenco
+     * che ricade sull'Erario invece di inventare una tipologia.
+     */
+    public function testSezioniECodiceInailColSuffisso(): void
+    {
+        $r = $this->parse([
+            'line_section' => ['INPS', 'INAIL', 'BOH'],
+            'line_code'    => ['CF', '801234|D', '1040'],
+            'line_year'    => ['2041', '2041', '2041'],
+            'line_debit'   => ['700,00', '200,00', '100,00'],
+            'line_credit'  => ['', '', ''],
+        ]);
+
+        $this->assertSame([], $r['errors']);
+        $this->assertSame(['INPS', 'INAIL', 'ERARIO'], array_column($r['lines'], 'f24_line_section'));
+        $this->assertSame('801234|D', $r['lines'][1]['f24_line_code']);
     }
 
     public function testICreditiNonSuperanoIDebiti(): void

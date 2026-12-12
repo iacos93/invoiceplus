@@ -5,17 +5,23 @@
  *
  * Le righe non hanno id fissi (si aggiungono e tolgono), quindi i campi non
  * possono avere un <label for>: ognuno porta il proprio nome con aria-label,
- * e le intestazioni della tabella lo mostrano a chi vede.
+ * e le intestazioni della tabella lo mostrano a chi vede. La sezione viaggia
+ * nascosta: la decide il blocco in cui la riga sta, come nel dettaglio
+ * dell'Agenzia, e al salvataggio torna col suo valore.
  *
- * @var array{code: string, year: string, debit: string, credit: string} $line
+ * @var array{code: string, year: string, debit: string, credit: string, section?: string} $line
  */
 ?>
 <?php /* Sotto i 576px la tabella si legge come una scheda per riga: le
          intestazioni spariscono e ogni casella porta la propria in data-label,
          così i quattro campi restano identificabili anche stretti. */ ?>
 <tr>
+    <?php /* Il tetto è 10 e non 6: le causali INAIL portano il suffisso dopo
+             «|» («902026|P»), e troncarle qui le riscriverebbe al primo
+             salvataggio del modulo. */ ?>
     <td data-label="<?= esc(trans('f24_line_code', '', 'Codice tributo'), 'attr') ?>">
-        <input type="text" name="line_code[]" class="form-control form-control-sm" maxlength="6" autocomplete="off"
+        <input type="hidden" name="line_section[]" value="<?= esc(strtoupper((string) ($line['section'] ?? 'ERARIO')), 'attr') ?>">
+        <input type="text" name="line_code[]" class="form-control form-control-sm" maxlength="10" autocomplete="off"
                aria-label="<?= esc(trans('f24_line_code', '', 'Codice tributo'), 'attr') ?>" value="<?= esc($line['code']) ?>"></td>
     <td data-label="<?= esc(trans('f24_line_year', '', 'Anno di riferimento'), 'attr') ?>">
         <input type="text" name="line_year[]" class="form-control form-control-sm" inputmode="numeric" maxlength="4"

@@ -15,18 +15,22 @@ final class F24Lines
     /** Credito IVA annuale: in colonna «a credito» è il credito compensato in F24. */
     public const VAT_ANNUAL_CREDIT = '6099';
 
+    /** Le sezioni del dettaglio tributi, nell'ordine in cui il modulo le mostra. */
+    public const SECTIONS = ['ERARIO', 'INPS', 'INAIL', 'REGIONI', 'IMU', 'ALTRI'];
+
     /**
      * @param array<string, mixed>              $post  il POST del modulo
      * @param callable(string): (float|string) $money converte un importo scritto all'italiana
      *
-     * @return array{lines: list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_order: int}>, errors: list<string>}
+     * @return array{lines: list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_order: int}>, errors: list<string>}
      */
     public static function fromPost(array $post, callable $money): array
     {
-        $codes   = array_values((array) ($post['line_code'] ?? []));
-        $years   = array_values((array) ($post['line_year'] ?? []));
-        $debits  = array_values((array) ($post['line_debit'] ?? []));
-        $credits = array_values((array) ($post['line_credit'] ?? []));
+        $codes    = array_values((array) ($post['line_code'] ?? []));
+        $years    = array_values((array) ($post['line_year'] ?? []));
+        $debits   = array_values((array) ($post['line_debit'] ?? []));
+        $credits  = array_values((array) ($post['line_credit'] ?? []));
+        $sections = array_values((array) ($post['line_section'] ?? []));
 
         $lines  = [];
         $errors = [];
@@ -41,8 +45,17 @@ final class F24Lines
                 continue;
             }
 
+            // La sezione viaggia nascosta in ogni riga, col valore del blocco
+            // in cui sta: un valore fuori elenco ricade sull'Erario, che è il
+            // blocco delle righe scritte senza scegliere tipologia.
+            $section = strtoupper(trim((string) ($sections[$i] ?? '')));
+
+            if (!in_array($section, self::SECTIONS, true)) {
+                $section = 'ERARIO';
+            }
+
             $n = count($lines) + count($errors) + 1;
-            $line = self::line($n, $code, $year, $debit, $credit, $money);
+            $line = self::line($n, $code, $year, $debit, $credit, $section, $money);
 
             if (is_string($line)) {
                 $errors[] = $line;
@@ -65,17 +78,18 @@ final class F24Lines
      *
      * Il codice è quello del modello: quattro caratteri per l'Erario, le
      * causali INPS e regionali sono più corte o con lettere, quindi si
-     * accettano da 2 a 6 caratteri alfanumerici. Una riga senza importi non
-     * dice niente e si rifiuta invece di salvarla a zero.
+     * accettano da 2 a 6 caratteri alfanumerici, più l'eventuale suffisso
+     * dopo «|» delle causali INAIL («902026|P» nella quietanza). Una riga
+     * senza importi non dice niente e si rifiuta invece di salvarla a zero.
      *
      * @param callable(string): (float|string) $money
      *
-     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float}|string
+     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string}|string
      */
-    private static function line(int $n, string $code, string $year, string $debit, string $credit, callable $money): array|string
+    private static function line(int $n, string $code, string $year, string $debit, string $credit, string $section, callable $money): array|string
     {
-        if (!preg_match('/^[A-Z0-9]{2,6}$/', $code)) {
-            return sprintf('Riga %d: il codice tributo deve avere da 2 a 6 lettere o cifre.', $n);
+        if (!preg_match('/^[A-Z0-9]{2,6}(?:\|[A-Z0-9]{1,3})?$/', $code)) {
+            return sprintf('Riga %d: il codice tributo deve avere da 2 a 6 lettere o cifre, più l\'eventuale suffisso dopo «|».', $n);
         }
 
         if ($year !== '' && !preg_match('/^(19|20)\d{2}$/', $year)) {
@@ -94,10 +108,11 @@ final class F24Lines
         }
 
         return [
-            'f24_line_code'   => $code,
-            'f24_line_year'   => $year === '' ? null : (int) $year,
-            'f24_line_debit'  => round((float) $d, 2),
-            'f24_line_credit' => round((float) $c, 2),
+            'f24_line_code'    => $code,
+            'f24_line_year'    => $year === '' ? null : (int) $year,
+            'f24_line_debit'   => round((float) $d, 2),
+            'f24_line_credit'  => round((float) $c, 2),
+            'f24_line_section' => $section,
         ];
     }
 

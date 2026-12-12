@@ -159,7 +159,8 @@ class F24ReceiptParser
      * Si leggono le righe delle sezioni Erario (codice, rateazione facoltativa,
      * anno), INPS (sede, causale, matricola, periodo: l'anno è quello di fine
      * periodo), INAIL (sede, causale, matricola, periodo facoltativo: l'anno
-     * è quello di fine periodo, o null quando la stampa lo lascia vuoto),
+     * è quello di fine periodo, o l'abbreviato nel suffisso della matricola
+     * quando il periodo è vuoto nella stampa),
      * Regioni (codice regione, codice tributo, rateazione
      * facoltativa, anno) e IMU (codice ente/comune, caselle e numero immobili
      * facoltativi, codice tributo, rateazione solo se presente, anno), con
@@ -176,7 +177,7 @@ class F24ReceiptParser
      *
      * @param string $text testo di pdftotext -layout, con le righe a capo
      *
-     * @return list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_order: int}>
+     * @return list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_order: int}>
      */
     public function lines(string $text, ?float $saldo): array
     {
@@ -238,7 +239,7 @@ class F24ReceiptParser
      *
      * @param array{debit: ?int, credit: ?int} $columns
      *
-     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float}|null
+     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string}|null
      */
     private static function taxLine(string $raw, array $columns, ?string $section): ?array
     {
@@ -273,7 +274,17 @@ class F24ReceiptParser
             return null;
         }
 
-        return ['f24_line_code' => $code, 'f24_line_year' => $year, 'f24_line_debit' => $debit, 'f24_line_credit' => $credit];
+        // La sezione è quella dello stato corrente: intestazione o prefisso
+        // della riga, e fuori da entrambi vale l'Erario come le righe senza
+        // prefisso. Serve a chi mostra le righe raggruppate per tipologia,
+        // come nel dettaglio della quietanza: senza, «CF» non dice INPS.
+        return [
+            'f24_line_code'    => $code,
+            'f24_line_year'    => $year,
+            'f24_line_debit'   => $debit,
+            'f24_line_credit'  => $credit,
+            'f24_line_section' => strtoupper($section ?? 'erario'),
+        ];
     }
 
     /**
@@ -404,12 +415,12 @@ class F24ReceiptParser
      * La riga ha un prefisso («INAIL …») oppure sta sotto la sua intestazione:
      * sede (quattro o cinque cifre), causale, matricola o codice ditta e
      * periodo di riferimento facoltativo — nella quietanza dell'Agenzia quel
-     * periodo è spesso vuoto, e allora l'anno è null come lo accetta il
-     * modulo. La stampa dell'Agenzia attacca un suffisso alla causale dopo
-     * una «|» («902026|P»): nel modulo il codice è da due a sei caratteri
-     * alfanumerici, quindi si tiene la causale nuda, prima della barra.
-     * Senza, la riga letta dal PDF verrebbe rifiutata al salvataggio della
-     * scheda, dove quelle righe diventano campi riscrivibili.
+     * periodo è spesso vuoto. La causale si tiene completa del suffisso dopo
+     * «|» («902026|P»): è com'è nella stampa, e il modulo accetta il suffisso
+     * per queste causali. Quando il periodo manca, l'anno è quello abbreviato
+     * nel suffisso dell'estremità identificativa («19259222|26» → 2026):
+     * senza, la riga resterebbe con l'anno vuoto pur dicendolo il documento.
+     * Se mancano entrambi, l'anno è null come lo accetta il modulo.
      *
      * @return array{0: string, 1: ?int}|null
      */
@@ -425,9 +436,9 @@ class F24ReceiptParser
             return null;
         }
 
-        $causale = strtoupper(preg_replace('/\|.*$/', '', $tokens[1]) ?? $tokens[1]);
+        $causale = strtoupper($tokens[1]);
 
-        if (!preg_match('/^[A-Z0-9]{2,6}$/', $causale)) {
+        if (!preg_match('/^[A-Z0-9]{2,6}(?:\|[A-Z0-9]{1,3})?$/', $causale)) {
             return null;
         }
 
@@ -445,6 +456,10 @@ class F24ReceiptParser
             $year = (int) $periodo[3];
         } elseif ($periodo !== []) {
             return null;
+        }
+
+        if ($year === null && preg_match('/\|(\d{2})$/', $tokens[2], $suffisso)) {
+            $year = 2000 + (int) $suffisso[1];
         }
 
         return [$causale, $year];
