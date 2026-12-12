@@ -403,13 +403,14 @@
         window.dispatchEvent(new Event('resize'));
     }
 
-    // I due form della sidebar (azienda e anno) hanno un campo "back" per
-    // tornare alla pagina da cui si è cambiato contesto. Sono fuori da
-    // #main-content, quindi il server non li ridisegna: senza questo, dopo una
-    // navigazione parziale il "back" punterebbe ancora alla pagina precedente.
-    function syncSidebarContext(url) {
+    // I form del contesto (anno in topbar, azienda in sidebar) hanno un campo
+    // "back" per tornare alla pagina da cui si è cambiato contesto. Sono fuori
+    // da #main-content, quindi il server non li ridisegna: senza questo, dopo
+    // una navigazione parziale il "back" punterebbe ancora alla pagina
+    // precedente, e il cambio d'anno riporterebbe lì invece di restare dove si è.
+    function syncContextBack(url) {
         Array.prototype.forEach.call(
-            document.querySelectorAll('#ip-sidebar input[name="back"]'),
+            document.querySelectorAll('.ip-topbar input[name="back"], #ip-sidebar input[name="back"]'),
             function (input) {
                 input.value = url;
             }
@@ -619,7 +620,7 @@
             }
         }
 
-        syncSidebarContext(window.location.href);
+        syncContextBack(window.location.href);
         lastUrl = window.location.href;
         setBusy(false);
 
@@ -869,7 +870,7 @@
         // il "back" dei form di contesto deve seguirla.
         window.addEventListener('hashchange', function () {
             lastUrl = window.location.href;
-            syncSidebarContext(window.location.href);
+            syncContextBack(window.location.href);
         });
 
         document.addEventListener('click', function (event) {

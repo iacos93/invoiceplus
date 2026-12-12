@@ -31,3 +31,28 @@ test('premendo una voce del menu anno non appare il blu di Bootstrap', async ({ 
     expect(sfondoPremuta).not.toBe('rgb(13, 110, 253)');
     expect(sfondoPremuta).toBe(sfondoAttiva);
 });
+
+/**
+ * La topbar non viene ridisegnata da una navigazione parziale: il campo
+ * "back" del menu anno deve seguire l'indirizzo nuovo. Altrimenti cambiare
+ * anno riporta alla pagina da cui si era arrivati — quella del documento
+ * caricato per intero — invece di restare dove si è.
+ */
+test('cambiando anno dopo una navigazione parziale si resta sulla pagina', async ({ page }) => {
+    await login(page);
+
+    // Dalla Bacheca alla lista Fatture: il link del menu la apre senza
+    // ricaricare il documento, quindi la topbar resta quella di prima.
+    await page.click('#ip-sidebar .ip-nav-link[href$="/invoices"]');
+    await expect(page).toHaveURL(/\/invoices\/status\/all(\?.*)?$/);
+    const prima = new URL(page.url());
+
+    // Di partenza l'anno è «Tutti gli anni»: si sceglie quello in corso.
+    await page.locator('.ip-topbar-pair .ip-context__toggle').click();
+    const anno = page.locator('.ip-topbar-pair .ip-context__menu button[name="year"]:not([value="0"])').first();
+    const annoScelto = (await anno.innerText()).trim();
+    await anno.click();
+
+    await page.waitForURL((url) => url.pathname === prima.pathname && url.search === prima.search);
+    await expect(page.locator('.ip-topbar-pair .ip-context__year')).toHaveText(annoScelto);
+});
