@@ -100,6 +100,39 @@ class F24 extends BaseController
             // cifra scritta a parte che potrebbe non tornare.
             $parsed = F24Lines::fromPost($post, static fn (string $v): string => (string) standardize_amount($v));
 
+            // Quietanza caricata a mano: è la strada per quelle che
+            // l'importazione non ha saputo abbinare.
+            $receipt = $this->formReceiptFile();
+
+            // La quietanza appena caricata dice lei tributi, importo, data e
+            // protocollo: si legge qui, prima della validazione, così il
+            // modulo si può salvare partendo dal solo PDF — è il documento,
+            // non una trascrizione. Si riempie solo ciò che il modulo non
+            // ha: le righe scritte a mano vincono su quelle lette, e quelle
+            // lette ci sono solo se il saldo torna al centesimo (lo
+            // garantisce F24ReceiptParser::lines()). La lettura dal vivo
+            // mentre si sceglie il file sta in parseReceipt(); questo è il
+            // ripiego per chi salva senza averla vista comparire.
+            if ($parsed['lines'] === [] && $parsed['errors'] === [] && $receipt instanceof UploadedFile) {
+                $letta = $this->readReceipt($receipt);
+
+                if ($letta !== null) {
+                    if ($letta['lines'] !== []) {
+                        $parsed['lines'] = $letta['lines'];
+                    } elseif (($post['f24_amount'] ?? '') === '' && $letta['amount'] !== null) {
+                        $post['f24_amount'] = number_format($letta['amount'], 2, '.', '');
+                    }
+
+                    if (empty($post['f24_paid_date']) && $letta['date'] !== null) {
+                        $post['f24_paid_date'] = $letta['date'];
+                    }
+
+                    if (empty($post['f24_receipt_protocol']) && $letta['protocol'] !== null) {
+                        $post['f24_receipt_protocol'] = $letta['protocol'];
+                    }
+                }
+            }
+
             if ($parsed['lines'] !== []) {
                 $post['f24_amount'] = number_format(F24Lines::balance($parsed['lines']), 2, '.', '');
             }
@@ -117,10 +150,6 @@ class F24 extends BaseController
                 // è quello degli allegati; un PDF resta comunque vincolato al
                 // MIME application/pdf.
                 $file = $request->getFile('f24_file');
-
-                // Quietanza caricata a mano: è la strada per quelle che
-                // l'importazione non ha saputo abbinare.
-                $receipt = $request->getFile('f24_receipt_file');
 
                 $uploadErrors = [];
 
@@ -392,6 +421,104 @@ class F24 extends BaseController
     }
 
     /**
+     * Lettura dal vivo della quietanza scelta nel modulo della delega:
+     * tributi con i loro importi, totale, data di versamento e protocollo,
+     * così i campi si compilano prima del salvataggio e si possono correggere.
+     *
+     * Non scrive niente e non conserva il file: è una POST ausiliaria da un
+     * form aperto, come l'anteprima delle email — il token CSRF si verifica
+     * ma non ruota (vedi CsrfFilter::senzaRinnovo()), altrimenti il salvataggio
+     * subito dopo troverebbe il token del modulo già scaduto.
+     */
+    public function parseReceipt()
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $file = $this->receiptUpload();
+
+        if (!$file instanceof UploadedFile || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return $this->response->setStatusCode(422)
+                ->setJSON(['error' => 'Nessuna quietanza da leggere.']);
+        }
+
+        $reason = UploadGuard::checkUploadedFile($file, UploadGuard::KIND_PDF);
+
+        if ($reason !== null) {
+            return $this->response->setStatusCode(422)
+                ->setJSON(['error' => 'Quietanza non valida: ' . $reason]);
+        }
+
+        $letta = $this->readReceipt($file);
+
+        if ($letta === null) {
+            return $this->response->setStatusCode(422)
+                ->setJSON(['error' => 'Quietanza non valida.']);
+        }
+
+        // Gli importi tornano già formattati come li vuole il modulo: le
+        // caselle dei tributi sono quelle scritte a mano, con separatori
+        // di migliaia e decimali delle impostazioni.
+        $money = static fn (float $v): string => $v > 0 ? (string) format_amount($v) : '';
+
+        return $this->response->setJSON([
+            'amount'       => $letta['amount'],
+            'date'         => $letta['date'],
+            'date_display' => $letta['date'] !== null ? date_from_mysql($letta['date']) : null,
+            'protocol'     => $letta['protocol'],
+            'lines'        => array_map(static fn (array $l): array => [
+                'code'   => $l['f24_line_code'],
+                'year'   => $l['f24_line_year'],
+                'debit'  => $money((float) $l['f24_line_debit']),
+                'credit' => $money((float) $l['f24_line_credit']),
+            ], $letta['lines']),
+            'error'        => $letta['missing'] !== null ? $this->receiptUnreadableReason($letta['missing']) : null,
+        ]);
+    }
+
+    /**
+     * I dati letti da una quietanza PDF: totale, versamento, protocollo e
+     * righe dei tributi. Null se il file non è un PDF leggibile come tale —
+     * una scansione allegata al modulo resta un documento da leggere a mano,
+     * e chi chiama compila da sé.
+     *
+     * @return array{amount: ?float, date: ?string, protocol: ?string, lines: list<array<string, mixed>>, missing: ?string}|null
+     */
+    private function readReceipt(UploadedFile $file): ?array
+    {
+        if (UploadGuard::checkUploadedFile($file, UploadGuard::KIND_PDF) !== null) {
+            return null;
+        }
+
+        $lettura = F24ReceiptParser::read($file->getTempName());
+        $parser  = new F24ReceiptParser();
+        $data    = $parser->parse($lettura['text']);
+
+        return [
+            'amount'   => $data['amount'],
+            'date'     => $data['date'],
+            'protocol' => $data['protocol'],
+            'lines'    => $parser->lines($lettura['text'], $data['amount']),
+            'missing'  => $lettura['missing'],
+        ];
+    }
+
+    /**
+     * Perché il testo della quietanza manca, detto come va detto a chi legge:
+     * senza pdftotext si installa poppler, con una scansione si legge il file
+     * a mano. Sono due cose da fare diverse, e un messaggio solo le confonderebbe.
+     */
+    private function receiptUnreadableReason(?string $missing): string
+    {
+        return match ($missing) {
+            F24ReceiptParser::MISSING_TOOL => 'Testo non estratto dal PDF: pdftotext (poppler) non è installato sul server',
+            F24ReceiptParser::MISSING_TEXT => 'Il PDF non contiene testo (scansione o immagine): importo e data vanno letti dal file',
+            default                         => 'Importo o data del versamento non riconosciuti nel testo del PDF',
+        };
+    }
+
+    /**
      * Importazione quietanze: si caricano uno o più PDF e ciascuno viene
      * letto, abbinato all'F24 aperto con lo stesso importo e registrato come
      * pagamento (data di versamento, protocollo, file allegato).
@@ -447,11 +574,7 @@ class F24 extends BaseController
             // Illeggibile non vuol dire inutile: il PDF è la quietanza, e si
             // conserva per abbinarla guardandola.
             if ($data['amount'] === null || $data['date'] === null) {
-                $motivo = match ($lettura['missing']) {
-                    F24ReceiptParser::MISSING_TOOL => 'Testo non estratto dal PDF: pdftotext (poppler) non è installato sul server',
-                    F24ReceiptParser::MISSING_TEXT => 'Il PDF non contiene testo (scansione o immagine): importo e data vanno letti dal file',
-                    default                         => 'Importo o data del versamento non riconosciuti nel testo del PDF',
-                };
+                $motivo = $this->receiptUnreadableReason($lettura['missing']);
 
                 $results[] = $this->keepPending($row, $file, $data, [], $motivo);
                 continue;
@@ -865,6 +988,25 @@ class F24 extends BaseController
     protected function receiptFiles(): array
     {
         return service('request')->getFileMultiple('receipts') ?? [];
+    }
+
+    /**
+     * La quietanza allegata al modulo della delega.
+     *
+     * Stesso motivo di receiptFiles(): in CLI un upload HTTP non si può
+     * simulare, e la lettura al salvataggio si prova solo se il file si può
+     * sostituire. mixed e non UploadedFile per la stessa ragione: il
+     * controllo instanceof nel chiamante resta la protezione vera.
+     */
+    protected function formReceiptFile(): mixed
+    {
+        return service('request')->getFile('f24_receipt_file');
+    }
+
+    /** La quietanza mandata alla lettura dal vivo (parseReceipt()). */
+    protected function receiptUpload(): mixed
+    {
+        return service('request')->getFile('receipt');
     }
 
     /**

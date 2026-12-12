@@ -368,6 +368,133 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * La lettura dal vivo della quietanza scelta nel modulo: totale, data,
+     * protocollo e righe dei tributi con i loro importi, già formattati come
+     * li vuole il modulo. È la stessa lettura dell'importazione, senza
+     * scrivere niente.
+     */
+    public function testLaQuietanzaSceltaNelModuloVieneLettaPerCompilareICampi(): void
+    {
+        $versamento = '2041-06-16';
+        $protocollo = '41061612345678901-000010';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.250,50              0,00\n"
+                    . "ERARIO   6099    2040             0,00            250,50\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/parse_receipt', '\F24ImportazioneDiProva::parseReceipt'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf(1000.0, $versamento, $protocollo, $righe)),
+        ];
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/parse_receipt', [
+            'csrf_test_name' => $this->token(),
+        ]);
+
+        $this->assertSame(200, $risposta->response()->getStatusCode(), 'La lettura della quietanza deve rispondere');
+        $dati = json_decode((string) $risposta->response()->getBody(), true);
+
+        $this->assertEqualsWithDelta(1000.0, (float) ($dati['amount'] ?? 0), 0.005, 'Il totale letto non è quello della quietanza');
+        $this->assertSame($versamento, $dati['date'] ?? null, 'La data di versamento letta non torna');
+        $this->assertSame(date_from_mysql($versamento), $dati['date_display'] ?? null, 'La data nel formato del modulo non torna');
+        $this->assertSame($protocollo, $dati['protocol'] ?? null, 'Il protocollo letto non torna');
+        $this->assertCount(2, $dati['lines'] ?? [], 'I tributi letti non sono due');
+
+        $this->assertSame('1040', $dati['lines'][0]['code']);
+        $this->assertSame(2041, (int) $dati['lines'][0]['year']);
+        $this->assertSame('1.250,50', $dati['lines'][0]['debit'], 'L\'importo a debito non è formattato per il modulo');
+        $this->assertSame('', $dati['lines'][0]['credit'], 'Il credito zero deve restare vuoto, come nelle righe scritte a mano');
+        $this->assertSame('6099', $dati['lines'][1]['code']);
+        $this->assertSame('250,50', $dati['lines'][1]['credit']);
+    }
+
+    /** Un file che non è un PDF non viene letto: errore detto, nessun campo compilato. */
+    public function testLaLetturaRifiutaUnFileCheNonÈUnPdf(): void
+    {
+        $percorso = tempnam(sys_get_temp_dir(), 'quietanza');
+        $this->assertNotFalse($percorso, 'Non riesco a creare il file temporaneo');
+        file_put_contents($percorso, 'questo non è un PDF');
+        $this->daCancellare[] = $percorso;
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/parse_receipt', '\F24ImportazioneDiProva::parseReceipt'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            new QuietanzaDiProva($percorso, 'quietanza.txt', 'text/plain', (int) filesize($percorso), UPLOAD_ERR_OK),
+        ];
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/parse_receipt', [
+            'csrf_test_name' => $this->token(),
+        ]);
+
+        $this->assertSame(422, $risposta->response()->getStatusCode(), 'Un file non PDF deve essere rifiutato');
+        $this->assertStringContainsString('Quietanza non valida', (string) $risposta->response()->getBody());
+    }
+
+    /**
+     * Salvare il modulo con la quietanza appena caricata e i campi vuoti:
+     * tributi, importo, data e protocollo arrivano dal documento, senza
+     * trascriverli. È il ripiego per chi salva senza la lettura dal vivo.
+     */
+    public function testIlModuloSiSalvaConTributiImportoDataEProtocolloLettiDallaQuietanza(): void
+    {
+        $versamento = '2041-06-16';
+        $protocollo = '41061612345678901-000011';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.250,50              0,00\n"
+                    . "ERARIO   6099    2040             0,00            250,50\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/form', '\F24ImportazioneDiProva::form'],
+            ['POST', 'f24/form', '\F24ImportazioneDiProva::form'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf(1000.0, $versamento, $protocollo, $righe)),
+        ];
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+        $this->assertNotSame('', $trovato[1] ?? '', 'Nessun token CSRF nel modulo F24');
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/form', [
+            'csrf_test_name'       => $trovato[1],
+            'f24_due_date'         => date_from_mysql('2041-06-16'),
+            'f24_amount'           => '',
+            'f24_paid_date'        => '',
+            'f24_receipt_protocol' => '',
+            'f24_period'           => '06/2041',
+            'f24_note'             => 'Collaudo lettura quietanza nel modulo',
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il modulo con la quietanza letta deve salvarsi, non riaprirsi con errori');
+
+        $riga = $this->testDb->query(
+            'SELECT f24_id, f24_amount, f24_paid_date, f24_receipt_file, f24_receipt_protocol FROM ip_f24 WHERE f24_receipt_protocol = ?',
+            [$protocollo]
+        )->getRowArray();
+
+        $this->assertNotNull($riga, 'La delega non è stata salvata');
+        $this->assertSame(1000.0, round((float) $riga['f24_amount'], 2), 'L\'importo non è il saldo dei tributi letti');
+        $this->assertSame($versamento, substr((string) $riga['f24_paid_date'], 0, 10), 'La data di versamento non è quella della quietanza');
+        $this->assertNotSame('', (string) $riga['f24_receipt_file'], 'La quietanza letta non è stata allegata');
+        $this->assertFileExists(WRITEPATH . 'uploads/f24/' . $riga['f24_receipt_file'], 'Il file della quietanza non c\'è');
+
+        $lines = (new App\Models\F24LineModel())->forF24((int) $riga['f24_id']);
+        $this->assertCount(2, $lines, 'I tributi letti dalla quietanza non sono stati salvati');
+        $this->assertSame('1040', $lines[0]['f24_line_code']);
+        $this->assertSame(2041, (int) $lines[0]['f24_line_year']);
+        $this->assertSame(1250.5, round((float) $lines[0]['f24_line_debit'], 2));
+        $this->assertSame('6099', $lines[1]['f24_line_code']);
+        $this->assertSame(250.5, round((float) $lines[1]['f24_line_credit'], 2));
+    }
+
+    /**
      * Una quietanza rifiutata non ferma quelle caricate con lei: quella buona
      * si scrive, quella rifiutata resta senza protocollo e senza allegato con
      * il motivo in pagina, e il suo file viene cancellato.
@@ -904,6 +1031,16 @@ class F24ImportazioneDiProva extends F24
     protected function receiptFiles(): array
     {
         return self::$file;
+    }
+
+    protected function receiptUpload(): mixed
+    {
+        return self::$file[0] ?? null;
+    }
+
+    protected function formReceiptFile(): mixed
+    {
+        return self::$file[0] ?? null;
     }
 }
 

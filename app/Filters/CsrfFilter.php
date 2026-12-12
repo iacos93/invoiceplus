@@ -50,15 +50,16 @@ class CsrfFilter implements FilterInterface
     }
 
     /**
-     * L'anteprima di un modello email non fa ruotare il token.
+     * Le POST ausiliarie da un form aperto non fanno ruotare il token:
+     * l'anteprima di un modello email e la lettura della quietanza nel
+     * modulo F24.
      *
-     * Il pulsante «Anteprima» manda il form in una scheda nuova, mentre la
-     * pagina del form resta aperta con il suo token: se la POST lo rinnovasse,
-     * il secondo clic — quello di chi corregge il testo e riapre l'anteprima —
-     * verrebbe respinto, e il rimando qui sopra finirebbe su un indirizzo che
-     * risponde solo in POST, cioè su un 404 senza spiegazione. La richiesta
-     * non scrive niente e il corpo resta dentro un iframe senza script: il
-     * token si verifica come per le altre POST, ma non si rinnova.
+     * In entrambi i casi la pagina del form resta aperta con il suo token:
+     * se la POST lo rinnovasse, il salvataggio (o il secondo clic su
+     * «Anteprima») verrebbe respinto, e il rimando finirebbe su un indirizzo
+     * che risponde solo in POST, cioè su un 404 senza spiegazione. Le
+     * richieste non scrivono niente: il token si verifica come per le altre
+     * POST, ma non si rinnova.
      */
     private function senzaRinnovo(IncomingRequest $request): void
     {
@@ -66,7 +67,9 @@ class CsrfFilter implements FilterInterface
             return;
         }
 
-        if (trim($request->getPath(), '/') !== 'email_templates/preview') {
+        $path = trim($request->getPath(), '/');
+
+        if (!in_array($path, ['email_templates/preview', 'f24/parse_receipt'], true)) {
             return;
         }
 

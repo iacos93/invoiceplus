@@ -153,6 +153,9 @@ $routes->group('', ['filter' => ['auth', 'listmemory']], static function ($route
     $routes->get('f24/form', 'F24::form');
     $routes->post('f24/form/(:num)', 'F24::form/$1');
     $routes->post('f24/form', 'F24::form');
+    // Lettura dal vivo della quietanza scelta nel modulo: compila tributi,
+    // importo, data e protocollo prima del salvataggio, senza scrivere niente.
+    $routes->post('f24/parse_receipt', 'F24::parseReceipt');
     $routes->get('f24/download/(:num)', 'F24::download/$1');
     $routes->get('f24/view/(:num)', 'F24::show/$1');
     $routes->get('f24/receipt/(:num)', 'F24::receipt/$1');

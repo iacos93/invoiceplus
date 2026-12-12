@@ -97,11 +97,16 @@
                             <p class="ip-number-help">
                                 <i class="fa fa-solid fa-paperclip" aria-hidden="true"></i>
                                 <?= trans('file_present', '', 'File già allegato: caricandone un altro lo sostituisci.') ?>
-                                <?php if (!empty($f24_id)): ?>
-                                    <a href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><?= trans('download', '', 'Download') ?></a>
-                                    · <a href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
-                                <?php endif; ?>
                             </p>
+                            <?php /* I pulsanti stanno fuori dal paragrafo di aiuto:
+                                     dentro lo sposterebbe il fumetto della «i» e
+                                     sparirebbero dietro un hover. */ ?>
+                            <?php if (!empty($f24_id)): ?>
+                                <div>
+                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
+                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
@@ -109,13 +114,26 @@
                         <input type="file" name="f24_receipt_file" id="f24_receipt_file" class="ip-file-input"
                                accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png"
                                data-help="<?= esc(trans('f24_receipt_help', '', 'La ricevuta del versamento. Per caricarne molte insieme usa Importa quietanze.'), 'attr') ?>">
+                        <?php /* Il protocollo viaggia nascosto: in scheda non ha un
+                                 campo suo (si legge dal documento), ma compilato
+                                 dalla quietanza o da chi l'ha importata deve
+                                 salvarsi con la delega. */ ?>
+                        <input type="hidden" name="f24_receipt_protocol" id="f24_receipt_protocol"
+                               value="<?= esc((string) $model->formValue('f24_receipt_protocol')) ?>">
+                        <?php /* Stato della lettura dal vivo: nascosto finché lo
+                                 script non lo riempie, e fuori dal fumetto della
+                                 «i» (data-no-info-tip) perché è un messaggio, non
+                                 un aiuto. */ ?>
+                        <p class="ip-number-help" id="f24-receipt-status" role="status" data-no-info-tip hidden></p>
                         <?php if ($model->formValue('f24_receipt_file') && !empty($f24_id)): ?>
                             <p class="ip-number-help">
                                 <i class="fa fa-solid fa-receipt" aria-hidden="true"></i>
                                 <?= esc($model->formValue('f24_receipt_protocol') ?: trans('file_present', '', 'Quietanza allegata')) ?>
-                                <a href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><?= trans('download', '', 'Download') ?></a>
-                                · <a href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                             </p>
+                            <div>
+                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
+                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
+                            </div>
                         <?php endif; ?>
                         <?php if (!empty($errors['f24_receipt_protocol'])): ?><span class="ip-field-error"><?= esc($errors['f24_receipt_protocol']) ?></span><?php endif; ?>
                     </div>
@@ -303,6 +321,87 @@
         });
         box.addEventListener('input', refresh);
         refresh();
+
+        // Lettura della quietanza appena scelta: i tributi letti dal PDF
+        // compilano le righe qui sopra — e l'importo diventa il loro saldo,
+        // come quando si scrivono a mano — più data di versamento e
+        // protocollo. Le righe presenti si sostituiscono: chi sceglie un
+        // altro file sta dicendo che è quello il documento, e le righe
+        // vecchie erano di un altro. La POST non scrive niente e non fa
+        // ruotare il token CSRF (vedi CsrfFilter): il salvataggio subito
+        // dopo parte dallo stesso modulo, token compreso.
+        const receiptInput = document.getElementById('f24_receipt_file');
+        const receiptStatus = document.getElementById('f24-receipt-status');
+        const paidInput = document.getElementById('f24_paid_date');
+        const protocolInput = document.getElementById('f24_receipt_protocol');
+        const parseUrl = <?= json_encode(site_url('f24/parse_receipt')) ?>;
+        const readLinesText = <?= json_encode(trans('f24_receipt_parsed_lines', '', '%d tributi letti dalla quietanza')) ?>;
+        const readAmountText = <?= json_encode(trans('f24_receipt_parsed_amount', '', 'Importo, data e protocollo letti dalla quietanza')) ?>;
+        const readingText = <?= json_encode(trans('f24_receipt_reading', '', 'Lettura della quietanza in corso…')) ?>;
+        const readFailedText = <?= json_encode(trans('f24_receipt_read_failed', '', 'Quietanza non letta: riprova o compila a mano.')) ?>;
+
+        const setReceiptStatus = (text, isError) => {
+            if (!receiptStatus) { return; }
+            receiptStatus.hidden = text === '';
+            receiptStatus.textContent = text;
+            receiptStatus.classList.toggle('ip-field-error', !!isError);
+        };
+
+        if (receiptInput) {
+            receiptInput.addEventListener('change', () => {
+                const file = receiptInput.files && receiptInput.files[0];
+                if (!file) {
+                    setReceiptStatus('', false);
+                    return;
+                }
+
+                const form = receiptInput.closest('form');
+                const token = form ? form.querySelector('input[type="hidden"]') : null;
+                const data = new FormData();
+                if (token) { data.append(token.name, token.value); }
+                data.append('receipt', file);
+
+                setReceiptStatus(readingText, false);
+                fetch(parseUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+                    .then(({ ok, j }) => {
+                        if (!ok || !j) {
+                            setReceiptStatus(readFailedText, true);
+                            return;
+                        }
+                        if (j.error) {
+                            setReceiptStatus(String(j.error), true);
+                            return;
+                        }
+
+                        if (j.date_display && paidInput) { paidInput.value = j.date_display; }
+                        if (j.protocol && protocolInput) { protocolInput.value = j.protocol; }
+
+                        if (j.lines && j.lines.length) {
+                            body.replaceChildren();
+                            j.lines.forEach((l) => {
+                                const row = tpl.content.cloneNode(true).firstElementChild;
+                                row.querySelector('[name="line_code[]"]').value = l.code;
+                                row.querySelector('[name="line_year[]"]').value = l.year ?? '';
+                                row.querySelector('[name="line_debit[]"]').value = l.debit;
+                                row.querySelector('[name="line_credit[]"]').value = l.credit;
+                                body.appendChild(row);
+                            });
+                            // Stesso giro di chi scrive a mano: il saldo delle
+                            // righe riscrive l'importo e lo chiude in sola lettura.
+                            box.dispatchEvent(new Event('input', { bubbles: true }));
+                            setReceiptStatus(readLinesText.replace('%d', String(j.lines.length)), false);
+                        } else if (j.amount !== null && j.amount !== undefined) {
+                            amount.value = format(Math.round(Number(j.amount) * 100));
+                            amount.readOnly = false;
+                            setReceiptStatus(readAmountText, false);
+                        } else {
+                            setReceiptStatus(readFailedText, true);
+                        }
+                    })
+                    .catch(() => setReceiptStatus(readFailedText, true));
+            });
+        }
     })();
 </script>
 <?= $this->endSection() ?>
