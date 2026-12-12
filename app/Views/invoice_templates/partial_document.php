@@ -329,6 +329,34 @@ if (! empty($invoice->invoice_notes)): ?>
     </div>
 <?php endif; ?>
 
+<?php
+/* Note fiscali del documento: si ricavano al momento della stampa, non si
+   scrivono nelle condizioni della fattura. Valgono per il documento che si
+   sta stampando — la scissione dei pagamenti riguarda l'IVA di questa
+   fattura, e il PDF di una fattura elettronica consegnata allo SdI non è
+   l'originale — quindi una fattura già emessa non le porta per sbaglio.
+   Una proforma non è né l'una né l'altra: le salta entrambe. */
+$fiscalNotes = [];
+
+if (! $proforma && strtoupper(trim((string) ($invoice->invoice_vat_exigibility ?? ''))) === 'S') {
+    $fiscalNotes[] = trans('split_payment_notice', '', 'Questa fattura applica lo "Split Payment", pertanto l\'IVA deve essere versata dall\'Ente pubblico ai sensi dell\'art. 17-ter, DPR n. 633/72.');
+}
+
+if (! $proforma && ! empty($sdi_transmitted)) {
+    $fiscalNotes[] = trans('einvoice_copy_notice', '', 'Documento privo di valenza fiscale ai sensi dell\'art. 21 Dpr 633/72. L\'originale è disponibile all\'indirizzo telematico da Lei fornito oppure nella Sua area riservata dell\'Agenzia delle Entrate.');
+}
+?>
+<?php if ($fiscalNotes !== []): ?>
+    <div class="block">
+        <div class="block-title"><?= trans('fiscal_notes', '', 'Note fiscali') ?></div>
+        <div class="block-body">
+            <?php foreach ($fiscalNotes as $note): ?>
+                <div class="fiscal-note"><?= htmlsc($note) ?></div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
+
 <?= $this->include('layout/pdf_running_head', [
     'document' => $invoice ?? null,
     'name'     => $company_name !== '' ? $company_name : $person_name,

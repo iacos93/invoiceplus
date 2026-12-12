@@ -886,6 +886,10 @@ return array (
   'split_payment_yes' => 'Sempre',
   'split_payment_no' => 'Mai',
   'split_payment_help' => 'Precompila "Esigibilità IVA = Scissione dei pagamenti" a ogni nuova fattura per questo cliente. Forza "Sempre" per le società soggette per legge anche se non sono Pubblica amministrazione.',
+  // Note fiscali stampate in fondo alla fattura
+  'fiscal_notes' => 'Note fiscali',
+  'split_payment_notice' => 'Questa fattura applica lo "Split Payment", pertanto l\'IVA deve essere versata dall\'Ente pubblico ai sensi dell\'art. 17-ter, DPR n. 633/72.',
+  'einvoice_copy_notice' => 'Documento privo di valenza fiscale ai sensi dell\'art. 21 Dpr 633/72. L\'originale è disponibile all\'indirizzo telematico da Lei fornito oppure nella Sua area riservata dell\'Agenzia delle Entrate.',
   'active_company' => 'In uso',
   'add_expense' => 'Nuova spesa',
   'add_favourite' => 'Aggiungi ai preferiti',

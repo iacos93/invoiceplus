@@ -862,6 +862,10 @@ return array (
   'split_payment_yes' => 'Always',
   'split_payment_no' => 'Never',
   'split_payment_help' => 'Prefills "VAT chargeability = Split payment" on every new invoice for this client. Force "Always" for companies subject by law even if not a Public administration.',
+  // Tax notes printed at the bottom of the invoice
+  'fiscal_notes' => 'Tax notes',
+  'split_payment_notice' => 'This invoice applies the "Split Payment" mechanism: the VAT must be paid by the public body under article 17-ter, DPR 633/72.',
+  'einvoice_copy_notice' => 'This document has no fiscal validity under article 21 of DPR 633/72. The original is available at the telematic address you provided or in your reserved area on the Agenzia delle Entrate website.',
   'active_company' => 'In use',
   'add_expense' => 'New expense',
   'add_favourite' => 'Add to favourites',

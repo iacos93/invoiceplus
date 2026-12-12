@@ -13,6 +13,7 @@ use App\Models\QuoteAmountModel;
 use App\Models\QuoteItemModel;
 use App\Models\QuoteModel;
 use App\Models\QuoteTaxRateModel;
+use App\Models\SdiTransmissionModel;
 
 /**
  * HTML e nome file del PDF di un documento: fatture e preventivi insieme.
@@ -126,6 +127,10 @@ class DocumentPdfBuilder
             $data['invoice_tax_rates'] = array_map([DocumentRow::class, 'wrap'], $taxRates);
             $data['payment_method']    = $this->paymentMethod($document);
             $data['installments']      = (new InstallmentModel())->rows($id);
+            // Il PDF di una fattura già consegnata allo SdI non è l'originale:
+            // il documento stampa la nota di copia. La decisione sta qui, non
+            // nel template, che non deve interrogare il database.
+            $data['sdi_transmitted']   = (new SdiTransmissionModel())->sdiHoldsInvoice($id);
             // Conto indicato sulla fattura, o il predefinito: cosi' le
             // istruzioni di pagamento riportano l'IBAN giusto.
             $data['bank_account']      = (new BankAccountModel())->forInvoice(

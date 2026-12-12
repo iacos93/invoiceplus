@@ -65,6 +65,13 @@ globale in alto.
 
 - **PDF**: anteprima dal documento, modello scelto nelle impostazioni
   (`pdf_invoice_template`), con varianti per fattura pagata e sollecito.
+- **Note fiscali**: in fondo al PDF e all'anteprima, sotto le note e le
+  condizioni, la frase sulla scissione dei pagamenti compare solo con
+  esigibilità IVA «S»; la dicitura «Documento privo di valenza fiscale…»
+  compare solo quando lo SdI ha la fattura (ricevuta di consegna, invio
+  automatico partito o fattura importata da un altro gestionale). Uno scarto
+  o un invio manuale ancora senza esito non la stampano, e la proforma non
+  porta nessuna delle due.
 - **XML FatturaPA**: generazione, anteprima e validazione. Per l'estero è
   disponibile anche l'XML ZUGFeRD.
 - **Email**: schermata di invio con template e PDF allegato.

@@ -483,6 +483,11 @@ table.sums tr.is-balance td {
 .block-body { font-size: 8.5pt; }
 .block-body .kv-k { color: #6b6b6b; }
 
+/* Note fiscali: due frasi che valgono ciascuna per sé. Un filo d'aria le
+   separa senza il capoverso intero di un <p>, che in un blocco già stretto
+   sembrerebbe un'altra sezione. */
+.fiscal-note + .fiscal-note { margin-top: 4px; }
+
 /* IBAN e codici: spaziatura da registro, si copiano a mano. */
 .mono { font-family: "DejaVu Sans Mono", Courier, monospace; font-size: 8.5pt; letter-spacing: 0.02em; }
 

@@ -292,6 +292,44 @@ final class DocumentPdfIntegrationTest extends CIUnitTestCase
         $this->assertStringNotContainsString('Consegna presso il magazzino', (new DocumentPdfBuilder())->invoice($invoice));
     }
 
+    /**
+     * La nota «Documento privo di valenza fiscale…» segue la trasmissione
+     * reale: prima dell'invio l'originale telematico non esiste e la frase
+     * sarebbe falsa; dopo una ricevuta di consegna il PDF è la copia.
+     */
+    public function testLaNotaDiCopiaSegueLaTrasmissioneAlloSdI(): void
+    {
+        $invoiceId = $this->ultimaFatturaConRighe();
+        $invoice   = (new InvoiceModel())->getById($invoiceId);
+        $this->assertIsArray($invoice);
+
+        $nota    = trans('einvoice_copy_notice');
+        $builder = new DocumentPdfBuilder();
+
+        $this->testDb->transBegin();
+
+        try {
+            $this->testDb->table('ip_sdi_transmissions')->where('invoice_id', $invoiceId)->delete();
+
+            $senza = html_entity_decode($builder->invoice($invoice), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $this->assertStringNotContainsString($nota, $senza, 'Senza trasmissione il PDF non è una copia');
+
+            $this->testDb->table('ip_sdi_transmissions')->insert([
+                'invoice_id' => $invoiceId,
+                'filename'   => 'IT01234567890_test.xml',
+                'channel'    => 'pec',
+                'esito'      => 'RC',
+                'sent_at'    => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            $con = html_entity_decode($builder->invoice($invoice), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $this->assertStringContainsString($nota, $con, 'Con una ricevuta di consegna il PDF porta la nota');
+        } finally {
+            $this->testDb->transRollback();
+        }
+    }
+
     private function ultimaFatturaConRighe(): int
     {
         $row = $this->testDb->query(

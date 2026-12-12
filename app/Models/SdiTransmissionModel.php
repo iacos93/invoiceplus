@@ -50,6 +50,36 @@ class SdiTransmissionModel extends Model
     }
 
     /**
+     * Se lo SdI ha davvero la fattura.
+     *
+     * Serve alla nota di copia stampata sul PDF: l'originale telematico
+     * esiste solo quando una trasmissione è andata a buon fine. Vale la
+     * stessa regola del blocco (lockEffect): uno scarto no — quella fattura
+     * è tornata da correggere — e nemmeno un "pending" sul canale manuale,
+     * dove l'app sa soltanto di aver generato l'XML. Si guardano tutte le
+     * trasmissioni e non l'ultima: un secondo invio scartato non cancella
+     * la consegna del primo.
+     */
+    public function sdiHoldsInvoice(int $invoiceId): bool
+    {
+        if ($invoiceId <= 0) {
+            return false;
+        }
+
+        $rows = $this->select('esito, channel')
+            ->where('invoice_id', $invoiceId)
+            ->findAll();
+
+        foreach ($rows as $row) {
+            if (self::lockEffect($row['esito'] ?? null, $row['channel'] ?? null) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Mappa invoice_id => ultima trasmissione per le liste fatture:
      * una sola query con subquery su MAX(id), senza N+1.
      */

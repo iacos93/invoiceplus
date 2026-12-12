@@ -35,6 +35,11 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
         $cache->save('ip_settings_all', []);
         Services::injectMock('cache', $cache);
 
+        // Il renderer condivide i dati fra una view() e l'altra della stessa
+        // richiesta: senza un'istanza nuova, la proforma stampata da un test
+        // lasciava $proforma al successivo e ogni fattura usciva proforma.
+        Services::resetSingle('renderer');
+
         $prop = (new ReflectionClass(SettingModel::class))->getProperty('settingsCache');
         $prop->setValue(null, null);
     }
@@ -179,6 +184,53 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
         $this->assertStringContainsString(esc(trans('proforma_disclaimer')), html_entity_decode($html) . $html);
     }
 
+    /**
+     * La nota sulla scissione dei pagamenti è vera solo dove l'IVA è davvero
+     * in split: su una fattura a esigibilità immediata sarebbe una bugia
+     * stampata sul documento fiscale.
+     */
+    public function testLaNotaSplitPaymentCompareSoloConEsigibilitaS(): void
+    {
+        $senza = $this->testoFattura($this->invoiceData(false));
+        $con   = $this->testoFattura($this->invoiceData(false, ['invoice_vat_exigibility' => 'S']));
+
+        $this->assertStringNotContainsString(trans('split_payment_notice'), $senza);
+        $this->assertStringContainsString(trans('split_payment_notice'), $con);
+    }
+
+    /**
+     * La nota di copia vale solo quando l'originale telematico esiste: una
+     * bozza mai trasmessa, o una fattura scartata, non ce l'ha.
+     */
+    public function testLaNotaDiCopiaCompareSoloSeLoSDiHaLaFattura(): void
+    {
+        $senza = $this->testoFattura($this->invoiceData(false, [], false));
+        $con   = $this->testoFattura($this->invoiceData(false, [], true));
+
+        $this->assertStringNotContainsString(trans('einvoice_copy_notice'), $senza);
+        $this->assertStringContainsString(trans('einvoice_copy_notice'), $con);
+    }
+
+    /** La proforma non è un documento fiscale: non porta nessuna delle due note. */
+    public function testLaProformaNonPortaLeNoteFiscali(): void
+    {
+        $html = $this->testoFattura($this->invoiceData(false, ['invoice_vat_exigibility' => 'S'], true) + [
+            'proforma' => ['number' => 'PF-4/2026', 'date' => '2026-05-02'],
+        ]);
+
+        $this->assertStringNotContainsString(trans('split_payment_notice'), $html);
+        $this->assertStringNotContainsString(trans('einvoice_copy_notice'), $html);
+    }
+
+    private function testoFattura(array $data): string
+    {
+        return html_entity_decode(
+            view('invoice_templates/default.pdf.php', $data),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        );
+    }
+
     /** Dati minimi ma completi: i template leggono i campi del builder. */
     private function items(bool $discount): array
     {
@@ -195,9 +247,9 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
         ]]);
     }
 
-    private function invoiceData(bool $discount): array
+    private function invoiceData(bool $discount, array $overrides = [], bool $sdiTransmitted = false): array
     {
-        $document = [
+        $document = array_merge([
             'invoice_id'                  => 115,
             'invoice_number'              => 'NC2',
             'invoice_date_created'        => '2026-01-26',
@@ -236,7 +288,7 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
             'client_state'                => '',
             'client_country'              => '',
             'client_phone'                => '',
-        ];
+        ], $overrides);
 
         return [
             'invoice'             => DocumentRow::wrap($document),
@@ -247,6 +299,7 @@ final class DocumentPdfBuilderTest extends CIUnitTestCase
             'bank_account'        => [],
             'output_type'         => 'pdf',
             'show_item_discounts' => $discount,
+            'sdi_transmitted'     => $sdiTransmitted,
         ];
     }
 
