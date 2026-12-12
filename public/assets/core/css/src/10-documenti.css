@@ -1619,15 +1619,18 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    colonna stretta (768px) si mangiavano il campo e finivano spezzati
    carattere per carattere. Sono un campo modificabile — la quietanza li
    compila, ma una matricola letta male si corregge qui — e restano
-   secondari: più piccoli, in mono e col bordo soft. */
-.ip-f24-line-details {
+   secondari per il testo: più piccolo, in mono e spento. Il bordo è quello
+   dei campi (3:1): qui soft spariva, e un campo che non si vede non si
+   corregge. Il selettore passa da `.ip-f24-lines input:` il tema scuro
+   alza il colore di `.form-control` con due classi, e un semplice
+   `.ip-f24-line-details` perderebbe la tinta spenta. */
+.ip-f24-lines input.ip-f24-line-details {
   margin-top: var(--ip-space-2);
   font-family: var(--ip-mono);
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
-  border-color: var(--ip-border-soft);
 }
-.ip-f24-line-details:focus { color: var(--ip-text); }
+.ip-f24-lines input.ip-f24-line-details:focus { color: var(--ip-text); }
 /* Gli estremi servono a INPS e INAIL: negli altri blocchi il campo compare
    solo se una riga importata ne porta già uno, da correggere. Così le righe
    Erario non si portano dietro una casella «Estremi» che non le riguarda. */
