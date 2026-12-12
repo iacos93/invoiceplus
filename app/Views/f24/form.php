@@ -256,11 +256,6 @@
             row.querySelector('[name="line_credit[]"]').value = l.credit || '';
             const details = String(l.details || '');
             row.querySelector('[name="line_details[]"]').value = details;
-            const detailsEl = row.querySelector('[data-f24-details]');
-            if (detailsEl) {
-                detailsEl.textContent = details;
-                detailsEl.hidden = details === '';
-            }
             return row;
         };
 

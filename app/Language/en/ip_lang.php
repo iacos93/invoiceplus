@@ -2110,6 +2110,8 @@ return array (
   'f24_lines_help' => 'Optional. With lines the amount is their balance; VAT credit 6099 is deducted automatically from the return.',
   'f24_line_code' => 'Tax code',
   'f24_line_year' => 'Reference year',
+  'f24_line_details' => 'Identification details',
+  'f24_line_details_short' => 'Details',
   'f24_line_debit' => 'Debit',
   'f24_line_credit' => 'Credit',
   'f24_line_add' => 'Add tax',

@@ -771,6 +771,32 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * Gli estremi identificativi non sono più testo in sola lettura: sono
+     * un campo col valore salvato, così una matricola letta male dalla
+     * quietanza si corregge prima di salvare.
+     */
+    public function testGliEstremiIdentificativiSonoUnCampoModificabile(): void
+    {
+        $f24Id = $this->delegaAperta(1000.0, date('Y-m-d'));
+
+        $this->assertTrue((new App\Models\F24LineModel())->replaceFor($f24Id, [[
+            'f24_line_code' => 'CF', 'f24_line_year' => 2041,
+            'f24_line_debit' => 745.20, 'f24_line_credit' => 0.0,
+            'f24_line_section' => 'INPS', 'f24_line_details' => '01234567890123456',
+            'f24_line_order' => 1,
+        ]]), 'La riga di prova non si è salvata');
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertMatchesRegularExpression(
+            '/<input type="text" name="line_details\[\]" [^>]*value="01234567890123456"/',
+            $html,
+            'Gli estremi non sono un campo modificabile col valore salvato'
+        );
+        $this->assertStringNotContainsString('type="hidden" name="line_details[]"', $html, 'Gli estremi sono ancora un campo nascosto');
+    }
+
+    /**
      * Salvare il modulo con righe di sezioni diverse: sezione, causale col
      * suffisso e anno finiscono in tabella come sono stati mostrati, e alla
      * riapertura le righe tornano nei loro blocchi.
@@ -799,6 +825,7 @@ final class F24ReceiptImportTest extends CIUnitTestCase
             'line_year'            => ['2041', '2041'],
             'line_debit'           => ['745,20', '254,80'],
             'line_credit'          => ['', ''],
+            'line_details'         => ['01234567890123456', '0101198001234567|41'],
         ]);
 
         $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il modulo con causale INAIL col suffisso deve salvarsi');
@@ -809,6 +836,8 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertSame('INPS', $lines[0]['f24_line_section']);
         $this->assertSame('INAIL', $lines[1]['f24_line_section']);
         $this->assertSame('801234|D', $lines[1]['f24_line_code']);
+        $this->assertSame('01234567890123456', $lines[0]['f24_line_details'], 'La matricola INPS corretta nel campo non si salva');
+        $this->assertSame('0101198001234567|41', $lines[1]['f24_line_details'], 'Gli estremi INAIL corretti nel campo non si salvano');
 
         $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
         $this->assertStringContainsString('data-f24-section="INAIL"', $html, 'Alla riapertura la riga INAIL deve tornare nel suo blocco');

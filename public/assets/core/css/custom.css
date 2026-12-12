@@ -9958,24 +9958,30 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    width:100% di Bootstrap e, dentro una cella, restava alla misura nativa
    dell'input (149px) qualunque fosse la colonna. */
 .ip-f24-lines .form-control { width: 100%; min-width: 0; }
-/* Il codice ha una misura sua, non quella della colonna: è un campo da sei
-   caratteri e non deve crescere con la finestra. Gli altri riempiono la loro
-   colonna, già fissata alla misura del contenuto. */
-.ip-f24-lines [name="line_code[]"] { width: 200px; max-width: 100%; }
+/* Il codice e i suoi estremi hanno una misura loro, non quella della
+   colonna: è un campo da sei caratteri e non deve crescere con la finestra.
+   Gli altri riempiono la loro colonna, già fissata alla misura del contenuto. */
+.ip-f24-lines [name="line_code[]"],
+.ip-f24-lines [name="line_details[]"] { width: 200px; max-width: 100%; }
 
 /* Gli estremi stanno sotto il codice, non accanto: affiancati, in una
    colonna stretta (768px) si mangiavano il campo e finivano spezzati
-   carattere per carattere. Sotto il campo hanno la sua larghezza e la
-   matricola ci sta in una riga sola. */
+   carattere per carattere. Sono un campo modificabile — la quietanza li
+   compila, ma una matricola letta male si corregge qui — e restano
+   secondari: più piccoli, in mono e col bordo soft. */
 .ip-f24-line-details {
-  display: block;
-  margin-top: 2px;
+  margin-top: var(--ip-space-2);
   font-family: var(--ip-mono);
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
-  overflow-wrap: anywhere;
+  border-color: var(--ip-border-soft);
 }
-.ip-f24-line-details[hidden] { display: none; }
+.ip-f24-line-details:focus { color: var(--ip-text); }
+/* Gli estremi servono a INPS e INAIL: negli altri blocchi il campo compare
+   solo se una riga importata ne porta già uno, da correggere. Così le righe
+   Erario non si portano dietro una casella «Estremi» che non le riguarda. */
+.ip-f24-block:not([data-f24-section="INPS"]):not([data-f24-section="INAIL"])
+  .ip-f24-line-details:placeholder-shown { display: none; }
 .ip-f24-line__actions { text-align: end; }
 /* Il cestino è un'azione distruttiva: a riposo è neutro come gli altri
    comandi di riga, al passaggio si accende di rosso. */
@@ -10050,7 +10056,8 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
     color: var(--ip-text-muted);
   }
   .ip-f24-lines tbody td:nth-child(5)::before { content: none; }
-  .ip-f24-lines [name="line_code[]"] { width: 100%; }
+  .ip-f24-lines [name="line_code[]"],
+  .ip-f24-lines [name="line_details[]"] { width: 100%; }
 }
 
 /* Selettore del prodotto sopra il nome della riga: stesso passo verticale

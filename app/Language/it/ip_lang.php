@@ -2128,6 +2128,8 @@ return array (
   'f24_lines_help' => 'Facoltativo. Con le righe l\'importo è il loro saldo; il credito IVA 6099 si scala da solo dalla liquidazione.',
   'f24_line_code' => 'Codice tributo',
   'f24_line_year' => 'Anno di riferimento',
+  'f24_line_details' => 'Estremi identificativi',
+  'f24_line_details_short' => 'Estremi',
   'f24_line_debit' => 'A debito',
   'f24_line_credit' => 'A credito',
   'f24_line_add' => 'Aggiungi tributo',
