@@ -166,15 +166,80 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $this->assertSame(2025, $lines[2]['f24_line_year']);
     }
 
+    /**
+     * Le righe delle sezioni Regioni e IMU entrano nell'elenco come quelle
+     * dell'Erario: senza, una quietanza con IRAP, addizionale regionale o
+     * IMU restava senza tributi e andavano trascritti a mano.
+     *
+     * Regioni: codice regione, codice tributo, rateazione, anno. IMU: codice
+     * ente/comune, caselle (X) e numero immobili facoltativi, codice tributo,
+     * rateazione solo se presente e anno — per l'IMU le istruzioni la vogliono
+     * solo quando l'amministrazione comunale la prescrive, per la TARES va
+     * sempre indicata. La seconda riga IMU è senza prefisso: è sotto
+     * l'intestazione di sezione, come le righe successive dell'Erario.
+     * L'unico importo della seconda riga Regioni sta sotto «a credito».
+     */
+    public function testRigheRegioniEImuQuandoIlSaldoTorna(): void
+    {
+        $text = "SEZIONE ERARIO   codice tributo  rateazione  anno     importi a debito versati   importi a credito compensati\n"
+              . "ERARIO           1040                        2025           1.000,00                         0,00\n"
+              . "REGIONI          05              3802        0101          2025             200,00                         0,00\n"
+              . "                 05              3805        0101          2025                                          50,00\n"
+              . "SEZIONE IMU E ALTRI TRIBUTI LOCALI\n"
+              . "IMU              F205  X  1              3918              2025             300,00                         0,00\n"
+              . "IMU              H501  2              3600        0101          2025              40,00                         0,00\n"
+              . "                 F205              3918              2024             100,00                         0,00\n"
+              . "                 8001              3999              2024              60,00                         0,00\n";
+
+        $lines = (new F24ReceiptParser())->lines($text, 1650.0);
+
+        $this->assertCount(7, $lines);
+        $this->assertSame(['f24_line_code' => '3802', 'f24_line_year' => 2025, 'f24_line_debit' => 200.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 2], $lines[1]);
+        // Un solo importo, sotto «a credito»: è il credito compensato.
+        $this->assertSame(['f24_line_code' => '3805', 'f24_line_year' => 2025, 'f24_line_debit' => 0.0, 'f24_line_credit' => 50.0, 'f24_line_order' => 3], $lines[2]);
+        // Casella X e numero immobili prima del tributo non sono il codice:
+        // il tributo è l'ultima cifra a quattro prima dell'anno.
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2025, 'f24_line_debit' => 300.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 4], $lines[3]);
+        // Con la rateazione presente il tributo è quello che la precede.
+        $this->assertSame(['f24_line_code' => '3600', 'f24_line_year' => 2025, 'f24_line_debit' => 40.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 5], $lines[4]);
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2024, 'f24_line_debit' => 100.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 6], $lines[5]);
+        // Codice ente numerico: è l'ente, non il tributo — sotto l'intestazione
+        // IMU la riga non va letta con il tracciato dell'Erario.
+        $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 7], $lines[6]);
+    }
+
+    /**
+     * Le quietanze di banca scrivono le intestazioni di sezione in titolo
+     * («Erario», «Imu ed altri tributi locali»): il riconoscimento non deve
+     * dipendere dal caso, o quelle righe tornano a non leggersi.
+     */
+    public function testIntestazioniDiSezioneInTitolo(): void
+    {
+        $text = "Erario 1040 2025 1.000,00 0,00\n"
+              . "Regioni 05 3802 2025 200,00 0,00\n"
+              . "Imu ed altri tributi locali F205 001 3918 2025 300,00 0,00\n";
+
+        $lines = (new F24ReceiptParser())->lines($text, 1500.0);
+
+        $this->assertSame(['1040', '3802', '3918'], array_column($lines, 'f24_line_code'));
+    }
+
     public function testRigheScartateSeIlSaldoNonTorna(): void
     {
-        // La riga della sezione Regioni non si legge: il saldo non torna e
+        // La riga della sezione Altri enti non si legge: il saldo non torna e
         // non si propone un elenco incompleto.
         $text = "ERARIO   1040    2025     1.000,00     0,00\n"
-              . "REGIONI  05  3802  0101  2025   200,00   0,00\n";
+              . "ALTRI ENTI  12345  6789  1  CAUS  200,00  0,00\n";
 
         $this->assertSame([], (new F24ReceiptParser())->lines($text, 1200.0));
         $this->assertSame([], (new F24ReceiptParser())->lines($text, null));
+
+        // Un codice tributo IMU di tre cifre non è un tributo: con la riga
+        // illeggibile il saldo non torna e anche questa va scartata tutta.
+        $imuIlleggibile = "ERARIO  1040  2025  1.000,00  0,00\n"
+                        . "IMU  F205  391  2025  200,00  0,00\n";
+
+        $this->assertSame([], (new F24ReceiptParser())->lines($imuIlleggibile, 1200.0));
     }
 
     /**

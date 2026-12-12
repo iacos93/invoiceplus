@@ -157,10 +157,13 @@ class F24ReceiptParser
      * Righe dei tributi della quietanza, solo se la loro somma torna.
      *
      * Si leggono le righe delle sezioni Erario (codice, rateazione facoltativa,
-     * anno) e INPS (sede, causale, matricola, periodo: l'anno è quello di fine
-     * periodo), con l'importo a debito e quello a credito. Le altre sezioni
-     * (Regioni, IMU, altri enti) hanno tracciati che non si riconoscono con
-     * certezza: non si leggono.
+     * anno), INPS (sede, causale, matricola, periodo: l'anno è quello di fine
+     * periodo), Regioni (codice regione, codice tributo, rateazione
+     * facoltativa, anno) e IMU (codice ente/comune, caselle e numero immobili
+     * facoltativi, codice tributo, rateazione solo se presente, anno), con
+     * l'importo a debito e quello a credito. La sezione Altri enti non si
+     * legge: non ha l'anno di riferimento e la sua causale starebbe a ridosso
+     * degli importi, dove non la si distingue con la stessa certezza.
      *
      * La garanzia è il saldo: debiti meno crediti delle righe lette devono
      * dare al centesimo il saldo della quietanza. Se una sezione manca, se
@@ -181,9 +184,14 @@ class F24ReceiptParser
 
         $columns = self::amountColumns($text);
         $lines   = [];
+        $section = null;
 
         foreach (preg_split('/\R/u', $text) ?: [] as $raw) {
-            $line = self::taxLine($raw, $columns);
+            // L'intestazione «SEZIONE …» e il prefisso della prima riga valgono
+            // anche per le righe successive senza prefisso: è così che le
+            // quietanze dell'Agenzia stampano le sezioni, come il modello.
+            $section = self::sectionOf($raw) ?? $section;
+            $line    = self::taxLine($raw, $columns, $section);
 
             if ($line !== null) {
                 $lines[] = $line + ['f24_line_order' => count($lines) + 1];
@@ -197,33 +205,63 @@ class F24ReceiptParser
     }
 
     /**
+     * La sezione di una riga: intestazione «SEZIONE …» o prefisso di riga.
+     * «altri» è una sezione vera e propria, non un'assenza: senza, le sue
+     * righe senza prefisso finirebbero lette con il tracciato della sezione
+     * precedente.
+     */
+    private static function sectionOf(string $raw): ?string
+    {
+        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
+            if (preg_match('/\bSEZIONE\s+' . $label . '\b/iu', $raw)) {
+                return $section;
+            }
+        }
+
+        if (preg_match('/\bSEZIONE\s+ALTRI\s+ENTI\b/iu', $raw) || preg_match('/^\s*ALTRI\s+ENTI\b/iu', $raw)) {
+            return 'altri';
+        }
+
+        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
+            if (preg_match('/^\s*' . $label . '\b/iu', $raw)) {
+                return $section;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Una riga dei tributi, o null se la riga non lo è.
      *
      * @param array{debit: ?int, credit: ?int} $columns
      *
      * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float}|null
      */
-    private static function taxLine(string $raw, array $columns): ?array
+    private static function taxLine(string $raw, array $columns, ?string $section): ?array
     {
-        $amounts = '((?:\s+' . self::LINE_AMOUNT . '){1,2})\s*$';
+        $riga = self::lineCodeYear($raw, $section);
 
-        if (preg_match('/^\s*(?:ERARIO\s+)?(\d{4})\s+(?:\d{4}\s+)?((?:19|20)\d{2})' . $amounts . '/u', $raw, $m, PREG_OFFSET_CAPTURE)) {
-            $code = $m[1][0];
-            $year = (int) $m[2][0];
-        } elseif (preg_match('/^\s*INPS\s+\d{4}\s+([A-Z][A-Z0-9]{1,5})\s+\S+\s+\d{1,2}\s+(?:19|20)\d{2}\s+\d{1,2}\s+((?:19|20)\d{2})' . $amounts . '/u', $raw, $m, PREG_OFFSET_CAPTURE)) {
-            $code = $m[1][0];
-            $year = (int) $m[2][0];
-        } else {
+        if ($riga === null) {
             return null;
         }
 
-        preg_match_all('/' . self::LINE_AMOUNT . '/u', $m[3][0], $found, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        [$code, $year] = $riga;
+
+        // Gli importi si rileggono dal fondo della riga: il ramo che ha
+        // riconosciuto codice e anno ha già garantito che ci sono, ma qui
+        // servono gli spostamenti per decidere debito e credito.
+        if (!preg_match('/((?:\s+' . self::LINE_AMOUNT . '){1,2})\s*$/u', $raw, $am, PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+
+        preg_match_all('/' . self::LINE_AMOUNT . '/u', $am[1][0], $found, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
         $values = [];
         foreach ($found as $f) {
             $values[] = [
                 'value' => self::toFloat($f[1][0] . ',' . $f[2][0] . $f[3][0]),
-                'end'   => $m[3][1] + $f[0][1] + strlen($f[0][0]),
+                'end'   => $am[1][1] + $f[0][1] + strlen($f[0][0]),
             ];
         }
 
@@ -234,6 +272,164 @@ class F24ReceiptParser
         }
 
         return ['f24_line_code' => $code, 'f24_line_year' => $year, 'f24_line_debit' => $debit, 'f24_line_credit' => $credit];
+    }
+
+    /**
+     * Codice tributo (o causale INPS) e anno di una riga, secondo la sezione
+     * in cui si trova. L'ordine dei controlli non è arbitrario: una riga
+     * senza prefisso sotto l'intestazione Regioni o IMU si legge con il loro
+     * tracciato, anche quando il codice ente numerico la farebbe sembrare una
+     * riga dell'Erario; fuori da quelle intestazioni, le righe senza
+     * prefisso sono dell'Erario.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    private static function lineCodeYear(string $raw, ?string $section): ?array
+    {
+        if ($section === 'regioni' && ($riga = self::regioniLine($raw, $section)) !== null) {
+            return $riga;
+        }
+
+        if ($section === 'imu' && ($riga = self::imuLine($raw, $section)) !== null) {
+            return $riga;
+        }
+
+        $amounts = '((?:\s+' . self::LINE_AMOUNT . '){1,2})\s*$';
+
+        // Le intestazioni si cercano senza caso: le quietanze dell'Agenzia le
+        // stampano maiuscole, quelle delle banche spesso in titolo.
+        if (preg_match('/^\s*(?:ERARIO\s+)?(\d{4})\s+(?:\d{4}\s+)?((?:19|20)\d{2})' . $amounts . '/iu', $raw, $m)) {
+            return [$m[1], (int) $m[2]];
+        }
+
+        if (preg_match('/^\s*INPS\s+\d{4}\s+([A-Z][A-Z0-9]{1,5})\s+\S+\s+\d{1,2}\s+(?:19|20)\d{2}\s+\d{1,2}\s+((?:19|20)\d{2})' . $amounts . '/iu', $raw, $m)) {
+            return [strtoupper($m[1]), (int) $m[2]];
+        }
+
+        return self::regioniLine($raw, $section) ?? self::imuLine($raw, $section);
+    }
+
+    /**
+     * Codice tributo e anno di una riga della sezione Regioni, o null.
+     *
+     * La riga ha un prefisso («REGIONI …») oppure sta sotto la sua
+     * intestazione: senza prefisso né intestazione, due cifre, quattro cifre
+     * e un anno in fondo a una riga qualsiasi non basterebbero a dire che è
+     * questa sezione. La rateazione è facoltativa perché il modello la
+     * lascia vuota per i tributi pagati senza rateazione esplicita.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    private static function regioniLine(string $raw, ?string $section): ?array
+    {
+        if ($section !== 'regioni' || ($tokens = self::lineTokens($raw)) === null) {
+            return null;
+        }
+
+        $tokens = self::withoutSectionWords($tokens, ['REGIONI', 'REGIONE']);
+
+        // Regione (2 cifre), tributo (4), rateazione facoltativa (4), anno.
+        if ((count($tokens) !== 3 && count($tokens) !== 4)
+            || !preg_match('/^\d{2}$/', $tokens[0])
+            || !preg_match('/^\d{4}$/', $tokens[1])
+            || (count($tokens) === 4 && !preg_match('/^\d{4}$/', $tokens[2]))
+            || !preg_match('/^(?:19|20)\d{2}$/', $tokens[count($tokens) - 1])) {
+            return null;
+        }
+
+        return [$tokens[1], (int) $tokens[count($tokens) - 1]];
+    }
+
+    /**
+     * Codice tributo e anno di una riga della sezione IMU, o null.
+     *
+     * Fra codice ente/comune e codice tributo il modello ha le caselle
+     * «Ravv.», «Immob. variati», «Acc.» e «Saldo» e il numero degli immobili:
+     * nella quietanza compaiono solo se barrate o compilate, come X e un
+     * numero di al massimo tre cifre. Per questo il tributo si prende dal
+     * fondo: è il token di quattro cifre prima dell'anno, o quello che
+     * precede la rateazione quando c'è — per l'IMU la rateazione va indicata
+     * solo se il comune la prescrive, per la TARES sempre. Nessun campo prima
+     * del tributo può avere quattro cifre, quindi i due casi non si confondono.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    private static function imuLine(string $raw, ?string $section): ?array
+    {
+        if ($section !== 'imu' || ($tokens = self::lineTokens($raw)) === null) {
+            return null;
+        }
+
+        $tokens = self::withoutSectionWords($tokens, ['IMU', 'E', 'ED', 'ALTRI', 'TRIBUTI', 'LOCALI']);
+
+        if (count($tokens) < 3
+            || !preg_match('/^(?:[A-Z][A-Z0-9]{3}|\d{4})$/iu', $tokens[0])
+            || !preg_match('/^(?:19|20)\d{2}$/', $tokens[count($tokens) - 1])) {
+            return null;
+        }
+
+        $middle = array_slice($tokens, 1, -1);
+        $last   = $middle[count($middle) - 1];
+
+        if (!preg_match('/^\d{4}$/', $last)) {
+            return null;
+        }
+
+        // Quattro cifre prima dell'ultima non possono essere una casella né il
+        // numero degli immobili (tre cifre al massimo): sono il tributo, e
+        // l'ultima è la rateazione.
+        $indice = count($middle) >= 2 && preg_match('/^\d{4}$/', $middle[count($middle) - 2])
+            ? count($middle) - 2
+            : count($middle) - 1;
+
+        foreach (array_slice($middle, 0, $indice) as $prima) {
+            if (!preg_match('/^(?:X|\*|•|-|\d{1,3}|\p{L}{1,10}\.?)$/iu', $prima)) {
+                return null;
+            }
+        }
+
+        return [$middle[$indice], (int) $tokens[count($tokens) - 1]];
+    }
+
+    /**
+     * I token di una riga prima degli importi finali, o null se la riga non
+     * finisce con uno o due importi: è il fondo comune delle sezioni che si
+     * leggono a token (Regioni, IMU), dove i campi intermedi variano.
+     *
+     * @return list<string>|null
+     */
+    private static function lineTokens(string $raw): ?array
+    {
+        if (!preg_match('/((?:\s+' . self::LINE_AMOUNT . '){1,2})\s*$/u', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+
+        $head = trim(substr($raw, 0, $m[0][1]));
+
+        return $head === '' ? null : (preg_split('/\s+/u', $head) ?: null);
+    }
+
+    /**
+     * Togli i token di intestazione/prefisso di sezione in testa alla riga:
+     * «SEZIONE» da sola, oppure le parole della sezione («REGIONI», «IMU E
+     * ALTRI TRIBUTI LOCALI») quando la banca le mette in colonna su ogni riga.
+     *
+     * @param list<string> $tokens
+     * @param list<string> $words  parole della sezione, in maiuscolo
+     *
+     * @return list<string>
+     */
+    private static function withoutSectionWords(array $tokens, array $words): array
+    {
+        if (($tokens[0] ?? '') !== '' && strcasecmp($tokens[0], 'SEZIONE') === 0) {
+            array_shift($tokens);
+        }
+
+        while (($tokens[0] ?? '') !== '' && in_array(strtoupper($tokens[0]), $words, true)) {
+            array_shift($tokens);
+        }
+
+        return $tokens;
     }
 
     /**

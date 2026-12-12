@@ -1885,7 +1885,7 @@ return array (
   'f24_receipt_parsed_lines' => '%d tributi letti dalla quietanza: importo, data e protocollo compilati (l\'importo è il saldo delle righe).',
   'f24_receipt_reading' => 'Lettura della quietanza in corso…',
   'f24_receipt_read_failed' => 'Quietanza non letta: riprova o compila a mano.',
-  'f24_receipt_lines_unreadable' => 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.',
+  'f24_receipt_lines_unreadable' => 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario, INPS, Regioni e IMU sì; altri enti no). Scrivili a mano.',
   'f24_view_document' => 'Visualizza nel browser',
   'first_steps_banner_tail' => 'fatti. Mancano ancora alcune cose prima di usare l\'installazione per davvero.',
   'first_steps_done_lead' => 'Tutti i passi sono fatti. Puoi tornare qui quando vuoi: lo stato si ricava dai dati veri.',

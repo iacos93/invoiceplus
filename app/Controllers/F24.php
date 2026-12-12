@@ -417,7 +417,7 @@ class F24 extends BaseController
         }
 
         if ($data['amount'] !== null) {
-            return [[], trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.'), false];
+            return [[], trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario, INPS, Regioni e IMU sì; altri enti no). Scrivili a mano.'), false];
         }
 
         return [[], $this->receiptUnreadableReason(null), false];
@@ -623,7 +623,7 @@ class F24 extends BaseController
         } elseif ($letta['missing'] !== null) {
             $warning = $this->receiptUnreadableReason($letta['missing']);
         } elseif ($letta['lines'] === [] && $letta['amount'] !== null) {
-            $warning = trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.');
+            $warning = trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario, INPS, Regioni e IMU sì; altri enti no). Scrivili a mano.');
         }
 
         return $this->response->setJSON([

@@ -186,6 +186,42 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertSame(250.5, round((float) $lines[1]['f24_line_credit'], 2));
     }
 
+    /**
+     * Una quietanza con righe Erario, Regioni e IMU: tutte e tre finiscono
+     * sulla delega creata, perché il loro saldo torna col totale. Prima
+     * Regioni e IMU non si leggevano e la quietanza restava senza tributi.
+     */
+    public function testLeRigheRegioniEImuArrivanoSullaDelegaCreata(): void
+    {
+        $versamento = '2041-06-16';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.000,00              0,00\n"
+                    . "REGIONI  05  3802  0101  2041  200,00  0,00\n"
+                    . "IMU  F205  X  1  3918  2041  300,00  0,00\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [$this->uploadDiProva($this->quietanzaPdf(1500.0, $versamento, '41061612345678901-000014', $righe))];
+
+        $html = (string) $this->postImport()->response()->getBody();
+
+        $this->assertStringContainsString('3 tributi letti dalla quietanza', $html);
+
+        $f24Id = (int) $this->testDb->query('SELECT f24_id FROM ip_f24 WHERE f24_receipt_protocol = ?', ['41061612345678901-000014'])->getRow()->f24_id;
+        $lines = (new App\Models\F24LineModel())->forF24($f24Id);
+
+        $this->assertCount(3, $lines);
+        $this->assertSame('3802', $lines[1]['f24_line_code']);
+        $this->assertSame(2041, (int) $lines[1]['f24_line_year']);
+        $this->assertSame(200.0, round((float) $lines[1]['f24_line_debit'], 2));
+        $this->assertSame('3918', $lines[2]['f24_line_code']);
+        $this->assertSame(2041, (int) $lines[2]['f24_line_year']);
+        $this->assertSame(300.0, round((float) $lines[2]['f24_line_debit'], 2));
+    }
+
     public function testQuietanzaAbbinataSiScriveSullaDelega(): void
     {
         $scadenza   = date('Y-m-d');
