@@ -9869,6 +9869,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    schede a due colonne con l'etichetta sopra il campo (data-label emesso dal
    partial) e il cestino a fianco. */
 .ip-f24-lines { table-layout: fixed; }
+/* Il tetto è ciò che ferma la tabella alla larghezza di lettura: senza,
+   le percentuali qui sotto si applicano all'intera scheda e codice e anno
+   crescono con la finestra quanto gli importi. 820px è la larghezza degli
+   altri form documento; sotto i 768px la modalità a schede occupa comunque
+   tutta la colonna, quindi il tetto non si vede. */
+.ip-f24-block .table-responsive { max-width: 820px; }
 .ip-f24-lines th {
   font-size: var(--ip-text-sm);
   white-space: nowrap;
