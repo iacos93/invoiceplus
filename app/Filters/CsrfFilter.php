@@ -68,9 +68,21 @@ class CsrfFilter implements FilterInterface
         }
 
         $path = trim($request->getPath(), '/');
+        if (str_starts_with($path, 'index.php/')) {
+            $path = substr($path, strlen('index.php/'));
+        }
 
-        if (!in_array($path, ['email_templates/preview', 'f24/parse_receipt'], true)) {
-            return;
+        $allowed = ['email_templates/preview', 'f24/parse_receipt'];
+
+        if (!in_array($path, $allowed, true)) {
+            $uriPath = trim($request->getUri()->getPath(), '/');
+            if (str_starts_with($uriPath, 'index.php/')) {
+                $uriPath = substr($uriPath, strlen('index.php/'));
+            }
+
+            if (!in_array($uriPath, $allowed, true)) {
+                return;
+            }
         }
 
         config('Security')->regenerate = false;

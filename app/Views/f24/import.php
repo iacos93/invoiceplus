@@ -3,8 +3,10 @@
 
 <?php $this->setVar('pageTitle', trans('import_f24_receipts_title', '', 'Importa quietanze F24')); ?>
 <?php
-$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">' . trans('back', '', 'Torna agli F24') . '</a>'
-    . '<button type="submit" form="f24_import_form" class="btn btn-sm btn-success"><i class="fa fa-solid fa-upload" aria-hidden="true"></i> ' . trans('import', '', 'Importa') . '</button>';
+$actions = '<div class="ip-header-actions">'
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">' . trans('back', '', 'Torna agli F24') . '</a>'
+    . '<button type="submit" form="f24_import_form" class="btn btn-sm btn-success"><i class="fa fa-solid fa-upload" aria-hidden="true"></i> ' . trans('import', '', 'Importa') . '</button>'
+    . '</div>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('import_f24_receipts_title', '', 'Importa quietanze F24'), 'actions' => $actions]) ?>
 
@@ -46,7 +48,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                     <tbody>
                     <?php foreach ($results as $r): ?>
                         <tr>
-                            <td><?= esc($r['name']) ?></td>
+                            <td class="text-break"><?= esc($r['name']) ?></td>
                             <td class="amount"><?= isset($r['data']['amount']) ? format_currency($r['data']['amount']) : '—' ?></td>
                             <td><?= !empty($r['data']['date']) ? esc(date_from_mysql($r['data']['date'])) : '—' ?></td>
                             <td><?= esc($r['data']['protocol'] ?? '—') ?></td>

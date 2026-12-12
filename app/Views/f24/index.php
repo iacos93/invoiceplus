@@ -2,17 +2,22 @@
 <?= $this->section('content') ?>
 <?php
 $this->setVar('pageTitle', 'F24');
-$btn = function ($key, $label) use ($state) {
-    $cls = ($state === $key) ? 'btn-primary' : 'btn-secondary';
-    return '<a href="' . site_url('f24') . ($key ? '?state=' . $key : '') . '" class="btn ' . $cls . '">' . $label . '</a>';
-};
-$filters = '<div class="btn-group btn-group-sm index-options">'
-         . $btn('', trans('all', '', 'Tutti')) . $btn('open', trans('unpaid', '', 'Da pagare')) . $btn('paid', trans('paid', '', 'Pagati'))
-         . '</div>';
-$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import') . '"><i class="fa fa-solid fa-upload" aria-hidden="true"></i> ' . trans('import_f24_receipts', '', 'Importa quietanze') . '</a> '
-         . '<a class="btn btn-sm btn-primary" href="' . site_url('f24/form') . '"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new_f24', '', 'Nuovo F24') . '</a>';
+$actions = '<div class="ip-header-actions">'
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import') . '"><i class="fa fa-solid fa-upload" aria-hidden="true"></i> ' . trans('import_f24_receipts', '', 'Importa quietanze') . '</a>'
+    . '<a class="btn btn-sm btn-primary" href="' . site_url('f24/form') . '"><i class="fa fa-solid fa-plus" aria-hidden="true"></i> ' . trans('new_f24', '', 'Nuovo F24') . '</a>'
+    . '</div>';
+$filterGroups = [
+    \App\Libraries\ListFilters::gruppo(
+        trans('status', '', 'Stato'),
+        'state',
+        ['open' => trans('unpaid', '', 'Da pagare'), 'paid' => trans('paid', '', 'Pagati')],
+        (string) ($state ?? ''),
+        site_url('f24'),
+        trans('all', '', 'Tutti')
+    ),
+];
 ?>
-<?= $this->include('layout/headerbar', ['title' => 'F24', 'filters' => $filters, 'actions' => $actions]) ?>
+<?= $this->include('layout/headerbar', ['title' => 'F24', 'actions' => $actions]) ?>
 
 <div id="content" class="table-content">
     <div class="card ip-table-card">
@@ -21,6 +26,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                 <span class="ip-table-card-label">F24</span>
                 <span class="badge text-bg-secondary"><?= count($items) ?></span>
             </div>
+            <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
         <?= \App\Libraries\ListSort::select(['due' => trans('due_date', '', 'Scadenza'), 'period' => trans('period', '', 'Periodo'), 'amount' => trans('amount', '', 'Importo'), 'paid' => trans('paid_on', '', 'Pagato il')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
@@ -30,7 +36,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                     <?= \App\Libraries\ListSort::th('period', trans('period', '', 'Periodo'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('amount', trans('amount', '', 'Importo'), $sort, $dir, current_url(), 'amount') ?>
                     <?= \App\Libraries\ListSort::th('paid', trans('paid_on', '', 'Pagato il'), $sort, $dir, current_url()) ?>
-                    <th scope="col"><?= trans('file', '', 'Modello') ?></th>
+                    <th scope="col"><?= trans('f24_documents', '', 'Documenti') ?></th>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr></thead>
                 <tbody>
@@ -45,10 +51,6 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                         <td data-cell="status">
                             <?php if (!empty($f['f24_paid_date'])): ?>
                                 <span class="badge ip-status text-bg-success"><?= esc(date_from_mysql($f['f24_paid_date'])) ?></span>
-                                <?php if (!empty($f['f24_receipt_file'])): ?>
-                                    <a href="<?= site_url('f24/receipt/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i></a>
-                                    <a href="<?= site_url('f24/receipt/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
-                                <?php endif; ?>
                             <?php else: ?>
                                 <span class="badge ip-status text-bg-warning"><?= trans('unpaid', '', 'Da pagare') ?></span>
                                 <?php /* «Da pagare» non dice se è tardi: i giorni di
@@ -61,9 +63,21 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                             <?php endif; ?>
                         </td>
                         <td class="ip-hide-on-mobile">
-                            <?php if (!empty($f['f24_file'])): ?>
-                                <a href="<?= site_url('f24/download/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i></a>
-                                <a href="<?= site_url('f24/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
+                            <?php if (!empty($f['f24_file']) || !empty($f['f24_receipt_file'])): ?>
+                                <div class="ip-header-actions">
+                                    <?php if (!empty($f['f24_file'])): ?>
+                                        <span class="btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>">
+                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>" aria-label="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>"><i class="fa fa-solid fa-download" aria-hidden="true"></i></a>
+                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($f['f24_receipt_file'])): ?>
+                                        <span class="btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>">
+                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i></a>
+                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
                             <?php else: ?>
                                 <span class="text-muted">—</span>
                             <?php endif; ?>

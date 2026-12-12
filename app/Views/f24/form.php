@@ -94,7 +94,7 @@
                                accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png"
                                data-help="<?= esc(trans('f24_file_help', '', 'PDF, JPG o PNG · un file alla volta. Caricandone un altro sostituisci quello allegato.'), 'attr') ?>">
                         <?php if ($model->formValue('f24_file')): ?>
-                            <p class="ip-number-help">
+                            <p class="ip-number-help" data-no-info-tip>
                                 <i class="fa fa-solid fa-paperclip" aria-hidden="true"></i>
                                 <?= trans('file_present', '', 'File già allegato: caricandone un altro lo sostituisci.') ?>
                             </p>
@@ -102,7 +102,7 @@
                                      dentro lo sposterebbe il fumetto della «i» e
                                      sparirebbero dietro un hover. */ ?>
                             <?php if (!empty($f24_id)): ?>
-                                <div>
+                                <div class="ip-header-actions mt-2">
                                     <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
                                     <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                                 </div>
@@ -126,11 +126,11 @@
                                  un aiuto. */ ?>
                         <p class="ip-number-help<?= !empty($receipt_note_error) ? ' ip-field-error' : '' ?>" id="f24-receipt-status" role="status" data-no-info-tip<?= empty($receipt_note) ? ' hidden' : '' ?>><?= esc($receipt_note ?? '') ?></p>
                         <?php if ($model->formValue('f24_receipt_file') && !empty($f24_id)): ?>
-                            <p class="ip-number-help">
+                            <p class="ip-number-help" data-no-info-tip>
                                 <i class="fa fa-solid fa-receipt" aria-hidden="true"></i>
                                 <?= esc($model->formValue('f24_receipt_protocol') ?: trans('file_present', '', 'Quietanza allegata')) ?>
                             </p>
-                            <div>
+                            <div class="ip-header-actions mt-2">
                                 <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
                                 <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                             </div>
@@ -150,7 +150,9 @@
         ?>
         <section class="ip-doc-section" id="f24-lines"
                  data-thousands="<?= esc((string) get_setting('thousands_separator', '.'), 'attr') ?>"
-                 data-decimal="<?= esc((string) get_setting('decimal_point', ','), 'attr') ?>">
+                 data-decimal="<?= esc((string) get_setting('decimal_point', ','), 'attr') ?>"
+                 data-currency-symbol="<?= esc((string) currency_symbol(), 'attr') ?>"
+                 data-currency-placement="<?= esc((string) get_setting('currency_symbol_placement', 'before'), 'attr') ?>">
             <div class="ip-doc-section__head">
                 <span class="ip-doc-step">3</span>
                 <h2 class="ip-doc-section__title"><?= trans('f24_lines_title', '', 'Tributi') ?></h2>
@@ -235,6 +237,8 @@
         const tpl = document.getElementById('f24-line-template');
         const th = box.dataset.thousands || '.';
         const dec = box.dataset.decimal || ',';
+        const curSym = box.dataset.currencySymbol || '€';
+        const curPlace = box.dataset.currencyPlacement || 'before';
 
         // Controllo del credito 6099: stessi numeri del server (anno del
         // credito e anno della delega), così quello che si legge mentre si
@@ -255,10 +259,10 @@
         // compensazioni che conosceva.
         const updateCredit = (vat) => {
             if (!creditBox) { return; }
-            creditHereEl.textContent = format(vat) + ' €';
+            creditHereEl.textContent = formatCurrency(vat);
             const over = Math.max(0, (creditManual ? vat : vat + creditOther) - creditAvailable);
             creditWarnEl.hidden = over === 0;
-            creditWarnEl.textContent = creditOverText.replace('%s', format(over) + ' €');
+            creditWarnEl.textContent = creditOverText.replace('%s', formatCurrency(over));
         };
 
         const parse = (v) => {
@@ -272,6 +276,13 @@
         const format = (cents) => {
             const [int, frac] = (cents / 100).toFixed(2).split('.');
             return int.replace(/\B(?=(\d{3})+(?!\d))/g, th) + dec + frac;
+        };
+        const formatCurrency = (cents) => {
+            const num = format(cents);
+            if (curPlace === 'before') { return curSym + num; }
+            if (curPlace === 'beforespace') { return curSym + '\u00A0' + num; }
+            if (curPlace === 'afterspace') { return num + '\u00A0' + curSym; }
+            return num + curSym;
         };
 
         // Con almeno una riga compilata l'importo è il saldo delle righe: il
@@ -302,7 +313,7 @@
                 return;
             }
             const saldo = debit - credit;
-            totalEl.textContent = <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + format(Math.max(0, saldo)) + ' €'
+            totalEl.textContent = <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + formatCurrency(Math.max(0, saldo))
                 + (saldo < 0 ? ' — ' + <?= json_encode(trans('f24_lines_negative', '', 'i crediti superano i debiti')) ?> : '');
             amount.value = format(Math.max(0, saldo));
         };
@@ -361,6 +372,9 @@
                 if (token) { data.append(token.name, token.value); }
                 data.append('receipt', file);
 
+                // Nuovo file: i dati del documento precedente non valgono più.
+                if (protocolInput) { protocolInput.value = ''; }
+                if (paidInput) { paidInput.value = ''; }
                 setReceiptStatus(readingText, false);
                 fetch(parseUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
@@ -390,11 +404,13 @@
                             // Stesso giro di chi scrive a mano: il saldo delle
                             // righe riscrive l'importo e lo chiude in sola lettura.
                             box.dispatchEvent(new Event('input', { bubbles: true }));
-                            setReceiptStatus(readLinesText.replace('%d', String(j.lines.length)), false);
+                            setReceiptStatus(j.warning ? String(j.warning) : readLinesText.replace('%d', String(j.lines.length)), false);
                         } else if (j.amount !== null && j.amount !== undefined) {
                             amount.value = format(Math.round(Number(j.amount) * 100));
                             amount.readOnly = false;
-                            setReceiptStatus(readAmountText, false);
+                            setReceiptStatus(j.warning ? String(j.warning) : readAmountText, false);
+                        } else if (j.warning) {
+                            setReceiptStatus(String(j.warning), false);
                         } else {
                             setReceiptStatus(readFailedText, true);
                         }

@@ -24,6 +24,7 @@ class F24Model extends IpBaseModel
         'f24_file',
         'f24_receipt_file',
         'f24_receipt_protocol',
+        'f24_lines_ignored',
         'bank_account_id',
         'f24_date_created',
     ];
@@ -53,6 +54,7 @@ class F24Model extends IpBaseModel
         'f24_note'             => 'permit_empty',
         'f24_file'             => 'permit_empty',
         'f24_receipt_protocol' => 'permit_empty|max_length[60]',
+        'f24_lines_ignored'    => 'permit_empty',
     ];
 
     protected $validationMessages = [

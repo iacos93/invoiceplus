@@ -1882,7 +1882,7 @@ return array (
   'f24_receipts_matched' => 'quietanze registrate',
   'f24_receipts_pdf' => 'Quietanze (PDF)',
   'f24_receipt_parsed_amount' => 'Importo, data e protocollo letti dalla quietanza',
-  'f24_receipt_parsed_lines' => '%d tributi letti dalla quietanza',
+  'f24_receipt_parsed_lines' => '%d tributi letti dalla quietanza: importo, data e protocollo compilati (l\'importo è il saldo delle righe).',
   'f24_receipt_reading' => 'Lettura della quietanza in corso…',
   'f24_receipt_read_failed' => 'Quietanza non letta: riprova o compila a mano.',
   'f24_receipt_lines_unreadable' => 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.',

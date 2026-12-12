@@ -1000,6 +1000,100 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * La lettura dal vivo della quietanza è una POST ausiliaria: non deve
+     * consumare il token CSRF, altrimenti il salvataggio del modulo subito
+     * dopo verrebbe rifiutato.
+     */
+    public function testParseReceiptNonConsumaIlTokenCsrf(): void
+    {
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $m);
+        $token = $m[1] ?? '';
+        $this->assertNotSame('', $token, 'Nessun token CSRF nel modulo F24');
+
+        $risposta = $this->withSession($this->sessione())
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->post('/f24/parse_receipt', ['csrf_test_name' => $token]);
+
+        // Senza file la risposta è 422, ma non deve essere un rifiuto CSRF.
+        $this->assertNotSame(403, $risposta->response()->getStatusCode(), 'parse_receipt non deve rifiutare il token per CSRF');
+
+        $salva = $this->withSession($this->sessione())->post('/f24/form', [
+            'csrf_test_name' => $token,
+            'f24_due_date'   => date_from_mysql('2026-04-16'),
+            'f24_amount'     => '100,00',
+            'f24_period'     => '04/2026',
+        ]);
+
+        $this->assertNotSame(403, $salva->response()->getStatusCode(), 'Il salvataggio dopo parse_receipt non deve fallire per CSRF');
+    }
+
+    /**
+     * La quietanza di un'altra azienda non si apre nel browser: l'id nell'URL
+     * non basta.
+     */
+    public function testLaQuietanzaDiAltraAziendaNonSiApre(): void
+    {
+        $pdf = $this->quietanzaPdf(1234.56, date('Y-m-d'), '24051612345678901-000099');
+
+        $this->testDb->query(
+            'INSERT INTO ip_f24 (company_id, f24_due_date, f24_amount, f24_receipt_file) VALUES (2, ?, ?, ?)',
+            [date('Y-m-d'), 1234.56, $this->allegatoDiProva($pdf)]
+        );
+        $idF24 = (int) $this->testDb->insertID();
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+        $this->withSession($this->sessione())->get('/f24/receipt/view/' . $idF24);
+    }
+
+    /**
+     * Il POST sul form di un'altra azienda non deve modificare la delega altrui.
+     */
+    public function testPostFormDiAltraAziendaNonModificaLaDelega(): void
+    {
+        $this->testDb->query(
+            'INSERT INTO ip_f24 (company_id, f24_due_date, f24_amount, f24_period) VALUES (2, ?, ?, ?)',
+            ['2026-04-16', 100.00, '04/2026']
+        );
+        $idF24 = (int) $this->testDb->insertID();
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $m);
+        $token = $m[1] ?? '';
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+        $this->withSession($this->sessione())->post('/f24/form/' . $idF24, [
+            'csrf_test_name' => $token,
+            'f24_due_date'   => date_from_mysql('2026-04-16'),
+            'f24_amount'     => '999,00',
+            'f24_period'     => '04/2026',
+        ]);
+    }
+
+    /**
+     * Una quietanza in attesa di un'altra azienda non si apre: il file sta in
+     * writable/ ed è servito dietro autenticazione.
+     */
+    public function testQuietanzaInAttesaDiAltraAziendaNonSiApre(): void
+    {
+        $pdf = $this->quietanzaPdf(10.0, date('Y-m-d'), '24051612345678901-000098');
+        $this->testDb->table('ip_f24_receipts')->insert([
+            'company_id'       => 2,
+            'receipt_amount'   => 10.0,
+            'receipt_date'     => date('Y-m-d'),
+            'receipt_protocol' => '24051612345678901-000098',
+            'receipt_file'     => $this->allegatoDiProva($pdf),
+            'receipt_original' => 'quietanza.pdf',
+            'receipt_reason'   => 'test',
+            'receipt_created'  => date('Y-m-d H:i:s'),
+        ]);
+        $id = (int) $this->testDb->insertID();
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+        $this->withSession($this->sessione())->get('/f24/import/file/view/' . $id);
+    }
+
+    /**
      * Una delega aperta, senza quietanza, con l'importo e la scadenza dati e,
      * se serve, il periodo: è quello che compare accanto alla scadenza
      * nell'esito.

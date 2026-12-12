@@ -107,36 +107,17 @@ class F24 extends BaseController
             // La quietanza appena caricata dice lei tributi, importo, data e
             // protocollo: si legge qui, prima della validazione, così il
             // modulo si può salvare partendo dal solo PDF — è il documento,
-            // non una trascrizione. Si riempie solo ciò che il modulo non
-            // ha: le righe scritte a mano vincono su quelle lette, e quelle
-            // lette ci sono solo se il saldo torna al centesimo (lo
-            // garantisce F24ReceiptParser::lines()). La lettura dal vivo
-            // mentre si sceglie il file sta in parseReceipt(); questo è il
-            // ripiego per chi salva senza averla vista comparire.
+            // non una trascrizione. La lettura dal vivo mentre si sceglie il
+            // file sta in parseReceipt(); questo è il ripiego per chi salva
+            // senza averla vista comparire.
             $linesFromReceipt = false;
+            $amountBefore     = (string) ($post['f24_amount'] ?? '');
+            $post             = $this->fillFromUploadedReceipt($post, $receipt, $parsed, $linesFromReceipt, $amountBefore);
 
-            if ($parsed['lines'] === [] && $parsed['errors'] === [] && $receipt instanceof UploadedFile) {
-                $letta = $this->readReceipt($receipt);
-
-                if ($letta !== null) {
-                    if ($letta['lines'] !== []) {
-                        $parsed['lines']     = $letta['lines'];
-                        $linesFromReceipt    = true;
-                    } elseif (($post['f24_amount'] ?? '') === '' && $letta['amount'] !== null) {
-                        $post['f24_amount'] = number_format($letta['amount'], 2, '.', '');
-                    }
-
-                    if (empty($post['f24_paid_date']) && $letta['date'] !== null) {
-                        $post['f24_paid_date'] = $letta['date'];
-                    }
-
-                    if (empty($post['f24_receipt_protocol']) && $letta['protocol'] !== null) {
-                        $post['f24_receipt_protocol'] = $letta['protocol'];
-                    }
-                }
-            }
-
-            if ($parsed['lines'] !== []) {
+            // Le righe scritte a mano vincono: l'importo è il loro saldo.
+            // Le righe lette dalla quietanza hanno già portato il loro saldo
+            // (o sono state scartate se l'importo scritto a mano diceva altro).
+            if ($parsed['lines'] !== [] && !$linesFromReceipt) {
                 $post['f24_amount'] = number_format(F24Lines::balance($parsed['lines']), 2, '.', '');
             }
 
@@ -152,6 +133,21 @@ class F24 extends BaseController
                 // Il form accetta PDF e scansioni JPG/PNG, quindi il controllo
                 // è quello degli allegati; un PDF resta comunque vincolato al
                 // MIME application/pdf.
+                // «Nessuna riga» può voler dire due cose: non le ho ancora
+                // scritte, oppure le ho cancellate di proposito. Nel secondo
+                // caso il flag impedisce alla scheda di rileggerle dal PDF
+                // della quietanza, rimettendole come se niente fosse.
+                $before       = $id ? $this->model->findScoped($id) : null;
+                $hadLines     = $id && (new F24LineModel())->forF24($id) !== [];
+                $newReceipt   = $receipt instanceof UploadedFile && $receipt->getError() !== UPLOAD_ERR_NO_FILE;
+                $keptExisting = $id && !empty($before['f24_receipt_file']) && !$newReceipt;
+
+                if ($parsed['lines'] !== []) {
+                    $dbArray['f24_lines_ignored'] = false;
+                } elseif ($hadLines || $keptExisting || db_bool($before['f24_lines_ignored'] ?? false)) {
+                    $dbArray['f24_lines_ignored'] = true;
+                }
+
                 $file = $request->getFile('f24_file');
 
                 $uploadErrors = [];
@@ -272,7 +268,7 @@ class F24 extends BaseController
         if ($lines === null) {
             $lines = $id ? (new F24LineModel())->forF24($id) : [];
 
-            if ($id && $lines === []) {
+            if ($id && $lines === [] && !db_bool($this->model->formValue('f24_lines_ignored'))) {
                 [$lines, $receiptNote, $receiptNoteError] = $this->linesFromStoredReceipt();
             }
         }
@@ -294,6 +290,77 @@ class F24 extends BaseController
     }
 
     /**
+     * Compila il modulo dalla quietanza caricata insieme ad esso, nel ripiego
+     * senza lettura dal vivo.
+     *
+     * Le righe scritte a mano vincono sempre: le righe lette si usano solo se
+     * non ce ne sono. L'importo scritto a mano vince a sua volta su quello
+     * letto — non lo si sovrascrive, anche se le righe lette hanno un saldo
+     * diverso: chi ha scritto la cifra decide. Se le righe vengono dal PDF
+     * l'importo è il loro saldo, come per quelle scritte a mano.
+     *
+     * Una quietanza nuova azzera protocollo e data di pagamento del vecchio
+     * documento: altrimenti il nuovo PDF verrebbe salvato con i dati di
+     * quello sostituito. Li si riprende solo dal PDF appena caricato.
+     *
+     * L'importo scritto a mano non si sovrascrive: se l'utente ha messo una
+     * cifra e la quietanza ne dice un'altra (o porta righe con un saldo
+     * diverso), si lascia la cifra dell'utente e non si adottano le righe,
+     * invece di cambiare il totale in silenzio.
+     *
+     * @param array<string, mixed>                     $post
+     * @param array{lines: list<array<string, mixed>>, errors: list<string>} $parsed
+     *
+     * @return array<string, mixed>
+     */
+    private function fillFromUploadedReceipt(array $post, mixed $receipt, array &$parsed, bool &$linesFromReceipt, string $amountBefore): array
+    {
+        if (!$receipt instanceof UploadedFile || $parsed['lines'] !== [] || $parsed['errors'] !== []) {
+            return $post;
+        }
+
+        $letta = $this->readReceipt($receipt);
+
+        if ($letta === null) {
+            return $post;
+        }
+
+        $amountTyped = trim($amountBefore) !== '';
+        $typedAmount = $amountTyped ? (float) standardize_amount($amountBefore) : null;
+
+        if ($letta['lines'] !== []) {
+            $balance = F24Lines::balance($letta['lines']);
+
+            // Righe adottate solo se non c'è un importo scritto a mano, o se
+            // coincide col saldo letto: altrimenti l'importo dell'utente
+            // vincerebbe sul saldo (o viceversa) e la delega resterebbe
+            // incoerente.
+            if (!$amountTyped || abs($balance - (float) $typedAmount) < 0.005) {
+                $parsed['lines']    = $letta['lines'];
+                $linesFromReceipt   = true;
+                $post['f24_amount'] = number_format($balance, 2, '.', '');
+            }
+        } elseif (($post['f24_amount'] ?? '') === '' && $letta['amount'] !== null) {
+            $post['f24_amount'] = number_format($letta['amount'], 2, '.', '');
+        }
+
+        // Il file caricato è un documento nuovo: i dati del precedente non
+        // valgono più, anche se il campo nascosto li portava prepopolati.
+        $post['f24_paid_date']        = '';
+        $post['f24_receipt_protocol'] = '';
+
+        if ($letta['date'] !== null) {
+            $post['f24_paid_date'] = $letta['date'];
+        }
+
+        if ($letta['protocol'] !== null) {
+            $post['f24_receipt_protocol'] = $letta['protocol'];
+        }
+
+        return $post;
+    }
+
+    /**
      * Le righe dei tributi lette dalla quietanza già allegata, per mostrarle
      * compilate nel modulo: una quietanza caricata prima che il modulo la
      * leggesse non deve costringere a ricaricarla o a trascrivere i tributi.
@@ -302,7 +369,9 @@ class F24 extends BaseController
      * solo se vuoti (sono i formValues della scheda, non la riga salvata), e
      * le righe si scrivono solo se la delega si salva. Se il PDF non si
      * lascia leggere, il motivo torna come avviso: una sezione Tributi vuota
-     * senza spiegazione sembra un riconoscimento mancato.
+     * senza spiegazione sembra un riconoscimento mancato. Se l'utente ha
+     * salvato a zero righe, il flag f24_lines_ignored dice che le ha tolte
+     * di proposito: in quel caso non si rileggono.
      *
      * @return array{0: list<array<string, mixed>>, 1: ?string, 2: bool} righe, avviso per la scheda, se l'avviso è un errore
      */
@@ -344,14 +413,14 @@ class F24 extends BaseController
         }
 
         if ($lettura['missing'] !== null) {
-            return [[], $this->receiptUnreadableReason($lettura['missing']), true];
+            return [[], $this->receiptUnreadableReason($lettura['missing']), false];
         }
 
         if ($data['amount'] !== null) {
-            return [[], trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.'), true];
+            return [[], trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.'), false];
         }
 
-        return [[], $this->receiptUnreadableReason(null), true];
+        return [[], $this->receiptUnreadableReason(null), false];
     }
 
     /**
@@ -541,6 +610,22 @@ class F24 extends BaseController
         // di migliaia e decimali delle impostazioni.
         $money = static fn (float $v): string => $v > 0 ? (string) format_amount($v) : '';
 
+        $nothingRead = $letta['lines'] === []
+            && $letta['amount'] === null
+            && $letta['date'] === null
+            && $letta['protocol'] === null;
+
+        $error   = null;
+        $warning = null;
+
+        if ($nothingRead) {
+            $error = $this->receiptUnreadableReason($letta['missing']);
+        } elseif ($letta['missing'] !== null) {
+            $warning = $this->receiptUnreadableReason($letta['missing']);
+        } elseif ($letta['lines'] === [] && $letta['amount'] !== null) {
+            $warning = trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario e INPS sì; Regioni e IMU no). Scrivili a mano.');
+        }
+
         return $this->response->setJSON([
             'amount'       => $letta['amount'],
             'date'         => $letta['date'],
@@ -552,7 +637,8 @@ class F24 extends BaseController
                 'debit'  => $money((float) $l['f24_line_debit']),
                 'credit' => $money((float) $l['f24_line_credit']),
             ], $letta['lines']),
-            'error'        => $letta['missing'] !== null ? $this->receiptUnreadableReason($letta['missing']) : null,
+            'error'        => $error,
+            'warning'      => $warning,
         ]);
     }
 
@@ -701,43 +787,42 @@ class F24 extends BaseController
             if ($esito['id'] !== null) {
                 $f24Id   = (int) $esito['id'];
                 $current = $esito['candidates'][0];
+                $righeLette = $parser->lines($text, $data['amount']);
 
-                // Se il pagamento era già registrato (dall'estratto conto) la
-                // sua data resta: la quietanza si allega, non la riscrive.
-                //
-                // Solo i campi che cambiano: le regole valgono sui soli campi
-                // che riceve (cleanValidationRules), quindi la scadenza
-                // obbligatoria non entra in gioco e non serve ripassarla.
-                //
-                // attachReceipt() scrive solo se la delega è ancora senza
-                // quietanza: un'altra importazione può aver scelto la stessa
-                // delega nello stesso momento.
-                $scritto = $this->model->attachReceipt($f24Id, [
-                    'f24_paid_date'        => $current['f24_paid_date'] ?: $data['date'],
-                    'f24_receipt_file'     => $stored,
-                    'f24_receipt_protocol' => $data['protocol'],
-                ]);
+                // Quietanza e tributi insieme: una delega abbinata senza le
+                // righe che il PDF sapeva dire resterebbe con importo ma senza
+                // dettaglio (e senza il 6099 in liquidazione). Lo stesso vale
+                // per il conflitto: l'allegato non deve restare a metà.
+                $scritto  = '';
+                $rejected = null;
+                $ok       = $this->saveInTransaction(function () use ($f24Id, $current, $data, $stored, $righeLette, &$scritto, &$rejected): void {
+                    $scritto = $this->model->attachReceipt($f24Id, [
+                        'f24_paid_date'        => $current['f24_paid_date'] ?: $data['date'],
+                        'f24_receipt_file'     => $stored,
+                        'f24_receipt_protocol' => $data['protocol'],
+                    ]);
 
-                // Nessuna scrittura — una regola non torna, il database
-                // rifiuta, o la delega è stata presa nel frattempo: senza
-                // guardare l'esito l'elenco direbbe «Abbinata» su una delega
-                // rimasta senza la nostra quietanza. Il file appena scritto
-                // resterebbe orfano: si cancella.
-                if ($scritto !== 'written') {
-                    // La quietanza non è andata su nessuna delega: si conserva
-                    // con il file già scritto, così si abbina da qui senza
-                    // ricaricare il PDF.
-                    //
-                    // Zero righe toccate non dice il perché: un'altra
-                    // importazione può aver abbinato la delega, oppure la
-                    // delega è stata eliminata fra la lettura e la scrittura.
-                    // Il collegamento c'è solo se la delega esiste ancora,
-                    // altrimenti porterebbe a una pagina che non c'è.
+                    if ($scritto !== 'written') {
+                        if ($scritto !== 'conflict') {
+                            $rejected = 'Abbinamento non registrato: ' . $this->model->saveErrorSummary();
+                        }
+
+                        throw new \RuntimeException('Quietanza non abbinata');
+                    }
+
+                    if ($righeLette !== [] && (new F24LineModel())->forF24($f24Id) === []
+                        && !(new F24LineModel())->replaceFor($f24Id, $righeLette)) {
+                        $rejected = 'Tributi letti ma non salvati: ' . (new F24LineModel())->saveErrorSummary();
+                        throw new \RuntimeException('Righe dei tributi non salvate');
+                    }
+                });
+
+                if (!$ok) {
                     $motivo = $scritto === 'conflict'
                         ? 'La delega scelta non è più disponibile: abbinata da un\'altra importazione o eliminata nel frattempo'
-                        : 'Abbinamento non registrato: ' . $this->model->saveErrorSummary();
+                        : ($rejected ?? ('Abbinamento non registrato: ' . $this->model->saveErrorSummary()));
 
-                    $pendente = $this->savePending($row, $stored, $file->getClientName(), $data, $parser->lines($text, $data['amount']), $motivo);
+                    $pendente = $this->savePending($row, $stored, $file->getClientName(), $data, $righeLette, $motivo);
 
                     if ($scritto === 'conflict') {
                         $viva = $this->model->findScoped($f24Id);
@@ -752,8 +837,11 @@ class F24 extends BaseController
                     continue;
                 }
 
-                $results[] = array_merge($row, ['status' => 'matched', 'f24_id' => $f24Id, 'reason' => null],
-                    $this->receiptLines($f24Id, $parser->lines($text, $data['amount'])));
+                $note = ($righeLette !== [] && (new F24LineModel())->forF24($f24Id) !== [])
+                    ? ['lines_note' => sprintf('%d tributi letti dalla quietanza', count($righeLette))]
+                    : [];
+
+                $results[] = array_merge($row, ['status' => 'matched', 'f24_id' => $f24Id, 'reason' => null], $note);
                 continue;
             }
 
@@ -762,7 +850,7 @@ class F24 extends BaseController
             // da essa invece di scartarla. Succede con gli anni precedenti
             // all'adozione dell'app e con le deleghe a saldo zero
             // (interamente compensate), che in banca non lasciano traccia.
-            $f24Id = (int) $this->model->saveRecord(null, [
+            $nuovo = [
                 'f24_period'           => date('m/Y', strtotime($data['date'])),
                 'f24_due_date'         => $data['date'],
                 'f24_paid_date'        => $data['date'],
@@ -771,26 +859,49 @@ class F24 extends BaseController
                 'f24_receipt_file'     => $stored,
                 'f24_receipt_protocol' => $data['protocol'],
                 'f24_date_created'     => date('Y-m-d H:i:s'),
-            ]);
+            ];
+            $righeLette = $parser->lines($text, $data['amount']);
 
-            // saveRecord() torna 0 anche quando l'INSERT è rifiutato: senza
-            // guardare l'esito l'elenco direbbe «F24 creato» con un
-            // collegamento a un id 0, e l'allegato appena scritto resterebbe
-            // orfano in writable/.
-            if ($f24Id === 0) {
+            // Delega e tributi si scrivono insieme: un F24 con l'importo senza
+            // le righe che lo giustificano resterebbe senza il 6099 nella
+            // liquidazione IVA, e nessun messaggio lo direbbe più.
+            $created = 0;
+            $righeOk = false;
+            $ok      = $this->saveInTransaction(function () use ($nuovo, $righeLette, &$created, &$righeOk): void {
+                $created = (int) $this->model->saveRecord(null, $nuovo);
+
+                if ($created === 0) {
+                    throw new \RuntimeException('F24 non creato dalla quietanza');
+                }
+
+                if ($righeLette !== []) {
+                    $righeOk = (new F24LineModel())->replaceFor($created, $righeLette);
+
+                    if (!$righeOk) {
+                        throw new \RuntimeException('Righe dei tributi non salvate');
+                    }
+                }
+            });
+
+            if (!$ok || $created === 0) {
                 $results[] = $this->savePending(
                     $row,
                     $stored,
                     $file->getClientName(),
                     $data,
-                    $parser->lines($text, $data['amount']),
+                    $righeLette,
                     'F24 non creato dalla quietanza: ' . $this->model->saveErrorSummary()
                 );
                 continue;
             }
 
-            $results[] = array_merge($row, ['status' => 'created', 'f24_id' => $f24Id, 'reason' => null],
-                $this->receiptLines($f24Id, $parser->lines($text, $data['amount'])));
+            $note = $righeLette === []
+                ? []
+                : ['lines_note' => $righeOk
+                    ? sprintf('%d tributi letti dalla quietanza', count($righeLette))
+                    : 'Tributi letti ma non salvati: vanno scritti a mano nella delega'];
+
+            $results[] = array_merge($row, ['status' => 'created', 'f24_id' => $created, 'reason' => null], $note);
         }
 
         $matched = count(array_filter($results, static fn ($r) => in_array($r['status'], ['matched', 'created'], true)));
@@ -1020,35 +1131,6 @@ class F24 extends BaseController
         $lines = json_decode((string) ($pending['receipt_lines'] ?? ''), true);
 
         return is_array($lines) ? array_values($lines) : [];
-    }
-
-    /**
-     * Righe dei tributi lette dalla quietanza, sulla delega appena abbinata o
-     * creata. Sono un'aggiunta: la quietanza è già registrata, quindi un
-     * rifiuto qui non la disfa, ma l'esito lo dice. Una delega che ha già le
-     * sue righe le tiene: le ha scritte qualcuno, e il saldo coincide.
-     *
-     * @param list<array<string, mixed>> $lines
-     *
-     * @return array{lines_note?: string}
-     */
-    private function receiptLines(int $f24Id, array $lines): array
-    {
-        $model = new F24LineModel();
-
-        if ($lines === [] || $model->forF24($f24Id) !== []) {
-            return [];
-        }
-
-        $ok = $this->saveInTransaction(static function () use ($model, $f24Id, $lines): void {
-            if (!$model->replaceFor($f24Id, $lines)) {
-                throw new \RuntimeException('Righe dei tributi non salvate');
-            }
-        });
-
-        return ['lines_note' => $ok
-            ? sprintf('%d tributi letti dalla quietanza', count($lines))
-            : 'Tributi letti ma non salvati: vanno scritti a mano nella delega'];
     }
 
     /**

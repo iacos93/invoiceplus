@@ -1864,7 +1864,7 @@ return array (
   'f24_receipts_matched' => 'receipts recorded',
   'f24_receipts_pdf' => 'Receipts (PDF)',
   'f24_receipt_parsed_amount' => 'Amount, date and protocol read from the receipt',
-  'f24_receipt_parsed_lines' => '%d taxes read from the receipt',
+  'f24_receipt_parsed_lines' => '%d taxes read from the receipt: amount, date and protocol filled in (the amount is the line balance).',
   'f24_receipt_reading' => 'Reading the receipt…',
   'f24_receipt_read_failed' => 'Receipt not read: try again or fill in by hand.',
   'f24_receipt_lines_unreadable' => 'Taxes not recognized in the attached PDF: the lines read do not add up to the receipt total, or they are in sections that are not read (Erario and INPS yes; regions and IMU no). Enter them by hand.',

@@ -26,7 +26,7 @@
     <td data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>">
         <input type="text" name="line_credit[]" class="form-control form-control-sm text-end" inputmode="decimal"
                aria-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>" value="<?= esc($line['credit']) ?>"></td>
-    <td class="text-end">
+    <td class="text-end ip-field-row">
         <button type="button" class="btn btn-secondary ip-field-icon" data-f24-remove
                 aria-label="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>" title="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>">
             <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i>
