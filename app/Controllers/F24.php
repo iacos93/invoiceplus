@@ -1251,6 +1251,58 @@ class F24 extends BaseController
         }
     }
 
+    /**
+     * Rimuove il modello o la quietanza allegati alla delega, senza toccare
+     * l'altro documento né i dati della delega. Il file si cancella dal disco
+     * solo dopo che la riga ha perso il riferimento, così un aggiornamento
+     * rifiutato non lascia la delega puntare a un file che non c'è più.
+     */
+    public function removeDocument(int $id, string $type)
+    {
+        if (service('request')->getMethod() !== 'POST') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $field = match ($type) {
+            'model'   => 'f24_file',
+            'receipt' => 'f24_receipt_file',
+            default   => null,
+        };
+
+        if ($field === null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $item = $this->model->findScoped($id);
+
+        if (!$item) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $name = (string) ($item[$field] ?? '');
+
+        if ($name === '') {
+            return redirect()->to('/f24/form/' . $id);
+        }
+
+        $saved = $this->saveInTransaction(function () use ($id, $field): void {
+            if (!$this->model->saveRecord($id, [$field => null])) {
+                throw new \RuntimeException('Documento F24 non rimosso');
+            }
+        });
+
+        if (!$saved) {
+            session()->setFlashdata('alert_error', $this->saveFailedMessage());
+
+            return redirect()->to('/f24/form/' . $id);
+        }
+
+        $this->removeStored([$name]);
+        session()->setFlashdata('alert_success', trans('f24_document_removed', '', 'Documento rimosso.'));
+
+        return redirect()->to('/f24/form/' . $id);
+    }
+
     public function delete(int $id)
     {
         if (service('request')->getMethod() !== 'POST') {

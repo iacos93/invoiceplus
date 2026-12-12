@@ -1130,6 +1130,36 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * Il modello e la quietanza allegati si possono rimuovere separatamente:
+     * il file sparisce dal disco, il riferimento in banca dati viene azzerato
+     * e l'altro documento resta.
+     */
+    public function testRimuovereUnDocumentoEliminaIlFileESvuotaIlRiferimento(): void
+    {
+        $pdf = $this->quietanzaPdf(1234.56, date('Y-m-d'), '24051612345678901-000077');
+
+        $f24Id     = $this->delegaAperta(1234.56, date('Y-m-d'));
+        $modello   = $this->allegatoDiProva($pdf);
+        $quietanza = $this->allegatoDiProva($pdf);
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_file'         => $modello,
+            'f24_receipt_file' => $quietanza,
+        ]);
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/remove-document/' . $f24Id . '/receipt', [
+            'csrf_test_name' => $this->token(),
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'La rimozione deve tornare alla scheda');
+        $this->assertFileDoesNotExist(WRITEPATH . 'uploads/f24/' . $quietanza, 'Il file della quietanza rimosso deve sparire dal disco');
+        $this->assertFileExists(WRITEPATH . 'uploads/f24/' . $modello, 'Il modello non va toccato rimuovendo la quietanza');
+
+        $riga = $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->get()->getRowArray();
+        $this->assertNull($riga['f24_receipt_file'], 'Il riferimento alla quietanza deve essere azzerato');
+        $this->assertSame($modello, $riga['f24_file'], 'Il riferimento al modello deve restare');
+    }
+
+    /**
      * Una delega aperta, senza quietanza, con l'importo e la scadenza dati e,
      * se serve, il periodo: è quello che compare accanto alla scadenza
      * nell'esito.

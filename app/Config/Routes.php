@@ -160,6 +160,7 @@ $routes->group('', ['filter' => ['auth', 'listmemory']], static function ($route
     $routes->get('f24/view/(:num)', 'F24::show/$1');
     $routes->get('f24/receipt/(:num)', 'F24::receipt/$1');
     $routes->get('f24/receipt/view/(:num)', 'F24::receiptShow/$1');
+    $routes->post('f24/remove-document/(:num)/(:alpha)', 'F24::removeDocument/$1/$2');
     $routes->get('f24/import', 'F24::import');
     $routes->post('f24/import', 'F24::import');
     // Quietanze conservate in attesa di abbinamento: file, abbinamento e
