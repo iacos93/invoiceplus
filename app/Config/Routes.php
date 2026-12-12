@@ -154,12 +154,16 @@ $routes->group('', ['filter' => ['auth', 'listmemory']], static function ($route
     $routes->post('f24/form/(:num)', 'F24::form/$1');
     $routes->post('f24/form', 'F24::form');
     $routes->get('f24/download/(:num)', 'F24::download/$1');
+    $routes->get('f24/view/(:num)', 'F24::show/$1');
     $routes->get('f24/receipt/(:num)', 'F24::receipt/$1');
+    $routes->get('f24/receipt/view/(:num)', 'F24::receiptShow/$1');
     $routes->get('f24/import', 'F24::import');
     $routes->post('f24/import', 'F24::import');
     // Quietanze conservate in attesa di abbinamento: file, abbinamento e
     // scarto passano dall'id della riga, non da un percorso scelto nel POST.
+    // Il file si scarica o si apre nel browser, come gli allegati della delega.
     $routes->get('f24/import/file/(:num)', 'F24::pendingFile/$1');
+    $routes->get('f24/import/file/view/(:num)', 'F24::pendingShow/$1');
     $routes->post('f24/import/attach/(:num)', 'F24::attachPending/$1');
     $routes->post('f24/import/discard/(:num)', 'F24::discardPending/$1');
     $routes->post('f24/delete/(:num)', 'F24::delete/$1');

@@ -234,6 +234,140 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * Ogni documento caricato si può scaricare e aprire nel browser: il
+     * modello e la quietanza della delega, la quietanza ancora in attesa.
+     * «Aprire» vuol dire Content-Disposition inline con il tipo letto dal
+     * contenuto; lo scarico resta un allegato, com'era prima.
+     */
+    public function testIDocumentiF24SiScaricanoESiApronoNelBrowser(): void
+    {
+        $pdf = $this->quietanzaPdf(1234.56, date('Y-m-d'), '24051612345678901-000007');
+
+        $f24Id = $this->delegaAperta(1234.56, date('Y-m-d'));
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_file'         => $this->allegatoDiProva($pdf),
+            'f24_receipt_file' => $this->allegatoDiProva($pdf),
+        ]);
+
+        $this->testDb->query(
+            'INSERT INTO ip_f24_receipts (company_id, receipt_amount, receipt_date, receipt_file, receipt_original, receipt_created) VALUES (1, ?, ?, ?, ?, ?)',
+            [1234.56, date('Y-m-d'), $this->allegatoDiProva($pdf), 'quietanza.pdf', date('Y-m-d H:i:s')]
+        );
+        $pendingId = (int) $this->testDb->insertID();
+
+        foreach (['f24/view/' . $f24Id, 'f24/receipt/view/' . $f24Id, 'f24/import/file/view/' . $pendingId] as $url) {
+            $response = $this->withSession($this->sessione())->get('/' . $url)->response();
+            $response->buildHeaders();
+
+            $this->assertSame(200, $response->getStatusCode(), $url . ': atteso il documento');
+            $this->assertStringContainsString('inline', (string) $response->getHeaderLine('Content-Disposition'), $url . ': deve aprirsi nel browser, non scaricarsi');
+            $this->assertStringContainsString('application/pdf', (string) $response->getHeaderLine('Content-Type'), $url . ': il tipo deve essere quello del PDF');
+        }
+
+        foreach (['f24/download/' . $f24Id, 'f24/receipt/' . $f24Id, 'f24/import/file/' . $pendingId] as $url) {
+            $response = $this->withSession($this->sessione())->get('/' . $url)->response();
+            $response->buildHeaders();
+
+            $this->assertStringContainsString('attachment', (string) $response->getHeaderLine('Content-Disposition'), $url . ': deve restare un download');
+        }
+    }
+
+    /**
+     * L'esito dell'importazione mostra, per ogni documento conservato, i
+     * pulsanti per scaricarlo e per aprirlo nel browser: abbinato passa dalla
+     * delega, conservato in attesa passa dalla sua riga.
+     */
+    public function testLimportazioneMostraScaricaEVualizzaPerOgniDocumentoConservato(): void
+    {
+        $importo = 1234.57;
+        $f24Id   = $this->delegaAperta($importo, date('Y-m-d'));
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf($importo, date('Y-m-d', strtotime('-3 days')), '24051612345678901-000008')),
+        ];
+
+        $html = (string) $this->postImport()->response()->getBody();
+
+        $this->assertStringContainsString(site_url('f24/receipt/' . $f24Id) . '"', $html, 'L\'esito non offre lo scarico della quietanza abbinata');
+        $this->assertStringContainsString(site_url('f24/receipt/view/' . $f24Id) . '"', $html, 'L\'esito non offre l\'apertura nel browser della quietanza abbinata');
+        $this->assertStringContainsString('Visualizza nel browser', $html, 'I pulsanti del documento non hanno la loro etichetta');
+    }
+
+    /**
+     * La quietanza ambigua resta in attesa: sia la sua riga nell'esito sia la
+     * scheda fra quelle da abbinare offrono scarico e apertura nel browser,
+     * dal file già conservato.
+     */
+    public function testLaQuietanzaInAttesaMostraScaricaEVualizzaPerIlSuoFile(): void
+    {
+        $importo = 4322.98;
+
+        $this->delegaAperta($importo, date('Y-m-d', strtotime('-11 days')));
+        $this->delegaAperta($importo, date('Y-m-d', strtotime('+9 days')));
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf($importo, date('Y-m-d', strtotime('-1 day')), '24051612345678901-000009')),
+        ];
+
+        $html = (string) $this->postImport()->response()->getBody();
+
+        $pending = $this->pending();
+        $this->assertCount(1, $pending, 'La quietanza ambigua non è in attesa');
+        $pendingId = (int) $pending[0]['receipt_id'];
+
+        $this->assertStringContainsString(site_url('f24/import/file/' . $pendingId) . '"', $html, 'La quietanza in attesa non si può scaricare dall\'importazione');
+        $this->assertStringContainsString(site_url('f24/import/file/view/' . $pendingId) . '"', $html, 'La quietanza in attesa non si può aprire nel browser dall\'importazione');
+    }
+
+    /**
+     * L'apertura nel browser resta dentro il perimetro dell'azienda attiva,
+     * come lo scarico: l'id di un'altra azienda nell'URL non deve consegnare
+     * il suo documento.
+     */
+    public function testLDocumentoDiUnAltraAziendaNonSiApreNelBrowser(): void
+    {
+        $pdf = $this->quietanzaPdf(1234.56, date('Y-m-d'), '24051612345678901-000011');
+
+        $this->testDb->query(
+            'INSERT INTO ip_f24 (company_id, f24_due_date, f24_amount, f24_file) VALUES (2, ?, ?, ?)',
+            [date('Y-m-d'), 1234.56, $this->allegatoDiProva($pdf)]
+        );
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+
+        $this->withSession($this->sessione())->get('/f24/view/' . (int) $this->testDb->insertID());
+    }
+
+    /** La scheda della delega mostra scarico e apertura per modello e quietanza. */
+    public function testLaSchedaDellaDelegaMostraScaricaEVualizzaPerModelloEQuietanza(): void
+    {
+        $pdf = $this->quietanzaPdf(1234.56, date('Y-m-d'), '24051612345678901-000010');
+
+        $f24Id = $this->delegaAperta(1234.56, date('Y-m-d'));
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_file'         => $this->allegatoDiProva($pdf),
+            'f24_receipt_file' => $this->allegatoDiProva($pdf),
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+
+        $this->assertStringContainsString(site_url('f24/download/' . $f24Id) . '"', $html, 'La scheda non offre lo scarico del modello');
+        $this->assertStringContainsString(site_url('f24/view/' . $f24Id) . '"', $html, 'La scheda non offre l\'apertura nel browser del modello');
+        $this->assertStringContainsString(site_url('f24/receipt/' . $f24Id) . '"', $html, 'La scheda non offre lo scarico della quietanza');
+        $this->assertStringContainsString(site_url('f24/receipt/view/' . $f24Id) . '"', $html, 'La scheda non offre l\'apertura nel browser della quietanza');
+    }
+
+    /**
      * Una quietanza rifiutata non ferma quelle caricate con lei: quella buona
      * si scrive, quella rifiutata resta senza protocollo e senza allegato con
      * il motivo in pagina, e il suo file viene cancellato.
@@ -529,6 +663,20 @@ final class F24ReceiptImportTest extends CIUnitTestCase
 
         $this->assertCount(0, $this->pending(), 'La quietanza scartata è ancora in elenco');
         $this->assertFileDoesNotExist(WRITEPATH . 'uploads/f24/' . $file, 'Il file della quietanza scartata è rimasto in writable/');
+    }
+
+    /**
+     * Copia un PDF nella cartella vera degli allegati F24 e torna il nome
+     * salvato: i file nati nel test li toglie il tearDown, confrontando la
+     * cartella con com'era all'inizio.
+     */
+    private function allegatoDiProva(string $percorso): string
+    {
+        $nome = 'test-f24-' . bin2hex(random_bytes(6)) . '.pdf';
+
+        copy($percorso, WRITEPATH . 'uploads/f24/' . $nome);
+
+        return $nome;
     }
 
     /** @return list<array<string, mixed>> */

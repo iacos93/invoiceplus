@@ -46,7 +46,8 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                             <?php if (!empty($f['f24_paid_date'])): ?>
                                 <span class="badge ip-status text-bg-success"><?= esc(date_from_mysql($f['f24_paid_date'])) ?></span>
                                 <?php if (!empty($f['f24_receipt_file'])): ?>
-                                    <a href="<?= site_url('f24/receipt/' . (int) $f['f24_id']) ?>" data-no-row-click title="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i></a>
+                                    <a href="<?= site_url('f24/receipt/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i></a>
+                                    <a href="<?= site_url('f24/receipt/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <span class="badge ip-status text-bg-warning"><?= trans('unpaid', '', 'Da pagare') ?></span>
@@ -61,7 +62,8 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24/import')
                         </td>
                         <td class="ip-hide-on-mobile">
                             <?php if (!empty($f['f24_file'])): ?>
-                                <a href="<?= site_url('f24/download/' . (int) $f['f24_id']) ?>" data-no-row-click><i class="fa fa-solid fa-download" aria-hidden="true"></i></a>
+                                <a href="<?= site_url('f24/download/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i></a>
+                                <a href="<?= site_url('f24/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
                             <?php else: ?>
                                 <span class="text-muted">—</span>
                             <?php endif; ?>

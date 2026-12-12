@@ -41,6 +41,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                         <th scope="col"><?= trans('paid_on', '', 'Versato il') ?></th>
                         <th scope="col"><?= trans('protocol', '', 'Protocollo') ?></th>
                         <th scope="col"><?= trans('status', '', 'Esito') ?></th>
+                        <th scope="col"><?= trans('actions', '', 'Azioni') ?></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($results as $r): ?>
@@ -77,10 +78,35 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                                     </ul>
                                 <?php endif; ?>
                             </td>
+                            <td>
+                                <?php
+                                /* Il documento caricato, quando è stato conservato: sulla
+                                   delega abbinata o creata passa dalla quietanza allegata,
+                                   in attesa da abbinare passa dalla sua riga. Scarica lo
+                                   porta via, Visualizza lo apre nel browser in una scheda
+                                   nuova: controllare dieci quietanze non deve lasciare
+                                   questa pagina. I doppioni e i file rifiutati non sono
+                                   stati scritti, quindi non hanno nessun pulsante. */
+                                $docScarica = $docVisualizza = null;
+                                if (in_array($r['status'], ['matched', 'created'], true) && !empty($r['f24_id'])) {
+                                    $docScarica    = site_url('f24/receipt/' . (int) $r['f24_id']);
+                                    $docVisualizza = site_url('f24/receipt/view/' . (int) $r['f24_id']);
+                                } elseif (!empty($r['pending_id'])) {
+                                    $docScarica    = site_url('f24/import/file/' . (int) $r['pending_id']);
+                                    $docVisualizza = site_url('f24/import/file/view/' . (int) $r['pending_id']);
+                                }
+                                ?>
+                                <?php if ($docScarica !== null): ?>
+                                    <a class="btn btn-sm btn-secondary" href="<?= $docScarica ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
+                                    <a class="btn btn-sm btn-secondary" href="<?= $docVisualizza ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
+                                <?php else: ?>
+                                    <span class="text-muted">—</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     <?php if (empty($results)): ?>
-                        <tr><td colspan="5" class="text-muted"><?= trans('no_files', '', 'Nessun file caricato.') ?></td></tr>
+                        <tr><td colspan="6" class="text-muted"><?= trans('no_files', '', 'Nessun file caricato.') ?></td></tr>
                     <?php endif; ?>
                     </tbody>
                 </table>
@@ -123,7 +149,7 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                         <li class="ip-pending__item">
                             <div>
                                 <div class="ip-pending__head">
-                                    <a class="ip-pending__file" href="<?= site_url('f24/import/file/' . (int) $p['receipt_id']) ?>">
+                                    <a class="ip-pending__file" href="<?= site_url('f24/import/file/view/' . (int) $p['receipt_id']) ?>" target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>">
                                         <?= esc($p['receipt_original'] ?: $p['receipt_file']) ?>
                                     </a>
                                     <span class="ip-pending__amount"><?= $p['receipt_amount'] !== null ? format_currency($p['receipt_amount']) : '—' ?></span>
@@ -137,6 +163,8 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('f24') . '">'
                                 <?php endif; ?>
                             </div>
                             <div class="ip-pending__actions">
+                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/import/file/' . (int) $p['receipt_id']) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
+                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/import/file/view/' . (int) $p['receipt_id']) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                                 <form method="POST" action="<?= site_url('f24/import/attach/' . (int) $p['receipt_id']) ?>">
                                     <?= csrf_field() ?>
                                     <?php

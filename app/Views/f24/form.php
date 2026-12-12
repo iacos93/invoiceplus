@@ -98,7 +98,8 @@
                                 <i class="fa fa-solid fa-paperclip" aria-hidden="true"></i>
                                 <?= trans('file_present', '', 'File già allegato: caricandone un altro lo sostituisci.') ?>
                                 <?php if (!empty($f24_id)): ?>
-                                    <a href="<?= site_url('f24/download/' . (int) $f24_id) ?>"><?= trans('download', '', 'Download') ?></a>
+                                    <a href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><?= trans('download', '', 'Download') ?></a>
+                                    · <a href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                                 <?php endif; ?>
                             </p>
                         <?php endif; ?>
@@ -112,7 +113,8 @@
                             <p class="ip-number-help">
                                 <i class="fa fa-solid fa-receipt" aria-hidden="true"></i>
                                 <?= esc($model->formValue('f24_receipt_protocol') ?: trans('file_present', '', 'Quietanza allegata')) ?>
-                                <a href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>"><?= trans('download', '', 'Download') ?></a>
+                                <a href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><?= trans('download', '', 'Download') ?></a>
+                                · <a href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
                             </p>
                         <?php endif; ?>
                         <?php if (!empty($errors['f24_receipt_protocol'])): ?><span class="ip-field-error"><?= esc($errors['f24_receipt_protocol']) ?></span><?php endif; ?>

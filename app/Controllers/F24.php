@@ -320,12 +320,24 @@ class F24 extends BaseController
         return $this->sendFile($id, 'f24_file');
     }
 
+    /** Il modello allegato aperto nel browser, senza scaricarlo. */
+    public function show(int $id)
+    {
+        return $this->sendFile($id, 'f24_file', true);
+    }
+
     public function receipt(int $id)
     {
         return $this->sendFile($id, 'f24_receipt_file');
     }
 
-    private function sendFile(int $id, string $field)
+    /** La quietanza allegata aperta nel browser, senza scaricarla. */
+    public function receiptShow(int $id)
+    {
+        return $this->sendFile($id, 'f24_receipt_file', true);
+    }
+
+    private function sendFile(int $id, string $field, bool $inline = false)
     {
         // findScoped(): il file sta in writable/ ed e' servito da qui proprio
         // per restare dietro l'autenticazione, ma senza perimetro l'id
@@ -336,13 +348,47 @@ class F24 extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $path = WRITEPATH . 'uploads/f24/' . basename($item[$field]);
+        return $this->sendStoredFile((string) $item[$field], $inline);
+    }
+
+    /**
+     * Il file conservato nella cartella degli F24, come allegato da scaricare
+     * o — quando il browser sa mostrarlo — aperto nella sua scheda.
+     *
+     * L'apertura nel browser è inline solo per PDF e immagini: sono i
+     * documenti di una delega, e il visualizzatore li mostra senza eseguire
+     * alcuno script. Un testo o un XML caricati per sbaglio restano un
+     * download, perché serviti inline con il nostro dominio potrebbero
+     * girare come pagina dell'app. Il MIME si legge dal contenuto, non
+     * dall'estensione del nome salvato.
+     */
+    private function sendStoredFile(string $stored, bool $inline)
+    {
+        $path = WRITEPATH . 'uploads/f24/' . basename($stored);
 
         if (!is_file($path)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        return $this->response->download($path, null);
+        $risposta = $this->response->download($path, null);
+
+        if ($risposta === null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $mime = UploadGuard::detectMime($path);
+
+        if ($mime !== '') {
+            $risposta->setContentType($mime, '');
+        }
+
+        $risposta->setHeader('X-Content-Type-Options', 'nosniff');
+
+        if ($inline && in_array($mime, ['application/pdf', 'image/gif', 'image/jpeg', 'image/png'], true)) {
+            $risposta->inline();
+        }
+
+        return $risposta;
     }
 
     /**
@@ -740,19 +786,24 @@ class F24 extends BaseController
     /** Il PDF di una quietanza in attesa, dietro l'autenticazione come gli altri. */
     public function pendingFile(int $id)
     {
+        return $this->sendPending($id);
+    }
+
+    /** La quietanza in attesa aperta nel browser, senza scaricarla. */
+    public function pendingShow(int $id)
+    {
+        return $this->sendPending($id, true);
+    }
+
+    private function sendPending(int $id, bool $inline = false)
+    {
         $pending = (new F24ReceiptModel())->findScoped($id);
 
         if (!$pending || empty($pending['receipt_file'])) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $path = WRITEPATH . 'uploads/f24/' . basename((string) $pending['receipt_file']);
-
-        if (!is_file($path)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        return $this->response->download($path, null);
+        return $this->sendStoredFile((string) $pending['receipt_file'], $inline);
     }
 
     /**
