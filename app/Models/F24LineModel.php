@@ -66,6 +66,42 @@ class F24LineModel extends IpBaseModel
     }
 
     /**
+     * Totali a debito e a credito delle righe di più deleghe, in una query.
+     *
+     * Per l'elenco F24: una lettura per delega sarebbe una chiamata a riga
+     * per una tabella che si apre apposta per confrontare i versamenti.
+     * Il perimetro è quello della delega (il join la porta dentro), come
+     * per il credito IVA qui sotto.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, array{debit: float, credit: float}>
+     */
+    public function totalsByF24(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $builder = $this->db->table($this->table)
+            ->select('ip_f24_lines.f24_id, COALESCE(SUM(ip_f24_lines.f24_line_debit), 0) AS debit_total, COALESCE(SUM(ip_f24_lines.f24_line_credit), 0) AS credit_total', false)
+            ->join('ip_f24', 'ip_f24.f24_id = ip_f24_lines.f24_id')
+            ->whereIn('ip_f24_lines.f24_id', $ids)
+            ->groupBy('ip_f24_lines.f24_id');
+
+        $totals = [];
+
+        foreach (scope_builder_to_company($builder, 'ip_f24')->get()->getResultArray() as $row) {
+            $totals[(int) $row['f24_id']] = [
+                'debit'  => round((float) $row['debit_total'], 2),
+                'credit' => round((float) $row['credit_total'], 2),
+            ];
+        }
+
+        return $totals;
+    }
+
+    /**
      * Credito IVA annuale di $creditYear compensato in F24 (codice 6099,
      * colonna a credito) nelle deleghe dell'azienda attiva con scadenza
      * nell'anno $dueYear. È la parte del credito che non resta alla

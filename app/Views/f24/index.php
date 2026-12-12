@@ -34,6 +34,8 @@ $filterGroups = [
                 <thead><tr>
                     <?= \App\Libraries\ListSort::th('due', trans('due_date', '', 'Scadenza'), $sort, $dir, current_url()) ?>
                     <?= \App\Libraries\ListSort::th('period', trans('period', '', 'Periodo'), $sort, $dir, current_url()) ?>
+                    <th scope="col" class="text-end"><?= trans('f24_line_debit', '', 'A debito') ?></th>
+                    <th scope="col" class="text-end"><?= trans('f24_line_credit', '', 'A credito') ?></th>
                     <?= \App\Libraries\ListSort::th('amount', trans('amount', '', 'Importo'), $sort, $dir, current_url(), 'amount') ?>
                     <?= \App\Libraries\ListSort::th('paid', trans('paid_on', '', 'Pagato il'), $sort, $dir, current_url()) ?>
                     <th scope="col"><?= trans('f24_documents', '', 'Documenti') ?></th>
@@ -47,6 +49,13 @@ $filterGroups = [
                               // opzioni restano nella vista tabellare. ?>
                         <td data-cell="number"><?= esc(date_from_mysql($f['f24_due_date'])) ?></td>
                         <td data-cell="client"><?= esc($f['f24_period'] ?: '—') ?></td>
+                        <?php /* Debito e credito sono i totali delle righe tributi
+                                 della delega: senza righe non c'è niente da
+                                 ripartire, e la cella resta il tratto come per
+                                 i documenti assenti. Su telefono spariscono
+                                 come i documenti: il dettaglio sta nella scheda. */ ?>
+                        <td class="amount ip-hide-on-mobile"><?= (float) ($f['f24_debit_total'] ?? 0) > 0 ? format_currency($f['f24_debit_total']) : '<span class="text-muted">—</span>' ?></td>
+                        <td class="amount ip-hide-on-mobile"><?= (float) ($f['f24_credit_total'] ?? 0) > 0 ? format_currency($f['f24_credit_total']) : '<span class="text-muted">—</span>' ?></td>
                         <td class="amount" data-cell="amount"><?= format_currency($f['f24_amount']) ?></td>
                         <td data-cell="status">
                             <?php if (!empty($f['f24_paid_date'])): ?>
@@ -102,7 +111,7 @@ $filterGroups = [
                 <?php endforeach; ?>
                 <?php if (empty($items)): ?>
                     <?= $this->include('layout/empty_row', [
-                        'colspan'   => 6,
+                        'colspan'   => 8,
                         'icon'      => 'fa-solid fa-university',
                         'message'   => trans('no_f24', '', 'Nessun F24 registrato.'),
                         'cta_url'   => site_url('f24/form'),
@@ -152,12 +161,16 @@ $filterGroups = [
                 <tfoot class="ip-list-totals">
                     <tr class="ip-list-totals__row<?= $showOpen ? '' : ' ip-list-totals__row--grand' ?>">
                         <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('total', '', 'Totale') ?><?php if (!$showOpen): ?> <?= $lateBadge() ?><?php endif; ?></th>
+                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>"><?= format_currency((float) ($period_totals['debit'] ?? 0)) ?></td>
+                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>"><?= format_currency((float) ($period_totals['credit'] ?? 0)) ?></td>
                         <td class="amount ip-list-totals__value"><?= format_currency($f24Total) ?></td>
                         <td></td><td></td><td></td>
                     </tr>
                     <?php if ($showOpen): ?>
                         <tr class="ip-list-totals__row ip-list-totals__row--grand">
                             <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('unpaid', '', 'Da pagare') ?> <?= $lateBadge() ?></th>
+                            <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>"></td>
+                            <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>"></td>
                             <td class="amount ip-list-totals__value"><?= format_currency($f24Open) ?></td>
                             <td></td><td></td><td></td>
                         </tr>

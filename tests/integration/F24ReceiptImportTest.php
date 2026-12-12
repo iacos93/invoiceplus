@@ -815,6 +815,48 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
+     * L'elenco F24 mostra per ogni delega i totali a debito e a credito
+     * delle sue righe tributi, e in piè di tabella quelli dell'elenco:
+     * quanto versato e quanto compensato senza aprire la scheda. Una
+     * delega senza righe resta col tratto, come per i documenti assenti.
+     */
+    public function testLelencoMostraDebitoCreditoDelleRigheETotali(): void
+    {
+        $conRighe = $this->delegaAperta(1000.0, date('Y-m-d', strtotime('-1 day')));
+
+        $this->assertTrue((new App\Models\F24LineModel())->replaceFor($conRighe, [
+            ['f24_line_code' => '1040', 'f24_line_year' => 2041, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 1],
+            ['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 2],
+        ]));
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24')->response()->getBody();
+
+        $this->assertStringContainsString('A debito', $html);
+        $this->assertStringContainsString('A credito', $html);
+        $this->assertStringContainsString('1.250,50', $html, 'Il totale a debito della delega non compare');
+        $this->assertStringContainsString('250,50', $html, 'Il totale a credito della delega non compare');
+
+        // I totali in piè di tabella sono quelli delle deleghe mostrate
+        // (azienda attiva, scadenza nell'anno in contesto): si ricalcolano
+        // qui dalle stesse righe, senza dipendere da cosa la copia contiene.
+        $anno = date('Y');
+        $ids  = array_column(
+            $this->testDb->query(
+                'SELECT f24_id FROM ip_f24 WHERE company_id = 1 AND f24_due_date >= ? AND f24_due_date <= ?',
+                [$anno . '-01-01', $anno . '-12-31']
+            )->getResultArray(),
+            'f24_id'
+        );
+        $totali = (new App\Models\F24LineModel())->totalsByF24(array_map('intval', $ids));
+
+        $debito  = array_sum(array_column($totali, 'debit'));
+        $credito = array_sum(array_column($totali, 'credit'));
+
+        $this->assertStringContainsString(format_currency($debito), $html, 'Il totale a debito in piè di tabella non torna');
+        $this->assertStringContainsString(format_currency($credito), $html, 'Il totale a credito in piè di tabella non torna');
+    }
+
+    /**
      * La delega creata dalla quietanza prende il conto di addebito dalla
      * filiale ABI/CAB che il documento stampa, quando in azienda c'è un
      * unico conto con quell'IBAN. Con due conti alla stessa filiale non si

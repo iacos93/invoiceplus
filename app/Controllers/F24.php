@@ -45,14 +45,28 @@ class F24 extends BaseController
             $ordine['dir']
         );
 
-        $total = 0.0;
-        $open  = 0.0;
-        foreach ($items as $item) {
+        // Debito e credito di ogni delega dalle sue righe tributi, in una
+        // query sola: l'elenco dice quanto si è versato e quanto compensato
+        // senza aprire la scheda, e il piè di tabella li totalizza.
+        $lineTotals  = (new F24LineModel())->totalsByF24(array_map('intval', array_column($items, 'f24_id')));
+        $total       = 0.0;
+        $open        = 0.0;
+        $debitTotal  = 0.0;
+        $creditTotal = 0.0;
+
+        foreach ($items as &$item) {
             $total += (float) $item['f24_amount'];
             if (empty($item['f24_paid_date'])) {
                 $open += (float) $item['f24_amount'];
             }
+
+            $righe          = $lineTotals[(int) $item['f24_id']] ?? ['debit' => 0.0, 'credit' => 0.0];
+            $item['f24_debit_total']  = $righe['debit'];
+            $item['f24_credit_total'] = $righe['credit'];
+            $debitTotal  += $righe['debit'];
+            $creditTotal += $righe['credit'];
         }
+        unset($item);
 
         // Le scadute si contano sulle righe mostrate, con la stessa data di
         // oggi per badge e riepilogo: altrimenti a cavallo di mezzanotte una
@@ -68,6 +82,8 @@ class F24 extends BaseController
             'period_totals' => [
                 'count'   => count($items),
                 'total'   => $total,
+                'debit'   => round($debitTotal, 2),
+                'credit'  => round($creditTotal, 2),
                 'balance' => $open,
                 'overdue' => F24Overdue::totals($items, $today),
             ],
