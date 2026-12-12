@@ -402,6 +402,15 @@
   justify-content: center;
   width: 28px;
   height: 28px;
+  padding: 0;
+  /* È un <button> vero, a differenza della × delle select che è uno span:
+     senza questi reset Safari ci disegna sopra il suo pulsante nativo
+     (scatoletta grigia con ombra), e «Sostituisci» accanto sembra di
+     un'altra applicazione. */
+  background: transparent;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
   border-radius: var(--ip-radius-sm);
   color: var(--ip-text-muted);
   font-size: var(--ip-text-sm);
@@ -409,6 +418,10 @@
   transition: background-color var(--ip-transition), color var(--ip-transition);
 }
 .ip-file__clear:hover { background: var(--ip-hover); color: var(--ip-danger); }
+.ip-file__clear:focus-visible {
+  outline: var(--ip-focus-ring);
+  outline-offset: var(--ip-focus-offset);
+}
 .ip-file__clear:disabled { opacity: .5; cursor: not-allowed; }
 .ip-file__help {
   display: block;
