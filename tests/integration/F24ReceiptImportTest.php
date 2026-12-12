@@ -222,6 +222,42 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertSame(300.0, round((float) $lines[2]['f24_line_debit'], 2));
     }
 
+    /**
+     * Una quietanza con righe INPS e INAIL: anche la riga INAIL arriva sulla
+     * delega creata, con la causale nuda (senza il suffisso dopo «|») e
+     * l'anno nullo quando il periodo è vuoto nella stampa. Prima la sezione
+     * INAIL non si leggeva, il saldo non tornava e la delega restava senza
+     * tributi pur avendo importo, data e protocollo letti.
+     */
+    public function testLeRigheInpsEInailArrivanoSullaDelegaCreata(): void
+    {
+        $versamento = '2041-06-16';
+        $righe      = "DETTAGLIO DEI TRIBUTI\n"
+                    . " INPS   5200  CF       01234567890123456  1 2041 12 2041  745,20  0,00\n"
+                    . " INAIL  54321 801234|D 0101198001234567                 254,80  0,00\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [$this->uploadDiProva($this->quietanzaPdf(1000.0, $versamento, '41061612345678901-000016', $righe))];
+
+        $html = (string) $this->postImport()->response()->getBody();
+
+        $this->assertStringContainsString('2 tributi letti dalla quietanza', $html);
+
+        $f24Id = (int) $this->testDb->query('SELECT f24_id FROM ip_f24 WHERE f24_receipt_protocol = ?', ['41061612345678901-000016'])->getRow()->f24_id;
+        $lines = (new App\Models\F24LineModel())->forF24($f24Id);
+
+        $this->assertCount(2, $lines);
+        $this->assertSame('CF', $lines[0]['f24_line_code']);
+        $this->assertSame(2041, (int) $lines[0]['f24_line_year']);
+        $this->assertSame('801234', $lines[1]['f24_line_code'], 'La causale INAIL va salvata senza il suffisso «|D» della stampa');
+        $this->assertNull($lines[1]['f24_line_year'], 'Il periodo vuoto resta un anno nullo, come lo accetta il modulo');
+        $this->assertSame(254.8, round((float) $lines[1]['f24_line_debit'], 2));
+    }
+
     public function testQuietanzaAbbinataSiScriveSullaDelega(): void
     {
         $scadenza   = date('Y-m-d');
@@ -601,6 +637,105 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
 
         $this->assertStringContainsString('Il PDF non contiene testo', $html, 'La scheda non spiega perché i tributi sono vuoti');
+    }
+
+    /**
+     * Salvare la scheda senza righe, con una quietanza allegata il cui PDF
+     * non si lascia leggere, non deve marcare le righe come «ignorate»:
+     * nessuna riga è mai comparsa da togliere, e col flag acceso la scheda
+     * non rileggerebbe più il documento né avviserebbe — una correzione del
+     * parser non recupererebbe quei tributi. Qui le righe non tornano col
+     * saldo, prima e dopo il salvataggio.
+     */
+    public function testIlSalvataggioSenzaRigheNonMarcaIgnorateSeIlPdfNonLeSaLeggere(): void
+    {
+        F24ImportazioneDiProva::$file = [];
+
+        $protocollo = '41061612345678901-000017';
+        $righe      = "ERARIO   1040    2041         999,99              0,00\n";
+
+        $f24Id = $this->delegaAperta(555.55, '2041-06-16');
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_receipt_file'     => $this->allegatoDiProva($this->quietanzaPdf(1000.0, '2041-06-16', $protocollo, $righe)),
+            'f24_receipt_protocol' => $protocollo,
+        ]);
+
+        $this->withRoutes([
+            ['GET', 'f24/form', '\F24ImportazioneDiProva::form'],
+            ['POST', 'f24/form', '\F24ImportazioneDiProva::form'],
+        ]);
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+        $this->assertStringContainsString('Tributi non riconosciuti nel PDF allegato', $pagina, 'La scheda deve avvisare prima del salvataggio');
+
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+        $risposta = $this->withSession($this->sessione())->post('/f24/form/' . $f24Id, [
+            'csrf_test_name'       => $trovato[1],
+            'f24_due_date'         => date_from_mysql('2041-06-16'),
+            'f24_amount'           => '555,55',
+            'f24_paid_date'        => date_from_mysql('2041-06-16'),
+            'f24_receipt_protocol' => $protocollo,
+            'f24_period'           => '06/2041',
+            'f24_note'             => 'Modifica salvata senza righe',
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il salvataggio senza righe deve riuscire');
+
+        $riga = $this->testDb->query('SELECT f24_lines_ignored FROM ip_f24 WHERE f24_id = ?', [$f24Id])->getRowArray();
+        $this->assertFalse(db_bool($riga['f24_lines_ignored']), 'Un PDF illeggibile non deve accendere «righe ignorate»');
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+        $this->assertStringContainsString('Tributi non riconosciuti nel PDF allegato', $html, 'Dopo il salvataggio la scheda deve ancora avvisare, non tacere');
+    }
+
+    /**
+     * Il rovescio: con quietanza allegata le cui righe il PDF sa leggere e
+     * che la scheda mostra compilate, toglierle e salvare resta una scelta
+     * da rispettare — il flag si accende e alla riapertura le righe non
+     * ricompaiono dal documento.
+     */
+    public function testIlSalvataggioSenzaRigheConPdfLeggibileLeMarcaIgnorate(): void
+    {
+        F24ImportazioneDiProva::$file = [];
+
+        $protocollo = '41061612345678901-000018';
+        $righe      = "SEZIONE ERARIO   codice tributo  anno     importi a debito   importi a credito\n"
+                    . "ERARIO   1040    2041         1.250,50              0,00\n"
+                    . "ERARIO   6099    2040             0,00            250,50\n";
+
+        $f24Id = $this->delegaAperta(555.55, '2041-06-16');
+        $this->testDb->table('ip_f24')->where('f24_id', $f24Id)->update([
+            'f24_receipt_file'     => $this->allegatoDiProva($this->quietanzaPdf(1000.0, '2041-06-16', $protocollo, $righe)),
+            'f24_receipt_protocol' => $protocollo,
+        ]);
+
+        $this->withRoutes([
+            ['GET', 'f24/form', '\F24ImportazioneDiProva::form'],
+            ['POST', 'f24/form', '\F24ImportazioneDiProva::form'],
+        ]);
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+        $this->assertStringContainsString('2 tributi letti dalla quietanza', $pagina, 'La scheda deve mostrare le righe lette dal PDF allegato');
+
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+        $risposta = $this->withSession($this->sessione())->post('/f24/form/' . $f24Id, [
+            'csrf_test_name'       => $trovato[1],
+            'f24_due_date'         => date_from_mysql('2041-06-16'),
+            'f24_amount'           => '555,55',
+            'f24_paid_date'        => date_from_mysql('2041-06-16'),
+            'f24_receipt_protocol' => $protocollo,
+            'f24_period'           => '06/2041',
+            'f24_note'             => 'Righe tolte di proposito',
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il salvataggio senza righe deve riuscire');
+
+        $riga = $this->testDb->query('SELECT f24_lines_ignored FROM ip_f24 WHERE f24_id = ?', [$f24Id])->getRowArray();
+        $this->assertTrue(db_bool($riga['f24_lines_ignored']), 'Le righe tolte da una scheda che le mostrava vanno ricordate come ignorate');
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
+        $this->assertStringNotContainsString('value="1040"', $html, 'Le righe tolte non devono ricomparire dal PDF');
+        $this->assertStringNotContainsString('>2 tributi letti dalla quietanza<', $html, 'La scheda non deve annunciare righe che non ha letto');
     }
 
     /**

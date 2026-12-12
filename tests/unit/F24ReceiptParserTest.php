@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\F24ReceiptParser;
+use App\Services\F24Lines;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -206,6 +207,71 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         // Codice ente numerico: è l'ente, non il tributo — sotto l'intestazione
         // IMU la riga non va letta con il tracciato dell'Erario.
         $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_order' => 7], $lines[6]);
+    }
+
+    /**
+     * Quietanza dell'Agenzia con righe INPS e INAIL: protocollo, data e saldo
+     * a caselle, dettaglio con prefisso di sezione su ogni riga. L'INAIL ha
+     * il periodo di riferimento vuoto e la causale col suffisso «|D» che la
+     * stampa attacca: nel modulo il codice tributo è da due a sei caratteri
+     * alfanumerici, quindi resta la causale nuda e l'anno è null — senza,
+     * il salvataggio della scheda rifiuterebbe la riga letta dal PDF.
+     * Senza la sezione INAIL la riga mancava, il saldo non tornava e i
+     * tributi restavano da scrivere a mano pur essendo nel documento.
+     */
+    public function testRigheInpsEInailDellaQuietanzaAgenzia(): void
+    {
+        $text = "PROTOCOLLO TELEMATICO                     25020834590753143                               000001                Saldo delega\n"
+              . "                                                                                                         1.000 ,,0 0\n"
+              . "DATA DEL VERSAMENTO                      1 7 0 2              2 0 2 5                ABI      03268   CAB     22300\n"
+              . "DETTAGLIO DEI TRIBUTI\n"
+              . "          sezione           codice        causale                 estremi identificativi          periodo di riferimento        importo a debito             importo a credito\n"
+              . " INPS                      5200  CF       01234567890123456          1 2025 12 2025     745,20      0,00\n"
+              . " INAIL                     54321 801234|D 0101198001234567                                                        254,80      0,00\n";
+
+        $parser = new F24ReceiptParser();
+        $lines  = $parser->lines($text, $parser->parse($text)['amount']);
+
+        $this->assertCount(2, $lines);
+        $this->assertSame(['f24_line_code' => 'CF', 'f24_line_year' => 2025, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_order' => 1], $lines[0]);
+        $this->assertSame(['f24_line_code' => '801234', 'f24_line_year' => null, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_order' => 2], $lines[1]);
+
+        // Il giro completo: le righe mostrate nel modulo si risalvano senza
+        // errori, come le riscriverebbe chi le corregge a mano.
+        $post = [
+            'line_code'   => array_column($lines, 'f24_line_code'),
+            'line_year'   => array_map(static fn ($l) => $l['f24_line_year'] === null ? '' : (string) $l['f24_line_year'], $lines),
+            'line_debit'  => ['745,20', '254,80'],
+            'line_credit' => ['', ''],
+        ];
+        $viaModulo = F24Lines::fromPost($post, static fn (string $v): string => str_replace(',', '.', str_replace('.', '', $v)));
+
+        $this->assertSame([], $viaModulo['errors'], 'La riga INAIL letta dal PDF deve superare la validazione del modulo');
+        $this->assertCount(2, $viaModulo['lines']);
+    }
+
+    /**
+     * Righe INAIL senza prefisso, sotto l'intestazione di sezione: periodo
+     * «mese anno mese anno» (vale l'anno di fine periodo, come l'INPS) e
+     * anno singolo. Un periodo in altra forma non si indovina: la riga
+     * resta fuori e il saldo che non torna scarta tutto l'elenco.
+     */
+    public function testRigheInailSottoIntestazioneDiSezione(): void
+    {
+        $text = "SEZIONE INAIL\n"
+              . "54321 801234 0101198001234567 3 2024 9 2024 200,00 0,00\n"
+              . "54322 801235 0101198001234568 2025 50,00 0,00\n";
+
+        $lines = (new F24ReceiptParser())->lines($text, 250.0);
+
+        $this->assertSame(['801234', '801235'], array_column($lines, 'f24_line_code'));
+        $this->assertSame([2024, 2025], array_column($lines, 'f24_line_year'));
+
+        $malformata = "SEZIONE INAIL\n"
+                    . "54321 801234 0101198001234567 3 2024 9 2024 200,00 0,00\n"
+                    . "54322 801235 0101198001234568 gennaio 2025 50,00 0,00\n";
+
+        $this->assertSame([], (new F24ReceiptParser())->lines($malformata, 250.0), 'Un periodo non riconosciuto non deve produrre un elenco parziale');
     }
 
     /**

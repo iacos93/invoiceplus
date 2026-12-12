@@ -158,7 +158,9 @@ class F24ReceiptParser
      *
      * Si leggono le righe delle sezioni Erario (codice, rateazione facoltativa,
      * anno), INPS (sede, causale, matricola, periodo: l'anno è quello di fine
-     * periodo), Regioni (codice regione, codice tributo, rateazione
+     * periodo), INAIL (sede, causale, matricola, periodo facoltativo: l'anno
+     * è quello di fine periodo, o null quando la stampa lo lascia vuoto),
+     * Regioni (codice regione, codice tributo, rateazione
      * facoltativa, anno) e IMU (codice ente/comune, caselle e numero immobili
      * facoltativi, codice tributo, rateazione solo se presente, anno), con
      * l'importo a debito e quello a credito. La sezione Altri enti non si
@@ -212,7 +214,7 @@ class F24ReceiptParser
      */
     private static function sectionOf(string $raw): ?string
     {
-        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
+        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'inail' => 'INAIL', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
             if (preg_match('/\bSEZIONE\s+' . $label . '\b/iu', $raw)) {
                 return $section;
             }
@@ -222,7 +224,7 @@ class F24ReceiptParser
             return 'altri';
         }
 
-        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
+        foreach (['erario' => 'ERARIO', 'inps' => 'INPS', 'inail' => 'INAIL', 'regioni' => 'REGIONI', 'imu' => 'IMU'] as $section => $label) {
             if (preg_match('/^\s*' . $label . '\b/iu', $raw)) {
                 return $section;
             }
@@ -275,14 +277,15 @@ class F24ReceiptParser
     }
 
     /**
-     * Codice tributo (o causale INPS) e anno di una riga, secondo la sezione
-     * in cui si trova. L'ordine dei controlli non è arbitrario: una riga
-     * senza prefisso sotto l'intestazione Regioni o IMU si legge con il loro
-     * tracciato, anche quando il codice ente numerico la farebbe sembrare una
+     * Codice tributo (o causale INPS/INAIL) e anno di una riga, secondo la
+     * sezione in cui si trova. L'ordine dei controlli non è arbitrario: una
+     * riga senza prefisso sotto l'intestazione Regioni, IMU o INAIL si legge
+     * con il loro tracciato, anche quando i numeri la farebbero sembrare una
      * riga dell'Erario; fuori da quelle intestazioni, le righe senza
-     * prefisso sono dell'Erario.
+     * prefisso sono dell'Erario. L'anno può mancare: solo la sezione INAIL
+     * lo lascia davvero vuoto nella stampa dell'Agenzia.
      *
-     * @return array{0: string, 1: int}|null
+     * @return array{0: string, 1: ?int}|null
      */
     private static function lineCodeYear(string $raw, ?string $section): ?array
     {
@@ -291,6 +294,10 @@ class F24ReceiptParser
         }
 
         if ($section === 'imu' && ($riga = self::imuLine($raw, $section)) !== null) {
+            return $riga;
+        }
+
+        if ($section === 'inail' && ($riga = self::inailLine($raw, $section)) !== null) {
             return $riga;
         }
 
@@ -389,6 +396,58 @@ class F24ReceiptParser
         }
 
         return [$middle[$indice], (int) $tokens[count($tokens) - 1]];
+    }
+
+    /**
+     * Codice tributo e anno di una riga della sezione INAIL, o null.
+     *
+     * La riga ha un prefisso («INAIL …») oppure sta sotto la sua intestazione:
+     * sede (quattro o cinque cifre), causale, matricola o codice ditta e
+     * periodo di riferimento facoltativo — nella quietanza dell'Agenzia quel
+     * periodo è spesso vuoto, e allora l'anno è null come lo accetta il
+     * modulo. La stampa dell'Agenzia attacca un suffisso alla causale dopo
+     * una «|» («902026|P»): nel modulo il codice è da due a sei caratteri
+     * alfanumerici, quindi si tiene la causale nuda, prima della barra.
+     * Senza, la riga letta dal PDF verrebbe rifiutata al salvataggio della
+     * scheda, dove quelle righe diventano campi riscrivibili.
+     *
+     * @return array{0: string, 1: ?int}|null
+     */
+    private static function inailLine(string $raw, ?string $section): ?array
+    {
+        if ($section !== 'inail' || ($tokens = self::lineTokens($raw)) === null) {
+            return null;
+        }
+
+        $tokens = self::withoutSectionWords($tokens, ['INAIL']);
+
+        if (count($tokens) < 3 || !preg_match('/^\d{4,5}$/', $tokens[0])) {
+            return null;
+        }
+
+        $causale = strtoupper(preg_replace('/\|.*$/', '', $tokens[1]) ?? $tokens[1]);
+
+        if (!preg_match('/^[A-Z0-9]{2,6}$/', $causale)) {
+            return null;
+        }
+
+        // Periodo: vuoto, un anno, o «mese anno mese anno» come l'INPS (vale
+        // l'anno di fine periodo). Altre forme non si indovinano: riga via,
+        // e il saldo che non torna scarta comunque tutto l'elenco.
+        $periodo = array_slice($tokens, 3);
+        $year    = null;
+
+        if (count($periodo) === 1 && preg_match('/^(?:19|20)\d{2}$/', $periodo[0])) {
+            $year = (int) $periodo[0];
+        } elseif (count($periodo) === 4
+            && preg_match('/^\d{1,2}$/', $periodo[0]) && preg_match('/^(?:19|20)\d{2}$/', $periodo[1])
+            && preg_match('/^\d{1,2}$/', $periodo[2]) && preg_match('/^(?:19|20)\d{2}$/', $periodo[3])) {
+            $year = (int) $periodo[3];
+        } elseif ($periodo !== []) {
+            return null;
+        }
+
+        return [$causale, $year];
     }
 
     /**
