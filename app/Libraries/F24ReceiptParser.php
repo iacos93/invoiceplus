@@ -56,7 +56,7 @@ class F24ReceiptParser
     ];
 
     /**
-     * @return array{amount: ?float, date: ?string, protocol: ?string}
+     * @return array{amount: ?float, date: ?string, protocol: ?string, abi: ?string, cab: ?string}
      *               date in formato Y-m-d
      */
     public function parse(string $text): array
@@ -65,11 +65,35 @@ class F24ReceiptParser
         // tutto a spazi singoli prima di cercare.
         $flat = preg_replace('/\s+/u', ' ', $text) ?? '';
 
+        [$abi, $cab] = self::findAbiCab($flat);
+
         return [
             'amount'   => $this->findAmount($flat),
             'date'     => $this->findDate($flat),
             'protocol' => $this->findProtocol($flat),
+            'abi'      => $abi,
+            'cab'      => $cab,
         ];
+    }
+
+    /**
+     * ABI e CAB della banca del versamento, quando la quietanza li stampa
+     * come coppia («ABI 03268 CAB 22300» nella ricevuta dell'Agenzia, a
+     * fianco della data). Sono le coordinate della filiale: nell'IBAN dei
+     * conti sta la stessa coppia, e da lì si risale al conto di addebito.
+     * Solo insieme e solo a cinque cifre: un ABI da solo non basta a
+     * scegliere un conto.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private static function findAbiCab(string $text): array
+    {
+        if (preg_match('/\bABI\b\\s*(\\d{5})\\s+CAB\\s*(\\d{5})\\b/iu', $text, $m)
+            || preg_match('/\bABI\\s*\\/\\s*CAB\\b\\s*[:\\-]?\\s*(\\d{5})\\s*\\/\\s*(\\d{5})\\b/iu', $text, $m)) {
+            return [$m[1], $m[2]];
+        }
+
+        return [null, null];
     }
 
     private function findAmount(string $text): ?float
@@ -177,7 +201,7 @@ class F24ReceiptParser
      *
      * @param string $text testo di pdftotext -layout, con le righe a capo
      *
-     * @return list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_order: int}>
+     * @return list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_details: ?string, f24_line_order: int}>
      */
     public function lines(string $text, ?float $saldo): array
     {
@@ -239,7 +263,7 @@ class F24ReceiptParser
      *
      * @param array{debit: ?int, credit: ?int} $columns
      *
-     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string}|null
+     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_details: ?string}|null
      */
     private static function taxLine(string $raw, array $columns, ?string $section): ?array
     {
@@ -249,7 +273,7 @@ class F24ReceiptParser
             return null;
         }
 
-        [$code, $year] = $riga;
+        [$code, $year, $details] = $riga;
 
         // Gli importi si rileggono dal fondo della riga: il ramo che ha
         // riconosciuto codice e anno ha già garantito che ci sono, ma qui
@@ -284,6 +308,11 @@ class F24ReceiptParser
             'f24_line_debit'   => $debit,
             'f24_line_credit'  => $credit,
             'f24_line_section' => strtoupper($section ?? 'erario'),
+            // Gli estremi identificativi della riga (la matricola INPS o
+            // INAIL, com'è nella colonna del dettaglio): si tengono per
+            // mostrarli accanto al codice, perché la causale da sola non
+            // dice su quale posizione si è pagato.
+            'f24_line_details' => $details !== null && $details !== '' ? mb_substr($details, 0, 60) : null,
         ];
     }
 
@@ -294,9 +323,11 @@ class F24ReceiptParser
      * con il loro tracciato, anche quando i numeri la farebbero sembrare una
      * riga dell'Erario; fuori da quelle intestazioni, le righe senza
      * prefisso sono dell'Erario. L'anno può mancare: solo la sezione INAIL
-     * lo lascia davvero vuoto nella stampa dell'Agenzia.
+     * lo lascia davvero vuoto nella stampa dell'Agenzia. Gli estremi
+     * identificativi (terzo elemento) ci sono solo dove la stampa li mette:
+     * INPS e INAIL, le altre sezioni lasciano la colonna vuota.
      *
-     * @return array{0: string, 1: ?int}|null
+     * @return array{0: string, 1: ?int, 2: ?string}|null
      */
     private static function lineCodeYear(string $raw, ?string $section): ?array
     {
@@ -317,11 +348,11 @@ class F24ReceiptParser
         // Le intestazioni si cercano senza caso: le quietanze dell'Agenzia le
         // stampano maiuscole, quelle delle banche spesso in titolo.
         if (preg_match('/^\s*(?:ERARIO\s+)?(\d{4})\s+(?:\d{4}\s+)?((?:19|20)\d{2})' . $amounts . '/iu', $raw, $m)) {
-            return [$m[1], (int) $m[2]];
+            return [$m[1], (int) $m[2], null];
         }
 
-        if (preg_match('/^\s*INPS\s+\d{4}\s+([A-Z][A-Z0-9]{1,5})\s+\S+\s+\d{1,2}\s+(?:19|20)\d{2}\s+\d{1,2}\s+((?:19|20)\d{2})' . $amounts . '/iu', $raw, $m)) {
-            return [strtoupper($m[1]), (int) $m[2]];
+        if (preg_match('/^\s*INPS\s+\d{4}\s+([A-Z][A-Z0-9]{1,5})\s+(\S+)\s+\d{1,2}\s+(?:19|20)\d{2}\s+\d{1,2}\s+((?:19|20)\d{2})' . $amounts . '/iu', $raw, $m)) {
+            return [strtoupper($m[1]), (int) $m[3], $m[2]];
         }
 
         return self::regioniLine($raw, $section) ?? self::imuLine($raw, $section);
@@ -336,7 +367,7 @@ class F24ReceiptParser
      * questa sezione. La rateazione è facoltativa perché il modello la
      * lascia vuota per i tributi pagati senza rateazione esplicita.
      *
-     * @return array{0: string, 1: int}|null
+     * @return array{0: string, 1: int, 2: ?string}|null
      */
     private static function regioniLine(string $raw, ?string $section): ?array
     {
@@ -355,7 +386,7 @@ class F24ReceiptParser
             return null;
         }
 
-        return [$tokens[1], (int) $tokens[count($tokens) - 1]];
+        return [$tokens[1], (int) $tokens[count($tokens) - 1], null];
     }
 
     /**
@@ -370,7 +401,7 @@ class F24ReceiptParser
      * solo se il comune la prescrive, per la TARES sempre. Nessun campo prima
      * del tributo può avere quattro cifre, quindi i due casi non si confondono.
      *
-     * @return array{0: string, 1: int}|null
+     * @return array{0: string, 1: int, 2: ?string}|null
      */
     private static function imuLine(string $raw, ?string $section): ?array
     {
@@ -406,7 +437,7 @@ class F24ReceiptParser
             }
         }
 
-        return [$middle[$indice], (int) $tokens[count($tokens) - 1]];
+        return [$middle[$indice], (int) $tokens[count($tokens) - 1], null];
     }
 
     /**
@@ -421,8 +452,10 @@ class F24ReceiptParser
      * nel suffisso dell'estremità identificativa («19259222|26» → 2026):
      * senza, la riga resterebbe con l'anno vuoto pur dicendolo il documento.
      * Se mancano entrambi, l'anno è null come lo accetta il modulo.
+     * L'estremità stessa («19259222|26») è l'estremità identificativa della
+     * riga e torna per intero, suffisso compreso.
      *
-     * @return array{0: string, 1: ?int}|null
+     * @return array{0: string, 1: ?int, 2: ?string}|null
      */
     private static function inailLine(string $raw, ?string $section): ?array
     {
@@ -462,7 +495,7 @@ class F24ReceiptParser
             $year = 2000 + (int) $suffisso[1];
         }
 
-        return [$causale, $year];
+        return [$causale, $year, $tokens[2]];
     }
 
     /**

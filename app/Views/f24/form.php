@@ -180,6 +180,7 @@
                                 'debit'   => $lineAmount($line['f24_line_debit'] ?? ''),
                                 'credit'  => $lineAmount($line['f24_line_credit'] ?? ''),
                                 'section' => (string) ($line['f24_line_section'] ?? $section),
+                                'details' => (string) ($line['f24_line_details'] ?? ''),
                             ], $group['lines']),
                         ]) ?>
                     <?php endforeach; ?>
@@ -253,6 +254,13 @@
             row.querySelector('[name="line_year[]"]').value = l.year ?? '';
             row.querySelector('[name="line_debit[]"]').value = l.debit || '';
             row.querySelector('[name="line_credit[]"]').value = l.credit || '';
+            const details = String(l.details || '');
+            row.querySelector('[name="line_details[]"]').value = details;
+            const detailsEl = row.querySelector('[data-f24-details]');
+            if (detailsEl) {
+                detailsEl.textContent = details;
+                detailsEl.hidden = details === '';
+            }
             return row;
         };
 
@@ -380,6 +388,13 @@
         const receiptStatus = document.getElementById('f24-receipt-status');
         const paidInput = document.getElementById('f24_paid_date');
         const protocolInput = document.getElementById('f24_receipt_protocol');
+        const dueInput = document.getElementById('f24_due_date');
+        const periodInput = document.getElementById('f24_period');
+        const bankInput = document.getElementById('bank_account_id');
+        // La scadenza nasce col valore di oggi già nel campo: finché resta
+        // quello, chi compila non l'ha toccata e la data del documento può
+        // prenderne il posto come presunta; cambiata a mano, non si tocca.
+        const initialDue = dueInput ? dueInput.value : '';
         const parseUrl = <?= json_encode(site_url('f24/parse_receipt')) ?>;
         const readLinesText = <?= json_encode(trans('f24_receipt_parsed_lines', '', '%d tributi letti dalla quietanza')) ?>;
         const readAmountText = <?= json_encode(trans('f24_receipt_parsed_amount', '', 'Importo, data e protocollo letti dalla quietanza')) ?>;
@@ -425,6 +440,22 @@
 
                         if (j.date_display && paidInput) { paidInput.value = j.date_display; }
                         if (j.protocol && protocolInput) { protocolInput.value = j.protocol; }
+
+                        // I dati della delega che mancano si compilano dal
+                        // documento, senza sovrascrivere quelli già scritti:
+                        // scadenza presunta, periodo del versamento, conto
+                        // dalla filiale ABI/CAB quando è unico.
+                        if (j.date_display && dueInput && (dueInput.value === '' || dueInput.value === initialDue)) {
+                            dueInput.value = j.date_display;
+                        }
+                        if (j.date && periodInput && periodInput.value.trim() === '') {
+                            const parts = String(j.date).split('-');
+                            if (parts.length === 3) { periodInput.value = parts[1] + '/' + parts[0]; }
+                        }
+                        if (j.bank_account_id && bankInput && bankInput.value === '') {
+                            bankInput.value = String(j.bank_account_id);
+                            bankInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
 
                         if (j.lines && j.lines.length) {
                             // I blocchi si rifanno dalle sezioni del documento,

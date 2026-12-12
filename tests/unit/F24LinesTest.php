@@ -28,7 +28,7 @@ final class F24LinesTest extends TestCase
 
         $this->assertSame([], $r['errors']);
         $this->assertCount(2, $r['lines']);
-        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0.0, 'f24_line_credit' => 200.1, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 2], $r['lines'][1]);
+        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2040, 'f24_line_debit' => 0.0, 'f24_line_credit' => 200.1, 'f24_line_section' => 'ERARIO', 'f24_line_details' => null, 'f24_line_order' => 2], $r['lines'][1]);
         $this->assertSame(1000.0, F24Lines::balance($r['lines']));
     }
 
@@ -59,11 +59,17 @@ final class F24LinesTest extends TestCase
             'line_year'    => ['2041', '2041', '2041'],
             'line_debit'   => ['700,00', '200,00', '100,00'],
             'line_credit'  => ['', '', ''],
+            'line_details' => ['01234567890123456', '0101198001234567|41', ''],
         ]);
 
         $this->assertSame([], $r['errors']);
         $this->assertSame(['INPS', 'INAIL', 'ERARIO'], array_column($r['lines'], 'f24_line_section'));
         $this->assertSame('801234|D', $r['lines'][1]['f24_line_code']);
+        $this->assertSame(
+            ['01234567890123456', '0101198001234567|41', null],
+            array_column($r['lines'], 'f24_line_details'),
+            'Gli estremi identificativi viaggiano con la riga e si conservano'
+        );
     }
 
     public function testICreditiNonSuperanoIDebiti(): void

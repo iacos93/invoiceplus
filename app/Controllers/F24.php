@@ -423,7 +423,39 @@ class F24 extends BaseController
             $post['f24_receipt_protocol'] = $letta['protocol'];
         }
 
+        // I dati della delega che il documento sa dire si compilano solo se
+        // mancano: scadenza presunta uguale al versamento, periodo il suo
+        // mese, conto dalla filiale ABI/CAB. Chi li ha scritti li tiene,
+        // anche se il PDF dice altro.
+        if (($post['f24_due_date'] ?? '') === '' && $letta['date'] !== null) {
+            $post['f24_due_date'] = $letta['date'];
+        }
+
+        if (trim((string) ($post['f24_period'] ?? '')) === '' && $letta['date'] !== null) {
+            $post['f24_period'] = date('m/Y', strtotime($letta['date']));
+        }
+
+        if (empty($post['bank_account_id']) && ($bankId = $this->bankFromReceipt($letta)) !== null) {
+            $post['bank_account_id'] = $bankId;
+        }
+
         return $post;
+    }
+
+    /**
+     * Il conto di addebito che la quietanza dichiara con ABI e CAB, o null
+     * se non li stampa o se in azienda non c'è un unico conto con quell'IBAN.
+     *
+     * @param array<string, mixed> $letta dati con abi/cab (parse() o readReceipt())
+     */
+    private function bankFromReceipt(array $letta): ?int
+    {
+        $abi = $letta['abi'] ?? null;
+        $cab = $letta['cab'] ?? null;
+
+        return is_string($abi) && is_string($cab)
+            ? (new BankAccountModel())->idByAbiCab($abi, $cab)
+            : null;
     }
 
     /**
@@ -431,9 +463,10 @@ class F24 extends BaseController
      * compilate nel modulo: una quietanza caricata prima che il modulo la
      * leggesse non deve costringere a ricaricarla o a trascrivere i tributi.
      *
-     * Vale solo per la vista: importo, data e protocollo riempiono i campi
-     * solo se vuoti (sono i formValues della scheda, non la riga salvata), e
-     * le righe si scrivono solo se la delega si salva. Se il PDF non si
+     * Vale solo per la vista: importo, data, protocollo, scadenza, periodo
+     * e conto riempiono i campi solo se vuoti (sono i formValues della
+     * scheda, non la riga salvata), e le righe si scrivono solo se la delega
+     * si salva. Se il PDF non si
      * lascia leggere, il motivo torna come avviso: una sezione Tributi vuota
      * senza spiegazione sembra un riconoscimento mancato. Se l'utente ha
      * salvato a zero righe, il flag f24_lines_ignored dice che le ha tolte
@@ -463,6 +496,18 @@ class F24 extends BaseController
             $this->model->formValues['f24_receipt_protocol'] = $letta['protocol'];
         }
 
+        if (empty($this->model->formValue('f24_due_date')) && $letta['date'] !== null) {
+            $this->model->formValues['f24_due_date'] = $letta['date'];
+        }
+
+        if (trim((string) $this->model->formValue('f24_period')) === '' && $letta['date'] !== null) {
+            $this->model->formValues['f24_period'] = date('m/Y', strtotime($letta['date']));
+        }
+
+        if (empty($this->model->formValue('bank_account_id')) && ($bankId = $this->bankFromReceipt($letta)) !== null) {
+            $this->model->formValues['bank_account_id'] = $bankId;
+        }
+
         if ($letta['lines'] !== []) {
             return [$letta['lines'], sprintf(trans('f24_receipt_parsed_lines', '', '%d tributi letti dalla quietanza'), count($letta['lines'])), false];
         }
@@ -488,7 +533,7 @@ class F24 extends BaseController
      *
      * @param array<string, mixed> $row riga con f24_receipt_file (formValues in vista, riga salvata al salvataggio)
      *
-     * @return array{missing: ?string, amount: ?float, date: ?string, protocol: ?string, lines: list<array<string, mixed>>}|null
+     * @return array{missing: ?string, amount: ?float, date: ?string, protocol: ?string, abi: ?string, cab: ?string, lines: list<array<string, mixed>>}|null
      */
     private function readStoredReceipt(array $row): ?array
     {
@@ -513,6 +558,8 @@ class F24 extends BaseController
             'amount'   => $data['amount'],
             'date'     => $data['date'],
             'protocol' => $data['protocol'],
+            'abi'      => $data['abi'],
+            'cab'      => $data['cab'],
             'lines'    => $parser->lines($lettura['text'], $data['amount']),
         ];
     }
@@ -577,6 +624,7 @@ class F24 extends BaseController
                 'f24_line_debit'   => (string) (array_values((array) ($post['line_debit'] ?? []))[$i] ?? ''),
                 'f24_line_credit'  => (string) (array_values((array) ($post['line_credit'] ?? []))[$i] ?? ''),
                 'f24_line_section' => (string) (array_values((array) ($post['line_section'] ?? []))[$i] ?? ''),
+                'f24_line_details' => (string) (array_values((array) ($post['line_details'] ?? []))[$i] ?? ''),
             ];
         }
 
@@ -733,9 +781,11 @@ class F24 extends BaseController
                 'credit'        => $money((float) $l['f24_line_credit']),
                 'section'       => $l['f24_line_section'],
                 'section_label' => self::sectionLabel($l['f24_line_section']),
+                'details'       => $l['f24_line_details'],
             ], $letta['lines']),
-            'error'        => $error,
-            'warning'      => $warning,
+            'bank_account_id' => $this->bankFromReceipt($letta),
+            'error'           => $error,
+            'warning'         => $warning,
         ]);
     }
 
@@ -745,7 +795,7 @@ class F24 extends BaseController
      * una scansione allegata al modulo resta un documento da leggere a mano,
      * e chi chiama compila da sé.
      *
-     * @return array{amount: ?float, date: ?string, protocol: ?string, lines: list<array<string, mixed>>, missing: ?string}|null
+     * @return array{amount: ?float, date: ?string, protocol: ?string, abi: ?string, cab: ?string, lines: list<array<string, mixed>>, missing: ?string}|null
      */
     private function readReceipt(UploadedFile $file): ?array
     {
@@ -761,6 +811,8 @@ class F24 extends BaseController
             'amount'   => $data['amount'],
             'date'     => $data['date'],
             'protocol' => $data['protocol'],
+            'abi'      => $data['abi'],
+            'cab'      => $data['cab'],
             'lines'    => $parser->lines($lettura['text'], $data['amount']),
             'missing'  => $lettura['missing'],
         ];
@@ -890,14 +942,27 @@ class F24 extends BaseController
                 // righe che il PDF sapeva dire resterebbe con importo ma senza
                 // dettaglio (e senza il 6099 in liquidazione). Lo stesso vale
                 // per il conflitto: l'allegato non deve restare a metà.
+                // I dati della delega che mancano si completano dal documento
+                // (periodo dal versamento, conto dalla filiale ABI/CAB);
+                // quelli già scritti restano, il documento non li riscrive.
+                $allegato = [
+                    'f24_paid_date'        => $current['f24_paid_date'] ?: $data['date'],
+                    'f24_receipt_file'     => $stored,
+                    'f24_receipt_protocol' => $data['protocol'],
+                ];
+
+                if (trim((string) ($current['f24_period'] ?? '')) === '') {
+                    $allegato['f24_period'] = date('m/Y', strtotime($data['date']));
+                }
+
+                if (empty($current['bank_account_id']) && ($bankId = $this->bankFromReceipt($data)) !== null) {
+                    $allegato['bank_account_id'] = $bankId;
+                }
+
                 $scritto  = '';
                 $rejected = null;
-                $ok       = $this->saveInTransaction(function () use ($f24Id, $current, $data, $stored, $righeLette, &$scritto, &$rejected): void {
-                    $scritto = $this->model->attachReceipt($f24Id, [
-                        'f24_paid_date'        => $current['f24_paid_date'] ?: $data['date'],
-                        'f24_receipt_file'     => $stored,
-                        'f24_receipt_protocol' => $data['protocol'],
-                    ]);
+                $ok       = $this->saveInTransaction(function () use ($f24Id, $allegato, $righeLette, &$scritto, &$rejected): void {
+                    $scritto = $this->model->attachReceipt($f24Id, $allegato);
 
                     if ($scritto !== 'written') {
                         if ($scritto !== 'conflict') {
@@ -957,6 +1022,11 @@ class F24 extends BaseController
                 'f24_receipt_protocol' => $data['protocol'],
                 'f24_date_created'     => date('Y-m-d H:i:s'),
             ];
+
+            if (($bankId = $this->bankFromReceipt($data)) !== null) {
+                $nuovo['bank_account_id'] = $bankId;
+            }
+
             $righeLette = $parser->lines($text, $data['amount']);
 
             // Delega e tributi si scrivono insieme: un F24 con l'importo senza
@@ -1129,12 +1199,33 @@ class F24 extends BaseController
         // si allega, non riscrive quando è stato versato.
         $paid  = ($delega['f24_paid_date'] ?? '') ?: ($pending['receipt_date'] ?: date('Y-m-d'));
 
-        $ok = $this->saveInTransaction(function () use ($f24Id, $paid, $pending, $lines, &$esito): void {
-            $esito = $this->model->attachReceipt($f24Id, [
-                'f24_paid_date'        => $paid,
-                'f24_receipt_file'     => $pending['receipt_file'],
-                'f24_receipt_protocol' => $pending['receipt_protocol'],
-            ]);
+        // Stesso completamento dell'abbinamento automatico: periodo e conto
+        // mancanti si prendono dal documento — ABI/CAB si rileggono dal file
+        // conservato, perché la riga in attesa non li ha memorizzati.
+        $allegato = [
+            'f24_paid_date'        => $paid,
+            'f24_receipt_file'     => $pending['receipt_file'],
+            'f24_receipt_protocol' => $pending['receipt_protocol'],
+        ];
+
+        if (trim((string) ($delega['f24_period'] ?? '')) === '' && !empty($pending['receipt_date'])) {
+            $allegato['f24_period'] = date('m/Y', strtotime((string) $pending['receipt_date']));
+        }
+
+        if (empty($delega['bank_account_id'])) {
+            $percorso = WRITEPATH . 'uploads/f24/' . basename((string) $pending['receipt_file']);
+
+            if (is_file($percorso)) {
+                $dati = (new F24ReceiptParser())->parse(F24ReceiptParser::read($percorso)['text']);
+
+                if (($bankId = $this->bankFromReceipt($dati)) !== null) {
+                    $allegato['bank_account_id'] = $bankId;
+                }
+            }
+        }
+
+        $ok = $this->saveInTransaction(function () use ($f24Id, $allegato, $pending, $lines, &$esito): void {
+            $esito = $this->model->attachReceipt($f24Id, $allegato);
 
             if ($esito !== 'written') {
                 throw new \RuntimeException('Quietanza non abbinata');

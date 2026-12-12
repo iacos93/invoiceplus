@@ -59,6 +59,29 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $this->assertSame('0306250ABC12345', $r['protocol']);
     }
 
+    /**
+     * ABI e CAB si leggono solo come coppia a cinque cifre, com'è nella
+     * ricevuta dell'Agenzia a fianco della data del versamento: servono a
+     * risalire al conto di addebito dall'IBAN. Senza la coppia, null —
+     * un ABI da solo non sceglie un conto.
+     */
+    public function testAbiECabDellaQuietanza(): void
+    {
+        $parser = new F24ReceiptParser();
+
+        $r = $parser->parse('DATA DEL VERSAMENTO 1 7 0 2 2 0 2 5 ABI 12345 CAB 67890 Saldo delega 1.000 ,,0 0');
+        $this->assertSame('12345', $r['abi']);
+        $this->assertSame('67890', $r['cab']);
+
+        $r = $parser->parse('ABI/CAB 12345/67890 IMPORTO VERSATO 250,00');
+        $this->assertSame('12345', $r['abi']);
+        $this->assertSame('67890', $r['cab']);
+
+        $r = $parser->parse('Pagina 1 di 2 ABI 12345 IMPORTO VERSATO 250,00');
+        $this->assertNull($r['abi'], 'Senza CAB non c’è coppia da abbinare a un IBAN');
+        $this->assertNull($r['cab']);
+    }
+
     public function testSenzaEtichetteNonIndovina(): void
     {
         $r = (new F24ReceiptParser())->parse('Pagina 1 di 2 — 4.500,00 1.200,00');
@@ -160,9 +183,9 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $lines  = $parser->lines($text, $parser->parse($text)['amount']);
 
         $this->assertCount(3, $lines);
-        $this->assertSame(['f24_line_code' => '1040', 'f24_line_year' => 2025, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 1], $lines[0]);
+        $this->assertSame(['f24_line_code' => '1040', 'f24_line_year' => 2025, 'f24_line_debit' => 1250.5, 'f24_line_credit' => 0.0, 'f24_line_section' => 'ERARIO', 'f24_line_details' => null, 'f24_line_order' => 1], $lines[0]);
         // Un solo importo, sotto «a credito»: è il credito compensato.
-        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2024, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_section' => 'ERARIO', 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => '6099', 'f24_line_year' => 2024, 'f24_line_debit' => 0.0, 'f24_line_credit' => 250.5, 'f24_line_section' => 'ERARIO', 'f24_line_details' => null, 'f24_line_order' => 2], $lines[1]);
         $this->assertSame('CF', $lines[2]['f24_line_code']);
         $this->assertSame(2025, $lines[2]['f24_line_year']);
     }
@@ -195,18 +218,18 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $lines = (new F24ReceiptParser())->lines($text, 1650.0);
 
         $this->assertCount(7, $lines);
-        $this->assertSame(['f24_line_code' => '3802', 'f24_line_year' => 2025, 'f24_line_debit' => 200.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'REGIONI', 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => '3802', 'f24_line_year' => 2025, 'f24_line_debit' => 200.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'REGIONI', 'f24_line_details' => null, 'f24_line_order' => 2], $lines[1]);
         // Un solo importo, sotto «a credito»: è il credito compensato.
-        $this->assertSame(['f24_line_code' => '3805', 'f24_line_year' => 2025, 'f24_line_debit' => 0.0, 'f24_line_credit' => 50.0, 'f24_line_section' => 'REGIONI', 'f24_line_order' => 3], $lines[2]);
+        $this->assertSame(['f24_line_code' => '3805', 'f24_line_year' => 2025, 'f24_line_debit' => 0.0, 'f24_line_credit' => 50.0, 'f24_line_section' => 'REGIONI', 'f24_line_details' => null, 'f24_line_order' => 3], $lines[2]);
         // Casella X e numero immobili prima del tributo non sono il codice:
         // il tributo è l'ultima cifra a quattro prima dell'anno.
-        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2025, 'f24_line_debit' => 300.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 4], $lines[3]);
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2025, 'f24_line_debit' => 300.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_details' => null, 'f24_line_order' => 4], $lines[3]);
         // Con la rateazione presente il tributo è quello che la precede.
-        $this->assertSame(['f24_line_code' => '3600', 'f24_line_year' => 2025, 'f24_line_debit' => 40.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 5], $lines[4]);
-        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2024, 'f24_line_debit' => 100.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 6], $lines[5]);
+        $this->assertSame(['f24_line_code' => '3600', 'f24_line_year' => 2025, 'f24_line_debit' => 40.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_details' => null, 'f24_line_order' => 5], $lines[4]);
+        $this->assertSame(['f24_line_code' => '3918', 'f24_line_year' => 2024, 'f24_line_debit' => 100.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_details' => null, 'f24_line_order' => 6], $lines[5]);
         // Codice ente numerico: è l'ente, non il tributo — sotto l'intestazione
         // IMU la riga non va letta con il tracciato dell'Erario.
-        $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_order' => 7], $lines[6]);
+        $this->assertSame(['f24_line_code' => '3999', 'f24_line_year' => 2024, 'f24_line_debit' => 60.0, 'f24_line_credit' => 0.0, 'f24_line_section' => 'IMU', 'f24_line_details' => null, 'f24_line_order' => 7], $lines[6]);
     }
 
     /**
@@ -233,8 +256,8 @@ final class F24ReceiptParserTest extends CIUnitTestCase
         $lines  = $parser->lines($text, $parser->parse($text)['amount']);
 
         $this->assertCount(2, $lines);
-        $this->assertSame(['f24_line_code' => 'CF', 'f24_line_year' => 2025, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INPS', 'f24_line_order' => 1], $lines[0]);
-        $this->assertSame(['f24_line_code' => '801234|D', 'f24_line_year' => 2025, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INAIL', 'f24_line_order' => 2], $lines[1]);
+        $this->assertSame(['f24_line_code' => 'CF', 'f24_line_year' => 2025, 'f24_line_debit' => 745.2, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INPS', 'f24_line_details' => '01234567890123456', 'f24_line_order' => 1], $lines[0]);
+        $this->assertSame(['f24_line_code' => '801234|D', 'f24_line_year' => 2025, 'f24_line_debit' => 254.8, 'f24_line_credit' => 0.0, 'f24_line_section' => 'INAIL', 'f24_line_details' => '0101198001234567|25', 'f24_line_order' => 2], $lines[1]);
 
         // Il giro completo: le righe mostrate nel modulo si risalvano senza
         // errori, come le riscriverebbe chi le corregge a mano.

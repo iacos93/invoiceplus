@@ -22,7 +22,7 @@ final class F24Lines
      * @param array<string, mixed>              $post  il POST del modulo
      * @param callable(string): (float|string) $money converte un importo scritto all'italiana
      *
-     * @return array{lines: list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_order: int}>, errors: list<string>}
+     * @return array{lines: list<array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_details: ?string, f24_line_order: int}>, errors: list<string>}
      */
     public static function fromPost(array $post, callable $money): array
     {
@@ -31,6 +31,7 @@ final class F24Lines
         $debits   = array_values((array) ($post['line_debit'] ?? []));
         $credits  = array_values((array) ($post['line_credit'] ?? []));
         $sections = array_values((array) ($post['line_section'] ?? []));
+        $details  = array_values((array) ($post['line_details'] ?? []));
 
         $lines  = [];
         $errors = [];
@@ -54,8 +55,13 @@ final class F24Lines
                 $section = 'ERARIO';
             }
 
+            // Gli estremi identificativi viaggiano nascosti come la sezione
+            // (nel modulo si leggono, non si digitano): si tengono così come
+            // il documento li ha dati, nel limite della colonna.
+            $estremi = trim((string) ($details[$i] ?? ''));
+
             $n = count($lines) + count($errors) + 1;
-            $line = self::line($n, $code, $year, $debit, $credit, $section, $money);
+            $line = self::line($n, $code, $year, $debit, $credit, $section, $estremi === '' ? null : mb_substr($estremi, 0, 60), $money);
 
             if (is_string($line)) {
                 $errors[] = $line;
@@ -84,9 +90,9 @@ final class F24Lines
      *
      * @param callable(string): (float|string) $money
      *
-     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string}|string
+     * @return array{f24_line_code: string, f24_line_year: ?int, f24_line_debit: float, f24_line_credit: float, f24_line_section: string, f24_line_details: ?string}|string
      */
-    private static function line(int $n, string $code, string $year, string $debit, string $credit, string $section, callable $money): array|string
+    private static function line(int $n, string $code, string $year, string $debit, string $credit, string $section, ?string $details, callable $money): array|string
     {
         if (!preg_match('/^[A-Z0-9]{2,6}(?:\|[A-Z0-9]{1,3})?$/', $code)) {
             return sprintf('Riga %d: il codice tributo deve avere da 2 a 6 lettere o cifre, più l\'eventuale suffisso dopo «|».', $n);
@@ -113,6 +119,7 @@ final class F24Lines
             'f24_line_debit'   => round((float) $d, 2),
             'f24_line_credit'  => round((float) $c, 2),
             'f24_line_section' => $section,
+            'f24_line_details' => $details,
         ];
     }
 

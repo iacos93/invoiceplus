@@ -109,6 +109,37 @@ class BankAccountModel extends IpBaseModel
         return $dbArray;
     }
 
+    /**
+     * Il conto dell'azienda attiva il cui IBAN contiene ABI e CAB dati, o
+     * null se non ce n'è uno o ce n'è più d'uno. ABI (5 cifre) e CAB (5)
+     * sono nelle posizioni 6-10 e 11-15 dell'IBAN italiano: la quietanza
+     * F24 li stampa a fianco della data del versamento, e da lì si risale
+     * al conto di addebito senza indovinare quando due conti condividono
+     * la stessa filiale.
+     */
+    public function idByAbiCab(string $abi, string $cab): ?int
+    {
+        if (!preg_match('/^\d{5}$/', $abi) || !preg_match('/^\d{5}$/', $cab)) {
+            return null;
+        }
+
+        $matches = [];
+
+        foreach ($this->select('bank_account_id, bank_account_iban')
+            ->where('bank_account_iban IS NOT NULL', null, false)
+            ->where('bank_account_iban !=', '')
+            ->scopeToCompany()
+            ->findAll() as $account) {
+            $iban = strtoupper(str_replace(' ', '', (string) $account['bank_account_iban']));
+
+            if (substr($iban, 5, 5) === $abi && substr($iban, 10, 5) === $cab) {
+                $matches[] = (int) $account['bank_account_id'];
+            }
+        }
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
     public function getAllOrdered(?int $perPage = null, int $page = 1): array
     {
         $this->scopeToCompany()

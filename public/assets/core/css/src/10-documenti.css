@@ -1574,6 +1574,16 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   margin: 0 0 var(--ip-space-3);
 }
 .ip-f24-lines-total-row { margin: var(--ip-space-3) 0 0; }
+/* Estremi identificativi sotto il codice (la matricola INPS/INAIL): in
+   lettura, come stanno nella colonna del dettaglio della quietanza. */
+.ip-f24-line-details {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--ip-text-sm);
+  color: var(--ip-text-muted);
+  overflow-wrap: anywhere;
+}
+.ip-f24-line-details[hidden] { display: none; }
 /* Senza righe l'intestazione annuncia colonne che non ci sono: resta il
    pulsante, e la spiegazione sopra dice già che le righe sono facoltative. */
 .ip-f24-lines:not(:has(tbody tr)) thead { display: none; }

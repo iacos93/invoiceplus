@@ -255,9 +255,11 @@ final class F24ReceiptImportTest extends CIUnitTestCase
         $this->assertSame('CF', $lines[0]['f24_line_code']);
         $this->assertSame(2041, (int) $lines[0]['f24_line_year']);
         $this->assertSame('INPS', $lines[0]['f24_line_section']);
+        $this->assertSame('01234567890123456', $lines[0]['f24_line_details'], 'La matricola INPS è l’estremità identificativa della riga');
         $this->assertSame('801234|D', $lines[1]['f24_line_code'], 'La causale INAIL va salvata completa del suffisso, com’è nella quietanza');
         $this->assertSame(2041, (int) $lines[1]['f24_line_year'], 'L’anno viene dal suffisso «|41» dell’estremità, il periodo è vuoto');
         $this->assertSame('INAIL', $lines[1]['f24_line_section']);
+        $this->assertSame('0101198001234567|41', $lines[1]['f24_line_details'], 'L’estremità INAIL si conserva per intero, suffisso compreso');
         $this->assertSame(254.8, round((float) $lines[1]['f24_line_debit'], 2));
     }
 
@@ -810,6 +812,141 @@ final class F24ReceiptImportTest extends CIUnitTestCase
 
         $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $f24Id)->response()->getBody();
         $this->assertStringContainsString('data-f24-section="INAIL"', $html, 'Alla riapertura la riga INAIL deve tornare nel suo blocco');
+    }
+
+    /**
+     * La delega creata dalla quietanza prende il conto di addebito dalla
+     * filiale ABI/CAB che il documento stampa, quando in azienda c'è un
+     * unico conto con quell'IBAN. Con due conti alla stessa filiale non si
+     * sceglie: resta vuoto e lo decide chi guarda la scheda.
+     */
+    public function testLaDelegaCreataDallaQuietanzaPrendeIlContoDaAbiCab(): void
+    {
+        $conto = $this->contoDiProva('12345', '67890');
+        $righe = "ABI 12345 CAB 67890\n"
+               . "ERARIO   1040    2041         1.000,00              0,00\n";
+
+        $this->withRoutes([
+            ['GET', 'f24/import', '\F24ImportazioneDiProva::import'],
+            ['POST', 'f24/import', '\F24ImportazioneDiProva::import'],
+        ]);
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf(1000.0, '2041-06-16', '41061612345678901-000021', $righe)),
+        ];
+        $this->postImport();
+
+        $riga = $this->testDb->query('SELECT bank_account_id FROM ip_f24 WHERE f24_receipt_protocol = ?', ['41061612345678901-000021'])->getRowArray();
+        $this->assertNotNull($riga, 'La delega creata non esiste');
+        $this->assertSame($conto, (int) $riga['bank_account_id'], 'Il conto unico con ABI/CAB della quietanza va sulla delega creata');
+
+        $this->contoDiProva('12345', '67890', 'Conto gemello stessa filiale');
+
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf(2000.0, '2041-06-16', '41061612345678901-000022', "ABI 12345 CAB 67890\nERARIO   1040    2041         2.000,00              0,00\n")),
+        ];
+        $this->postImport();
+
+        $riga = $this->testDb->query('SELECT bank_account_id FROM ip_f24 WHERE f24_receipt_protocol = ?', ['41061612345678901-000022'])->getRowArray();
+        $this->assertNotNull($riga, 'La seconda delega creata non esiste');
+        $this->assertEmpty($riga['bank_account_id'], 'Con due conti alla stessa filiale il conto resta vuoto');
+    }
+
+    /**
+     * Salvare il modulo con la quietanza appena caricata e i campi dei dati
+     * delega vuoti: scadenza presunta, periodo, conto di addebito e gli
+     * estremi delle righe arrivano dal documento. Chi li ha già scritti
+     * non viene sovrascritto (seconda delega, conto e periodo suoi).
+     */
+    public function testIlModuloCompilaDatiMancantiDallaQuietanzaCaricata(): void
+    {
+        F24ImportazioneDiProva::$file = [
+            $this->uploadDiProva($this->quietanzaPdf(1000.0, '2041-06-16', '41061612345678901-000023',
+                "ABI 12345 CAB 67890\n"
+                . "ERARIO   1040    2041         1.250,50              0,00\n"
+                . "ERARIO   6099    2040             0,00            250,50\n")),
+        ];
+
+        $conto = $this->contoDiProva('12345', '67890');
+
+        $this->withRoutes([
+            ['GET', 'f24/form', '\F24ImportazioneDiProva::form'],
+            ['POST', 'f24/form', '\F24ImportazioneDiProva::form'],
+        ]);
+
+        $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $trovato);
+
+        $risposta = $this->withSession($this->sessione())->post('/f24/form', [
+            'csrf_test_name'       => $trovato[1],
+            'f24_due_date'         => '',
+            'f24_amount'           => '',
+            'f24_period'           => '',
+            'f24_paid_date'        => '',
+            'f24_receipt_protocol' => '',
+            'bank_account_id'      => '',
+        ]);
+
+        $this->assertSame(302, $risposta->response()->getStatusCode(), 'Il modulo compilato dalla quietanza deve salvarsi');
+
+        $riga = $this->testDb->query(
+            'SELECT f24_due_date, f24_period, f24_paid_date, f24_amount, bank_account_id FROM ip_f24 WHERE f24_receipt_protocol = ?',
+            ['41061612345678901-000023']
+        )->getRowArray();
+
+        $this->assertNotNull($riga, 'La delega non è stata salvata');
+        $this->assertSame('2041-06-16', substr((string) $riga['f24_due_date'], 0, 10), 'La scadenza presunta è la data del versamento');
+        $this->assertSame('06/2041', $riga['f24_period'], 'Il periodo è il mese del versamento');
+        $this->assertSame('2041-06-16', substr((string) $riga['f24_paid_date'], 0, 10));
+        $this->assertSame(1000.0, round((float) $riga['f24_amount'], 2));
+        $this->assertSame($conto, (int) $riga['bank_account_id'], 'Il conto viene dalla filiale ABI/CAB della quietanza');
+    }
+
+    /**
+     * Aprendo una delega con quietanza già allegata e campi mancanti, la
+     * scheda li mostra compilati dal PDF (periodo e conto); quelli già
+     * scritti restano i suoi.
+     */
+    public function testLaSchedaCompilaPeriodoEContoDallaQuietanzaGiàAllegata(): void
+    {
+        $conto  = $this->contoDiProva('12345', '67890');
+        $pdf    = $this->quietanzaPdf(1000.0, '2041-06-16', '41061612345678901-000024',
+            "ABI 12345 CAB 67890\nERARIO   1040    2041         1.000,00              0,00\n");
+
+        $vuota = $this->delegaAperta(555.55, '2041-06-16');
+        $this->testDb->table('ip_f24')->where('f24_id', $vuota)->update([
+            'f24_receipt_file' => $this->allegatoDiProva($pdf),
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $vuota)->response()->getBody();
+
+        $this->assertStringContainsString('value="06/2041"', $html, 'Il periodo mancante si compila dal versamento');
+        $this->assertStringContainsString('<option value="' . $conto . '" selected>', $html, 'Il conto mancante si compila dalla filiale ABI/CAB');
+
+        $altra = $this->contoDiProva('99999', '88888', 'Altro conto già scelto');
+        $piena = $this->delegaAperta(555.55, '2041-06-16', '01/2041');
+        $this->testDb->table('ip_f24')->where('f24_id', $piena)->update([
+            'f24_receipt_file' => $this->allegatoDiProva($pdf),
+            'bank_account_id'  => $altra,
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form/' . $piena)->response()->getBody();
+
+        $this->assertStringContainsString('value="01/2041"', $html, 'Il periodo già scritto non si sovrascrive');
+        $this->assertStringNotContainsString('value="06/2041"', $html);
+        $this->assertStringContainsString('<option value="' . $altra . '" selected>', $html, 'Il conto già scelto non si sovrascrive');
+    }
+
+    /** Un conto bancario di prova con l'IBAN che contiene ABI e CAB dati. */
+    private function contoDiProva(string $abi, string $cab, string $nome = 'Conto prova ABI/CAB'): int
+    {
+        $this->testDb->table('ip_bank_accounts')->insert([
+            'bank_account_name' => $nome,
+            'bank_account_iban' => 'IT00X' . $abi . $cab . '000000000001',
+            'company_id'        => 1,
+        ]);
+
+        return (int) $this->testDb->insertID();
     }
 
     /**

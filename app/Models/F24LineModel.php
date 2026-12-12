@@ -16,7 +16,7 @@ class F24LineModel extends IpBaseModel
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useTimestamps    = false;
-    protected $allowedFields    = ['f24_id', 'f24_line_code', 'f24_line_year', 'f24_line_debit', 'f24_line_credit', 'f24_line_section', 'f24_line_order'];
+    protected $allowedFields    = ['f24_id', 'f24_line_code', 'f24_line_year', 'f24_line_debit', 'f24_line_credit', 'f24_line_section', 'f24_line_details', 'f24_line_order'];
 
     /**
      * Righe di una delega, nell'ordine del modulo. La delega è già stata
