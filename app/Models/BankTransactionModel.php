@@ -113,19 +113,41 @@ class BankTransactionModel extends IpBaseModel
      * presente sull'estratto di due banche diverse veniva scartato al secondo
      * import: il movimento c'è davvero su entrambi i conti e va registrato su
      * entrambi.
+     *
+     * La descrizione conta per le parole che contiene, non per l'ordine: gli
+     * estratti della stessa banca possono scrivere la stessa causale con la
+     * controparte davanti o dietro («Fornitore — Fattura 12» e «Fattura 12 —
+     * Fornitore»), e con l'ordine nell'impronta il secondo file creava una
+     * copia di ogni movimento. Le impronte già salvate vengono riallineate
+     * dalla migrazione RecomputeBankTransactionHashes.
      */
     public function hashFor(string $date, float $amount, string $description, ?int $bankAccountId = null): string
     {
-        // Descrizione normalizzata (spazi multipli collassati, maiuscole):
-        // un reimport dello stesso estratto conto con la causale riformattata
-        // anche di un solo spazio produceva un hash diverso e quindi un
-        // duplicato non rilevato. Non tocca gli hash già salvati: dopo questo
-        // cambio un primo reimport di un estratto già importato può mostrare
-        // righe che sembrano nuove finché non si riallineano ai nuovi hash.
-        $normalizedDescription = mb_strtoupper(trim(preg_replace('/\s+/', ' ', $description) ?? $description));
-
         return hash('sha256', ($bankAccountId ?? 0) . '|' . $date . '|'
-            . number_format($amount, 2, '.', '') . '|' . $normalizedDescription);
+            . number_format($amount, 2, '.', '') . '|' . self::descriptionKey($description));
+    }
+
+    /**
+     * Le parole della causale in ordine alfabetico, senza punteggiatura.
+     *
+     * Una causale fatta solo di punteggiatura non ha parole: in quel caso
+     * resta il testo normalizzato, altrimenti due causali diverse
+     * diventerebbero la stessa impronta.
+     */
+    public static function descriptionKey(string $description): string
+    {
+        $normalized = mb_strtoupper(trim(preg_replace('/\s+/', ' ', $description) ?? $description));
+
+        preg_match_all('/[\p{L}\p{N}]+/u', $normalized, $matches);
+        $words = $matches[0];
+
+        if ($words === []) {
+            return $normalized;
+        }
+
+        sort($words, SORT_STRING);
+
+        return implode(' ', $words);
     }
 
     /**
