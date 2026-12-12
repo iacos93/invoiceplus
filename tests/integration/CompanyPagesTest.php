@@ -114,10 +114,11 @@ final class CompanyPagesTest extends CIUnitTestCase
     }
 
     /**
-     * Il regime fiscale segue la forma: RF19 è il forfettario, RF01/RF02
-     * l'ordinario. Una società di capitali non deve poter scegliere il
-     * forfettario, e un codice rimasto da una forma precedente non deve
-     * nemmeno risultare selezionato: uscirebbe nel file e lo SdI lo
+     * Il regime fiscale segue la forma: RF19 è l'unico codice del forfettario,
+     * che non può stare in un regime speciale IVA; l'ordinario e le società
+     * hanno RF01 e i regimi speciali. RF02, RF16 e RF21 non esistono per
+     * nessuna delle forme previste. Un codice rimasto da una forma precedente
+     * non deve nemmeno risultare selezionato: uscirebbe nel file e lo SdI lo
      * scarterebbe.
      */
     public function testIlRegimeFiscaleSegueLaForma(): void
@@ -142,6 +143,20 @@ final class CompanyPagesTest extends CIUnitTestCase
             $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF01"][@hidden]')->length,
             'L\'ordinario resta per la società di capitali'
         );
+        $this->assertSame(
+            0,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF13"][@hidden]')->length,
+            'Un regime speciale IVA resta per la società di capitali'
+        );
+
+        // I tre codici che nessuna forma ammette non sono nemmeno opzioni.
+        foreach (['RF02', 'RF16', 'RF21'] as $codice) {
+            $this->assertSame(
+                0,
+                $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="' . $codice . '"]')->length,
+                "Il codice {$codice} non deve comparire nell'elenco"
+            );
+        }
 
         $auto = $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"]')->item(0);
         $this->assertNotNull($auto);
@@ -162,6 +177,11 @@ final class CompanyPagesTest extends CIUnitTestCase
             1,
             $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF01"][@hidden]')->length,
             'Il forfettario non può dichiarare l\'ordinario'
+        );
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF13"][@hidden]')->length,
+            'Il forfettario non può stare in un regime speciale IVA'
         );
 
         $auto = $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"]')->item(0);
@@ -184,6 +204,23 @@ final class CompanyPagesTest extends CIUnitTestCase
             0,
             $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF19"][@selected]')->length,
             'RF19 non deve risultare scelto su una società di capitali'
+        );
+
+        // Lo stesso vale per un regime speciale rimasto sul forfettario.
+        $this->testDb->table('ip_companies')->where('company_id', 1)
+            ->update(['company_form' => 'forfettario', 'company_regime_fiscale' => 'RF13']);
+
+        $xpath = $this->xpath($this->pagina('/companies/form/1'));
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="auto"][@selected]')->length,
+            'Un regime speciale rimasto sul forfettario torna automatico'
+        );
+        $this->assertSame(
+            0,
+            $xpath->query('//*[@id="company_regime_fiscale"]/option[@value="RF13"][@selected]')->length,
+            'RF13 non deve risultare scelto sul forfettario'
         );
     }
 

@@ -2097,7 +2097,7 @@ return array (
   'regime_fiscale' => 'Regime fiscale in fattura elettronica',
   'regime_fiscale_auto' => 'Automatico (%s)',
   'regime_fiscale_corrected' => 'Il regime %s non vale per la forma scelta: è tornato automatico (%s).',
-  'regime_fiscale_help' => 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF01, RF02 e RF19 seguono la forma aziendale: RF19 è solo del forfettario, RF01 e RF02 dell\'ordinario e delle società. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.',
+  'regime_fiscale_help' => 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. Il forfettario ha il solo RF19, che non convive con i regimi speciali IVA. L\'ordinario e le società hanno RF01 e gli altri codici compatibili (RF04–RF15, RF17, RF18, RF20), che dipendono dall\'attività. RF02, RF16 e RF21 non compaiono: i contribuenti minimi non sono più accessibili, l\'IVA per cassa della P.A. è una regola delle fatture alla pubblica amministrazione e il forfetario di APS e ODV è ammesso dall\'11 gennaio 2027.',
   'vat_split_paid_by_entities_help' => 'Fuori dal debito della liquidazione: la versa la pubblica amministrazione.',
   'vat_split_short' => 'IVA versata da enti',
   'vat_next_deadline' => 'Prossima',

@@ -53,21 +53,31 @@ final class RegimeFiscale
     /**
      * Le forme aziendali per cui un codice vale.
      *
-     * Solo i regimi di tassazione del reddito che l'applicazione stessa
-     * distingue dipendono dalla forma: RF19 è il forfettario, RF01 l'ordinario
-     * (con RF02, i vecchi minimi, che ne è l'alternativa). I regimi speciali
-     * IVA — RF04–RF17 — e gli altri restano per tutte le forme, perché
-     * convivono con qualsiasi di esse: un forfettario che vende a domicilio
-     * dichiara RF13, non RF19.
+     * La forma dice il regime di tassazione del reddito: RF19 è il forfettario
+     * e non convive con nessun altro codice, perché chi ne usufruisce non può
+     * adottare un regime speciale IVA (art. 1, comma 57, lett. b), L.
+     * 190/2014). RF01 è l'ordinario delle altre due forme, che possono però
+     * usare anche gli altri codici compatibili — RF04–RF15, RF17, RF18,
+     * RF20 — perché quelli dipendono dall'attività e non dalla forma.
+     *
+     * Restano fuori tre codici che nessuna delle forme previste può usare:
+     * RF02 (contribuenti minimi: solo persone fisiche e non più accessibile),
+     * RF16 (IVA per cassa della P.A.: è una regola delle fatture alla
+     * pubblica amministrazione, non il regime dell'azienda) e RF21
+     * (forfetario di APS e ODV, ammesso dall'11 gennaio 2027). Non compaiono
+     * nella tendina; un valore rimasto da prima viene scartato come gli altri
+     * incompatibili.
      *
      * @return list<string>
      */
     public static function formsFor(string $code): array
     {
         return match (strtoupper(trim($code))) {
-            'RF19'         => ['forfettario'],
-            'RF01', 'RF02' => ['semplificato', 'societa_capitali'],
-            default        => ['forfettario', 'semplificato', 'societa_capitali'],
+            'RF19' => ['forfettario'],
+            'RF01', 'RF04', 'RF05', 'RF06', 'RF07', 'RF08', 'RF09', 'RF10',
+            'RF11', 'RF12', 'RF13', 'RF14', 'RF15', 'RF17', 'RF18', 'RF20'
+                => ['semplificato', 'societa_capitali'],
+            default => [],
         };
     }
 

@@ -2079,7 +2079,7 @@ return array (
   'regime_fiscale' => 'Tax regime in the e-invoice',
   'regime_fiscale_auto' => 'Automatic (%s)',
   'regime_fiscale_corrected' => 'Tax regime %s does not apply to the selected company form: it is back to automatic (%s).',
-  'regime_fiscale_help' => 'The code written in <RegimeFiscale>, per the Agenzia\'s technical specifications 1.10. RF01, RF02 and RF19 follow the company form: RF19 is for the flat-rate regime only, RF01 and RF02 for the ordinary regime and companies. RF21 (flat-rate regime for APS and ODV) is allowed from 11 January 2027: before that the SdI rejects the file.',
+  'regime_fiscale_help' => 'The code written in <RegimeFiscale>, per the Agenzia\'s technical specifications 1.10. The flat-rate regime has only RF19, which cannot coexist with special VAT regimes. The ordinary regime and companies have RF01 plus the other compatible codes (RF04–RF15, RF17, RF18, RF20), which depend on the activity. RF02, RF16 and RF21 are not shown: minimum taxpayers are no longer available, the P.A. cash-basis VAT is a rule for invoices to public administrations, and the APS/ODV flat-rate regime is allowed from 11 January 2027.',
   'vat_split_paid_by_entities_help' => 'Outside the settlement amount: the public body pays it.',
   'vat_split_short' => 'VAT paid by public bodies',
   'vat_next_deadline' => 'Next',

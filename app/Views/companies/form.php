@@ -180,18 +180,24 @@
                             </label>
                             <?php
                             // Il regime segue la forma: RF19 vale solo per il
-                            // forfettario, RF01/RF02 solo per le altre. Un
-                            // codice rimasto da una forma precedente non si
-                            // mostra selezionato, altrimenti sembrerebbe che
-                            // uscirà nel file (resolve() lo scarta comunque).
-                            // «auto» e non vuoto: con il valore vuoto IPSelect
-                            // legge la voce come segnaposto e non la lascia
-                            // più scegliere, quindi non si potrebbe tornare
-                            // all'automatico dopo aver scelto un codice.
+                            // forfettario; l'ordinario e le società hanno RF01
+                            // e i regimi speciali IVA. Un codice rimasto da una
+                            // forma precedente non si mostra selezionato,
+                            // altrimenti sembrerebbe che uscirà nel file
+                            // (resolve() lo scarta comunque). «auto» e non
+                            // vuoto: con il valore vuoto IPSelect legge la voce
+                            // come segnaposto e non la lascia più scegliere,
+                            // quindi non si potrebbe tornare all'automatico
+                            // dopo aver scelto un codice.
                             $regimeScelto = strtoupper(trim((string) old('company_regime_fiscale', $model->formValue('company_regime_fiscale'))));
                             if ($regimeScelto === '' || ! \App\Libraries\RegimeFiscale::fitsForm($regimeScelto, $companyForm)) {
                                 $regimeScelto = 'auto';
                             }
+
+                            // Senza una forma scelta la tendina mostra il
+                            // ripiego dell'ordinario, lo stesso che usano il
+                            // calcolo e l'automatico: non resta vuota.
+                            $formeAmmesse = \App\Libraries\RegimeFiscale::forForm($companyForm);
 
                             // La voce dell'automatico dice il codice che uscirà
                             // davvero: «RF01» su una società, «RF19» sul
@@ -207,17 +213,26 @@
                                     <?= esc(sprintf($autoLabel, $autoCode)) ?>
                                 </option>
                                 <?php foreach (\App\Libraries\RegimeFiscale::all() as $codice => $descrizione): ?>
-                                    <?php $forme = \App\Libraries\RegimeFiscale::formsFor($codice); ?>
+                                    <?php
+                                    $forme = \App\Libraries\RegimeFiscale::formsFor($codice);
+
+                                    // Un codice che nessuna forma ammette non è
+                                    // una scelta da nascondere: RF02, RF16 e
+                                    // RF21 non entrano proprio nell'elenco.
+                                    if ($forme === []) {
+                                        continue;
+                                    }
+                                    ?>
                                     <option value="<?= esc($codice, 'attr') ?>"
                                             data-forms="<?= esc(implode(',', $forme), 'attr') ?>"
-                                            <?= in_array($companyForm, $forme, true) ? '' : 'hidden' ?>
+                                            <?= isset($formeAmmesse[$codice]) ? '' : 'hidden' ?>
                                             <?= $regimeScelto === $codice ? 'selected' : '' ?>>
                                         <?= esc($codice . ' — ' . $descrizione) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                             <p class="ip-number-help">
-                                <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. RF01, RF02 e RF19 seguono la forma aziendale: RF19 è solo del forfettario, RF01 e RF02 dell\'ordinario e delle società. RF21 (forfetario di APS e ODV) è ammesso dall\'11 gennaio 2027: prima lo SdI scarta il file.')) ?>
+                                <?= esc(trans('regime_fiscale_help', '', 'Il codice che esce in <RegimeFiscale>, secondo le specifiche tecniche 1.10 dell\'Agenzia. Il forfettario ha il solo RF19, che non convive con i regimi speciali IVA. L\'ordinario e le società hanno RF01 e i regimi speciali (RF04–RF15, RF17, RF18, RF20), che dipendono dall\'attività. RF02, RF16 e RF21 non compaiono: i contribuenti minimi non sono più accessibili, l\'IVA per cassa della P.A. è una regola delle fatture alla pubblica amministrazione e il forfetario di APS e ODV è ammesso dall\'11 gennaio 2027.')) ?>
                             </p>
                             <?php if (!empty($errors['company_regime_fiscale'])): ?>
                                 <span class="ip-field-error"><?= esc($errors['company_regime_fiscale']) ?></span>
@@ -635,10 +650,11 @@
             heads.forEach(function (head) { toggle(head, current); });
 
             // Anche i codici del regime seguono la forma: RF19 sparisce
-            // quando si sceglie l'ordinario o la società, RF01/RF02 quando si
-            // sceglie il forfettario. Se il codice scelto non vale più, si
-            // torna all'automatico invece di lasciarlo selezionato e non
-            // visibile nell'elenco.
+            // quando si sceglie l'ordinario o la società, e il forfettario
+            // lascia il solo RF19. Senza una forma scelta resta l'elenco
+            // dell'ordinario già reso dalla pagina. Se il codice scelto non
+            // vale più, si torna all'automatico invece di lasciarlo
+            // selezionato e non visibile nell'elenco.
             if (!regime) { return; }
 
             var scelto = regime.options[regime.selectedIndex];
@@ -646,7 +662,7 @@
             Array.prototype.forEach.call(regime.options, function (option) {
                 // L'automatico non ha data-forms: resta sempre la prima voce.
                 if (!option.dataset.forms) { return; }
-                option.hidden = option.dataset.forms.split(',').indexOf(current) === -1;
+                option.hidden = current !== '' && option.dataset.forms.split(',').indexOf(current) === -1;
             });
 
             // La voce dell'automatico dice il codice che uscirà per la forma
@@ -672,7 +688,7 @@
                 if (regime.value === 'auto') { regime.value = 'auto'; }
             }
 
-            if (scelto && scelto.dataset.forms && scelto.dataset.forms.split(',').indexOf(current) === -1) {
+            if (current !== '' && scelto && scelto.dataset.forms && scelto.dataset.forms.split(',').indexOf(current) === -1) {
                 regime.value = 'auto';
             }
         }
