@@ -23,6 +23,9 @@ $doc_number_field     = 'invoice_number';
 // alle fatture: il flag la mostra nel partial condiviso, e il POST la salva
 // già in creazione via dbArrayFromPost(). I preventivi non la ricevono.
 $doc_show_einvoice    = true;
+// Spunta «Crea anche il DDT»: la sezione Dati documento la mostra solo quando
+// la view la abilita (le fatture), così il form preventivi resta com'è.
+$doc_show_ddt         = true;
 
 // Totale e pulsanti Annulla/Salva vivono nell'headerbar (invece che nella
 // barra fissa in fondo alla pagina): il totale è calcolato lato client

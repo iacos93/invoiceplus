@@ -32,6 +32,9 @@
  *                                 elettronica" (CIG/CUP/ritenute...): il POST
  *                                 finisce in dbArrayFromPost(), che le salva
  *                                 già in creazione. I preventivi non la hanno.
+ *   $doc_show_ddt         bool    (solo fatture) mostra la spunta «Crea anche
+ *                                 il DDT»: il controller crea il documento di
+ *                                 trasporto insieme alla fattura.
  *   $clients, $invoice_groups, $tax_rates, $selected_client  già forniti dal controller
  */
 
@@ -43,6 +46,7 @@
 // indefinita nel contesto preventivi.
 $payment_methods = $payment_methods ?? [];
 $bank_accounts   = $bank_accounts ?? [];
+$doc_show_ddt    = $doc_show_ddt ?? false;
 
 // Metodo di pagamento predefinito delle impostazioni (Impostazioni > Fatture):
 // il select della fattura nasce su quello, non sempre su "Da preferenze
@@ -301,6 +305,25 @@ if (!$ip_old_items && !empty($doc_prefill_items ?? [])) {
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
+
+                <?php if ($doc_show_ddt): ?>
+                    <?php /* Il DDT nasce con le righe della fattura, senza
+                             prezzi, e resta collegato a essa. La serie non si
+                             sceglie qui: il contatore delle fatture non deve
+                             essere consumato da un documento di trasporto. */ ?>
+                    <div class="ip-doc-field ip-doc-field--full" style="margin-top:12px">
+                        <label class="form-check ip-doc-check">
+                            <input type="checkbox" class="form-check-input" name="create_delivery_note" id="create_delivery_note" value="1"
+                                   <?= old('create_delivery_note') ? 'checked' : '' ?>>
+                            <span class="form-check-label">
+                                <?= trans('create_delivery_note_too', '', 'Crea anche il DDT') ?>
+                            </span>
+                        </label>
+                        <p class="ip-number-help">
+                            <?= trans('create_delivery_note_too_help', '', 'Il documento di trasporto nasce con le stesse righe, senza prezzi, e resta collegato alla fattura. La serie e i dati di trasporto si completano dalla scheda del DDT.') ?>
+                        </p>
+                    </div>
+                <?php endif; ?>
 
                 <?php if (!empty($doc_show_einvoice)): ?>
                     <?php /* Condizioni fattura: in modifica sta nella sezione

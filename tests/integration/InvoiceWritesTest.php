@@ -388,6 +388,87 @@ final class InvoiceWritesTest extends CIUnitTestCase
         );
     }
 
+    /**
+     * Spunta «Crea anche il DDT»: il documento di trasporto nasce con le
+     * righe della fattura, senza prezzi, collegato alla fattura e nella
+     * stessa azienda. Il DDT non consuma la numerazione delle fatture: nasce
+     * senza serie, che si assegna dalla sua scheda.
+     */
+    public function testLaSpuntaCreaIlDdtCollegatoConLeRigheDellaFattura(): void
+    {
+        $cliente  = $this->cliente();
+        $iva      = $this->aliquota(22);
+        $primaDdt = $this->conta('ip_delivery_notes');
+
+        $risposta = $this->inviaConToken('/invoices/ajax/save', [
+            'client_id'            => $cliente,
+            'invoice_date_created' => date('Y-m-d'),
+            'invoice_group_id'     => $this->gruppo(),
+            'create_delivery_note' => '1',
+            'items'                => json_encode([
+                ['item_name' => 'Merce di prova A', 'item_quantity' => '2', 'item_price' => '10', 'item_tax_rate_id' => $iva],
+                ['item_name' => 'Merce di prova B', 'item_quantity' => '3,5', 'item_price' => '5', 'item_tax_rate_id' => $iva],
+            ]),
+        ], '/invoices/form_create');
+
+        $posizione = (string) $risposta->response()->getHeaderLine('Location');
+        $this->assertStringContainsString(
+            '/invoices/view/',
+            $posizione,
+            'Creazione fattura non riuscita. Corpo: ' . mb_substr((string) $risposta->response()->getBody(), 0, 300)
+        );
+
+        $fattura = (int) basename((string) parse_url($posizione, PHP_URL_PATH));
+
+        $this->assertSame($primaDdt + 1, $this->conta('ip_delivery_notes'), 'Atteso un solo DDT');
+
+        $ddt = $this->testDb->query(
+            'SELECT delivery_note_id, client_id, invoice_id, delivery_note_date, invoice_group_id, transport_reason, company_id
+             FROM ip_delivery_notes WHERE invoice_id = ?',
+            [$fattura]
+        )->getRowArray();
+
+        $this->assertNotNull($ddt, 'Il DDT della fattura non è stato creato');
+        $this->assertSame($cliente, (int) $ddt['client_id']);
+        $this->assertSame(date('Y-m-d'), substr((string) $ddt['delivery_note_date'], 0, 10));
+        $this->assertSame('Vendita', $ddt['transport_reason']);
+        $this->assertSame(1, (int) $ddt['company_id'], 'Il DDT deve restare nell\'azienda della fattura');
+        $this->assertNull($ddt['invoice_group_id'], 'Un DDT non deve consumare la serie delle fatture');
+
+        $righe = $this->testDb->query(
+            'SELECT item_name, item_quantity, item_order FROM ip_delivery_note_items
+             WHERE delivery_note_id = ? ORDER BY item_order',
+            [(int) $ddt['delivery_note_id']]
+        )->getResultArray();
+
+        $this->assertSame(['Merce di prova A', 'Merce di prova B'], array_column($righe, 'item_name'));
+        $this->assertSame([2.0, 3.5], array_map(static fn($r): float => (float) $r['item_quantity'], $righe));
+
+        $this->assertStringContainsString(
+            'DDT',
+            (string) ($_SESSION['alert_success'] ?? ''),
+            'Il messaggio deve dire che il DDT è stato creato'
+        );
+    }
+
+    public function testSenzaLaSpuntaNonNasceNessunDdt(): void
+    {
+        $primaDdt = $this->conta('ip_delivery_notes');
+
+        $risposta = $this->inviaConToken('/invoices/ajax/save', [
+            'client_id'            => $this->cliente(),
+            'invoice_date_created' => date('Y-m-d'),
+            'invoice_group_id'     => $this->gruppo(),
+        ], '/invoices/form_create');
+
+        $this->assertStringContainsString(
+            '/invoices/view/',
+            (string) $risposta->response()->getHeaderLine('Location'),
+            'Creazione fattura non riuscita'
+        );
+        $this->assertSame($primaDdt, $this->conta('ip_delivery_notes'));
+    }
+
     // -----------------------------------------------------------------
     // Aiuti
     // -----------------------------------------------------------------

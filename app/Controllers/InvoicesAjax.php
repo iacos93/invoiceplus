@@ -10,6 +10,7 @@ use App\Models\InvoiceTaxRateModel;
 use App\Models\ItemModel;
 use App\Models\TaxRateModel;
 use App\Models\TaskModel;
+use App\Services\DeliveryNoteFromInvoice;
 use App\Services\InvoiceMath;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -253,10 +254,13 @@ class InvoicesAjax extends BaseController
 
         $invoiceId = 0;
 
-        // Fattura, righe e attività fatturate nella stessa transazione: senza,
-        // un errore lasciava un documento con una parte delle righe e il
-        // numero già consumato.
-        $saved = $this->saveInTransaction(function () use (&$invoiceId, $dbArray, $items): void {
+        // Fattura, righe, attività fatturate e DDT nella stessa transazione:
+        // senza, un errore lasciava un documento con una parte delle righe e
+        // il numero già consumato. Il DDT richiesto con la spunta non può
+        // restare orfano di una fattura che non è stata salvata.
+        $deliveryNoteId = 0;
+
+        $saved = $this->saveInTransaction(function () use (&$invoiceId, &$deliveryNoteId, $dbArray, $items, $post): void {
             $invoiceId = $this->invoiceModel->create($dbArray);
 
             $itemModel = $this->model(ItemModel::class);
@@ -288,6 +292,12 @@ class InvoicesAjax extends BaseController
                     $this->setTaskStatus((int) $item['item_task_id'], 4);
                 }
             }
+
+            // Spunta «Crea anche il DDT»: il documento di trasporto nasce con
+            // le righe appena scritte, dentro la stessa transazione.
+            if (!empty($post['create_delivery_note'])) {
+                $deliveryNoteId = (new DeliveryNoteFromInvoice())->create($invoiceId);
+            }
         });
 
         if (! $saved) {
@@ -296,7 +306,16 @@ class InvoicesAjax extends BaseController
             return redirect()->to('/invoices/form_create')->withInput();
         }
 
-        session()->setFlashdata('alert_success', 'Fattura creata correttamente');
+        if ($deliveryNoteId > 0) {
+            session()->setFlashdata('alert_success', trans(
+                'invoice_and_delivery_note_created',
+                '',
+                'Fattura creata correttamente. DDT creato e collegato: completa i dati di trasporto dalla scheda del DDT.'
+            ));
+        } else {
+            session()->setFlashdata('alert_success', 'Fattura creata correttamente');
+        }
+
         $this->warnUnlinkedStockItems($invoiceId);
 
         return redirect()->to('/invoices/view/' . $invoiceId);
