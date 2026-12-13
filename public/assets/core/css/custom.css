@@ -9809,6 +9809,17 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    vanno a capo, perché .ip-doc-actions e .headerbar-item hanno flex-wrap. */
 #headerbar .ip-doc-actions > *,
 #headerbar .headerbar-item > .btn { flex: 0 0 auto; }
+/* Nell'elenco F24 i comandi del documento sono quadrati di sola icona, come il
+   cestino delle righe dei tributi: con il rientro dei pulsanti comuni restavano
+   rettangoli da 36×30 e allargavano la colonna Documenti. */
+#main-content .ip-table-card .ip-doc-icon {
+  width: var(--ip-control-h-sm);
+  min-width: var(--ip-control-h-sm);
+  padding-inline: 0;
+}
+@media (pointer: coarse) {
+  #main-content .ip-table-card .ip-doc-icon { width: 44px; min-width: 44px; }
+}
 .ip-doc-actions .dropdown { display: inline-flex; }
 /* Sotto i 480 px il totale occupa già una riga intera e, con l'etichetta
    accanto all'icona, i tre comandi lasciavano 31 px liberi su 350: «Altre

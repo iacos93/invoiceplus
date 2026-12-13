@@ -72,23 +72,42 @@ $filterGroups = [
                             <?php endif; ?>
                         </td>
                         <td class="ip-hide-on-mobile">
-                            <?php if (!empty($f['f24_file']) || !empty($f['f24_receipt_file'])): ?>
-                                <div class="ip-header-actions">
-                                    <?php if (!empty($f['f24_file'])): ?>
-                                        <span class="btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>">
-                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>" aria-label="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>"><i class="fa fa-solid fa-download" aria-hidden="true"></i></a>
-                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_file_label', '', 'Modello (PDF)'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
-                                        </span>
-                                    <?php endif; ?>
-                                    <?php if (!empty($f['f24_receipt_file'])): ?>
-                                        <span class="btn-group btn-group-sm" role="group" aria-label="<?= esc(trans('f24_receipt', '', 'Quietanza'), 'attr') ?>">
-                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f['f24_id']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_download_document', '', 'Scarica') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i></a>
-                                            <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f['f24_id']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>" aria-label="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . trans('f24_receipt', '', 'Quietanza'), 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
-                                        </span>
-                                    <?php endif; ?>
-                                </div>
-                            <?php else: ?>
+                            <?php
+                            /* Scarica e «apri nel browser» sono due comandi
+                               indipendenti dello stesso documento: dentro un
+                               .btn-group gli angoli si univano e i due pulsanti
+                               sembravano le parti di un comando solo. Stanno in
+                               fila col passo dei comandi affiancati e ognuno è
+                               un quadrato di sola icona. */
+                            $documenti = [];
+                            if (!empty($f['f24_file'])) {
+                                $documenti[] = [
+                                    'scarica' => 'f24/download/' . (int) $f['f24_id'],
+                                    'apri'    => 'f24/view/' . (int) $f['f24_id'],
+                                    'icona'   => 'fa-download',
+                                    'label'   => trans('f24_file_label', '', 'Modello (PDF)'),
+                                ];
+                            }
+                            if (!empty($f['f24_receipt_file'])) {
+                                $documenti[] = [
+                                    'scarica' => 'f24/receipt/' . (int) $f['f24_id'],
+                                    'apri'    => 'f24/receipt/view/' . (int) $f['f24_id'],
+                                    'icona'   => 'fa-receipt',
+                                    'label'   => trans('f24_receipt', '', 'Quietanza'),
+                                ];
+                            }
+                            ?>
+                            <?php if ($documenti === []): ?>
                                 <span class="text-muted">—</span>
+                            <?php else: ?>
+                                <div class="ip-doc-actions">
+                                    <?php foreach ($documenti as $documento): ?>
+                                        <?php $scaricaTesto = trans('f24_download_document', '', 'Scarica') . ' — ' . $documento['label']; ?>
+                                        <?php $apriTesto = trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . $documento['label']; ?>
+                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['scarica']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc($scaricaTesto, 'attr') ?>" aria-label="<?= esc($scaricaTesto, 'attr') ?>"><i class="fa fa-solid <?= esc($documento['icona'], 'attr') ?>" aria-hidden="true"></i></a>
+                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['apri']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc($apriTesto, 'attr') ?>" aria-label="<?= esc($apriTesto, 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
+                                    <?php endforeach; ?>
+                                </div>
                             <?php endif; ?>
                         </td>
                         <td class="ip-hide-on-mobile">

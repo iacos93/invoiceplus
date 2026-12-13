@@ -335,6 +335,37 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertStringContainsString('Collaudo futura', $html);
     }
 
+    /**
+     * Nell'elenco, modello e quietanza hanno ognuno i suoi due comandi:
+     * scaricare e aprire nel browser sono azioni indipendenti, e in un
+     * .btn-group gli angoli in comune le facevano sembrare le parti di un solo
+     * comando segmentato. Il difetto non si vede finché la delega non ha
+     * documenti allegati: le prove qui sopra guardano righe senza.
+     */
+    public function testLElencoF24SeparaIComandiDiOgniDocumento(): void
+    {
+        $this->testDb->table('ip_f24')->insert([
+            'company_id'       => 1,
+            'f24_due_date'     => date('Y-m-d', strtotime('+30 days')),
+            'f24_amount'       => 333.33,
+            'f24_period'       => 'Collaudo documenti',
+            'f24_file'         => 'modello.pdf',
+            'f24_receipt_file' => 'quietanza.pdf',
+        ]);
+        $idF24 = (int) $this->testDb->insertID();
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24')->response()->getBody();
+
+        $this->assertStringNotContainsString('btn-group btn-group-sm" role="group"', $html, 'I comandi del documento sono ancora uniti in un gruppo');
+        $this->assertStringContainsString('class="ip-doc-actions"', $html, 'I comandi del documento non stanno in fila come comandi affiancati');
+        // Due documenti, due comandi ciascuno: scarico e apertura.
+        $this->assertSame(4, substr_count($html, 'btn btn-sm btn-secondary ip-doc-icon'));
+        $this->assertStringContainsString(site_url('f24/download/' . $idF24), $html);
+        $this->assertStringContainsString(site_url('f24/view/' . $idF24), $html);
+        $this->assertStringContainsString(site_url('f24/receipt/' . $idF24), $html);
+        $this->assertStringContainsString(site_url('f24/receipt/view/' . $idF24), $html);
+    }
+
     public function testLaNotaDelRiportoMostraIlCreditoDellAnnoPrima(): void
     {
         // Il ciclo della tabella usa una sua $carried (il riporto di ogni
