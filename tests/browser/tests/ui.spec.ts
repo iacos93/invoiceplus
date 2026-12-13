@@ -165,6 +165,74 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
+        // Schede anagrafiche (cliente e fornitore): nel pannello ricco le
+        // card stanno a --ip-card-gap fra loro e dalla barra delle schede,
+        // in verticale come in orizzontale. Le righe di card del pannello
+        // non sono figlie dirette di #content, quindi la regola della
+        // bacheca non le raggiungeva: tenevano 16px di gutter del
+        // framework, la riga scavalcava di 4px la card sopra e le
+        // piastrelle del riepilogo stavano a 24px l'una dall'altra.
+        const pannello = contenuto.querySelector('.tab-pane.tab-rich-content');
+        if (pannello && visibile(pannello) && window.scrollY === 0) {
+            type Rettangolo = { left: number; right: number; top: number; bottom: number };
+            const verificaPasso = (rettangoli: Rettangolo[], dove: string) => {
+                const righe = new Map<number, Rettangolo[]>();
+
+                for (const r of rettangoli) {
+                    const voce = [...righe.entries()].find(([t]) => Math.abs(t - r.top) <= 1);
+                    if (voce) {
+                        voce[1].push(r);
+                    } else {
+                        righe.set(Math.round(r.top), [r]);
+                    }
+                }
+
+                const ordinate = [...righe.values()].sort((a, b) => a[0].top - b[0].top);
+
+                for (let i = 0; i < ordinate.length; i++) {
+                    const riga = [...ordinate[i]].sort((a, b) => a.left - b.left);
+
+                    for (let j = 1; j < riga.length; j++) {
+                        const distanza = riga[j].left - riga[j - 1].right;
+                        if (Math.abs(distanza - passo) > 1) {
+                            trovati.push(`${dove} a ${Math.round(distanza)}px in orizzontale invece di ${passo}`);
+                        }
+                    }
+
+                    if (i > 0) {
+                        const sopra = Math.max(...ordinate[i - 1].map((r) => r.bottom));
+                        const distanza = Math.min(...riga.map((r) => r.top)) - sopra;
+                        if (Math.abs(distanza - passo) > 1) {
+                            trovati.push(`${dove} a ${Math.round(distanza)}px in verticale invece di ${passo}`);
+                        }
+                    }
+                }
+            };
+
+            const card = [...pannello.querySelectorAll('.card')]
+                .filter((c) => visibile(c) && !c.parentElement?.closest('.card'))
+                .map((c) => c.getBoundingClientRect());
+            verificaPasso(card, 'card della scheda');
+
+            const barra = contenuto.querySelector('.ip-tabs');
+            if (barra && visibile(barra) && card.length > 0) {
+                const distanza = Math.min(...card.map((r) => r.top)) - barra.getBoundingClientRect().bottom;
+                if (Math.abs(distanza - passo) > 1) {
+                    trovati.push(`prima card a ${Math.round(distanza)}px dalla barra schede invece di ${passo}`);
+                }
+            }
+
+            for (const selettore of ['.ip-client-stats', '.ip-client-codes']) {
+                const griglia = pannello.querySelector(selettore);
+                if (griglia) {
+                    verificaPasso(
+                        [...griglia.children].filter(visibile).map((e) => e.getBoundingClientRect()),
+                        `piastrelle ${selettore}`
+                    );
+                }
+            }
+        }
+
         // Prima nota: il conto si sceglie nella testata della card e l'export
         // sta nel piè con pager e righe per pagina, non nella barra in alto.
         const selettoreConto = contenuto.querySelector('#pn_account');

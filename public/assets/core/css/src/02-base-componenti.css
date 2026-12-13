@@ -72,8 +72,9 @@ body:has(.ip-topbar) {
    .tab-rich-content = pannello con card (stesso padding di #content);
    .tab-pane.table-content = pannello con tabella (solo padding orizzontale,
    come #content.table-content, così la card tabella si allinea alle liste).
-   Il top lo lascia alla barra schede: .ip-tabs ha il margine inferiore (18px),
-   sommato qui darebbe quasi il doppio del respiro standard. */
+   Il top lo lascia alla barra schede: .ip-tabs ha il margine inferiore
+   (--ip-card-gap, lo stesso passo fra le card); sommato qui darebbe quasi
+   il doppio del respiro standard. */
 .tab-pane.tab-rich-content {
   padding: 0 20px 16px;
 }
@@ -86,7 +87,8 @@ body:has(.ip-topbar) {
 }
 /* La pagina impostazioni tiene #content col padding di default: come per i
    pannelli delle schede, il top lo gestisce la barra .ip-tabs (margine
-   inferiore 18px), altrimenti col suo padding si arriva quasi al doppio. */
+   inferiore --ip-card-gap), altrimenti col suo padding si arriva quasi
+   al doppio. */
 #form-settings #content { padding-top: 0; }
 /* -----------------------------------------------------------------------------
    2bis. Headerbar

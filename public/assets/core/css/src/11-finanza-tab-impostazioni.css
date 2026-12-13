@@ -648,7 +648,10 @@
   z-index: 1015;
   gap: var(--ip-space-1);
   padding: 4px;
-  margin: var(--ip-page-pad) var(--ip-page-pad) 18px;
+  /* Sotto la barra vale il passo fra le card: con 18px scritti a mano la
+     prima card stava più staccata dalle schede di quanto le card stiano
+     fra loro, e la stessa pila aveva due ritmi. */
+  margin: var(--ip-page-pad) var(--ip-page-pad) var(--ip-card-gap);
   border: 1px solid var(--ip-border);
   border-radius: var(--ip-radius);
   background: var(--ip-bg-card);
@@ -709,7 +712,7 @@
 .tab-content > .tab-pane:focus { outline: 0; }
 
 @media (max-width: 575.98px) {
-  .ip-tabs { padding: 3px; margin: var(--ip-page-pad) var(--ip-page-pad) 14px; }
+  .ip-tabs { padding: 3px; margin: var(--ip-page-pad) var(--ip-page-pad) var(--ip-card-gap); }
   .ip-tabs .nav-link { padding: 6px 10px; font-size: var(--ip-text-sm); }
 }
 
@@ -783,12 +786,24 @@
 .ip-client-form .row > [class*="col-"] > .card,
 .ip-supplier-form .row > [class*="col-"] > .card { height: 100%; }
 
-/* Nei profili anagrafici le righe della griglia hanno un gutter interno
-   separato dal distacco verticale fra gruppi. Usiamo il token comune e
-   azzeriamo il margine dell'ultima riga: il padding del pannello chiude già
-   il contenuto. */
-.tab-rich-content > .row.g-3 { margin-bottom: var(--ip-space-7) !important; }
+/* Nei pannelli anagrafici le righe di card non sono figlie dirette di
+   #content, quindi la regola della bacheca (--bs-gutter-x a --ip-card-gap)
+   non le raggiungeva: tenevano il gutter del framework (16px) in orizzontale
+   e fra le colonne impilate, e il margine verticale era un altro valore
+   ancora, tanto che due righe vicine distavano 16px mentre le card sopra
+   stavano a 12. Ora il passo è uno solo, dal token: gutter a --ip-card-gap
+   sui due assi e margine sotto la riga identico, azzerato sull'ultima
+   perché il padding del pannello chiude già il contenuto. Vale anche per
+   l'ultima card diretta del pannello (l'accesso al portale quando non
+   seguono dati personali o campi personalizzati): porta con sé il
+   margine da card e sotto restavano 12px sopra il padding del pannello. */
+.tab-rich-content > .row.g-3 {
+  --bs-gutter-x: var(--ip-card-gap);
+  --bs-gutter-y: var(--ip-card-gap);
+  margin-bottom: var(--ip-card-gap) !important;
+}
 .tab-rich-content > .row.g-3:last-child { margin-bottom: 0 !important; }
+.tab-rich-content > .card:last-child { margin-bottom: 0 !important; }
 
 /* Pannello Sicurezza sotto il form del profilo utente (users/form): sta
    nello stesso #content del form, quindi ne eredita i margini; qui solo lo

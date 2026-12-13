@@ -28,11 +28,13 @@
   color: var(--ip-text-muted);
 }
 /* Riepilogo economico del cliente: griglia 2x2 di cifre con etichetta
-   maiuscoletta muta, stesso linguaggio delle KPI del dashboard. */
+   maiuscoletta muta, stesso linguaggio delle KPI del dashboard. Le
+   piastrelle stanno a --ip-card-gap fra loro, come le card della pila
+   sopra: con 14x24px erano il doppio più larghe del passo della pagina. */
 .ip-client-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 24px;
+  gap: var(--ip-card-gap);
 }
 .ip-client-stat-label {
   font-size: var(--ip-text-sm);
@@ -96,12 +98,15 @@
 /* Tessera anagrafica: il biglietto da visita del cliente. Identità testuale
    e — a destra — la piastra dei codici fiscali. Il monogramma con le iniziali
    non c'è più: ripeteva il nome scritto accanto e, sulle ragioni sociali,
-   dava sigle sbagliate («3ALFA S.R.L.» → «3S»). */
+   dava sigle sbagliate («3ALFA S.R.L.» → «3S»). Il rientro è quello del
+   corpo delle card (--ip-card-pad-x): con 24px scritti a mano la piastra
+   dei codici chiudeva 6px prima del filo delle piastrelle del riepilogo,
+   che sta sotto con il rientro standard. */
 .ip-client-masthead__body {
   display: flex;
   gap: var(--ip-space-9);
   align-items: flex-start;
-  padding: 22px 24px;
+  padding: var(--ip-card-body-y) var(--ip-card-pad-x);
 }
 .ip-client-id {
   flex: 1 1 auto;
@@ -118,7 +123,9 @@
   overflow-wrap: anywhere;
 }
 .ip-client-id__meta {
-  margin-top: 7px;
+  /* Niente margine sopra: prima stava sotto il nome grande della tessera,
+     che non c'è più (il nome è nella testata di pagina), e teneva
+     l'indirizzo 7px sotto il filo superiore dei codici accanto. */
   display: flex;
   align-items: center;
   gap: var(--ip-space-6);
@@ -155,7 +162,9 @@
 .ip-client-codes {
   flex: 0 0 auto;
   display: grid;
-  gap: var(--ip-space-5);
+  /* Stesso passo delle piastrelle del riepilogo: sono lo stesso oggetto
+     (una etichetta e un valore in un riquadro), a una distanza diversa. */
+  gap: var(--ip-card-gap);
   min-width: 240px;
 }
 /* Da tre codici in su (P.IVA, C.F., destinatario SdI, codice cliente) la
