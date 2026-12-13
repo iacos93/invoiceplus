@@ -1658,6 +1658,14 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    Il cestino di sola icona (.ip-field-icon) diventa un quadrato. */
 :is(#main-content, .modal) .ip-field-row > .btn.btn { min-height: var(--ip-control-h); }
 :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: var(--ip-control-h); padding-inline: 0; }
+/* Anche il cestino della riga tributo (F24) è un comando di sola icona: un
+   quadrato da 30, non un rettangolo da 36,5 con il rientro della sagoma
+   comune. La regola sta dopo la sagoma perché ne corregge il padding. */
+#main-content .ip-f24-line__actions .btn.btn {
+  width: var(--ip-control-h-sm);
+  min-width: var(--ip-control-h-sm);
+  padding: 0;
+}
 /* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
    sommerebbe. */
 :is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
@@ -1719,6 +1727,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   :is(#main-content, .modal) .ip-field-row .ip-select__control,
   :is(#main-content, .modal) .ip-field-row > .btn.btn { height: 44px; min-height: 44px; }
   :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: 44px; }
+  /* Il cestino del F24 sul tocco resta un quadrato da 44, non una stecca
+     alta 44 e larga 30. La colonna della riga lo segue (vedi 10-documenti). */
+  #main-content .ip-f24-line__actions .btn.btn { width: 44px; min-width: 44px; }
 }
 
 

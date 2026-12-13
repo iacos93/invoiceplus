@@ -2677,16 +2677,19 @@ input[type="radio"]:disabled {
   align-items: center;
   gap: var(--ip-space-4);
   width: 100%;
-  min-height: calc(1.5em + .75rem + 2px);
-  padding: .375rem .75rem;
+  /* Come gli altri campi: 36px, testo base 13px, raggio 4. La misura veniva
+     dalla formula Bootstrap del campo (43.5px col pulsante dentro) e accanto
+     alle date del modulo sembrava un controllo di un'altra famiglia. */
+  min-height: var(--ip-control-h);
+  padding: 0 var(--ip-space-6);
   font-family: inherit;
-  font-size: var(--ip-text-md);
+  font-size: var(--ip-text-base);
   line-height: 1.5;
   color: var(--ip-text);
   text-align: left;
   background-color: var(--ip-bg-card);
   border: 1px solid var(--ip-border-field);
-  border-radius: var(--ip-radius-sm);
+  border-radius: var(--ip-radius);
   cursor: pointer;
   transition: border-color var(--ip-transition), box-shadow var(--ip-transition), background-color var(--ip-transition);
 }
@@ -8620,6 +8623,15 @@ dall'altra) avevano quindi intestazioni di altezza diversa. */
    restava largo metà card come se accanto ci fosse un altro campo (il cliente
    del DDT). Da solo in una griglia a due, il campo si prende le due colonne. */
 .ip-doc-grid > :only-child { grid-column: 1 / -1; }
+/* Una griglia di soli campi brevi (la delega F24) su un monitor largo non ha
+   bisogno di due colonne da mezzo metro per una data: a tre colonne i sei
+   campi stanno in due righe invece di tre, e il campo resta largo quanto il
+   suo contenuto. Sopra i 1100px c'è spazio per la terza colonna senza
+   stringere i datepicker — sotto restano le due di sempre, e la finestra
+   stretta del desktop (1176px) la terza colonna la prende. */
+@media (min-width: 1100px) {
+  .ip-doc-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* Campo isolato subito dopo una griglia: le note del documento, in creazione,
    stanno fuori dalla griglia dei dati generali. La griglia non porta margine
@@ -10071,6 +10083,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   .ip-f24-lines tbody td:nth-child(5)::before { content: none; }
   .ip-f24-lines [name="line_code[]"],
   .ip-f24-lines [name="line_details[]"] { width: 100%; }
+}
+/* Sul tocco il cestino è un quadrato da 44 (15-movimento-rifiniture): la
+   colonna che lo ospita deve essere larga altrettanto, o sborda nella
+   spaziatura del riquadro. */
+@media (max-width: 767.98px) and (pointer: coarse) {
+  .ip-f24-lines tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
 }
 
 /* Selettore del prodotto sopra il nome della riga: stesso passo verticale
@@ -16430,6 +16448,14 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    Il cestino di sola icona (.ip-field-icon) diventa un quadrato. */
 :is(#main-content, .modal) .ip-field-row > .btn.btn { min-height: var(--ip-control-h); }
 :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: var(--ip-control-h); padding-inline: 0; }
+/* Anche il cestino della riga tributo (F24) è un comando di sola icona: un
+   quadrato da 30, non un rettangolo da 36,5 con il rientro della sagoma
+   comune. La regola sta dopo la sagoma perché ne corregge il padding. */
+#main-content .ip-f24-line__actions .btn.btn {
+  width: var(--ip-control-h-sm);
+  min-width: var(--ip-control-h-sm);
+  padding: 0;
+}
 /* La spaziatura fra icona e testo la da' il gap: il margine di .fa-margin si
    sommerebbe. */
 :is(#main-content, .modal) .btn .fa.fa-margin { margin-right: 0; }
@@ -16491,6 +16517,9 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   :is(#main-content, .modal) .ip-field-row .ip-select__control,
   :is(#main-content, .modal) .ip-field-row > .btn.btn { height: 44px; min-height: 44px; }
   :is(#main-content, .modal) .ip-field-row > .btn.ip-field-icon { min-width: 44px; }
+  /* Il cestino del F24 sul tocco resta un quadrato da 44, non una stecca
+     alta 44 e larga 30. La colonna della riga lo segue (vedi 10-documenti). */
+  #main-content .ip-f24-line__actions .btn.btn { width: 44px; min-width: 44px; }
 }
 
 

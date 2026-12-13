@@ -289,10 +289,34 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         // La delega si compila in tre passi: dati, documenti, tributi.
         $this->assertStringContainsString('<span class="ip-doc-step">3</span>', $html);
 
+        // La testata dice che si sta creando una delega nuova e porta il
+        // totale accanto a Salva: senza righe non c'è ancora un importo.
+        $this->assertStringContainsString('<h1 class="headerbar-title">Nuovo F24</h1>', $html);
+        $this->assertStringContainsString('data-f24-total-mirror>—</span>', $html);
+
         // Sotto la tabella arriva il controllo del credito 6099: i numeri
         // vengono dal servizio, la vista li mostra e basta.
         $this->assertStringContainsString('data-f24-credit', $html);
         $this->assertSame(1, preg_match('~Credito IVA \d{4}~u', $html));
+    }
+
+    public function testLaTestataDelF24DiceQualeDelegaEQuantoVale(): void
+    {
+        $this->testDb->table('ip_f24')->insert([
+            'company_id'   => 1,
+            'f24_due_date' => '2036-06-30',
+            'f24_amount'   => 1234.56,
+            'f24_period'   => '06/2036',
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())
+            ->get('/f24/form/' . (int) $this->testDb->insertID())->response()->getBody();
+
+        // «F24» da solo non distingueva una delega dall'altra, e il totale
+        // stava solo nel campo in mezzo ai dati: scorrendo ai tributi non si
+        // sapeva più quanto valeva quella che si stava guardando.
+        $this->assertStringContainsString('<h1 class="headerbar-title">F24 del 30/06/2036</h1>', $html);
+        $this->assertStringContainsString('data-f24-total-mirror>' . format_currency(1234.56) . '</span>', $html);
     }
 
     public function testLElencoF24DistingueLeScaduteDalleDaPagare(): void

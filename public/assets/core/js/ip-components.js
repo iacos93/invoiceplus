@@ -1096,6 +1096,13 @@
         this.update();
 
         this.btn.addEventListener('click', function () { input.click(); });
+        // Tutto il riquadro apre il selettore, non solo «Scegli file»: ha
+        // cursor:pointer e chi clicca il nome del file — o lo spazio attorno —
+        // si aspetta che risponda. La × ha il suo gesto e ferma il bubbling.
+        this.control.addEventListener('click', function (e) {
+            if (e.target.closest('button')) { return; }
+            input.click();
+        });
         this.clearBtn.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();

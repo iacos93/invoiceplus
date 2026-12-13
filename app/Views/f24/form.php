@@ -1,9 +1,34 @@
 <?= $this->extend('layout/base') ?>
 <?= $this->section('content') ?>
-<?php $this->setVar('pageTitle', 'F24'); ?>
+<?php
+/* La testata dice quale delega si sta guardando e quanto vale: «F24» da solo
+   non distingueva una delle cinque deleghe dell'anno da un'altra, e il totale
+   spariva scorrendo fino ai tributi. È la stessa testata delle fatture e dei
+   preventivi (numero nel titolo, totale accanto a Salva). */
+$f24Title = trans('f24_title_new', '', 'Nuovo F24');
+
+if (!empty($f24_id)) {
+    $f24Due   = (string) $model->formValue('f24_due_date');
+    $f24Title = $f24Due !== ''
+        ? sprintf(trans('f24_title_edit', '', 'F24 del %s'), date_from_mysql($f24Due))
+        : trans('f24_title_edit_undated', '', 'F24 senza scadenza');
+}
+
+$this->setVar('pageTitle', $f24Title);
+
+$f24Amount = $model->formValue('f24_amount');
+$f24Total  = $f24Amount === null || $f24Amount === '' ? '—' : format_currency((float) $f24Amount);
+$f24Actions = '<div class="ip-doc-actions">'
+    . '<div class="headerbar-total">'
+    . '<span class="headerbar-total__label">' . trans('total', '', 'Totale') . '</span>'
+    . '<span class="headerbar-total__amount" data-f24-total-mirror>' . $f24Total . '</span>'
+    . '</div>'
+    . header_actions()
+    . '</div>';
+?>
 <form method="post" action="<?= site_url('f24/form/' . ($f24_id ?? '')) ?>" enctype="multipart/form-data" class="ip-doc-form">
     <?= csrf_field() ?>
-    <?= $this->include('layout/headerbar', ['title' => 'F24', 'actions' => header_actions()]) ?>
+    <?= $this->include('layout/headerbar', ['title' => esc($f24Title), 'actions' => $f24Actions]) ?>
     <div id="content">
         <section class="ip-doc-section">
             <div class="ip-doc-section__head">
@@ -11,7 +36,11 @@
                 <h2 class="ip-doc-section__title"><?= trans('f24_data', '', 'Dati della delega') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <div class="ip-doc-grid">
+                <?php /* Tre colonne a schermo largo: i sei campi della delega
+                         sono tutti brevi, e a due colonne su un monitor da 27"
+                         ogni riga diventava un campo largo mezzo metro con
+                         dentro una data di dieci caratteri. */ ?>
+                <div class="ip-doc-grid ip-doc-grid--three">
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_due_date"><?= trans('due_date', '', 'Scadenza') ?></label>
                         <input type="text" name="f24_due_date" id="f24_due_date" class="form-control datepicker" required
@@ -22,6 +51,10 @@
                         <label class="ip-doc-label" for="f24_amount"><?= trans('amount', '', 'Importo') ?></label>
                         <input type="text" name="f24_amount" id="f24_amount" class="form-control amount" inputmode="decimal" required
                                value="<?= esc(format_amount($model->formValue('f24_amount'))) ?>">
+                        <?php /* Perché il campo è grigio quando i tributi ci sono:
+                                 l'importo lo scrive il saldo delle righe, e chi
+                                 lo trova bloccato deve sapere dove si cambia. */ ?>
+                        <p class="ip-field-help"><?= trans('f24_amount_help', '', 'Con dei tributi in elenco l\'importo è il saldo delle righe e si aggiorna mentre le scrivi; senza righe si compila a mano.') ?></p>
                         <?php if (!empty($errors['f24_amount'])): ?><span class="ip-field-error"><?= esc($errors['f24_amount']) ?></span><?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
@@ -63,7 +96,7 @@
                              mezza cella vuota accanto. */ ?>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_note"><?= trans('note', '', 'Nota') ?></label>
-                        <textarea name="f24_note" id="f24_note" rows="2" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
+                        <textarea name="f24_note" id="f24_note" rows="3" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
                     </div>
                 </div>
             </div>
@@ -319,6 +352,18 @@
             return num + curSym;
         };
 
+        // Il totale nella testata è lo stesso importo del campo: resta
+        // sott'occhio anche quando si è scorso fino ai tributi in fondo, e
+        // segue le righe mentre si scrivono, senza dover risalire.
+        const headerTotal = document.querySelector('[data-f24-total-mirror]');
+        const setHeaderTotal = (cents) => {
+            if (headerTotal) { headerTotal.textContent = Number.isFinite(cents) ? formatCurrency(cents) : '—'; }
+        };
+        const syncHeaderTotal = () => {
+            const raw = String(amount.value || '').trim();
+            setHeaderTotal(raw === '' ? NaN : parse(raw));
+        };
+
         // Con almeno una riga compilata l'importo è il saldo delle righe: il
         // campo diventa di sola lettura, e il server lo ricalcola comunque.
         const refresh = () => {
@@ -339,17 +384,20 @@
             if (filled === 0) {
                 amount.readOnly = false;
                 totalEl.textContent = '';
+                syncHeaderTotal();
                 return;
             }
             amount.readOnly = true;
             if (bad) {
                 totalEl.textContent = <?= json_encode(trans('f24_lines_bad', '', 'Controlla gli importi delle righe.')) ?>;
+                syncHeaderTotal();
                 return;
             }
             const saldo = debit - credit;
             totalEl.textContent = <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + formatCurrency(Math.max(0, saldo))
                 + (saldo < 0 ? ' — ' + <?= json_encode(trans('f24_lines_negative', '', 'i crediti superano i debiti')) ?> : '');
             amount.value = format(Math.max(0, saldo));
+            setHeaderTotal(Math.max(0, saldo));
         };
 
         box.addEventListener('click', (e) => {
@@ -369,6 +417,8 @@
             }
         });
         box.addEventListener('input', refresh);
+        // Senza righe l'importo si scrive a mano: la testata lo segue anche lì.
+        if (amount) { amount.addEventListener('input', syncHeaderTotal); }
         refresh();
 
         // Lettura della quietanza appena scelta: i tributi letti dal PDF
@@ -480,6 +530,7 @@
                         } else if (j.amount !== null && j.amount !== undefined) {
                             amount.value = format(Math.round(Number(j.amount) * 100));
                             amount.readOnly = false;
+                            syncHeaderTotal();
                             setReceiptStatus(j.warning ? String(j.warning) : readAmountText, false);
                         } else if (j.warning) {
                             setReceiptStatus(String(j.warning), false);

@@ -354,6 +354,18 @@ for (const [etichetta, larghezza, tocco] of [['desktop', 1280, false], ['telefon
     });
 }
 
+// Il riquadro del campo file è una zona sola: nome, spazio attorno e
+// «Scegli file». Prima solo il pulsante apriva il selettore, e chi cliccava
+// il nome — che ha cursor:pointer — non otteneva nulla.
+test('il campo file si apre da tutta la sua area', async ({ page }) => {
+    await login(page);
+    await page.goto('/f24/form');
+
+    const scelto = page.waitForEvent('filechooser');
+    await page.locator('.ip-file__name').first().click();
+    await scelto;
+});
+
 // Cambiare anno ricarica la stessa pagina con altri dati: si riparte dalla
 // cima. Prima la pagina riprendeva lo scorrimento di prima (memoria delle
 // liste) e in più scendeva di 55px per il focus su <main>.

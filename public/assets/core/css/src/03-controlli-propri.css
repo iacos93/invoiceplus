@@ -343,16 +343,19 @@
   align-items: center;
   gap: var(--ip-space-4);
   width: 100%;
-  min-height: calc(1.5em + .75rem + 2px);
-  padding: .375rem .75rem;
+  /* Come gli altri campi: 36px, testo base 13px, raggio 4. La misura veniva
+     dalla formula Bootstrap del campo (43.5px col pulsante dentro) e accanto
+     alle date del modulo sembrava un controllo di un'altra famiglia. */
+  min-height: var(--ip-control-h);
+  padding: 0 var(--ip-space-6);
   font-family: inherit;
-  font-size: var(--ip-text-md);
+  font-size: var(--ip-text-base);
   line-height: 1.5;
   color: var(--ip-text);
   text-align: left;
   background-color: var(--ip-bg-card);
   border: 1px solid var(--ip-border-field);
-  border-radius: var(--ip-radius-sm);
+  border-radius: var(--ip-radius);
   cursor: pointer;
   transition: border-color var(--ip-transition), box-shadow var(--ip-transition), background-color var(--ip-transition);
 }
