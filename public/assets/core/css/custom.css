@@ -15065,10 +15065,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    bordo e un raggio per riga la sezione diventava una pila di riquadri. */
 .ip-recon-row {
   display: grid;
-  /* L'abbinamento prende fino al 42%: la proposta (numero, cliente,
-     importo, motivo) si leggeva troncata, mentre la causale lasciava spazio
-     vuoto prima dell'importo. */
-  grid-template-columns: 52px 32px minmax(0, 1fr) auto minmax(260px, 42%);
+  /* Tracce fisse per data, importo e azioni, la stessa misura in ogni riga:
+     con la larghezza al contenuto l'importo e i comandi partivano da un
+     punto diverso a seconda della cifra e la lista si leggeva a scalini.
+     Le azioni non scendono sotto 342px, quanto basta ai loro pulsanti
+     senza che lo stato (che sta nella descrizione) li spezzi su due righe. */
+  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(342px, 42%);
   align-items: center;
   gap: var(--ip-space-6);
   padding: var(--ip-space-6) var(--ip-card-pad-x);
@@ -15076,6 +15078,24 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-bottom: 1px solid var(--ip-border-soft);
   transition: background-color .15s ease;
 }
+/* Intestazione delle colonne, con la stessa griglia delle righe: senza, i
+   numeri a destra e i comandi non avevano un nome e la lista sembrava un
+   elenco di schede, non una tabella. */
+.ip-recon-thead {
+  display: grid;
+  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(342px, 42%);
+  align-items: center;
+  gap: var(--ip-space-6);
+  padding: var(--ip-space-3) var(--ip-card-pad-x);
+  border-bottom: 1px solid var(--ip-border);
+  font-size: var(--ip-text-xs);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ip-text-muted);
+}
+.ip-recon-thead__cell.is-center { text-align: center; }
+.ip-recon-thead__cell.is-right { text-align: right; }
 .ip-recon-row:last-child { border-bottom: 0; }
 .ip-recon-row:hover { background: color-mix(in srgb, var(--ip-bg-card) 96%, var(--ip-text)); }
 .ip-recon-row.is-done { background: var(--ip-bg); }
@@ -15109,14 +15129,28 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 .ip-recon-dir.is-out { background: var(--ip-danger-bg);  color: var(--ip-danger-text); }
 
 .ip-recon-desc { display: flex; flex-direction: column; gap: var(--ip-space-2); min-width: 0; }
+/* Una riga sola come le altre celle delle liste: su due righe la causale
+   dettava l'altezza di ogni movimento e le righe non erano più confrontabili
+   a colpo d'occhio. Il testo intero sta nel title e nella finestra di
+   scelta del documento. */
 .ip-recon-desc__text {
   font-size: var(--ip-text-md);
   color: var(--ip-text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+}
+.ip-recon-meta-sep { margin: 0 var(--ip-space-2); }
+/* Dove la colonna della descrizione è stretta una riga sola tronca la
+   causale a metà parola utile: due righe, come prima, e il resto nel title. */
+@media (max-width: 1399.98px) {
+  .ip-recon-desc__text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 .ip-recon-desc__meta { font-size: var(--ip-text-sm); color: var(--ip-text-muted); }
 
@@ -15132,9 +15166,11 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 
 .ip-recon-action {
   display: flex;
-  /* Con proposta, «Scegli documento» e «Prima nota» la colonna non basta
-     sempre: i comandi scendono sotto, invece di spezzare il testo in due. */
-  flex-wrap: wrap;
+  /* Mai a capo: i pulsanti sono in fila su una riga sola, e a stringersi è
+     la proposta di abbinamento (con la sua ellissi), non i comandi spezzati
+     su due righe a seconda della larghezza disponibile. Sotto i 1200px la
+     riga si impila intera (vedi la media query in fondo al blocco). */
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--ip-space-4);
@@ -15143,7 +15179,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-left: 1px solid var(--ip-border-soft);
 }
 .ip-recon-match { display: flex; align-items: center; gap: var(--ip-space-4); flex: 1 1 260px; min-width: 0; }
-.ip-recon-action .btn { white-space: nowrap; }
+/* Con una proposta la casella del suggerimento sta su una riga propria,
+   sopra i comandi alternativi: in fila con loro si stringeva a 90px e non
+   si leggeva né il documento né il motivo. */
+.ip-recon-row:has(.ip-recon-match) .ip-recon-action { flex-wrap: wrap; }
+.ip-recon-row:has(.ip-recon-match) .ip-recon-match { flex: 1 1 100%; }
+.ip-recon-action .btn { white-space: nowrap; flex: 0 0 auto; }
+.ip-recon-action > form:has(.ip-recon-undo) { display: contents; }
 /* «Prima nota» aperto si legge come «Classifica» aperto. */
 #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-expense-btn[aria-expanded="true"] {
   background: var(--ip-primary-soft);
@@ -15165,11 +15207,13 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 .ip-recon-suggest__label { font-size: var(--ip-text-base); font-weight: 600; color: var(--ip-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ip-recon-suggest__why { font-size: var(--ip-text-xs); color: var(--ip-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ip-recon-matched { display: inline-flex; align-items: center; gap: var(--ip-space-3); color: var(--ip-success-text); font-weight: 600; font-size: var(--ip-text-base); margin-right: auto; }
+/* Stato del movimento nella seconda riga della descrizione: a fianco dei
+   pulsanti spingeva i comandi su una seconda riga e dettava lui la larghezza
+   della colonna azioni. */
+.ip-recon-matched { display: inline-flex; align-items: center; gap: var(--ip-space-3); color: var(--ip-success-text); font-weight: 600; font-size: var(--ip-text-sm); }
 .ip-recon-matched a { color: inherit; }
-.ip-recon-undo { color: var(--ip-text-muted); font-size: var(--ip-text-sm); text-decoration: none; padding: 0 var(--ip-space-3); }
 .ip-recon-undo:hover { color: var(--ip-danger-text); }
-.ip-recon-none { color: var(--ip-text-muted); font-size: var(--ip-text-sm); margin-right: auto; }
+.ip-recon-none { color: var(--ip-text-muted); font-size: var(--ip-text-sm); }
 /* Abbinamento fatto da Invoice+ (import o regola): si vede a colpo d'occhio
    cosa l'utente non ha confermato di persona. */
 .ip-recon-auto {
@@ -15212,19 +15256,50 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    perché accanto ad «Abbina» non deve rubare l'occhio. */
 .ip-recon-action > form:has(.ip-recon-delete) { display: contents; }
 #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete,
+#main-content .ip-recon-row .ip-recon-action .btn.ip-recon-undo,
 #main-content .ip-recon-rules .btn.ip-recon-delete {
   flex: 0 0 auto;
   width: var(--ip-control-h-sm);
   padding-inline: 0;
   justify-content: center;
   gap: 0;
+  font-size: 0;
   color: var(--ip-text-muted);
 }
+#main-content .ip-recon-row .ip-recon-action .btn.ip-recon-undo .fa,
+#main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete .fa,
+#main-content .ip-recon-rules .btn.ip-recon-delete .fa { font-size: var(--ip-text-sm); }
 #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete:hover,
 #main-content .ip-recon-rules .btn.ip-recon-delete:hover { color: var(--ip-danger-text); }
 @media (pointer: coarse) {
   #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-delete,
+  #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-undo,
   #main-content .ip-recon-rules .btn.ip-recon-delete { width: 44px; }
+}
+/* I quadrati di sola icona (Classifica, Annulla abbinamento, Elimina) sono
+   fantasma finché la riga non è sotto il puntatore, come il pulsante
+   «Opzioni» delle altre tabelle: quattro riquadri bordati per movimento,
+   ripetuti per tutta la lista, richiamavano l'occhio più degli importi.
+   Sul tocco non c'è hover, quindi lì restano sempre disegnati. */
+@media (hover: hover) and (pointer: fine) {
+  .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
+  .ip-recon-row .ip-recon-action .btn.ip-recon-delete,
+  .ip-recon-row .ip-recon-action .btn.ip-recon-undo,
+  .ip-recon-rules .btn.ip-recon-delete {
+    background: transparent;
+    border-color: transparent;
+  }
+  .ip-recon-row:hover .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
+  .ip-recon-row:focus-within .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
+  .ip-recon-row:hover .ip-recon-action .btn.ip-recon-delete,
+  .ip-recon-row:focus-within .ip-recon-action .btn.ip-recon-delete,
+  .ip-recon-row:hover .ip-recon-action .btn.ip-recon-undo,
+  .ip-recon-row:focus-within .ip-recon-action .btn.ip-recon-undo,
+  .ip-recon-rules > li:hover .btn.ip-recon-delete,
+  .ip-recon-rules > li:focus-within .btn.ip-recon-delete {
+    background: var(--bs-btn-bg);
+    border-color: var(--bs-btn-border-color);
+  }
 }
 /* Il conteggio sta accanto al titolo: il pulsante va a destra da sé. */
 .ip-recon-delete-all { margin-left: auto; }
@@ -15335,9 +15410,16 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
 }
 .ip-recon-empty .fa { display: block; font-size: 22px; margin-bottom: var(--ip-space-4); }
 
-@media (max-width: 991.98px) {
-  .ip-recon-row { grid-template-columns: 52px 32px minmax(0, 1fr) auto; }
-  .ip-recon-action { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--ip-border-soft); padding-top: var(--ip-space-5); }
+/* Sotto i 1200px la colonna azioni non ci sta più accanto alla causale (con
+   la barra laterale il contenuto è sotto i 950px): i comandi scendono sotto
+   la riga, per intero e in fila, e l'intestazione di colonna non ha più
+   senso da mostrare. */
+@media (max-width: 1199.98px) {
+  .ip-recon-thead { display: none; }
+  .ip-recon-row { grid-template-columns: 52px 32px minmax(0, 1fr) 9rem; }
+  /* Qui a capo ci può andare: su una riga sola i quattro comandi non
+     entrano nella larghezza del telefono e il primo usciva a sinistra. */
+  .ip-recon-action { grid-column: 1 / -1; flex-wrap: wrap; border-left: 0; padding-left: 0; border-top: 1px solid var(--ip-border-soft); padding-top: var(--ip-space-5); }
 }
 @media (max-width: 575.98px) {
   .ip-recon-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--ip-space-5); padding: var(--ip-space-5); }

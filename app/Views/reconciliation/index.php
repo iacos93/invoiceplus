@@ -123,11 +123,23 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
 
         <?php /* Prima era una tabella a quattro colonne in cui l'azione
                  (abbinare) stava compressa nell'ultima cella accanto a una
-                 causale bancaria spesso lunghissima. Ogni movimento diventa
-                 una riga a tre zone — data, causale con direzione, importo e
-                 abbinamento — così il verso del denaro si legge dall'icona e
-                 dal colore prima ancora che dalla cifra, e la proposta di
-                 abbinamento ha lo spazio per mostrare il perché. */ ?>
+                 causale bancaria spesso lunghissima. Ogni movimento è una
+                 riga a cinque colonne con la sua intestazione — data,
+                 descrizione, importo e azioni — così il verso del denaro si
+                 legge dall'icona e dal colore prima ancora che dalla cifra,
+                 e la proposta di abbinamento ha lo spazio per mostrare il
+                 perché. Tracce fisse per importo e azioni: con la larghezza
+                 al contenuto ogni riga partiva da un punto diverso e la
+                 tabella si leggeva a scalini. Lo stato (nessun documento,
+                 abbinato) sta nella seconda riga della descrizione, non
+                 accanto ai pulsanti: i comandi restano su una riga sola. */ ?>
+        <div class="ip-recon-thead" aria-hidden="true">
+            <span class="ip-recon-thead__cell is-center"><?= trans('date', '', 'Data') ?></span>
+            <span></span>
+            <span class="ip-recon-thead__cell"><?= trans('description', '', 'Descrizione') ?></span>
+            <span class="ip-recon-thead__cell is-right"><?= trans('amount', '', 'Importo') ?></span>
+            <span></span>
+        </div>
         <ul class="ip-recon-list">
             <?php $mesi = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']; ?>
             <?php foreach ($transactions as $t): ?>
@@ -136,6 +148,8 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 $isIn   = $amount >= 0;
                 $done   = db_bool($t['is_reconciled']);
                 $ts     = strtotime((string) $t['transaction_date']);
+                $rowLinks      = $done ? ($links[(int) $t['transaction_id']] ?? []) : [];
+                $hasCandidates = !$done && !empty($t['candidates']);
                 ?>
                 <?php $panel = 'recon-classify-' . (int) $t['transaction_id']; ?>
                 <?php $expensePanel = 'recon-expense-' . (int) $t['transaction_id']; ?>
@@ -151,56 +165,66 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                     </span>
 
                     <span class="ip-recon-desc">
-                        <span class="ip-recon-desc__text"><?= esc($t['transaction_description']) ?></span>
-                        <?php if (!empty($t['bank_account_name'])): ?>
-                            <span class="ip-recon-desc__meta"><i class="fa fa-solid fa-building-columns" aria-hidden="true"></i> <?= esc($t['bank_account_name']) ?></span>
-                        <?php endif; ?>
+                        <?php /* Una riga sola, come le altre celle delle liste:
+                                 la causale intera sta nel title e nella
+                                 finestra di scelta del documento. */ ?>
+                        <span class="ip-recon-desc__text" title="<?= esc((string) $t['transaction_description'], 'attr') ?>"><?= esc($t['transaction_description']) ?></span>
+                        <span class="ip-recon-desc__meta">
+                            <?php if (!empty($t['bank_account_name'])): ?>
+                                <span><i class="fa fa-solid fa-building-columns" aria-hidden="true"></i> <?= esc($t['bank_account_name']) ?></span>
+                            <?php endif; ?>
+                            <?php if ($done): ?>
+                                <?php if (!empty($t['bank_account_name'])): ?><span class="ip-recon-meta-sep" aria-hidden="true">·</span><?php endif; ?>
+                                <span class="ip-recon-matched">
+                                    <i class="fa fa-solid <?= !empty($t['transaction_label']) ? 'fa-tags' : 'fa-circle-check' ?>" aria-hidden="true"></i>
+                                    <?php if (!empty($t['transaction_label'])): ?>
+                                        <?= esc($t['transaction_label']) ?>
+                                    <?php elseif ($rowLinks): ?>
+                                        <?php foreach ($rowLinks as $i => $link): ?>
+                                            <?= $i ? '·' : '' ?>
+                                            <?php if ($link['link_type'] === 'invoice'): ?>
+                                                <a href="<?= site_url('invoices/view/' . (int) $link['document_id']) ?>"><?= trans('invoice', '', 'Fattura') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
+                                            <?php else: ?>
+                                                <a href="<?= site_url('expenses/form/' . (int) $link['document_id']) ?>"><?= trans('expense', '', 'Spesa') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    <?php elseif (!empty($t['invoice_id'])): ?>
+                                        <a href="<?= site_url('invoices/view/' . (int) $t['invoice_id']) ?>"><?= trans('invoice', '', 'Fattura') ?></a>
+                                    <?php elseif (!empty($t['expense_id'])): ?>
+                                        <a href="<?= site_url('expenses/form/' . (int) $t['expense_id']) ?>"><?= trans('expense', '', 'Spesa') ?></a>
+                                    <?php else: ?>
+                                        <?= trans('matched', '', 'Abbinato') ?>
+                                    <?php endif; ?>
+                                    <?php if (db_bool($t['is_auto_matched'] ?? false)): ?>
+                                        <span class="ip-recon-auto" title="<?= esc(!empty($t['rule_id']) ? 'Classificato da una regola' : 'Abbinato in automatico all\'import: controllalo', 'attr') ?>">
+                                            <?= !empty($t['rule_id']) ? trans('by_rule', '', 'regola') : trans('automatic', '', 'automatico') ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </span>
+                            <?php elseif (!$hasCandidates): ?>
+                                <?php if (!empty($t['bank_account_name'])): ?><span class="ip-recon-meta-sep" aria-hidden="true">·</span><?php endif; ?>
+                                <span class="ip-recon-none">
+                                    <i class="fa fa-regular fa-circle-question" aria-hidden="true"></i>
+                                    <?= trans('no_candidates', '', 'Nessun documento corrispondente') ?>
+                                </span>
+                            <?php endif; ?>
+                        </span>
                     </span>
 
                     <span class="ip-recon-amount <?= $isIn ? 'is-in' : 'is-out' ?>"><?= format_currency($amount) ?></span>
 
                     <div class="ip-recon-action">
                         <?php if ($done): ?>
-                            <?php $rowLinks = $links[(int) $t['transaction_id']] ?? []; ?>
-                            <span class="ip-recon-matched">
-                                <i class="fa fa-solid <?= !empty($t['transaction_label']) ? 'fa-tags' : 'fa-circle-check' ?>" aria-hidden="true"></i>
-                                <?php if (!empty($t['transaction_label'])): ?>
-                                    <?= esc($t['transaction_label']) ?>
-                                <?php elseif ($rowLinks): ?>
-                                    <?php foreach ($rowLinks as $i => $link): ?>
-                                        <?= $i ? '·' : '' ?>
-                                        <?php if ($link['link_type'] === 'invoice'): ?>
-                                            <a href="<?= site_url('invoices/view/' . (int) $link['document_id']) ?>"><?= trans('invoice', '', 'Fattura') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
-                                        <?php else: ?>
-                                            <a href="<?= site_url('expenses/form/' . (int) $link['document_id']) ?>"><?= trans('expense', '', 'Spesa') ?><?= count($rowLinks) > 1 ? ' ' . format_currency(abs((float) $link['link_amount'])) : '' ?></a>
-                                        <?php endif; ?>
-                                    <?php endforeach; ?>
-                                <?php elseif (!empty($t['invoice_id'])): ?>
-                                    <a href="<?= site_url('invoices/view/' . (int) $t['invoice_id']) ?>"><?= trans('invoice', '', 'Fattura') ?></a>
-                                <?php elseif (!empty($t['expense_id'])): ?>
-                                    <a href="<?= site_url('expenses/form/' . (int) $t['expense_id']) ?>"><?= trans('expense', '', 'Spesa') ?></a>
-                                <?php else: ?>
-                                    <?= trans('matched', '', 'Abbinato') ?>
-                                <?php endif; ?>
-                                <?php if (db_bool($t['is_auto_matched'] ?? false)): ?>
-                                    <span class="ip-recon-auto" title="<?= esc(!empty($t['rule_id']) ? 'Classificato da una regola' : 'Abbinato in automatico all\'import: controllalo', 'attr') ?>">
-                                        <?= !empty($t['rule_id']) ? trans('by_rule', '', 'regola') : trans('automatic', '', 'automatico') ?>
-                                    </span>
-                                <?php endif; ?>
-                            </span>
+                            <?php /* Stesso quadrato di Classifica ed Elimina:
+                                     il testo resta come nome accessibile. */ ?>
                             <form method="POST" action="<?= site_url('reconciliation/unmatch/' . (int) $t['transaction_id']) ?>">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-sm btn-link ip-recon-undo"
+                                <button type="submit" class="btn btn-sm btn-secondary ip-recon-undo"
                                         data-bs-toggle="tooltip" title="<?= esc(trans('unmatch', '', 'Annulla abbinamento'), 'attr') ?>">
-                                    <i class="fa fa-solid fa-rotate-left" aria-hidden="true"></i> <?= trans('unmatch', '', 'Annulla abbinamento') ?>
+                                    <i class="fa fa-solid fa-rotate-left" aria-hidden="true"></i><span class="visually-hidden"><?= trans('unmatch', '', 'Annulla abbinamento') ?></span>
                                 </button>
                             </form>
-                        <?php elseif (empty($t['candidates'])): ?>
-                            <span class="ip-recon-none">
-                                <i class="fa fa-regular fa-circle-question" aria-hidden="true"></i>
-                                <?= trans('no_candidates', '', 'Nessun documento corrispondente') ?>
-                            </span>
-                        <?php else: ?>
+                        <?php elseif ($hasCandidates): ?>
                             <?php
                             // Una proposta che regge solo sull'importo è un
                             // indizio, non un riscontro: un pieno di metano da
@@ -257,7 +281,10 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 }
                             }
                             ?>
-                            <button type="button" class="btn btn-sm btn-secondary ip-recon-pick"
+                            <?php /* Senza proposta automatica «Scegli documento»
+                                     è l'unica via per abbinare: primario, come
+                                     «Abbina» quando la proposta c'è. */ ?>
+                            <button type="button" class="btn btn-sm <?= $hasCandidates ? 'btn-secondary' : 'btn-primary' ?> ip-recon-pick"
                                     data-transaction="<?= (int) $t['transaction_id'] ?>"
                                     data-query="<?= esc($pickQuery, 'attr') ?>"
                                     data-amount="<?= esc((string) abs((float) $t['transaction_amount']), 'attr') ?>"
