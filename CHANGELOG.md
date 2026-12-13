@@ -309,6 +309,8 @@ Le regole per scrivere le voci e preparare una release sono in
 
 - **Un logo SVG non può più eseguire codice quando lo si apre da solo.** Il controllo al caricamento leggeva solo i primi 256 KB del file: uno script spinto più in fondo da un commento di riempimento passava, e il logo di accesso — servito all'indirizzo pubblico `logo/login`, sullo stesso dominio dell'app — lo avrebbe eseguito con i permessi dell'app a chi apriva quell'indirizzo. Caricare un logo resta riservato agli amministratori, quindi il rischio era basso, ma il filtro non faceva quello che prometteva. Ora il controllo legge tutto il file (oltre 2 MB l'SVG si rifiuta invece di controllarlo a metà), rifiuta anche i riferimenti numerici con cui si scrive `javascript:` senza le sue lettere e i contenitori `iframe`, `embed` e `object`; e un SVG esce con `Content-Security-Policy: sandbox; default-src 'none'` e `X-Content-Type-Options: nosniff`, che tolgono l'esecuzione anche a uno script che il filtro non riconoscesse. Dentro un `<img>`, dove il logo si usa davvero, il disegno non cambia. I loghi già caricati non vengono ricontrollati: chi ha un logo SVG può ricaricarlo per farlo passare dal filtro nuovo.
 
+- **CodeIgniter aggiornato alla 4.7.7.** La 4.7.6 compariva nel registro delle dipendenze con tredici segnalazioni di sicurezza aperte, fra cui una SQL injection con i segnaposto posizionali dentro stringhe protette da backslash (GHSA-fwrw-3m6c-cwjh): `composer audit` in CI era rosso già da prima. L'aggiornamento è di sola patch, non richiede modifiche al codice né alla configurazione e riporta l'audit a zero; con lui `laminas/laminas-escaper` scende alla 2.18, la serie che la 4.7.7 richiede.
+
 ## [v0.28.0] — 2026-12-06
 
 ### Aggiunto
