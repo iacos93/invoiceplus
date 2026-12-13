@@ -30,16 +30,12 @@ $f24Actions = '<div class="ip-doc-actions">'
     <?= csrf_field() ?>
     <?= $this->include('layout/headerbar', ['title' => esc($f24Title), 'actions' => $f24Actions]) ?>
     <div id="content">
-        <section class="ip-doc-section">
+        <section class="ip-doc-section" id="f24-data">
             <div class="ip-doc-section__head">
                 <span class="ip-doc-step">1</span>
                 <h2 class="ip-doc-section__title"><?= trans('f24_data', '', 'Dati della delega') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <?php /* Tre colonne a schermo largo: i sei campi della delega
-                         sono tutti brevi, e a due colonne su un monitor da 27"
-                         ogni riga diventava un campo largo mezzo metro con
-                         dentro una data di dieci caratteri. */ ?>
                 <div class="ip-doc-grid ip-doc-grid--three">
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_due_date"><?= trans('due_date', '', 'Scadenza') ?></label>
@@ -91,9 +87,6 @@ $f24Actions = '<div class="ip-doc-actions">'
                             <?php if (!empty($errors['bank_account_id'])): ?><span class="ip-field-error"><?= esc($errors['bank_account_id']) ?></span><?php endif; ?>
                         </div>
                     <?php endif; ?>
-                    <?php /* Accanto al conto e non a tutta riga: con sei campi la
-                             griglia resta piena, invece del conto da solo con
-                             mezza cella vuota accanto. */ ?>
                     <div class="ip-doc-field">
                         <label class="ip-doc-label" for="f24_note"><?= trans('note', '', 'Nota') ?></label>
                         <textarea name="f24_note" id="f24_note" rows="3" class="form-control"><?= esc($model->formValue('f24_note')) ?></textarea>
@@ -112,67 +105,44 @@ $f24Actions = '<div class="ip-doc-actions">'
                 <h2 class="ip-doc-section__title"><?= trans('f24_documents', '', 'Documenti') ?></h2>
             </div>
             <div class="ip-doc-section__body">
-                <div class="ip-doc-grid">
+                <div class="ip-doc-grid ip-f24-documents">
+                    <?php
+                    $modelLabel = trans('f24_model_label', '', 'Modello F24');
+                    $receiptLabel = trans('f24_receipt', '', 'Quietanza');
+                    $formats = trans('f24_document_formats', '', 'PDF, JPG o PNG. Un nuovo file sostituisce quello salvato.');
+                    ?>
                     <div class="ip-doc-field">
-                        <label class="ip-doc-label" for="f24_file"><?= trans('f24_file_label', '', 'Modello (PDF)') ?></label>
-                        <?php
-                        /* Stesso componente degli altri caricamenti dell'app
-                           (Impostazioni, import XML): area trascina-e-rilascia,
-                           "Scegli/Sostituisci", rimozione e testo di aiuto.
-                           Era un input file nativo, l'unico rimasto: qui il
-                           file è la delega che si conserva, quindi merita un
-                           controllo che dica cosa si è caricato. */
-                        ?>
+                        <label class="ip-doc-label" for="f24_file"><i class="fa fa-solid fa-paperclip" aria-hidden="true"></i> <?= esc($modelLabel) ?></label>
                         <input type="file" name="f24_file" id="f24_file" class="ip-file-input"
-                               accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png"
-                               data-help="<?= esc(trans('f24_file_help', '', 'PDF, JPG o PNG · un file alla volta. Caricandone un altro sostituisci quello allegato.'), 'attr') ?>">
-                        <?php if ($model->formValue('f24_file')): ?>
-                            <p class="ip-number-help" data-no-info-tip>
-                                <i class="fa fa-solid fa-paperclip" aria-hidden="true"></i>
-                                <?= trans('file_present', '', 'File già allegato: caricandone un altro lo sostituisci.') ?>
-                            </p>
-                            <?php /* I pulsanti stanno fuori dal paragrafo di aiuto:
-                                     dentro lo sposterebbe il fumetto della «i» e
-                                     sparirebbero dietro un hover. */ ?>
-                            <?php if (!empty($f24_id)): ?>
-                                <div class="ip-header-actions mt-2">
-                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/download/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
-                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
-                                    <button type="submit" form="f24-remove-model" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
-                                        <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
-                                    </button>
-                                </div>
-                            <?php endif; ?>
+                               accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png">
+                        <p class="ip-field-help"><?= esc($formats) ?></p>
+                        <?php if (!empty($f24_id) && $model->formValue('f24_file')): ?>
+                            <?= view('f24/partial_attachment', [
+                                'label'       => $modelLabel,
+                                'downloadUrl' => site_url('f24/download/' . (int) $f24_id),
+                                'previewUrl'  => site_url('f24/view/' . (int) $f24_id),
+                                'removeForm'  => 'f24-remove-model',
+                                'protocol'    => '',
+                            ]) ?>
                         <?php endif; ?>
                     </div>
                     <div class="ip-doc-field">
-                        <label class="ip-doc-label" for="f24_receipt_file"><?= trans('f24_receipt_pdf', '', 'Quietanza (PDF)') ?></label>
+                        <label class="ip-doc-label" for="f24_receipt_file"><i class="fa fa-solid fa-receipt" aria-hidden="true"></i> <?= esc($receiptLabel) ?></label>
                         <input type="file" name="f24_receipt_file" id="f24_receipt_file" class="ip-file-input"
-                               accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png"
-                               data-help="<?= esc(trans('f24_receipt_help', '', 'La ricevuta del versamento. Per caricarne molte insieme usa Importa quietanze.'), 'attr') ?>">
-                        <?php /* Il protocollo viaggia nascosto: in scheda non ha un
-                                 campo suo (si legge dal documento), ma compilato
-                                 dalla quietanza o da chi l'ha importata deve
-                                 salvarsi con la delega. */ ?>
+                               accept=".pdf,.jpg,.png,application/pdf,image/jpeg,image/png">
+                        <p class="ip-field-help"><?= esc($formats . ' ' . trans('f24_receipt_help', '', 'La ricevuta del versamento. Per caricarne molte insieme usa Importa quietanze.')) ?></p>
+                        <?php /* Il protocollo si legge dalla quietanza ma si salva con la delega. */ ?>
                         <input type="hidden" name="f24_receipt_protocol" id="f24_receipt_protocol"
                                value="<?= esc((string) $model->formValue('f24_receipt_protocol')) ?>">
-                        <?php /* Stato della lettura dal vivo: nascosto finché lo
-                                 script non lo riempie, e fuori dal fumetto della
-                                 «i» (data-no-info-tip) perché è un messaggio, non
-                                 un aiuto. */ ?>
                         <p class="ip-number-help<?= !empty($receipt_note_error) ? ' ip-field-error' : '' ?>" id="f24-receipt-status" role="status" data-no-info-tip<?= empty($receipt_note) ? ' hidden' : '' ?>><?= esc($receipt_note ?? '') ?></p>
-                        <?php if ($model->formValue('f24_receipt_file') && !empty($f24_id)): ?>
-                            <p class="ip-number-help" data-no-info-tip>
-                                <i class="fa fa-solid fa-receipt" aria-hidden="true"></i>
-                                <?= esc($model->formValue('f24_receipt_protocol') ?: trans('file_present', '', 'Quietanza allegata')) ?>
-                            </p>
-                            <div class="ip-header-actions mt-2">
-                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/' . (int) $f24_id) ?>" data-no-pjax data-no-skeleton><i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
-                                <a class="btn btn-sm btn-secondary" href="<?= site_url('f24/receipt/view/' . (int) $f24_id) ?>" target="_blank" rel="noopener"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('f24_view_document', '', 'Visualizza nel browser') ?></a>
-                                <button type="submit" form="f24-remove-receipt" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">
-                                    <i class="fa fa-solid fa-trash" aria-hidden="true"></i> <?= trans('remove', '', 'Rimuovi') ?>
-                                </button>
-                            </div>
+                        <?php if (!empty($f24_id) && $model->formValue('f24_receipt_file')): ?>
+                            <?= view('f24/partial_attachment', [
+                                'label'       => $receiptLabel,
+                                'downloadUrl' => site_url('f24/receipt/' . (int) $f24_id),
+                                'previewUrl'  => site_url('f24/receipt/view/' . (int) $f24_id),
+                                'removeForm'  => 'f24-remove-receipt',
+                                'protocol'    => (string) $model->formValue('f24_receipt_protocol'),
+                            ]) ?>
                         <?php endif; ?>
                         <?php if (!empty($errors['f24_receipt_protocol'])): ?><span class="ip-field-error"><?= esc($errors['f24_receipt_protocol']) ?></span><?php endif; ?>
                     </div>
@@ -218,9 +188,16 @@ $f24Actions = '<div class="ip-doc-actions">'
                         ]) ?>
                     <?php endforeach; ?>
                 </div>
-                <p class="text-end ip-f24-lines-total-row">
-                    <span class="ip-f24-lines__total" data-f24-total aria-live="polite"></span>
-                </p>
+                <div class="ip-f24-totals" data-f24-totals hidden>
+                    <span class="ip-f24-totals__label"><?= trans('f24_lines_totals', '', 'Totali delle righe') ?></span>
+                    <dl class="ip-f24-totals__figures">
+                        <div><dt><?= trans('f24_line_debit', '', 'A debito') ?></dt><dd data-f24-debit></dd></div>
+                        <div><dt><?= trans('f24_line_credit', '', 'A credito') ?></dt><dd data-f24-line-credit></dd></div>
+                        <div class="ip-f24-totals__balance"><dt><?= trans('f24_lines_balance', '', 'Saldo') ?></dt><dd data-f24-total></dd></div>
+                    </dl>
+                </div>
+                <p class="ip-field-error ip-f24-totals__message" data-f24-total-message role="alert" hidden></p>
+                <span class="visually-hidden" data-f24-total-status role="status"></span>
                 <?php /* Controllo del credito IVA 6099: dice quanto credito resta
                          per l'anno della delega e quanto ne hanno già preso le
                          altre. Non blocca il salvataggio — un 6099 che supera il
@@ -273,7 +250,12 @@ $f24Actions = '<div class="ip-doc-actions">'
         if (!box) { return; }
         const blocksEl = box.querySelector('[data-f24-blocks]');
         const amount = document.getElementById('f24_amount');
+        const totalsEl = box.querySelector('[data-f24-totals]');
+        const debitEl = box.querySelector('[data-f24-debit]');
+        const lineCreditEl = box.querySelector('[data-f24-line-credit]');
         const totalEl = box.querySelector('[data-f24-total]');
+        const totalMessage = box.querySelector('[data-f24-total-message]');
+        const totalStatus = box.querySelector('[data-f24-total-status]');
         const tpl = document.getElementById('f24-line-template');
         const blockTpl = document.getElementById('f24-block-template');
         const sectionOrder = <?= json_encode(\App\Services\F24Lines::SECTIONS) ?>;
@@ -364,6 +346,21 @@ $f24Actions = '<div class="ip-doc-actions">'
             setHeaderTotal(raw === '' ? NaN : parse(raw));
         };
 
+        // Il riepilogo distingue le due somme dal saldo che finisce nella delega.
+        const showTotals = (debit, credit, visible, message = '') => {
+            const balance = formatCurrency(Math.max(0, debit - credit));
+            totalsEl.hidden = !visible;
+            if (visible) {
+                debitEl.textContent = formatCurrency(debit);
+                lineCreditEl.textContent = formatCurrency(credit);
+                totalEl.textContent = balance;
+            }
+            totalMessage.hidden = message === '';
+            totalMessage.textContent = message;
+            const status = message || (visible ? <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + balance : '');
+            if (totalStatus.textContent !== status) { totalStatus.textContent = status; }
+        };
+
         // Con almeno una riga compilata l'importo è il saldo delle righe: il
         // campo diventa di sola lettura, e il server lo ricalcola comunque.
         const refresh = () => {
@@ -383,19 +380,18 @@ $f24Actions = '<div class="ip-doc-actions">'
             updateCredit(vat);
             if (filled === 0) {
                 amount.readOnly = false;
-                totalEl.textContent = '';
+                showTotals(0, 0, false);
                 syncHeaderTotal();
                 return;
             }
             amount.readOnly = true;
             if (bad) {
-                totalEl.textContent = <?= json_encode(trans('f24_lines_bad', '', 'Controlla gli importi delle righe.')) ?>;
+                showTotals(0, 0, false, <?= json_encode(trans('f24_lines_bad', '', 'Controlla gli importi delle righe.')) ?>);
                 syncHeaderTotal();
                 return;
             }
             const saldo = debit - credit;
-            totalEl.textContent = <?= json_encode(trans('f24_lines_balance', '', 'Saldo')) ?> + ': ' + formatCurrency(Math.max(0, saldo))
-                + (saldo < 0 ? ' — ' + <?= json_encode(trans('f24_lines_negative', '', 'i crediti superano i debiti')) ?> : '');
+            showTotals(debit, credit, true, saldo < 0 ? <?= json_encode(trans('f24_lines_negative', '', 'I crediti superano i debiti.')) ?> : '');
             amount.value = format(Math.max(0, saldo));
             setHeaderTotal(Math.max(0, saldo));
         };

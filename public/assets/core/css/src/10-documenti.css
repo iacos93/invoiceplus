@@ -1440,6 +1440,12 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 /* Solo i form figli diretti: quelli dentro il menu a tendina sono voci di
    menu, e con display:contents perdevano il proprio riquadro collassando. */
 .ip-doc-actions > form { display: contents; }
+/* Totale e azioni non si stringono: nel telefono il titolo e il totale
+   premono sulla stessa riga e il gruppo dei pulsanti scendeva sotto la misura
+   del loro testo, così «Salva» usciva tagliato di 2px. Quando non ci stanno
+   vanno a capo, perché .ip-doc-actions e .headerbar-item hanno flex-wrap. */
+#headerbar .ip-doc-actions > *,
+#headerbar .headerbar-item > .btn { flex: 0 0 auto; }
 .ip-doc-actions .dropdown { display: inline-flex; }
 /* Sotto i 480 px il totale occupa già una riga intera e, con l'etichetta
    accanto all'icona, i tre comandi lasciavano 31 px liberi su 350: «Altre
@@ -1513,31 +1519,44 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 
 
 /* -----------------------------------------------------------------------------
-   34c. Modulo F24 — tributi
-   --------------------------------------------------------------------------
-   Ogni sezione è un riquadro con il suo titolo e il comando «Aggiungi
-   tributo» in testa: le righe sono il contenuto del riquadro, non una
-   tabella che galleggia nella sezione. Così un blocco senza righe resta un
-   titolo con il suo comando, invece di una testata di colonne sopra il vuoto.
+   34c. Scheda F24 — delega, allegati e tributi
+   -------------------------------------------------------------------------- */
+#f24_amount[readonly] { background: var(--ip-bg); }
 
-   La tabella prende tutta la larghezza della scheda — è una griglia di
-   campi, non un testo da leggere — ma i campi hanno una misura propria:
-   prima erano larghi quanto la cella, e con la finestra a 1600 il codice
-   tributo diventava una casella da 300px per due caratteri. Le colonne
-   fisse (anno, debito, credito) si fermano alla misura del loro contenuto;
-   il codice tiene campo ed estremi sulla stessa colonna; l'ultima colonna,
-   le azioni, prende quello che resta e porta il cestino al bordo destro.
-
-   Sotto i 768px cinque campi su una riga non ci stanno: la tabella diventa
-   una scheda per riga, con l'etichetta sopra ogni campo (data-label emesso
-   dal partial), codice ed estremi in cima e il cestino accanto all'anno. */
-/* Riquadro pieno e senza bordo: due blocchi uno sotto l'altro sono separati
-   dallo spazio tra le card, non da due linee parallele a 12px (il bordo
-   inferiore del primo e quello superiore del secondo). Il fondo del canvas
-   dentro la card basta a dire che le righe sono un gruppo. */
-.ip-f24-block {
-  padding: var(--ip-space-5) var(--ip-space-6) var(--ip-space-4);
+/* Il file da caricare e il documento già salvato non sono la stessa cosa:
+   le azioni accompagnano soltanto quest'ultimo. */
+.ip-f24-documents .ip-doc-label > i {
+  margin-inline-end: var(--ip-space-1);
+  color: var(--ip-text-muted);
+}
+.ip-f24-attachment {
+  display: grid;
+  gap: var(--ip-space-4);
+  padding: var(--ip-space-4);
+  border-radius: var(--ip-radius);
   background: var(--ip-bg);
+}
+.ip-f24-attachment__meta { display: grid; gap: var(--ip-space-1); }
+.ip-f24-attachment__status {
+  color: var(--ip-success-text);
+  font-size: var(--ip-text-sm);
+  font-weight: 600;
+}
+.ip-f24-attachment__protocol {
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+  overflow-wrap: anywhere;
+}
+.ip-f24-attachment__protocol > span { font-family: var(--ip-mono); }
+.ip-f24-attachment .ip-header-actions { flex-wrap: wrap; }
+#main-content .ip-f24-attachment button:hover {
+  color: var(--ip-danger-text);
+  border-color: var(--ip-danger);
+}
+
+.ip-f24-block {
+  padding: var(--ip-space-4) var(--ip-card-pad-x);
+  background: color-mix(in srgb, var(--ip-bg) 65%, var(--ip-bg-card));
   border-radius: var(--ip-radius);
 }
 .ip-f24-block + .ip-f24-block { margin-top: var(--ip-card-gap); }
@@ -1587,19 +1606,18 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    allargava ogni colonna fissa di 16px. */
 .ip-f24-lines > thead > tr > th,
 .ip-f24-lines > tbody > tr > td { box-sizing: border-box; }
-/* Colonne fisse. L'anno si chiama «Anno» e non «Anno di riferimento»: il
-   nome per esteso resta nell'aria-label del campo, ma in testata non entra
-   nella colonna da 120px senza allargarla a vuoto.
-   Il codice ha 208px: i 200 del campo più gli 8 di stacco dalla colonna
-   successiva. L'elasticità sta nell'ultima colonna, quella delle azioni, che
-   porta il cestino al bordo destro. Prima stava nel codice: a 1440 il campo
-   restava a sinistra e anno e importi finivano a mezzo metro di distanza,
-   con un vuoto in mezzo alla tabella. */
-.ip-f24-lines > thead > tr > th:nth-child(1) { width: 208px; }
-.ip-f24-lines > thead > tr > th:nth-child(2) { width: 120px; }
-.ip-f24-lines > thead > tr > th:nth-child(3),
-.ip-f24-lines > thead > tr > th:nth-child(4) { width: 150px; }
-.ip-f24-lines > thead > tr > th:nth-child(5) { width: auto; }
+/* Le quattro colonne dei campi si dividono la larghezza della tabella, e
+   l'ultima si ferma al cestino: con le misure fisse di prima (208px il
+   codice) lo spazio che avanzava finiva tutto nella colonna delle azioni, e a
+   1280 restavano 90px di vuoto fra il campo credito e il pulsante. */
+.ip-f24-lines th:nth-child(1) { width: 22%; }
+.ip-f24-lines th:nth-child(2) { width: 12%; }
+.ip-f24-lines th:nth-child(3),
+.ip-f24-lines th:nth-child(4) { width: 27%; }
+.ip-f24-lines th:nth-child(5) { width: calc(var(--ip-control-h-sm) + var(--ip-space-4)); }
+@media (pointer: coarse) {
+  .ip-f24-lines th:nth-child(5) { width: 44px; }
+}
 
 .ip-f24-lines > tbody > tr > td {
   padding: var(--ip-space-4);
@@ -1607,42 +1625,17 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-bottom: 1px solid var(--ip-border-soft);
   background: transparent;
   box-shadow: none;
-  vertical-align: top;
+  vertical-align: middle;
 }
-/* La prima cella parte dal bordo del riquadro, l'ultima ci finisce: i campi
-   restano allineati al titolo e il cestino al bordo destro. */
 .ip-f24-lines > thead > tr > th:first-child,
 .ip-f24-lines > tbody > tr > td:first-child { padding-inline-start: 0; }
 .ip-f24-lines > thead > tr > th:last-child,
 .ip-f24-lines > tbody > tr > td:last-child { padding-inline-end: 0; }
-/* La colonna delle azioni è quella elastica: lo spazio che riceve fa da
-   distanza fra l'ultimo importo e il cestino. Senza lo stacco iniziale il
-   pulsante (37px) ci sta anche quando la tabella si stringe a 768px, dove
-   alla colonna restano 38px. */
-.ip-f24-lines > tbody > tr > td.ip-f24-line__actions { padding-inline-start: 0; }
-.ip-f24-lines > tbody > tr:last-child > td {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-/* I campi dichiarano la propria larghezza: `.form-control` qui non ha il
-   width:100% di Bootstrap e, dentro una cella, restava alla misura nativa
-   dell'input (149px) qualunque fosse la colonna. */
-.ip-f24-lines .form-control { width: 100%; min-width: 0; }
-/* Il codice e i suoi estremi hanno una misura loro, non quella della
-   colonna: è un campo da sei caratteri e non deve crescere con la finestra.
-   Gli altri riempiono la loro colonna, già fissata alla misura del contenuto. */
-.ip-f24-lines [name="line_code[]"],
-.ip-f24-lines [name="line_details[]"] { width: 200px; max-width: 100%; }
-
-/* Gli estremi stanno sotto il codice, non accanto: affiancati, in una
-   colonna stretta (768px) si mangiavano il campo e finivano spezzati
-   carattere per carattere. Sono un campo modificabile — la quietanza li
-   compila, ma una matricola letta male si corregge qui — e restano
-   secondari per il testo: più piccolo, in mono e spento. Il bordo è quello
-   dei campi (3:1): qui soft spariva, e un campo che non si vede non si
-   corregge. Il selettore passa da `.ip-f24-lines input:` il tema scuro
-   alza il colore di `.form-control` con due classi, e un semplice
-   `.ip-f24-line-details` perderebbe la tinta spenta. */
+.ip-f24-lines > tbody > tr:last-child > td { border-bottom: 0; }
+.ip-f24-lines .form-control { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+/* Gli estremi sotto il codice: affiancati, in una colonna stretta si mangiavano
+   il campo; restano secondari per il testo (mono, spento) ma con il bordo dei
+   campi, perché un campo che non si vede non si corregge. */
 .ip-f24-lines input.ip-f24-line-details {
   margin-top: var(--ip-space-2);
   font-family: var(--ip-mono);
@@ -1650,9 +1643,8 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   color: var(--ip-text-muted);
 }
 .ip-f24-lines input.ip-f24-line-details:focus { color: var(--ip-text); }
-/* Gli estremi servono a INPS e INAIL: negli altri blocchi il campo compare
-   solo se una riga importata ne porta già uno, da correggere. Così le righe
-   Erario non si portano dietro una casella «Estremi» che non le riguarda. */
+/* Gli estremi servono solo a INPS e INAIL: negli altri blocchi il campo
+   compare soltanto se una riga importata ne porta già uno, da correggere. */
 .ip-f24-block:not([data-f24-section="INPS"]):not([data-f24-section="INAIL"])
   .ip-f24-line-details:placeholder-shown { display: none; }
 .ip-f24-line__actions { text-align: end; }
@@ -1663,36 +1655,49 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: var(--ip-danger);
 }
 
-/* Spiegazione e saldo: il saldo delle righe segue l'ultimo riquadro,
-   staccato con lo stesso passo dei campi. */
-.ip-f24-lines-help {
-  margin: 0 0 var(--ip-space-4);
-  text-wrap: balance;
-}
+.ip-f24-lines-help { margin: 0 0 var(--ip-space-4); }
 .ip-f24-credit { margin: var(--ip-space-4) 0 0; }
 .ip-f24-credit .ip-field-error { margin-top: var(--ip-space-2); }
 .ip-f24-credit .ip-field-error[hidden] { display: none; }
-.ip-f24-lines__total {
-  font-weight: 600;
+.ip-f24-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ip-space-4) var(--ip-space-7);
+  margin-top: var(--ip-space-6);
+  padding: var(--ip-space-4) var(--ip-card-pad-x);
+  border-radius: var(--ip-radius);
+  background: var(--ip-primary-soft);
+}
+.ip-f24-totals[hidden] { display: none; }
+.ip-f24-totals__label {
+  margin-inline-end: auto;
+  color: var(--ip-text-muted);
+  font-size: var(--ip-text-sm);
+  font-weight: 500;
+}
+.ip-f24-totals__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ip-space-4) var(--ip-space-6);
+  margin: 0;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
-.ip-f24-lines-total-row { margin: var(--ip-space-3) 0 0; }
+.ip-f24-totals__figures dt { color: var(--ip-text-muted); font-size: var(--ip-text-sm); font-weight: 500; }
+.ip-f24-totals__figures dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ip-f24-totals__balance dd { color: var(--ip-text-strong); font-size: var(--ip-text-lg); }
+.ip-f24-totals__message { margin: var(--ip-space-4) 0 0; }
+.ip-f24-totals__message[hidden] { display: none; }
 
 @media (max-width: 767.98px) {
-  .ip-f24-block {
-    padding: var(--ip-space-4) var(--ip-space-5);
-  }
-  .ip-f24-block__head {
-    gap: var(--ip-space-4);
-    margin-bottom: var(--ip-space-2);
-  }
+  .ip-f24-block { padding: var(--ip-space-4) var(--ip-space-5); }
+  .ip-f24-block__head { flex-wrap: wrap; gap: var(--ip-space-4); }
   .ip-f24-lines thead { display: none; }
-  .ip-f24-lines,
-  .ip-f24-lines tbody { display: block; width: 100%; }
+  .ip-f24-lines, .ip-f24-lines tbody { display: block; width: 100%; }
   /* Codice ed estremi su una riga intera, poi anno e cestino, poi i due
-     importi: le posizioni sono esplicite perché con l'inserimento
-     automatico il terzo campo finirebbe nella colonna del cestino. Il codice
-     prende tutta la riga della scheda, come gli altri campi. */
+     importi: le posizioni sono esplicite perché con l'inserimento automatico
+     il terzo campo finirebbe nella colonna del cestino. */
   .ip-f24-lines tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
@@ -1701,9 +1706,6 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
     border-bottom: 1px solid var(--ip-border-soft);
   }
   .ip-f24-lines tbody tr:last-child { border-bottom: 0; }
-  /* Il selettore completo (tbody > tr > td) serve a togliere anche il bordo
-     superiore che .table > tbody > tr > td mette su ogni cella: in modalità
-     scheda disegnerebbe una riga in mezzo al campo. */
   .ip-f24-lines tbody > tr > td {
     display: block;
     width: auto;
@@ -1731,10 +1733,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   .ip-f24-lines tbody td:nth-child(5)::before { content: none; }
   .ip-f24-lines [name="line_code[]"],
   .ip-f24-lines [name="line_details[]"] { width: 100%; }
+  .ip-f24-totals { padding-inline: var(--ip-space-5); }
+  .ip-f24-totals__figures { gap: var(--ip-space-4); }
 }
-/* Sul tocco il cestino è un quadrato da 44 (15-movimento-rifiniture): la
-   colonna che lo ospita deve essere larga altrettanto, o sborda nella
-   spaziatura del riquadro. */
 @media (max-width: 767.98px) and (pointer: coarse) {
   .ip-f24-lines tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
 }
