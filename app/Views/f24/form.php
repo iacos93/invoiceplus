@@ -422,9 +422,9 @@ $f24Actions = '<div class="ip-doc-actions">'
         // come quando si scrivono a mano — più data di versamento e
         // protocollo. Le righe presenti si sostituiscono: chi sceglie un
         // altro file sta dicendo che è quello il documento, e le righe
-        // vecchie erano di un altro. La POST non scrive niente e non fa
-        // ruotare il token CSRF (vedi CsrfFilter): il salvataggio subito
-        // dopo parte dallo stesso modulo, token compreso.
+        // vecchie erano di un altro. La POST non scrive niente ma rinnova il
+        // token: quello nuovo arriva nel JSON e va rimesso nel campo nascosto,
+        // perché il salvataggio subito dopo parte dallo stesso modulo.
         const receiptInput = document.getElementById('f24_receipt_file');
         const receiptStatus = document.getElementById('f24-receipt-status');
         const paidInput = document.getElementById('f24_paid_date');
@@ -470,7 +470,21 @@ $f24Actions = '<div class="ip-doc-actions">'
                 fetch(parseUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
                     .then(({ ok, j }) => {
-                        if (!ok || !j) {
+                        if (!j) {
+                            setReceiptStatus(readFailedText, true);
+                            return;
+                        }
+
+                        // La lettura è una POST come le altre e rinnova il
+                        // token: il modulo resta aperto, quindi il campo
+                        // nascosto prende quello appena arrivato. Senza,
+                        // il salvataggio subito dopo veniva respinto come
+                        // «pagina rimasta aperta troppo a lungo».
+                        if (j.csrf && token) {
+                            token.value = String(j.csrf);
+                        }
+
+                        if (!ok) {
                             setReceiptStatus(readFailedText, true);
                             return;
                         }

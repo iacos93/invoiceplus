@@ -746,22 +746,19 @@ class F24 extends BaseController
         $file = $this->receiptUpload();
 
         if (!$file instanceof UploadedFile || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return $this->response->setStatusCode(422)
-                ->setJSON(['error' => 'Nessuna quietanza da leggere.']);
+            return $this->receiptJson(['error' => 'Nessuna quietanza da leggere.'], 422);
         }
 
         $reason = UploadGuard::checkUploadedFile($file, UploadGuard::KIND_PDF);
 
         if ($reason !== null) {
-            return $this->response->setStatusCode(422)
-                ->setJSON(['error' => 'Quietanza non valida: ' . $reason]);
+            return $this->receiptJson(['error' => 'Quietanza non valida: ' . $reason], 422);
         }
 
         $letta = $this->readReceipt($file);
 
         if ($letta === null) {
-            return $this->response->setStatusCode(422)
-                ->setJSON(['error' => 'Quietanza non valida.']);
+            return $this->receiptJson(['error' => 'Quietanza non valida.'], 422);
         }
 
         // Gli importi tornano già formattati come li vuole il modulo: le
@@ -785,7 +782,7 @@ class F24 extends BaseController
             $warning = trans('f24_receipt_lines_unreadable', '', 'Tributi non riconosciuti nel PDF allegato: le righe lette non tornano con il totale della quietanza, o sono in sezioni che non si leggono (Erario, INPS, INAIL, Regioni e IMU sì; altri enti no). Scrivili a mano.');
         }
 
-        return $this->response->setJSON([
+        return $this->receiptJson([
             'amount'       => $letta['amount'],
             'date'         => $letta['date'],
             'date_display' => $letta['date'] !== null ? date_from_mysql($letta['date']) : null,
@@ -803,6 +800,26 @@ class F24 extends BaseController
             'error'           => $error,
             'warning'         => $warning,
         ]);
+    }
+
+    /**
+     * Risposta della lettura della quietanza, con il token CSRF che vale da
+     * ora in poi.
+     *
+     * La POST della lettura rinnova il token (è una POST come le altre), ma il
+     * modulo resta aperto con il token vecchio: senza questo il salvataggio
+     * subito dopo la lettura veniva respinto, e la pagina diceva «rimasta
+     * aperta troppo a lungo o inviata due volte» a chi aveva appena scelto il
+     * PDF. Il token nuovo viaggia nel JSON e lo script del modulo lo rimette
+     * nel campo nascosto prima del salvataggio; vale anche per le risposte
+     * d'errore, perché il rinnovo è già avvenuto.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function receiptJson(array $data, int $status = 200)
+    {
+        return $this->response->setStatusCode($status)
+            ->setJSON(['csrf' => csrf_hash()] + $data);
     }
 
     /**

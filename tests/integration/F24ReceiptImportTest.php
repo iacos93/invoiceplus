@@ -1453,32 +1453,59 @@ final class F24ReceiptImportTest extends CIUnitTestCase
     }
 
     /**
-     * La lettura dal vivo della quietanza è una POST ausiliaria: non deve
-     * consumare il token CSRF, altrimenti il salvataggio del modulo subito
-     * dopo verrebbe rifiutato.
+     * La lettura dal vivo della quietanza rinnova il token CSRF e lo
+     * restituisce: il modulo aperto salva con quello nuovo, altrimenti il
+     * salvataggio subito dopo verrebbe rifiutato.
      */
-    public function testParseReceiptNonConsumaIlTokenCsrf(): void
+    public function testParseReceiptRestituisceIlTokenPerIlSalvataggio(): void
     {
         $pagina = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
         preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $pagina, $m);
         $token = $m[1] ?? '';
         $this->assertNotSame('', $token, 'Nessun token CSRF nel modulo F24');
 
-        $risposta = $this->withSession($this->sessione())
-            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
-            ->post('/f24/parse_receipt', ['csrf_test_name' => $token]);
+        // Il token viaggia nel cookie come nel browser, che lo rimanda a ogni
+        // POST della stessa pagina.
+        $cookieNome      = config('Security')->cookieName;
+        $cookiePrecedente = $_COOKIE[$cookieNome] ?? null;
+        $_COOKIE[$cookieNome] = $token;
 
-        // Senza file la risposta è 422, ma non deve essere un rifiuto CSRF.
-        $this->assertNotSame(403, $risposta->response()->getStatusCode(), 'parse_receipt non deve rifiutare il token per CSRF');
+        try {
+            // La deroga al rinnovo vale per la richiesta sola: dopo, il
+            // rinnovo deve essere di nuovo acceso, altrimenti il primo POST
+            // che lo spegne lo toglie a tutto il processo.
+            $this->assertTrue(config('Security')->regenerate, 'Il rinnovo del token era già spento prima della prova');
 
-        $salva = $this->withSession($this->sessione())->post('/f24/form', [
-            'csrf_test_name' => $token,
-            'f24_due_date'   => date_from_mysql('2026-04-16'),
-            'f24_amount'     => '100,00',
-            'f24_period'     => '04/2026',
-        ]);
+            $risposta = $this->withSession($this->sessione())
+                ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+                ->post('/f24/parse_receipt', ['csrf_test_name' => $token]);
 
-        $this->assertNotSame(403, $salva->response()->getStatusCode(), 'Il salvataggio dopo parse_receipt non deve fallire per CSRF');
+            // Senza file la risposta è 422, ma non deve essere un rifiuto CSRF.
+            $this->assertNotSame(403, $risposta->response()->getStatusCode(), 'parse_receipt non deve rifiutare il token per CSRF');
+            $this->assertTrue(config('Security')->regenerate, 'parse_receipt lascia spento il rinnovo del token');
+
+            // La lettura rinnova il token e lo restituisce: il modulo aperto
+            // salva con quello, non con il token vecchio.
+            $letta = json_decode((string) $risposta->response()->getBody(), true);
+            $nuovo = is_array($letta) ? (string) ($letta['csrf'] ?? '') : '';
+            $this->assertNotSame('', $nuovo, 'La lettura della quietanza non restituisce il token nuovo');
+            $_COOKIE[$cookieNome] = $nuovo;
+
+            $salva = $this->withSession($this->sessione())->post('/f24/form', [
+                'csrf_test_name' => $nuovo,
+                'f24_due_date'   => date_from_mysql('2026-04-16'),
+                'f24_amount'     => '100,00',
+                'f24_period'     => '04/2026',
+            ]);
+
+            $this->assertNotSame(403, $salva->response()->getStatusCode(), 'Il salvataggio dopo parse_receipt non deve fallire per CSRF');
+        } finally {
+            if ($cookiePrecedente === null) {
+                unset($_COOKIE[$cookieNome]);
+            } else {
+                $_COOKIE[$cookieNome] = $cookiePrecedente;
+            }
+        }
     }
 
     /**
