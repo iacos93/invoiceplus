@@ -178,7 +178,7 @@
              data-action="<?= site_url('search/global') ?>">
             <i class="fa fa-solid fa-search ip-global-search__icon" aria-hidden="true"></i>
             <input type="text" class="ip-global-search__input" id="ip-global-search-input"
-                   placeholder="<?= esc(trans('search_everything', '', 'Cerca fatture, preventivi, clienti, prodotti…')) ?>"
+                   placeholder="<?= esc(trans('search_everything', '', 'Cerca fatture, preventivi, clienti, fornitori, prodotti…')) ?>"
                    aria-label="<?= esc(trans('search', '', 'Cerca')) ?>"
                    autocomplete="off" role="combobox" aria-expanded="false"
                    aria-controls="ip-global-search-results" aria-autocomplete="list">

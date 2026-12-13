@@ -4,14 +4,16 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
 
 /**
- * La ricerca globale della topbar trova anche le famiglie prodotto e i metodi
- * di pagamento.
+ * La ricerca globale della topbar trova anche le famiglie prodotto, i metodi
+ * di pagamento e la scheda fornitore.
  *
  * Sono le due liste di configurazione senza un filtro proprio (le famiglie
  * arrivano a centinaia di voci con le categorie MePA): tolta la casella
  * «Cerca» dalla card, se la ricerca in alto non le coprisse non resterebbe
- * nessun modo di trovare una voce. La prova passa dalla pagina vera, quindi
- * controlla anche il percorso e il raggruppamento dei risultati.
+ * nessun modo di trovare una voce. Il fornitore invece la casella ce l'ha,
+ * ma dalla topbar ci si aspetta di arrivare alla sua scheda, non solo a una
+ * spesa che lo cita come testo libero. La prova passa dalla pagina vera,
+ * quindi controlla anche il percorso e il raggruppamento dei risultati.
  *
  * Gira sulla copia del database e scrive in una transazione che annulla alla
  * fine; senza la copia si salta, come gli altri test d'integrazione.
@@ -65,7 +67,7 @@ final class GlobalSearchConfigTest extends CIUnitTestCase
         parent::tearDown();
     }
 
-    public function testLaRicercaTrovaFamiglieEMetodiDiPagamento(): void
+    public function testLaRicercaTrovaFamiglieMetodiDiPagamentoEFornitori(): void
     {
         $this->testDb->transBegin();
 
@@ -78,6 +80,16 @@ final class GlobalSearchConfigTest extends CIUnitTestCase
                 'payment_method_sdi_code' => 'MP05',
             ]);
             $metodo = (int) $this->testDb->insertID();
+
+            // company_id esplicito: la ricerca globale è ristretta
+            // all'azienda attiva, come già per i clienti.
+            $this->testDb->table('ip_suppliers')->insert([
+                'supplier_name'    => 'Ricerca prova fornitore',
+                'supplier_vat_id'  => '01234567890',
+                'supplier_email'   => 'fornitore.ricerca@example.test',
+                'company_id'       => 1,
+            ]);
+            $fornitore = (int) $this->testDb->insertID();
 
             $risposta = $this->withSession([
                 'user_id'           => $this->utente,
@@ -107,6 +119,11 @@ final class GlobalSearchConfigTest extends CIUnitTestCase
                 site_url('payment_methods/form/' . $metodo),
                 $tutteLeUrl,
                 'La ricerca globale non trova il metodo di pagamento'
+            );
+            $this->assertContains(
+                site_url('suppliers/view/' . $fornitore),
+                $tutteLeUrl,
+                'La ricerca globale non trova la scheda fornitore'
             );
 
             // Il codice SdI porta al metodo anche se il nome non si ricorda.

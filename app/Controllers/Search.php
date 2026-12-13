@@ -6,8 +6,9 @@ namespace App\Controllers;
  * Search controller — ricerca globale dalla topbar.
  *
  * Interroga in una sola volta le entita' su cui si cerca davvero qualcosa
- * (fatture, preventivi, clienti, DDT, spese, prodotti) e restituisce JSON
- * raggruppato: il dropdown deve poter mostrare il tipo di ciascun risultato.
+ * (fatture, preventivi, clienti, fornitori, DDT, spese, prodotti) e
+ * restituisce JSON raggruppato: il dropdown deve poter mostrare il tipo di
+ * ciascun risultato.
  *
  * Ci sono anche i due vocabolari che non hanno filtri nella loro lista —
  * famiglie prodotto (centinaia di voci, fra cui le categorie MePA) e metodi di
@@ -40,6 +41,7 @@ class Search extends BaseController
             $this->invoices($query),
             $this->quotes($query),
             $this->clients($query),
+            $this->suppliers($query),
             $this->deliveryNotes($query),
             $this->expenses($query),
             $this->products($query),
@@ -173,6 +175,29 @@ class Search extends BaseController
             'subtitle' => $r['client_email'] ?: ($r['client_phone'] ?: ''),
             'meta'     => $r['client_vat_id'] ?: '',
             'url'      => site_url('clients/view/' . (int) $r['client_id']),
+        ], $rows));
+    }
+
+    private function suppliers(string $query): ?array
+    {
+        $builder = $this->scoped('ip_suppliers')
+            ->select('supplier_id, supplier_name, supplier_email, supplier_phone, supplier_vat_id, supplier_tax_code');
+
+        // Speculare ai clienti: nome, partita IVA e codice fiscale sono i
+        // riferimenti con cui il fornitore si riconosce su una fattura
+        // ricevuta, e senza la scheda anagrafica la ricerca globale lo
+        // trovava solo come spesa libera, mai come fornitore.
+        $this->like($builder, "CONCAT_WS('^', ip_suppliers.supplier_name,
+            COALESCE(ip_suppliers.supplier_vat_id, ''), COALESCE(ip_suppliers.supplier_tax_code, ''),
+            ip_suppliers.supplier_email, ip_suppliers.supplier_phone)", $query);
+
+        $rows = $builder->orderBy('supplier_name', 'ASC')->limit(self::PER_GROUP)->get()->getResultArray();
+
+        return $this->group(trans('suppliers', '', 'Fornitori'), 'fa-solid fa-basket-shopping', array_map(static fn ($r) => [
+            'title'    => $r['supplier_name'],
+            'subtitle' => $r['supplier_email'] ?: ($r['supplier_phone'] ?: ''),
+            'meta'     => $r['supplier_vat_id'] ?: ($r['supplier_tax_code'] ?: ''),
+            'url'      => site_url('suppliers/view/' . (int) $r['supplier_id']),
         ], $rows));
     }
 

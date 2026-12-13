@@ -11,7 +11,7 @@ reali senza backup.
 
 ## Come è organizzata
 
-- **Topbar**: ricerca globale (fatture, preventivi, clienti, prodotti),
+- **Topbar**: ricerca globale (fatture, preventivi, clienti, fornitori, prodotti),
   tema chiaro/scuro, menu utente.
 - **Contesto** in cima alla sidebar: l'**azienda attiva** (solo se ce n'è più
   di una) e l'**anno di lavoro** (oppure "Tutti gli anni"). La scelta dell'anno
