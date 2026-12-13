@@ -104,8 +104,8 @@ $filterGroups = [
                                     <?php foreach ($documenti as $documento): ?>
                                         <?php $scaricaTesto = trans('f24_download_document', '', 'Scarica') . ' — ' . $documento['label']; ?>
                                         <?php $apriTesto = trans('f24_view_document', '', 'Visualizza nel browser') . ' — ' . $documento['label']; ?>
-                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['scarica']) ?>" data-no-row-click data-no-pjax data-no-skeleton title="<?= esc($scaricaTesto, 'attr') ?>" aria-label="<?= esc($scaricaTesto, 'attr') ?>"><i class="fa fa-solid <?= esc($documento['icona'], 'attr') ?>" aria-hidden="true"></i></a>
-                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['apri']) ?>" data-no-row-click target="_blank" rel="noopener" title="<?= esc($apriTesto, 'attr') ?>" aria-label="<?= esc($apriTesto, 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
+                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['scarica']) ?>" data-no-row-click data-no-pjax data-no-skeleton data-bs-toggle="tooltip" title="<?= esc($scaricaTesto, 'attr') ?>" aria-label="<?= esc($scaricaTesto, 'attr') ?>"><i class="fa fa-solid <?= esc($documento['icona'], 'attr') ?>" aria-hidden="true"></i></a>
+                                        <a class="btn btn-sm btn-secondary ip-doc-icon" href="<?= site_url($documento['apri']) ?>" data-no-row-click target="_blank" rel="noopener" data-bs-toggle="tooltip" title="<?= esc($apriTesto, 'attr') ?>" aria-label="<?= esc($apriTesto, 'attr') ?>"><i class="fa fa-solid fa-eye" aria-hidden="true"></i></a>
                                     <?php endforeach; ?>
                                 </div>
                             <?php endif; ?>

@@ -152,6 +152,11 @@
         Array.prototype.forEach.call(document.querySelectorAll('body > .ip-dp'), function (panel) {
             panel.remove();
         });
+        // I tooltip stanno in body (container delle istanze in ip-layout.js):
+        // quello del comando che sta sparendo resterebbe appeso da solo.
+        Array.prototype.forEach.call(document.querySelectorAll('body > .tooltip'), function (tip) {
+            tip.remove();
+        });
     }
 
     function closeModals() {        Array.prototype.forEach.call(document.querySelectorAll('.modal.show'), function (el) {
@@ -383,15 +388,19 @@
        Componenti e layout dopo il cambio di pagina
        ------------------------------------------------------------------ */
 
+    // Stessa configurazione di ip-layout.js: contenitore in body (niente
+    // tagli da overflow) e breve ritardo. Il controllo su tutto il documento,
+    // non solo #main-content, perché uno script di pagina può aver appeso un
+    // comando anche alla modale o alla testata col contenuto nuovo.
     function initTooltips() {
         if (!window.bootstrap || !window.bootstrap.Tooltip) {
             return;
         }
         Array.prototype.forEach.call(
-            document.querySelectorAll('#main-content .tip, #main-content [data-bs-toggle="tooltip"]'),
+            document.querySelectorAll('.tip, [data-bs-toggle="tooltip"]'),
             function (el) {
                 if (!window.bootstrap.Tooltip.getInstance(el)) {
-                    new window.bootstrap.Tooltip(el);
+                    new window.bootstrap.Tooltip(el, { container: 'body', delay: { show: 300, hide: 0 } });
                 }
             }
         );

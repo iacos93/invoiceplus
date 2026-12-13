@@ -169,7 +169,7 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
                                         <span id="totp_secret"><?= esc($totp_pending) ?></span>
                                         <button type="button" class="ip-copy-btn" data-copy-target="#totp_secret"
                                                 data-copy-ok="<?= esc(trans('mfa_copied', '', 'Copiato'), 'attr') ?>"
-                                                title="<?= esc(trans('mfa_copy_secret', '', 'Copia la chiave'), 'attr') ?>"
+                                                data-bs-toggle="tooltip" title="<?= esc(trans('mfa_copy_secret', '', 'Copia la chiave'), 'attr') ?>"
                                                 aria-label="<?= esc(trans('mfa_copy_secret', '', 'Copia la chiave'), 'attr') ?>">
                                             <i class="fa fa-solid fa-paste" aria-hidden="true"></i>
                                         </button>
@@ -285,7 +285,7 @@ $passkeyMark = '<svg class="ip-passkey-mark" viewBox="0 0 24 24" fill="none" str
                                 </span>
                                 <form method="post" action="<?= site_url('security/passkey/delete/' . $passkey['passkey_id']) ?>" class="ip-passkey-item__action">
                                     <?= csrf_field() ?>
-                                    <button type="submit" class="btn btn-sm btn-outline-danger ip-passkey-item__delete"
+                                    <button type="submit" class="btn btn-sm btn-outline-danger ip-passkey-item__delete tip"
                                             aria-label="<?= esc(sprintf(trans('passkey_delete_named', '', 'Elimina la passkey %s'), $passkey['passkey_name']), 'attr') ?>"
                                             title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>"
                                             data-bs-toggle="confirm"

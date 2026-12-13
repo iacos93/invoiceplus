@@ -109,7 +109,7 @@ $soloDaCaricare = $rows === [] && $products === [] && $stato === '' && $pending 
                             <td class="ip-stock-pending__actions">
                                 <form method="POST" action="<?= site_url('stock/receive/' . (int) $e['expense_id'] . '/dismiss') ?>">
                                     <?= csrf_field() ?>
-                                    <button type="submit" class="btn btn-secondary btn-sm" title="<?= esc(trans('stock_dismiss_title', '', 'Non caricare nessuna riga di questa fattura: non verrà più proposta'), 'attr') ?>">
+                                    <button type="submit" class="btn btn-secondary btn-sm" data-bs-toggle="tooltip" title="<?= esc(trans('stock_dismiss_title', '', 'Non caricare nessuna riga di questa fattura: non verrà più proposta'), 'attr') ?>">
                                         <i class="fa fa-solid fa-eye-slash" aria-hidden="true"></i> <?= trans('stock_skip', '', 'Non caricare') ?>
                                     </button>
                                 </form>

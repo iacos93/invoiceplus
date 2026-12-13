@@ -146,7 +146,7 @@
     <div class="ip-topbar-inner">
         <div class="ip-topbar-left">
             <button type="button" class="ip-sidebar-toggle" id="ip-sidebar-toggle"
-                    aria-label="<?= esc(trans('menu')) ?>" aria-expanded="false" aria-controls="ip-sidebar">
+                    aria-label="<?= esc(trans('menu')) ?>" title="<?= esc(trans('menu')) ?>" data-bs-toggle="tooltip" aria-expanded="false" aria-controls="ip-sidebar">
                 <i class="fa fa-solid fa-bars ip-sidebar-toggle__open" aria-hidden="true"></i>
                 <i class="fa fa-solid fa-xmark ip-sidebar-toggle__close" aria-hidden="true"></i>
             </button>
@@ -250,7 +250,7 @@
             </div>
 
             <div class="dropdown ip-user-menu">
-                <button type="button" class="ip-user-button" data-bs-toggle="dropdown" aria-expanded="false"
+                <button type="button" class="ip-user-button tip" data-bs-toggle="dropdown" aria-expanded="false"
                         title="<?= $user_name ?>">
                     <?php /* Solo il nome: le iniziali ripetevano il nome accanto.
                              Sotto i 768px il nome sparisce e resta l'icona. */ ?>
@@ -478,7 +478,7 @@
                     <div class="ip-company-card__head">
                         <span class="ip-company-card__name" title="<?= esc($ip_company_name, 'attr') ?>"><?= esc($ip_company_name) ?></span>
                         <?php if (count($ip_companies) > 1): ?>
-                            <button type="button" class="ip-company-card__switch" data-bs-toggle="dropdown" aria-expanded="false"
+                            <button type="button" class="ip-company-card__switch tip" data-bs-toggle="dropdown" aria-expanded="false"
                                     title="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>"
                                     aria-label="<?= esc(trans('switch_company', '', 'Cambia azienda'), 'attr') ?>">
                                 <i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i>
@@ -503,7 +503,7 @@
                             <span class="ip-company-card__label" title="<?= esc($ip_card_code[2], 'attr') ?>"><?= esc($ip_card_code[0]) ?>:</span>
                             <span class="ip-company-card__value"><?= esc($ip_card_code[1]) ?></span>
                             <button type="button" class="ip-company-card__copy" data-company-copy="<?= esc($ip_card_code[1], 'attr') ?>"
-                                    title="<?= $ip_copy_label ?>" aria-label="<?= $ip_copy_label ?> <?= esc($ip_card_code[2], 'attr') ?>">
+                                    data-bs-toggle="tooltip" title="<?= $ip_copy_label ?>" aria-label="<?= $ip_copy_label ?> <?= esc($ip_card_code[2], 'attr') ?>">
                                 <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
                             </button>
                         </p>

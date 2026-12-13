@@ -21,7 +21,7 @@ $attached = trans('f24_document_attached', '', 'Allegato salvato');
     <div class="ip-header-actions">
         <a class="btn btn-sm btn-secondary" href="<?= esc($downloadUrl) ?>" data-no-pjax data-no-skeleton>
             <i class="fa fa-solid fa-download" aria-hidden="true"></i> <?= trans('f24_download_document', '', 'Scarica') ?></a>
-        <a class="btn btn-sm btn-secondary" href="<?= esc($previewUrl) ?>" target="_blank" rel="noopener" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>">
+        <a class="btn btn-sm btn-secondary" href="<?= esc($previewUrl) ?>" target="_blank" rel="noopener" data-bs-toggle="tooltip" title="<?= esc(trans('f24_view_document', '', 'Visualizza nel browser'), 'attr') ?>">
             <i class="fa fa-solid fa-eye" aria-hidden="true"></i> <?= trans('preview', '', 'Anteprima') ?>
         </a>
         <button type="submit" form="<?= esc($removeForm, 'attr') ?>" class="btn btn-sm btn-secondary" data-confirm-title="<?= esc(trans('f24_remove_document', '', 'Rimuovi documento'), 'attr') ?>" data-confirm-body="<?= esc(trans('f24_remove_document_confirm', '', 'Rimuovere il documento allegato? Il file verrà eliminato.'), 'attr') ?>">

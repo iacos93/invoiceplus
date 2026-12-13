@@ -52,6 +52,16 @@
         return fallback;
     }
 
+    // Tooltip sul comando appena creato: i pulsanti dei componenti nascono
+    // dopo l'inizializzazione di pagina (e dopo la navigazione parziale), così
+    // nessuno li accende se non chi li costruisce. Stessa configurazione di
+    // ip-layout.js; senza Bootstrap resta il title nativo, già impostato.
+    function initTooltip(el) {
+        if (window.bootstrap && window.bootstrap.Tooltip && !window.bootstrap.Tooltip.getInstance(el)) {
+            new window.bootstrap.Tooltip(el, { container: 'body', delay: { show: 300, hide: 0 } });
+        }
+    }
+
     // I pannelli sono in position:fixed e vengono agganciati al body, così non
     // vengono tagliati da contenitori con overflow (es. .table-responsive).
     // Dentro una modale Bootstrap restano però figli della modale: il focus
@@ -652,11 +662,17 @@
         this.prev = make('button', 'ip-dp__nav');
         this.prev.type = 'button';
         this.prev.innerHTML = '<i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i>';
+        this.prev.title = trans('previous_month', 'Mese precedente');
+        this.prev.setAttribute('aria-label', trans('previous_month', 'Mese precedente'));
         this.title = make('button', 'ip-dp__title');
         this.title.type = 'button';
         this.next = make('button', 'ip-dp__nav');
         this.next.type = 'button';
         this.next.innerHTML = '<i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i>';
+        this.next.title = trans('next_month', 'Mese successivo');
+        this.next.setAttribute('aria-label', trans('next_month', 'Mese successivo'));
+        initTooltip(this.prev);
+        initTooltip(this.next);
         head.appendChild(this.prev);
         head.appendChild(this.title);
         head.appendChild(this.next);
@@ -1079,6 +1095,7 @@
         this.clearBtn.setAttribute('aria-label', trans('remove_file', 'Rimuovi file'));
         this.clearBtn.type = 'button';
         this.clearBtn.title = trans('remove_file', 'Rimuovi file');
+        initTooltip(this.clearBtn);
         this.clearBtn.style.display = 'none';
 
         this.control.appendChild(this.name);

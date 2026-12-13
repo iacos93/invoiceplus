@@ -4,9 +4,9 @@
 <?php
 $this->setVar('pageTitle', trans('finance', '', 'Utile e imposte'));
 $yearLabel = trans('finance', '', 'Utile e imposte') . ' · ' . (int) $year;
-$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/export/csv') . '" title="' . esc(trans('export_csv_hint', '', 'Tabella apribile in Excel, separata da punto e virgola. Per controlli e invio al commercialista.'), 'attr') . '">'
+$actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/export/csv') . '" data-bs-toggle="tooltip" title="' . esc(trans('export_csv_hint', '', 'Tabella apribile in Excel, separata da punto e virgola. Per controlli e invio al commercialista.'), 'attr') . '">'
     . '<i class="fa fa-regular fa-file-text" aria-hidden="true"></i> ' . trans('export_csv', '', 'CSV') . '</a>'
-    . '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/export/pdf') . '" title="' . esc(trans('finance_pdf_hint', '', 'Il prospetto impaginato, da girare al commercialista.'), 'attr') . '">'
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/export/pdf') . '" data-bs-toggle="tooltip" title="' . esc(trans('finance_pdf_hint', '', 'Il prospetto impaginato, da girare al commercialista.'), 'attr') . '">'
     . '<i class="fa fa-regular fa-file-pdf" aria-hidden="true"></i> ' . trans('export_pdf', '', 'PDF') . '</a>';
 ?>
 <?= $this->include('layout/headerbar', ['title' => $yearLabel, 'actions' => $actions]) ?>

@@ -99,7 +99,7 @@ $is_public_view = !empty($public_view);
 
         <div class="ip-topbar-right">
             <button type="button" class="ip-theme-toggle" id="ip-theme-toggle"
-                    title="<?= esc(trans('theme_toggle', '', 'Tema chiaro/scuro')) ?>"
+                    data-bs-toggle="tooltip" title="<?= esc(trans('theme_toggle', '', 'Tema chiaro/scuro')) ?>"
                     aria-label="<?= esc(trans('theme_toggle', '', 'Tema chiaro/scuro')) ?>">
                 <i class="fa fa-solid fa-moon" aria-hidden="true"></i>
                 <i class="fa fa-solid fa-sun" aria-hidden="true"></i>
@@ -111,7 +111,7 @@ $is_public_view = !empty($public_view);
                              da un link caricato senza un clic. */ ?>
                     <form method="post" action="<?= site_url('sessions/logout') ?>" class="m-0">
                         <?= csrf_field() ?>
-                        <button type="submit" class="ip-topbar-link" title="<?= trans('logout') ?>">
+                        <button type="submit" class="ip-topbar-link" data-bs-toggle="tooltip" title="<?= trans('logout') ?>">
                             <i class="fa fa-solid fa-power-off" aria-hidden="true"></i>
                             <span class="d-none d-lg-inline"><?= trans('logout') ?></span>
                         </button>

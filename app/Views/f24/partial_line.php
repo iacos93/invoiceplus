@@ -44,7 +44,7 @@
                aria-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>" value="<?= esc($line['credit']) ?>"></td>
     <td class="ip-f24-line__actions">
         <button type="button" class="btn btn-secondary ip-field-icon" data-f24-remove
-                aria-label="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>" title="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>">
+                aria-label="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>" data-bs-toggle="tooltip" title="<?= esc(trans('f24_line_remove', '', 'Togli tributo'), 'attr') ?>">
             <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i>
         </button>
     </td>

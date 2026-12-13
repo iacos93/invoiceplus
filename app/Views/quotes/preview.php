@@ -44,13 +44,13 @@ $actions = '<div class="ip-doc-actions">'
 if ((int) get_setting('mark_quotes_sent_pdf') === 1 && $is_draft) {
     $actions .= '<form method="post" action="' . site_url('quotes/mark_sent/' . $quote_id) . '" class="d-inline">'
         . csrf_field()
-        . '<button type="submit" class="btn btn-sm btn-secondary">'
+        . '<button type="submit" class="btn btn-sm btn-secondary" title="' . esc(trans('mark_as_sent_quote', '', 'Segna come inviato'), 'attr') . '" data-bs-toggle="tooltip">'
         . '<i class="fa fa-solid fa-paper-plane" aria-hidden="true"></i> <span class="ip-phone-sr">'
         . esc(trans('mark_as_sent_quote', '', 'Segna come inviato')) . '</span></button></form>';
 }
 // Invio per email: stessa schermata della fattura, con template, mittente e
 // allegato PDF del preventivo.
-$actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/quote/' . $quote_id) . '">'
+$actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/quote/' . $quote_id) . '" title="' . esc(trans('email_quote', '', 'Invia preventivo'), 'attr') . '" data-bs-toggle="tooltip">'
     . '<i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('email_quote', '', 'Invia preventivo') . '</span></a>'
     // Su telefono la conversione passa nel menu: in testata occupava una riga
     // da sola.
@@ -59,7 +59,7 @@ $actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/quot
     . '<button type="submit" class="btn btn-sm btn-secondary"><i class="fa fa-regular fa-file-text" aria-hidden="true"></i> '
     . trans('quote_to_invoice', '', 'Converti in fattura') . '</button></form>'
     . '<div class="dropdown">'
-    . '<button type="button" class="btn btn-sm btn-secondary ip-icon-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
+    . '<button type="button" class="btn btn-sm btn-secondary ip-icon-menu tip" data-bs-toggle="dropdown" aria-expanded="false" title="' . esc(trans('options', '', 'Opzioni'), 'attr') . '" aria-label="' . esc(trans('options', '', 'Opzioni'), 'attr') . '">'
     . '<i class="fa fa-solid fa-ellipsis-h" aria-hidden="true"></i></button><ul class="dropdown-menu dropdown-menu-end">'
     . '<li class="ip-phone-only"><form action="' . site_url('quotes/ajax/quote_to_invoice') . '" method="POST">' . csrf_field()
     . '<input type="hidden" name="quote_id" value="' . $quote_id . '">'

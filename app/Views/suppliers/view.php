@@ -219,7 +219,7 @@ $expense_balance = (float) $supplier['expense_balance'];
                                         <span class="ip-num"><?= esc($e['expense_number'] ?: $e['expense_id']) ?></span>
                                     </a>
                                     <?php if (($e['expense_source'] ?? '') === 'xml'): ?>
-                                        <a class="badge ip-status text-bg-info ip-badge-tag" href="<?= site_url('expenses/preview_xml/' . (int) $e['expense_id']) ?>" title="<?= esc(trans('xml_preview', '', 'Anteprima fattura elettronica'), 'attr') ?>">XML</a>
+                                        <a class="badge ip-status text-bg-info ip-badge-tag" href="<?= site_url('expenses/preview_xml/' . (int) $e['expense_id']) ?>" data-bs-toggle="tooltip" title="<?= esc(trans('xml_preview', '', 'Anteprima fattura elettronica'), 'attr') ?>">XML</a>
                                     <?php endif; ?>
                                 </td>
                                 <td data-label="<?= esc(trans('category', '', 'Categoria')) ?>"><?= esc($e['expense_category_name'] ?? '—') ?></td>

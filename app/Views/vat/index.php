@@ -122,7 +122,7 @@ $monthNames = \App\Services\FinanceService::monthNames(service('request')->getLo
                                     <?= empty($f24[$row['label']]['f24_paid_date']) ? trans('f24_registered', '', 'Delega registrata') : trans('paid', '', 'Pagato') ?>
                                 </a>
                             <?php elseif ($row['payable'] > 0 && !$forfettario): ?>
-                                <a class="btn btn-sm btn-secondary" title="<?= esc(trans('tax_code_f24', '', 'Codice tributo') . ' ' . $row['tax_code'], 'attr') ?>"
+                                <a class="btn btn-sm btn-secondary" data-bs-toggle="tooltip" title="<?= esc(trans('tax_code_f24', '', 'Codice tributo') . ' ' . $row['tax_code'], 'attr') ?>"
                                    href="<?= site_url('f24/form') ?>?amount=<?= number_format($row['payable'], 2, '.', '') ?>&amp;period=<?= rawurlencode($row['label']) ?>&amp;due=<?= esc($row['deadline'], 'url') ?>">
                                     <?= esc($row['tax_code']) ?> <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
                                 </a>

@@ -36,7 +36,7 @@ $mcpKeyFromEnv = trim((string) env('mcp.key', '')) !== '';
                value="" readonly autocomplete="off" spellcheck="false"
                placeholder="<?= esc(mcp_key_placeholder($mcpKeySet), 'attr') ?>">
         <button id="btn_copy_mcp_key" type="button" class="btn btn-secondary ip-secret-copy"
-                title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
+                data-bs-toggle="tooltip" title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
                 aria-label="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>">
             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
         </button>

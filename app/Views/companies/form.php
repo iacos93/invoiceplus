@@ -463,7 +463,7 @@
                                             <span class="form-check-label"><?= trans('tax_extra_deductible', '', 'Deducibile') ?></span>
                                         </label>
                                         <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove ip-field-icon"
-                                                title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
+                                                data-bs-toggle="tooltip" title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
                                             <i class="fa fa-solid fa-times" aria-hidden="true"></i>
                                         </button>
                                     </div>
@@ -494,7 +494,7 @@
                                 <span class="form-check-label"><?= trans('tax_extra_deductible', '', 'Deducibile') ?></span>
                             </label>
                             <button type="button" class="btn btn-outline-danger btn-sm tax-extra-remove ip-field-icon"
-                                    title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
+                                    data-bs-toggle="tooltip" title="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>" aria-label="<?= esc(trans('tax_extra_remove', '', 'Rimuovi voce'), 'attr') ?>">
                                 <i class="fa fa-solid fa-times" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -738,6 +738,14 @@
             });
 
             wrap.appendChild(row);
+
+            // Il pulsante di rimozione sta nel <template>: clonato qui, va
+            // acceso qui (stessa configurazione di ip-layout.js).
+            var removeBtn = row.querySelector('.tax-extra-remove');
+            if (removeBtn && window.bootstrap && window.bootstrap.Tooltip
+                    && !window.bootstrap.Tooltip.getInstance(removeBtn)) {
+                new window.bootstrap.Tooltip(removeBtn, { container: 'body', delay: { show: 300, hide: 0 } });
+            }
         }
 
         addBtn.addEventListener('click', addRow);

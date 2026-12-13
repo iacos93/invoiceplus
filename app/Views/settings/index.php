@@ -425,7 +425,7 @@
                                                autocomplete="off" spellcheck="false"
                                                placeholder="<?= esc(trans('cron_key_placeholder', '', 'Lascia vuoto per non modificare la chiave attuale'), 'attr') ?>">
                                         <button id="btn_copy_cron_key" type="button" class="btn btn-secondary ip-secret-copy"
-                                                title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
+                                                data-bs-toggle="tooltip" title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
                                                 aria-label="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>">
                                             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
                                         </button>
@@ -449,7 +449,7 @@
                                                 placeholder="<?= esc(trans('calendar_feed_generate_first', '', 'Genera l\'URL per attivare il feed'), 'attr') ?>"
                                                 value="<?= esc($calendar_feed_url) ?>">
                                         <button id="btn_copy_calendar_feed" type="button" class="btn btn-secondary ip-secret-copy"
-                                                title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
+                                                data-bs-toggle="tooltip" title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
                                                 aria-label="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>">
                                             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
                                         </button>

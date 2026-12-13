@@ -107,7 +107,7 @@ $mcpUrl       = site_url('mcp');
                                         <input type="text" id="mcp_url" class="form-control" readonly
                                                value="<?= esc($mcpUrl) ?>">
                                         <button id="btn_copy_mcp_url" type="button" class="btn btn-secondary ip-secret-copy"
-                                                title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
+                                                data-bs-toggle="tooltip" title="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>"
                                                 aria-label="<?= esc(trans('copy', '', 'Copia'), 'attr') ?>">
                                             <i class="fa fa-solid fa-copy" aria-hidden="true"></i>
                                         </button>

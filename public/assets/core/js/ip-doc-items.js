@@ -381,6 +381,19 @@
             }
 
             body.appendChild(fragment);
+
+            // I tooltip della riga (sposta su/giù, elimina, presa) stanno nel
+            // <template>: l'inizializzazione a pagina pronta non li vede,
+            // perché il contenuto di un template è fuori dal documento. Chi
+            // clona deve accenderli, stessa configurazione di ip-layout.js.
+            if (window.bootstrap && window.bootstrap.Tooltip) {
+                row.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+                    if (!window.bootstrap.Tooltip.getInstance(el)) {
+                        new window.bootstrap.Tooltip(el, { container: 'body', delay: { show: 300, hide: 0 } });
+                    }
+                });
+            }
+
             recalculate();
 
             return body.lastElementChild;

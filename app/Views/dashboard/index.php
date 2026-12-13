@@ -96,7 +96,7 @@ $winHead = static function (string $windowId, string $title, ?string $url = null
     // Su telefono i due grafici partono chiusi: il pulsante che li apre
     // esiste solo per loro e solo a quella larghezza (vedi 16-mobile.css).
     $fold = str_starts_with($windowId, 'graf_')
-        ? '<button type="button" class="ip-window-btn ip-window-fold" aria-expanded="false" aria-label="' . esc(trans('dashboard_show_chart', '', 'Mostra il grafico'), 'attr') . '"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></button>'
+        ? '<button type="button" class="ip-window-btn ip-window-fold" aria-expanded="false" data-bs-toggle="tooltip" title="' . esc(trans('dashboard_show_chart', '', 'Mostra il grafico'), 'attr') . '" aria-label="' . esc(trans('dashboard_show_chart', '', 'Mostra il grafico'), 'attr') . '" data-label-show="' . esc(trans('dashboard_show_chart', '', 'Mostra il grafico'), 'attr') . '" data-label-hide="' . esc(trans('dashboard_hide_chart', '', 'Nascondi il grafico'), 'attr') . '"><i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i></button>'
         : '';
 
     return '<header class="ip-window-header">'
@@ -105,8 +105,8 @@ $winHead = static function (string $windowId, string $title, ?string $url = null
         . $count
         . '<span class="ip-window-actions">'
         . $fold
-        . '<button type="button" class="ip-window-btn ip-window-expand" title="' . esc(trans('dashboard_expand', '', 'Espandi')) . '" aria-label="' . esc(trans('dashboard_expand', '', 'Espandi')) . '"><i class="fa fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></button>'
-        . '<button type="button" class="ip-window-btn ip-window-hide" title="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '" aria-label="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '"><i class="fa fa-solid fa-times" aria-hidden="true"></i></button>'
+        . '<button type="button" class="ip-window-btn ip-window-expand" data-bs-toggle="tooltip" title="' . esc(trans('dashboard_expand', '', 'Espandi')) . '" aria-label="' . esc(trans('dashboard_expand', '', 'Espandi')) . '" data-label-expand="' . esc(trans('dashboard_expand', '', 'Espandi')) . '" data-label-collapse="' . esc(trans('dashboard_shrink', '', 'Comprimi')) . '"><i class="fa fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></button>'
+        . '<button type="button" class="ip-window-btn ip-window-hide" data-bs-toggle="tooltip" title="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '" aria-label="' . esc(trans('dashboard_hide', '', 'Nascondi')) . '"><i class="fa fa-solid fa-times" aria-hidden="true"></i></button>'
         . '</span></header>';
 };
 
@@ -450,7 +450,7 @@ $areaChart = static function (array $values, array $labels, string $colorVar, ar
 // seguono sempre l'anno del filtro globale in topbar.
 $windowsToggle = '<div class="ip-dash-personalize">'
     . '<button type="button" id="ip-windows-toggle" class="btn btn-sm ip-windows-toggle"'
-    . ' aria-haspopup="true" aria-expanded="false">'
+    . ' aria-haspopup="true" aria-expanded="false" aria-label="' . esc(trans('dashboard_personalize', '', 'Personalizza finestre'), 'attr') . '" title="' . esc(trans('dashboard_personalize', '', 'Personalizza finestre'), 'attr') . '" data-bs-toggle="tooltip">'
     . '<i class="fa fa-solid fa-sliders" aria-hidden="true"></i>'
     // Sul telefono resta l'icona, come gli altri comandi di testata: con la
     // scritta il pulsante occupava metà della riga accanto al titolo.
@@ -485,7 +485,7 @@ $windowsToggle .= '</div></div>';
             <i class="fa fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
             <?= trans('fiscal_year_warning', '', 'L\'anno fiscale ' . date('Y') . ' non è configurato: le stime IRPEF/IRES usano i parametri dell\'anno più vicino.') ?>
             <a href="<?= site_url('fiscal_years') ?>" class="alert-link"><?= trans('fiscal_years', '', 'Parametri fiscali') ?></a>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" data-bs-toggle="tooltip" title="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
         </div>
     <?php endif; ?>
     <!-- Griglia di finestre. Ogni finestra è una card indipendente:
@@ -1366,6 +1366,24 @@ $windowsToggle .= '</div></div>';
             }
         }
 
+        // Nome accessibile e tooltip insieme: Bootstrap 5 non ha setTitle,
+        // il testo del tooltip si legge da data-bs-original-title (dove il
+        // title viene spostato all'inizializzazione). Aggiornato quello, se
+        // il fumetto è aperto si riscrive anche il suo testo.
+        function setButtonLabel(btn, label) {
+            btn.setAttribute('aria-label', label);
+            if (!window.bootstrap || !window.bootstrap.Tooltip) {
+                btn.title = label;
+                return;
+            }
+            btn.setAttribute('data-bs-original-title', label);
+            var tip = window.bootstrap.Tooltip.getInstance(btn);
+            if (tip && tip.tip) {
+                var inner = tip.tip.querySelector('.tooltip-inner');
+                if (inner) { inner.textContent = label; }
+            }
+        }
+
         grid.querySelectorAll('.ip-window').forEach(function (w) {
             var id = w.getAttribute('data-window');
             var hideBtn = w.querySelector('.ip-window-hide');
@@ -1376,6 +1394,10 @@ $windowsToggle .= '</div></div>';
                 foldBtn.addEventListener('click', function () {
                     var open = w.classList.toggle('is-open');
                     foldBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    // Il pulsante mostra il grafico da aprire e quello da
+                    // chiudere a turno: nome e tooltip seguono lo stato.
+                    var foldLabel = open ? foldBtn.dataset.labelHide : foldBtn.dataset.labelShow;
+                    if (foldLabel) { setButtonLabel(foldBtn, foldLabel); }
                 });
             }
             if (hideBtn) {
@@ -1388,7 +1410,10 @@ $windowsToggle .= '</div></div>';
                     if (icon) {
                         icon.className = expanded ? 'fa fa-compress' : 'fa fa-expand';
                     }
-                    expBtn.title = expBtn.getAttribute('aria-label') || expBtn.title;
+                    // Anche nome e tooltip seguono lo stato, come l'icona:
+                    // prima restavano su "Espandi" anche da finestra espansa.
+                    var expLabel = expanded ? expBtn.dataset.labelCollapse : expBtn.dataset.labelExpand;
+                    if (expLabel) { setButtonLabel(expBtn, expLabel); }
                 });
             }
         });

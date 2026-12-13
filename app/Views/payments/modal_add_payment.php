@@ -15,7 +15,7 @@
 
             <div class="modal-header">
                 <h5 class="modal-title" id="modal_add_payment_title"><?= trans('enter_payment') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= trans('cancel') ?>"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" data-bs-toggle="tooltip" title="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
             </div>
 
             <div class="modal-body">

@@ -35,11 +35,11 @@ $progressivo = $summary['progressivo'] ?? '';
             <?php if ($hasRaw): ?>
                 <div class="ip-xml-toolbar__center">
                     <div class="ip-xml-switch" role="tablist" aria-label="<?= esc(trans('xml_preview_view_mode', '', 'Modalità visualizzazione')) ?>">
-                        <button type="button" id="btn-view-rendered" class="ip-xml-switch__btn is-active<?= !$renderOk ? ' has-warning' : '' ?>" role="tab" aria-selected="true" tabindex="0" data-view="rendered" aria-controls="xml-panel-rendered" title="<?= esc($renderOk ? trans('xml_preview_rendered', '', 'Resa') . ' (1)' : ($result['error'] ?? trans('xml_preview_failed', '', 'Anteprima non disponibile')), 'attr') ?>">
+                        <button type="button" id="btn-view-rendered" class="ip-xml-switch__btn is-active<?= !$renderOk ? ' has-warning' : '' ?>" role="tab" aria-selected="true" tabindex="0" data-view="rendered" aria-controls="xml-panel-rendered" data-bs-toggle="tooltip" title="<?= esc($renderOk ? trans('xml_preview_rendered', '', 'Resa') . ' (1)' : ($result['error'] ?? trans('xml_preview_failed', '', 'Anteprima non disponibile')), 'attr') ?>">
                             <i class="fa fa-solid fa-eye" aria-hidden="true"></i><span><?= trans('xml_preview_rendered', '', 'Resa') ?></span>
                             <?php if (!$renderOk): ?><span class="ip-xml-warn-dot" aria-hidden="true"></span><span class="visually-hidden"><?= trans('xml_preview_failed', '', 'Anteprima non disponibile') ?></span><?php endif; ?>
                         </button>
-                        <button type="button" id="btn-view-raw" class="ip-xml-switch__btn" role="tab" aria-selected="false" tabindex="-1" data-view="raw" aria-controls="xml-panel-raw" title="<?= esc(trans('xml_preview_raw', '', 'XML grezzo'), 'attr') ?> (2)">
+                        <button type="button" id="btn-view-raw" class="ip-xml-switch__btn" role="tab" aria-selected="false" tabindex="-1" data-view="raw" aria-controls="xml-panel-raw" data-bs-toggle="tooltip" title="<?= esc(trans('xml_preview_raw', '', 'XML grezzo'), 'attr') ?> (2)">
                             <i class="fa fa-solid fa-code" aria-hidden="true"></i><span><?= trans('xml_preview_raw', '', 'XML grezzo') ?></span>
                         </button>
                     </div>
@@ -48,7 +48,7 @@ $progressivo = $summary['progressivo'] ?? '';
 
             <div class="ip-xml-toolbar__actions">
                 <?php if ($hasRaw): ?>
-                    <a class="btn btn-sm btn-primary ip-xml-download" href="<?= esc($baseUrl) ?>?download=1" aria-label="<?= esc(trans('download_xml', '', 'Scarica XML'), 'attr') ?>" title="<?= esc(trans('download_xml', '', 'Scarica XML'), 'attr') ?> (⌘S)">
+                    <a class="btn btn-sm btn-primary ip-xml-download" href="<?= esc($baseUrl) ?>?download=1" aria-label="<?= esc(trans('download_xml', '', 'Scarica XML'), 'attr') ?>" data-bs-toggle="tooltip" title="<?= esc(trans('download_xml', '', 'Scarica XML'), 'attr') ?> (⌘S)">
                         <i class="fa fa-solid fa-download" aria-hidden="true"></i><span><?= trans('download', '', 'Scarica') ?></span>
                     </a>
                 <?php endif; ?>

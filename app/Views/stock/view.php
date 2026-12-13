@@ -58,7 +58,7 @@ usort($history, static fn(array $a, array $b): int => $b['date'] <=> $a['date'])
                                         <?php // Azione unica della riga: icona sola, con il nome
                                               // per chi legge con uno schermo. Il pulsante a testo
                                               // in ogni riga pesava più dei movimenti stessi. ?>
-                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="confirm"
+                                        <button type="button" class="btn btn-sm btn-secondary tip" data-bs-toggle="confirm"
                                                 data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
                                                 data-confirm-body="<?= esc(trans('stock_delete_warning', '', 'Eliminare il movimento?'), 'attr') ?>"
                                                 data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"

@@ -47,7 +47,7 @@ $addOtherLabel = $isSupplier
     : trans('add_supplier', '', 'Nuovo fornitore');
 
 $actions = '<div class="btn-group btn-group-sm me-1">'
-    . '<a class="btn btn-sm btn-secondary" href="' . site_url($base . '/export') . '" title="' . esc($exportLabel, 'attr') . '">'
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url($base . '/export') . '" data-bs-toggle="tooltip" title="' . esc($exportLabel, 'attr') . '">'
     . '<i class="fa fa-solid fa-download" aria-hidden="true"></i> <span class="ip-phone-sr">' . esc(trans('export', '', 'Esporta')) . '</span></a>'
     . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">'
     . '<span class="visually-hidden">' . esc(trans('options', '', 'Opzioni')) . '</span></button>'

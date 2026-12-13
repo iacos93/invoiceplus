@@ -26,7 +26,7 @@ $actions = '<div class="ip-doc-actions">'
     . '<span class="headerbar-total__amount">' . format_currency($quote['quote_total'] ?? 0) . '</span>'
     . '</div>'
     // Azione primaria sempre visibile: l'anteprima del preventivo.
-    . '<a class="btn btn-sm btn-secondary" href="' . site_url('quotes/view/' . $quote['quote_id']) . '"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('view', '', 'Anteprima') . '</span></a>';
+    . '<a class="btn btn-sm btn-secondary" href="' . site_url('quotes/view/' . $quote['quote_id']) . '" title="' . esc(trans('view', '', 'Anteprima'), 'attr') . '" data-bs-toggle="tooltip"><i class="fa fa-solid fa-eye" aria-hidden="true"></i> <span class="ip-phone-sr">' . trans('view', '', 'Anteprima') . '</span></a>';
 
 // Azioni secondarie nel menu "Altro": converte/copia/elimina affollavano
 // l'headerbar di bottoni ridondanti con la fattura.
@@ -41,7 +41,7 @@ if ($is_draft):
 endif;
 
 $actions .= '<div class="dropdown">'
-    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . esc(trans('more_actions', '', 'Altre azioni')) . '">'
+    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle tip" data-bs-toggle="dropdown" aria-expanded="false" title="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '" aria-label="' . esc(trans('more_actions', '', 'Altre azioni')) . '">'
     . '<i class="fa fa-solid fa-ellipsis-h d-md-none" aria-hidden="true"></i><span class="d-none d-md-inline">' . esc(trans('more_actions', '', 'Altro')) . '</span>'
     . '</button>'
     . '<ul class="dropdown-menu dropdown-menu-end">' . $more . '</ul>'

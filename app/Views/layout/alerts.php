@@ -22,7 +22,7 @@ $toasts = array_filter($toasts, static fn($t) => !empty($t['msg']));
             <div class="toast-body">
                 <i class="fa <?= esc($t['icon']) ?> ip-toast-icon" aria-hidden="true"></i>
                 <div class="ip-toast-message"><?= flash_html($t['msg']) ?></div>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="<?= esc(trans('close', '', 'Chiudi')) ?>"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" data-bs-toggle="tooltip" title="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>" aria-label="<?= esc(trans('close', '', 'Chiudi')) ?>"></button>
             </div>
         </div>
     <?php endforeach; ?>

@@ -134,7 +134,7 @@
                 <h5 class="modal-title" id="importSuppliersModalLabel">
                     <i class="fa fa-solid fa-upload me-2" aria-hidden="true"></i><?= trans('import_suppliers', '', 'Importa fornitori da CSV') ?>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" data-bs-toggle="tooltip" title="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
             </div>
             <form action="<?= site_url('suppliers/import') ?>" method="POST" enctype="multipart/form-data" id="importSuppliersForm">
                 <?= csrf_field() ?>

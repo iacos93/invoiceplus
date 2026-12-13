@@ -424,7 +424,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                                      sola form per riga invece di tre. */ ?>
                             <button type="submit" form="ip-row-form-<?= (int) $invoice['invoice_id'] ?>"
                                     class="ip-fav-toggle <?= $isFavourite ? 'is-on' : '' ?>"
-                                    title="<?= esc($favAction, 'attr') ?>"
+                                    data-bs-toggle="tooltip" title="<?= esc($favAction, 'attr') ?>"
                                     aria-label="<?= esc($favAction, 'attr') ?>"
                                     aria-pressed="<?= $isFavourite ? 'true' : 'false' ?>">
                                 <i class="fa <?= $isFavourite ? 'fa-solid fa-star' : 'fa-regular fa-star' ?>" aria-hidden="true"></i>

@@ -197,18 +197,18 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
     <tr class="ip-item-row" data-item-id="">
         <td class="ip-items-table__handle">
             <span class="ip-item-row__grip">
-                <button type="button" class="ip-item-row__handle" aria-label="<?= esc(trans('drag_to_reorder', '', 'Trascina per riordinare'), 'attr') ?>">
+                <button type="button" class="ip-item-row__handle" data-bs-toggle="tooltip" title="<?= esc(trans('drag_to_reorder', '', 'Trascina per riordinare'), 'attr') ?>" aria-label="<?= esc(trans('drag_to_reorder', '', 'Trascina per riordinare'), 'attr') ?>">
                     <i class="fa fa-solid fa-grip-vertical" aria-hidden="true"></i>
                 </button>
             </span>
             <span class="ip-item-row__reorder">
                 <button type="button" class="ip-item-row__move" data-dir="up"
-                        title="<?= esc(trans('move_up', '', 'Sposta su'), 'attr') ?>"
+                        data-bs-toggle="tooltip" title="<?= esc(trans('move_up', '', 'Sposta su'), 'attr') ?>"
                         aria-label="<?= esc(trans('move_up', '', 'Sposta su'), 'attr') ?>">
                     <i class="fa fa-solid fa-chevron-up" aria-hidden="true"></i>
                 </button>
                 <button type="button" class="ip-item-row__move" data-dir="down"
-                        title="<?= esc(trans('move_down', '', 'Sposta giù'), 'attr') ?>"
+                        data-bs-toggle="tooltip" title="<?= esc(trans('move_down', '', 'Sposta giù'), 'attr') ?>"
                         aria-label="<?= esc(trans('move_down', '', 'Sposta giù'), 'attr') ?>">
                     <i class="fa fa-solid fa-chevron-down" aria-hidden="true"></i>
                 </button>
@@ -329,7 +329,7 @@ $defaultItemTaxRateId = (int) get_setting('default_item_tax_rate', 0);
         </td>
         <td class="ip-items-table__actions">
             <button type="button" class="ip-item-row__remove" data-action="remove-row"
-                    title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>"
+                    data-bs-toggle="tooltip" title="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>"
                     aria-label="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>">
                 <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i>
             </button>

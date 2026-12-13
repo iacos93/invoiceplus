@@ -44,10 +44,14 @@ $actions = $view_switch . '<button type="button" class="btn btn-secondary btn-sm
 // Le frecce dei mesi hanno senso solo sulla griglia: l'elenco mostra tutte le
 // scadenze aperte, senza un mese.
 if ($view_mode === 'mese') {
+    // Il tooltip dice quale mese la freccia apre: la sola freccia, senza
+    // nome, si capiva solo dopo averla premuta.
+    $prevMonthLabel = (\App\Services\FinanceService::monthNames()[$prev_month] ?? $prev_month) . ' ' . $prev_year;
+    $nextMonthLabel = (\App\Services\FinanceService::monthNames()[$next_month] ?? $next_month) . ' ' . $next_year;
     $actions .= '<div class="btn-group btn-group-sm ip-calendar-nav">'
-    . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $prev_year . '/' . $prev_month . $keep_view) . '" aria-label="' . esc(trans('previous', '', 'Precedente'), 'attr') . '"><i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i></a>'
+    . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $prev_year . '/' . $prev_month . $keep_view) . '" data-bs-toggle="tooltip" title="' . esc($prevMonthLabel, 'attr') . '" aria-label="' . esc(trans('previous', '', 'Precedente') . ': ' . $prevMonthLabel, 'attr') . '"><i class="fa fa-solid fa-chevron-left" aria-hidden="true"></i></a>'
     . '<a class="btn btn-secondary" href="' . site_url('calendar/' . (int) $today->format('Y') . '/' . (int) $today->format('n') . $keep_view) . '">' . trans('today', '', 'Oggi') . '</a>'
-    . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $next_year . '/' . $next_month . $keep_view) . '" aria-label="' . esc(trans('next', '', 'Successivo'), 'attr') . '"><i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i></a>'
+    . '<a class="btn btn-secondary" href="' . site_url('calendar/' . $next_year . '/' . $next_month . $keep_view) . '" data-bs-toggle="tooltip" title="' . esc($nextMonthLabel, 'attr') . '" aria-label="' . esc(trans('next', '', 'Successivo') . ': ' . $nextMonthLabel, 'attr') . '"><i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i></a>'
     . '</div>';
 }
 
@@ -256,18 +260,18 @@ foreach ($upcoming as $event) {
                                         <div class="ip-schedule-actions">
                                             <?php if ($event['type'] === 'invoice'): ?>
                                                 <?php $payLabel = trans('enter_payment', '', 'Incassa'); ?>
-                                                <a class="btn btn-sm btn-secondary" href="<?= site_url('payments/form?invoice_id=' . (int) $event['invoice_id']) ?>" title="<?= esc($payLabel, 'attr') ?>">
+                                                <a class="btn btn-sm btn-secondary" href="<?= site_url('payments/form?invoice_id=' . (int) $event['invoice_id']) ?>" data-bs-toggle="tooltip" title="<?= esc($payLabel, 'attr') ?>">
                                                     <i class="fa fa-solid fa-money-bill-1" aria-hidden="true"></i><span class="visually-hidden"><?= esc($payLabel) ?>: <?= $rowName ?></span>
                                                 </a>
                                                 <?php if (!empty($event['can_remind'])): ?>
                                                     <?php $remindLabel = trans('send_email', '', 'Sollecita'); ?>
-                                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('mailer/invoice/' . (int) $event['invoice_id']) ?>" title="<?= esc($remindLabel, 'attr') ?>">
+                                                    <a class="btn btn-sm btn-secondary" href="<?= site_url('mailer/invoice/' . (int) $event['invoice_id']) ?>" data-bs-toggle="tooltip" title="<?= esc($remindLabel, 'attr') ?>">
                                                         <i class="fa fa-solid fa-envelope" aria-hidden="true"></i><span class="visually-hidden"><?= esc($remindLabel) ?>: <?= $rowName ?></span>
                                                     </a>
                                                 <?php endif; ?>
                                             <?php else: ?>
                                                 <?php $openLabel = trans('open_deadline', '', 'Apri'); ?>
-                                                <a class="btn btn-sm btn-secondary" href="<?= esc($event['url'], 'attr') ?>" title="<?= esc($openLabel, 'attr') ?>">
+                                                <a class="btn btn-sm btn-secondary" href="<?= esc($event['url'], 'attr') ?>" data-bs-toggle="tooltip" title="<?= esc($openLabel, 'attr') ?>">
                                                     <i class="fa fa-solid fa-chevron-right" aria-hidden="true"></i><span class="visually-hidden"><?= esc($openLabel) ?>: <?= $rowName ?></span>
                                                 </a>
                                             <?php endif; ?>

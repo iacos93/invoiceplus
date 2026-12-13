@@ -191,7 +191,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             <form method="POST" action="<?= site_url('reconciliation/unmatch/' . (int) $t['transaction_id']) ?>">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-sm btn-link ip-recon-undo"
-                                        title="<?= esc(trans('unmatch', '', 'Annulla abbinamento'), 'attr') ?>">
+                                        data-bs-toggle="tooltip" title="<?= esc(trans('unmatch', '', 'Annulla abbinamento'), 'attr') ?>">
                                     <i class="fa fa-solid fa-rotate-left" aria-hidden="true"></i> <?= trans('unmatch', '', 'Annulla abbinamento') ?>
                                 </button>
                             </form>
@@ -264,12 +264,12 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     data-direction="<?= $isIn ? 'in' : 'out' ?>"
                                     data-date="<?= esc(date_from_mysql($t['transaction_date']), 'attr') ?>"
                                     data-description="<?= esc((string) $t['transaction_description'], 'attr') ?>"
-                                    title="<?= esc(trans('pick_document_hint', '', 'Abbina a una fattura o a una spesa esistente'), 'attr') ?>">
+                                    data-bs-toggle="tooltip" title="<?= esc(trans('pick_document_hint', '', 'Abbina a una fattura o a una spesa esistente'), 'attr') ?>">
                                 <i class="fa fa-solid fa-magnifying-glass" aria-hidden="true"></i><?= trans('pick_document', '', 'Scegli documento') ?>
                             </button>
                             <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn"
                                     aria-expanded="false" aria-controls="<?= $panel ?>"
-                                    title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
+                                    data-bs-toggle="tooltip" title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
                                 <i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?>
                             </button>
                             <?php /* La spesa stava in fondo al pannello di
@@ -282,14 +282,14 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                             <?php if (!$isIn): ?>
                                 <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn ip-recon-expense-btn"
                                         aria-expanded="false" aria-controls="<?= $expensePanel ?>"
-                                        title="<?= esc(trans('record_expense_hint', '', 'Senza fattura: registra la spesa in prima nota'), 'attr') ?>">
+                                        data-bs-toggle="tooltip" title="<?= esc(trans('record_expense_hint', '', 'Senza fattura: registra la spesa in prima nota'), 'attr') ?>">
                                     <i class="fa fa-solid fa-receipt" aria-hidden="true"></i><?= trans('record_in_prima_nota', '', 'Prima nota') ?>
                                 </button>
                             <?php endif; ?>
                             <form method="POST" action="<?= site_url('reconciliation/delete') ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="transaction_ids[]" value="<?= (int) $t['transaction_id'] ?>">
-                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete" data-bs-toggle="confirm"
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete tip" data-bs-toggle="confirm"
                                         data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
                                         data-confirm-body="Eliminare questo movimento dalla lista?"
                                         data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
@@ -393,7 +393,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                      testo cancellava al primo clic. */ ?>
                             <form method="POST" action="<?= site_url('reconciliation/rules/delete/' . (int) $rule['rule_id']) ?>">
                                 <?= csrf_field() ?>
-                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete" data-bs-toggle="confirm"
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-delete tip" data-bs-toggle="confirm"
                                         data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
                                         data-confirm-body="<?= esc(trans('bank_rule_delete_confirm', '', 'Eliminare la regola? I movimenti già classificati restano come sono.'), 'attr') ?>"
                                         data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"
@@ -455,7 +455,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="ip-pick-title"><?= trans('pick_document', '', 'Scegli documento') ?></h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" data-bs-toggle="tooltip" title="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>" aria-label="<?= esc(trans('close', '', 'Chiudi'), 'attr') ?>"></button>
             </div>
             <div class="modal-body">
                 <?php /* La finestra copre la lista: senza il movimento qui

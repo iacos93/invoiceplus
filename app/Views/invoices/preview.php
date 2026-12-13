@@ -73,7 +73,7 @@ if ($locked) {
     if ($invoiceModelLock->canUnlock((int) $invoice_id)) {
         $editAction .= '<form method="post" action="' . site_url('invoices/unlock/' . $invoice_id) . '" class="d-inline">'
             . csrf_field()
-            . '<button type="submit" class="btn btn-sm btn-secondary" data-bs-toggle="confirm"'
+            . '<button type="submit" class="btn btn-sm btn-secondary tip" data-bs-toggle="confirm"'
             . ' title="' . esc(trans('invoice_unlock', '', 'Sblocca'), 'attr') . '"'
             . ' aria-label="' . esc(trans('invoice_unlock', '', 'Sblocca'), 'attr') . '"'
             . ' data-confirm-title="' . esc(trans('confirm', '', 'Conferma'), 'attr') . '"'
@@ -83,7 +83,7 @@ if ($locked) {
     }
 } else {
     $editAction = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/edit/' . $invoice_id) . '"'
-        . ' title="' . esc(trans('edit', '', 'Modifica'), 'attr') . '"'
+        . ' data-bs-toggle="tooltip" title="' . esc(trans('edit', '', 'Modifica'), 'attr') . '"'
         . ' aria-label="' . esc(trans('edit', '', 'Modifica'), 'attr') . '">'
         . '<i class="fa fa-solid fa-pencil" aria-hidden="true"></i> <span class="ip-doc-actions__label">' . trans('edit', '', 'Modifica') . '</span></a>';
 }
@@ -104,7 +104,7 @@ $actions = '<div class="ip-doc-actions">'
 // Con la fattura bloccata «Modifica» sparisce: l'azione principale diventa
 // scaricare il documento, quindi è quella a portare il colore pieno.
 $actions .= '<a class="btn btn-sm ' . ($locked ? 'btn-primary' : 'btn-secondary') . '" href="' . site_url('invoices/generate_pdf/' . $invoice_id) . '"'
-    . ' title="' . esc(trans('download_pdf', '', 'Scarica PDF'), 'attr') . '"'
+    . ' data-bs-toggle="tooltip" title="' . esc(trans('download_pdf', '', 'Scarica PDF'), 'attr') . '"'
     . ' aria-label="' . esc(trans('download_pdf', '', 'Scarica PDF'), 'attr') . '">'
     . '<i class="fa fa-regular fa-file-pdf" aria-hidden="true"></i> <span class="ip-doc-actions__label">' . trans('download_pdf', '', 'Scarica PDF') . '</span></a>';
 
@@ -112,7 +112,7 @@ $actions .= '<a class="btn btn-sm ' . ($locked ? 'btn-primary' : 'btn-secondary'
 // il template e il PDF allegabile. La stessa pagina mostra come configurare
 // un mittente se non ce n'e' ancora uno.
 $actions .= '<a class="btn btn-sm btn-secondary" href="' . site_url('mailer/invoice/' . $invoice_id) . '"'
-    . ' title="' . esc(trans('email_invoice', '', 'Invia fattura'), 'attr') . '"'
+    . ' data-bs-toggle="tooltip" title="' . esc(trans('email_invoice', '', 'Invia fattura'), 'attr') . '"'
     . ' aria-label="' . esc(trans('email_invoice', '', 'Invia fattura'), 'attr') . '">'
     . '<i class="fa fa-solid fa-envelope" aria-hidden="true"></i> <span class="ip-doc-actions__label">' . trans('email_invoice', '', 'Invia fattura') . '</span></a>';
 
@@ -182,7 +182,7 @@ if ($is_draft) {
 }
 
 $actions .= '<div class="dropdown">'
-    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle" data-bs-toggle="dropdown" aria-expanded="false"'
+    . '<button type="button" class="btn btn-sm btn-secondary dropdown-toggle ip-more-toggle tip" data-bs-toggle="dropdown" aria-expanded="false"'
     . ' title="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '"'
     . ' aria-label="' . esc(trans('more_actions', '', 'Altre azioni'), 'attr') . '">'
     . '<i class="fa fa-solid fa-ellipsis-h d-md-none" aria-hidden="true"></i><span class="d-none d-md-inline">' . esc(trans('more_actions', '', 'Altre azioni')) . '</span>'
@@ -301,7 +301,7 @@ $actions .= '</div>';
                                     <form action="<?= site_url('payments/delete/' . (int) $payment['payment_id']) ?>" method="POST" class="ip-preview__payment-remove">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="back_invoice" value="<?= (int) $invoice_id ?>">
-                                        <button type="button" class="btn btn-sm btn-link ip-recon-undo" data-bs-toggle="confirm"
+                                        <button type="button" class="btn btn-sm btn-link ip-recon-undo tip" data-bs-toggle="confirm"
                                                 data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
                                                 data-confirm-body="<?= esc('Eliminare questo pagamento? Il saldo della fattura si ricalcola e un eventuale movimento bancario abbinato torna da abbinare.', 'attr') ?>"
                                                 data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1"

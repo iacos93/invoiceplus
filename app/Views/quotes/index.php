@@ -236,7 +236,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                                  porta già il token e l'indirizzo di ritorno. */ ?>
                         <button type="submit" form="ip-row-form-<?= (int) $quote['quote_id'] ?>"
                                 class="ip-fav-toggle <?= $isFavourite ? 'is-on' : '' ?>"
-                                title="<?= esc($favAction, 'attr') ?>"
+                                data-bs-toggle="tooltip" title="<?= esc($favAction, 'attr') ?>"
                                 aria-label="<?= esc($favAction, 'attr') ?>"
                                 aria-pressed="<?= $isFavourite ? 'true' : 'false' ?>">
                             <i class="fa <?= $isFavourite ? 'fa-solid fa-star' : 'fa-regular fa-star' ?>" aria-hidden="true"></i>
@@ -267,7 +267,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('quotes/form_cr
                                     doverla cercare fra le fatture per sapere com'è finita. */ ?>
                             <a href="<?= site_url('invoices/view/' . (int) $quote['invoice_id']) ?>"
                                class="ip-quote-invoice-ref"
-                               title="<?= esc(trans('view_invoice', '', 'Vai alla fattura'), 'attr') ?>">
+                               data-bs-toggle="tooltip" title="<?= esc(trans('view_invoice', '', 'Vai alla fattura'), 'attr') ?>">
                                 <i class="fa fa-regular fa-file-text" aria-hidden="true"></i>
                                 <span class="ip-num"><?= esc($quote['invoice_number'] ?: ('#' . (int) $quote['invoice_id'])) ?></span>
                             </a>

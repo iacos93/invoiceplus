@@ -16,11 +16,20 @@
  */
 
 // Tooltip di Bootstrap 5: inizializza gli elementi .tip e quelli con
-// data-bs-toggle="tooltip". Gira a documento pronto: gli elementi del
+// data-bs-toggle="tooltip". Il testo viene dal title, che resta nel markup
+// come riserva senza JavaScript (Bootstrap lo sposta in data-bs-original-title
+// e toglie il title nativo, così non si vedono entrambi). La classe .tip serve
+// dove data-bs-toggle è già preso da un altro plugin (confirm, dropdown):
+// un elemento può averne uno solo. Gira a documento pronto: gli elementi del
 // contenuto esistono, compresi quelli arrivati con la navigazione parziale.
+// container 'body' perché dentro card, tabelle e modali un contenitore con
+// overflow taglierebbe il suggerimento; il ritardo breve evita il lampo a
+// ogni passaggio del mouse, che il title nativo non aveva.
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.tip, [data-bs-toggle="tooltip"]').forEach(function (el) {
-        if (window.bootstrap) { new bootstrap.Tooltip(el); }
+        if (window.bootstrap && window.bootstrap.Tooltip && !window.bootstrap.Tooltip.getInstance(el)) {
+            new window.bootstrap.Tooltip(el, { container: 'body', delay: { show: 300, hide: 0 } });
+        }
     });
 });
 

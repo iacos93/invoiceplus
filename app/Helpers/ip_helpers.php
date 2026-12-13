@@ -2692,7 +2692,7 @@ if (!function_exists('fisc_code_block')) {
             . '<span class="ip-fisc-code__label">' . esc($label) . '</span>'
             . '<span class="ip-fisc-code__value">' . esc($value) . '</span>'
             . '<button type="button" class="ip-fisc-code__copy" data-copy-code="' . esc($value, 'attr')
-            . '" title="' . $copia . '" aria-label="' . $copia . '">'
+            . '" data-bs-toggle="tooltip" title="' . $copia . '" aria-label="' . $copia . '">'
             . '<i class="fa fa-solid fa-copy" aria-hidden="true"></i>'
             . '</button>'
             . '</div>';
