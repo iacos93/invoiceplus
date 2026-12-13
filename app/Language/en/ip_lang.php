@@ -2001,6 +2001,7 @@ return array (
   'installments_generate' => 'Generate installments',
   'installments_remove' => 'Remove installments',
   'self_invoice' => 'Self-invoice',
+  'expense_self_invoice_title' => 'Linked reverse-charge self-invoice: the VAT sits as both debit and credit in the registers, it is not a cost of this expense',
   'self_invoice_sent_locked' => 'The self-invoice is marked as sent: it cannot be changed.',
   'self_invoice_needs_natura' => 'With a zero rate, enter the Natura code.',
   'self_invoice_saved' => 'Self-invoice saved.',

@@ -908,7 +908,8 @@ class FatturaXml
      *     document_type: string,
      *     supplier_name: string, supplier_vat: string, supplier_tax_code: string,
      *     customer_vat: string, customer_tax_code: string,
-     *     number: string, date: string, amount: float, tax: float, total: float
+     *     number: string, date: string, amount: float, tax: float, total: float,
+     *     vat_taxable: float, vat_tax: float, vat_rate: float|null, nature: list<string>
      * }|null
      */
     /**
@@ -1031,14 +1032,32 @@ class FatturaXml
             (string) ($customerIds->IdFiscaleIVA->IdCodice ?? '')
         );
 
-        $type   = strtoupper(trim((string) ($general->TipoDocumento ?? '')));
-        $amount = 0.0;
-        $tax    = 0.0;
+        $type    = strtoupper(trim((string) ($general->TipoDocumento ?? '')));
+        $amount  = 0.0;
+        $tax     = 0.0;
+        $rates   = [];
+        $natures = [];
 
         if (isset($body->DatiBeniServizi->DatiRiepilogo)) {
             foreach ($body->DatiBeniServizi->DatiRiepilogo as $riepilogo) {
-                $amount += (float) ($riepilogo->ImponibileImporto ?? 0);
+                $taxable = (float) ($riepilogo->ImponibileImporto ?? 0);
+                $amount += $taxable;
                 $tax    += (float) ($riepilogo->Imposta ?? 0);
+
+                // Aliquota e Natura servono a chi deve segnare l'IVA in
+                // inversione (vedi vat_taxable qui sotto): contano solo i
+                // riepiloghi che portano imponibile, uno a zero importo con
+                // aliquota 22% accanto a un N6.x non deve far credere che
+                // l'aliquota del documento sia quella.
+                if ($taxable != 0.0 && isset($riepilogo->AliquotaIVA)) {
+                    $rates[] = (float) $riepilogo->AliquotaIVA;
+                }
+
+                $natura = strtoupper(trim((string) ($riepilogo->Natura ?? '')));
+
+                if ($natura !== '') {
+                    $natures[] = $natura;
+                }
             }
         } else {
             // Semplificata: Importo è IVA inclusa, DatiIVA/Imposta la quota d'imposta.
@@ -1046,6 +1065,18 @@ class FatturaXml
                 $lineTax  = (float) ($line->DatiIVA->Imposta ?? 0);
                 $amount  += (float) ($line->Importo ?? 0) - $lineTax;
                 $tax     += $lineTax;
+
+                $rate = $line->DatiIVA->AliquotaIVA ?? $line->DatiIVA->Aliquota ?? null;
+
+                if ($rate !== null) {
+                    $rates[] = (float) $rate;
+                }
+
+                $natura = strtoupper(trim((string) ($line->DatiIVA->Natura ?? '')));
+
+                if ($natura !== '') {
+                    $natures[] = $natura;
+                }
             }
         }
 
@@ -1053,6 +1084,12 @@ class FatturaXml
             $amount = -abs($amount);
             $tax    = -abs($tax);
         }
+
+        // L'imposta dichiarata prima dell'azzeramento delle autofatture in
+        // inversione: sulla spesa resta zero perché non è un costo, ma è
+        // quella che l'autofattura collegata deve portare nei registri.
+        $declaredTaxable = $amount;
+        $declaredTax     = $tax;
 
         if (in_array($type, self::REVERSE_CHARGE_TYPES, true)) {
             $tax = 0.0;
@@ -1084,6 +1121,12 @@ class FatturaXml
             'amount'            => round($amount, 2),
             'tax'               => round($tax, 2),
             'total'             => round($amount + $tax, 2),
+            'vat_taxable'       => round($declaredTaxable, 2),
+            'vat_tax'           => round($declaredTax, 2),
+            // Un'aliquota sola vale per tutto il documento; con più aliquote
+            // non c'è un valore da proporre e l'autofattura si compila a mano.
+            'vat_rate'          => $rates !== [] && count(array_unique($rates)) === 1 ? round($rates[0], 2) : null,
+            'nature'            => array_values(array_unique($natures)),
         ];
     }
 }

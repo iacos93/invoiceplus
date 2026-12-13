@@ -142,7 +142,7 @@ class PurchaseInvoiceImporter
      * sempre) da quella predefinita del canale SdI, che vale solo se il
      * fornitore non ne ha una sua (SupplierExpenseCategory).
      *
-     * @return array{skipped: bool, created_supplier: bool, expense_id: int, stock_loaded?: int, rejected?: string, error?: string}|null null se l'XML non è una fattura leggibile
+     * @return array{skipped: bool, created_supplier: bool, expense_id: int, stock_loaded?: int, self_invoice_created?: bool, rejected?: string, error?: string}|null null se l'XML non è una fattura leggibile
      */
     public function importDocument(string $xml, ?int $categoryId, string $fileName = '', bool $categoryIsDefault = false): ?array
     {
@@ -279,7 +279,33 @@ class PurchaseInvoiceImporter
         (new FatturaXmlStore())->save((int) $expenseId, $xml);
 
         return ['skipped' => false, 'created_supplier' => $createdSupplier, 'expense_id' => (int) $expenseId,
-            'stock_loaded' => $this->loadStock((int) $expenseId, $xml, $fileName)];
+            'self_invoice_created' => $this->createSelfInvoice((int) $expenseId, $parsed, $fileName),
+            'stock_loaded'         => $this->loadStock((int) $expenseId, $xml, $fileName)];
+    }
+
+    /**
+     * Autofattura collegata per gli acquisti in inversione contabile.
+     *
+     * Fuori dalla transazione della spesa, come il carico a magazzino: la
+     * spesa è il documento e resta registrata anche se l'autofattura non si
+     * riesce a comporre (per esempio senza indirizzo del fornitore); l'errore
+     * resta nel log e dal modulo della spesa si crea a mano, come prima.
+     *
+     * @param array<string, mixed> $parsed
+     */
+    private function createSelfInvoice(int $expenseId, array $parsed, string $fileName): bool
+    {
+        try {
+            $expense = $this->expenseModel->find($expenseId);
+
+            return $expense !== null
+                && (new \App\Services\SelfInvoiceFromExpense())->createForExpense($expense, $parsed) !== null;
+        } catch (\Throwable $e) {
+            log_message('error', 'Import fattura passiva ' . $fileName . ': autofattura non creata per la spesa #'
+                . $expenseId . ' (' . $e->getMessage() . ')');
+
+            return false;
+        }
     }
 
     /**

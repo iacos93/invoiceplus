@@ -2019,6 +2019,7 @@ return array (
   'installments_generate' => 'Genera le rate',
   'installments_remove' => 'Elimina le rate',
   'self_invoice' => 'Autofattura',
+  'expense_self_invoice_title' => 'Autofattura in inversione contabile collegata: l\'IVA è a debito e a credito nei registri, non è un costo della spesa',
   'self_invoice_sent_locked' => 'L\'autofattura risulta inviata: non si modifica.',
   'self_invoice_needs_natura' => 'Con aliquota zero indica la Natura.',
   'self_invoice_saved' => 'Autofattura salvata.',

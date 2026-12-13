@@ -203,6 +203,9 @@ final class InvoiceArchiveImportTest extends CIUnitTestCase
         }
 
         $db->table('ip_expense_payments')->where('expense_id >', $this->ultimi['ip_expenses'])->delete();
+        // L'autofattura collegata all'acquisto TD17 importato: senza, la riga
+        // resterebbe orfana a puntare a spese cancellate.
+        $db->table('ip_self_invoices')->where('expense_id >', $this->ultimi['ip_expenses'])->delete();
         $db->table('ip_expenses')->where('expense_id >', $this->ultimi['ip_expenses'])->delete();
         $db->table('ip_suppliers')->where('supplier_id >', $this->ultimi['ip_suppliers'])->delete();
         $db->table('ip_user_clients')->where('client_id >', $this->ultimi['ip_clients'])->delete();

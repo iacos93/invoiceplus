@@ -56,6 +56,23 @@ class Expenses extends BaseController
 
         $expenses = $this->expenseModel->getPage($year, $months, $paid, $sign, $perPage, $page, $ordine['sort'], $ordine['dir'], $stock);
 
+        // Spese in pagina con autofattura in inversione collegata: un solo
+        // elenco, come le righe da caricare a magazzino, invece di una query
+        // per riga. Senza, l'IVA a zero della spesa farebbe credere che
+        // l'imposta non sia mai stata segnata da nessuna parte.
+        $selfInvoiceExpenseIds = [];
+
+        if ($expenses !== []) {
+            $paginaIds = array_map(static fn (array $spesa): int => (int) $spesa['expense_id'], $expenses);
+            $builder   = \Config\Database::connect()->table('ip_self_invoices')
+                ->select('expense_id')
+                ->whereIn('expense_id', $paginaIds);
+
+            foreach (scope_builder_to_company($builder, 'ip_self_invoices')->get()->getResultArray() as $riga) {
+                $selfInvoiceExpenseIds[] = (int) $riga['expense_id'];
+            }
+        }
+
         // Totali del periodo filtrato, non della pagina mostrata: con la
         // somma delle sole righe in pagina il piede sarebbe cambiato a ogni
         // cambio di pagina.
@@ -73,6 +90,7 @@ class Expenses extends BaseController
             'sort'          => $ordine['sort'],
             'dir'           => $ordine['dir'],
             'period_totals' => $periodTotals,
+            'self_invoice_expense_ids' => $selfInvoiceExpenseIds,
             'month_totals'  => $this->expenseModel->getMonthlyTotals($monthYear, $paid, $sign, $stock),
             'month_year'    => $monthYear,
         ]);

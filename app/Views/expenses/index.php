@@ -288,6 +288,11 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                                     <i class="fa fa-solid fa-cubes" aria-hidden="true"></i><?= esc(trans('stock_pending_filter', '', 'Da caricare')) ?>
                                 </a>
                             <?php endif; ?>
+                            <?php if (in_array((int) $expense['expense_id'], $self_invoice_expense_ids ?? [], true)): ?>
+                                <?php /* L'IVA della spesa resta a zero perché è autoliquidata: il segno dice che sta nell'autofattura collegata, così non sembra mancante. */ ?>
+                                <a class="badge text-bg-secondary" href="<?= site_url('self_invoices/form/' . (int) $expense['expense_id']) ?>"
+                                   title="<?= esc(trans('expense_self_invoice_title', '', 'Autofattura in inversione contabile collegata: l\'IVA è a debito e a credito nei registri, non è un costo della spesa'), 'attr') ?>"><?= esc(trans('self_invoice', '', 'Autofattura')) ?></a>
+                            <?php endif; ?>
                         </td>
                         <?php
                         // Categoria prima del fornitore: il fornitore prende lo

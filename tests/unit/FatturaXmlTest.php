@@ -16,8 +16,9 @@ use App\Libraries\PurchaseInvoiceImporter;
  */
 final class FatturaXmlTest extends CodeIgniter\Test\CIUnitTestCase
 {
-    private function xml(string $type, string $imponibile = '263.08', string $imposta = '57.88'): string
+    private function xml(string $type, string $imponibile = '263.08', string $imposta = '57.88', ?string $natura = null, string $aliquota = '22.00'): string
     {
+        $naturaRiga = $natura === null ? '' : '<Natura>' . $natura . '</Natura>';
         return <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12">
@@ -46,7 +47,8 @@ final class FatturaXmlTest extends CodeIgniter\Test\CIUnitTestCase
     </DatiGenerali>
     <DatiBeniServizi>
       <DatiRiepilogo>
-        <AliquotaIVA>22.00</AliquotaIVA>
+        <AliquotaIVA>{$aliquota}</AliquotaIVA>
+        {$naturaRiga}
         <ImponibileImporto>{$imponibile}</ImponibileImporto>
         <Imposta>{$imposta}</Imposta>
       </DatiRiepilogo>
@@ -176,6 +178,39 @@ XML;
         $this->assertSame(180.0, $parsed['amount']);
         $this->assertSame(0.0, $parsed['tax']);
         $this->assertSame(180.0, $parsed['total']);
+
+        // L'imposta resta fuori dalla spesa, ma il parser la espone: è quella
+        // che l'autofattura collegata deve portare nei registri, invece di
+        // ricalcolarla da un'aliquota presunta.
+        $this->assertSame(180.0, $parsed['vat_taxable']);
+        $this->assertSame(39.6, $parsed['vat_tax']);
+        $this->assertSame(22.0, $parsed['vat_rate']);
+        $this->assertSame([], $parsed['nature']);
+    }
+
+    public function testAcquistoInInversioneEsponeNaturaSenzaImposta(): void
+    {
+        // Fattura del fornitore in inversione contabile: imposta zero nel
+        // documento, Natura N6.x fra i riepiloghi. È il segno da cui parte
+        // l'integrazione TD16 collegata alla spesa.
+        $parsed = (new FatturaXml())->parse($this->xml('TD01', '263.08', '0.00', 'N6.6', '0.00'));
+
+        $this->assertSame(263.08, $parsed['amount']);
+        $this->assertSame(0.0, $parsed['tax']);
+        $this->assertSame(263.08, $parsed['vat_taxable']);
+        $this->assertSame(0.0, $parsed['vat_tax']);
+        $this->assertSame(0.0, $parsed['vat_rate']);
+        $this->assertSame(['N6.6'], $parsed['nature']);
+    }
+
+    public function testFatturaOrdinariaEsponeAliquotaESenzaNatura(): void
+    {
+        $parsed = (new FatturaXml())->parse($this->xml('TD01'));
+
+        $this->assertSame(263.08, $parsed['vat_taxable']);
+        $this->assertSame(57.88, $parsed['vat_tax']);
+        $this->assertSame(22.0, $parsed['vat_rate']);
+        $this->assertSame([], $parsed['nature']);
     }
 
     public function testBustaBerIndefinitaABlocchi(): void
