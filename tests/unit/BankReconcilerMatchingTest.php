@@ -241,6 +241,58 @@ final class BankReconcilerMatchingTest extends CIUnitTestCase
         $this->assertSame([1, 2], array_column($c, 'id'), 'Il nome vince anche sull’importo esatto');
     }
 
+    /**
+     * «Fatt. n. 109 del 11-12-2025»: numero e data identificano un documento
+     * preciso. L'omonimo del 2026, anche se più vicino al movimento e quindi
+     * con più punti di data, non è quel documento e non deve comparire.
+     */
+    public function testLaDataNellaCausaleDistingueGliOmonimi(): void
+    {
+        foreach (['11-12-2025', '11/12/2025', '2025-12-11'] as $data) {
+            $r = $this->riconciliatore([
+                $this->fattura(1, '109', 1000.00, 1000.00, '2025-12-11'),
+                $this->fattura(2, '109', 500.00, 500.00, '2026-02-11'),
+            ]);
+
+            $candidati = $r->candidatesFor($this->movimento(300.00, '2026-02-25', 'PAGAMENTO FATT. N. 109 DEL ' . $data . ' SERVIZIO ESEMPIO'));
+
+            $this->assertSame([1], array_column($candidati, 'id'), $data);
+            $this->assertContains('data del documento nella causale', $candidati[0]['reasons'], $data);
+        }
+    }
+
+    /** Stesso controllo dal lato delle spese: la data citata vale per entrambi i lati. */
+    public function testLaDataNellaCausaleDistingueAncheLeSpeseOmonime(): void
+    {
+        $r = $this->riconciliatore([], [
+            $this->spesa(7, '88', 200.00, 0.0, '2025-12-11'),
+            $this->spesa(8, '88', 200.00, 0.0, '2026-02-11'),
+        ]);
+
+        $candidati = $r->candidatesFor($this->movimento(-150.00, '2026-02-25', 'PAGAMENTO FATT. N. 88 DEL 11-12-2025 FORNITURA ESEMPIO'));
+
+        $this->assertSame([7], array_column($candidati, 'id'));
+    }
+
+    /**
+     * Un pagamento di febbraio non può citare il numero di un documento che
+     * sarà emesso a novembre: quel numero allora non esisteva. Resta il
+     * segnale di importo, che da solo è debole e tale si presenta.
+     */
+    public function testIlNumeroDiUnDocumentoFuturoNonValeComeCitazione(): void
+    {
+        $fatture = [$this->fattura(2, '109', 500.00, 500.00, '2026-11-30')];
+        $causale = 'PAGAMENTO FATT. N. 109 SERVIZIO ESEMPIO';
+
+        $this->assertSame([], $this->riconciliatore($fatture)->candidatesFor($this->movimento(300.00, '2026-02-25', $causale)));
+
+        $perImporto = $this->riconciliatore($fatture)->candidatesFor($this->movimento(500.00, '2026-02-25', $causale));
+
+        $this->assertCount(1, $perImporto);
+        $this->assertFalse($perImporto[0]['mentioned']);
+        $this->assertNotContains('numero documento nella causale', $perImporto[0]['reasons']);
+    }
+
     public function testUnaDataIllegibileEscludeIlCandidato(): void
     {
         $r = $this->riconciliatore([$this->fattura(1, '2026/10', 100.00, 100.00, '')]);

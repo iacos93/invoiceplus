@@ -409,9 +409,33 @@ class BankReconciler
 
         $description = (string) ($transaction['transaction_description'] ?? '');
 
-        if ($number !== '' && $this->mentions($description, $number)) {
+        $mentioned    = $number !== '' && $this->mentions($description, $number);
+        $documentDate = substr($date, 0, 10);
+        $citedDate    = $mentioned ? $this->citedDate($description, $number) : null;
+
+        // La causale che cita numero e data («Fatt. n. 109 del 11-12-2025»)
+        // identifica un documento preciso: un omonimo di un altro anno non è
+        // quel documento, nemmeno se è più vicino al movimento o ha lo stesso
+        // importo (i servizi ricorrenti ripetono cifra e cliente ogni anno),
+        // perciò non si propone affatto. Chiude invece il segnale del numero
+        // anche un documento datato dopo il movimento: quel numero, alla data
+        // del pagamento, non esisteva ancora. Restano nome e importo, che
+        // possono valere per un acconto ricevuto prima dell'emissione.
+        if ($citedDate !== null && $citedDate !== $documentDate) {
+            return 0;
+        }
+
+        if ($mentioned && $documentDate > substr((string) $transaction['transaction_date'], 0, 10)) {
+            $mentioned = false;
+        }
+
+        if ($mentioned) {
             $score   += 60;
             $reasons[] = 'numero documento nella causale';
+
+            if ($citedDate !== null) {
+                $reasons[] = 'data del documento nella causale';
+            }
         }
 
         if ($name !== '' && self::mentionsName($description, $name)) {
@@ -496,10 +520,165 @@ class BankReconciler
             static fn(string $p): bool => ctype_digit($p) && !preg_match('/^(19|20)\d{2}$/', $p)
         ));
 
-        return $count > 1
-            && count($progressives) === 1
-            && strlen($progressives[0]) >= 3
-            && in_array($progressives[0], $words, true);
+        if ($count <= 1 || count($progressives) !== 1 || strlen($progressives[0]) < 3) {
+            return false;
+        }
+
+        $progressive = $progressives[0];
+        $years       = array_values(array_filter(
+            $parts,
+            static fn(string $p): bool => preg_match('/^(19|20)\d{2}$/', $p) === 1
+        ));
+
+        foreach ($words as $i => $word) {
+            if ($word !== $progressive) {
+                continue;
+            }
+
+            // «2025/447» accanto a un documento «2026/447» è la citazione di
+            // un omonimo, non un'abbreviazione di questo: l'anno attaccato al
+            // progressivo fa parte del numero citato, e se è diverso il
+            // documento è un altro. Si guarda l'occasione successiva, perché
+            // la stessa causale può citare entrambi («447/2025 e 447/2026»).
+            $foreignYear = false;
+
+            foreach ([$i - 1, $i + 1] as $neighbor) {
+                if ($years !== []
+                    && isset($words[$neighbor])
+                    && preg_match('/^(19|20)\d{2}$/', $words[$neighbor]) === 1
+                    && ! in_array($words[$neighbor], $years, true)) {
+                    $foreignYear = true;
+                }
+            }
+
+            if (! $foreignYear) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Mesi come li scrivono le causali che citano la data per esteso. */
+    private const MONTH_WORDS = [
+        'GEN' => 1, 'GENNAIO' => 1, 'FEB' => 2, 'FEBBRAIO' => 2,
+        'MAR' => 3, 'MARZO' => 3, 'APR' => 4, 'APRILE' => 4,
+        'MAG' => 5, 'MAGGIO' => 5, 'GIU' => 6, 'GIUGNO' => 6,
+        'LUG' => 7, 'LUGLIO' => 7, 'AGO' => 8, 'AGOSTO' => 8,
+        'SET' => 9, 'SETTEMBRE' => 9, 'OTT' => 10, 'OTTOBRE' => 10,
+        'NOV' => 11, 'NOVEMBRE' => 11, 'DIC' => 12, 'DICEMBRE' => 12,
+    ];
+
+    /**
+     * La data con cui la causale identifica il documento, subito dopo il
+     * numero citato: «Fatt. n. 109 del 11-12-2025». Vale solo attaccata al
+     * numero (con l'eventuale «del» in mezzo): una data altrove nella
+     * causale è il mandato o il pagamento, non il documento, e usarla per
+     * escludere scarterebbe documenti giusti. Per la stessa ragione non si
+     * scorre oltre: se dopo il numero non c'è una data, non ce n'è una citata.
+     *
+     * @return string|null data «AAAA-MM-GG»
+     */
+    private function citedDate(string $description, string $number): ?string
+    {
+        $words = self::words($description);
+        $parts = self::words($number);
+
+        if ($words === [] || $parts === []) {
+            return null;
+        }
+
+        $count        = count($parts);
+        $joined       = implode('', $parts);
+        $progressives = array_values(array_filter(
+            $parts,
+            static fn(string $p): bool => ctype_digit($p) && !preg_match('/^(19|20)\d{2}$/', $p)
+        ));
+        $ends = [];
+
+        foreach ($words as $i => $word) {
+            if ($word === $joined) {
+                $ends[] = $i + 1;
+            }
+
+            if (array_slice($words, $i, $count) === $parts) {
+                $ends[] = $i + $count;
+            }
+
+            if ($count === 1 && $word === $parts[0]) {
+                $ends[] = $i + 1;
+            } elseif ($count > 1 && count($progressives) === 1 && $word === $progressives[0]) {
+                $ends[] = $i + 1;
+            }
+        }
+
+        foreach (array_unique($ends) as $end) {
+            $date = self::dateAfterNumber($words, $end);
+
+            if ($date !== null) {
+                return $date;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * La data che segue immediatamente una parola data, nelle forme in cui
+     * le causali la scrivono: 11-12-2025, 11/12/2025, 2025-12-11,
+     * «11 dicembre 2025». Tra numero e data si saltano solo «del» e la
+     * congiunzione con il numero successivo di una serie («80 e 81 del …»:
+     * la data segue l'ultimo numero ma identifica entrambi i documenti).
+     *
+     * @param list<string> $words
+     * @return string|null data «AAAA-MM-GG»
+     */
+    private static function dateAfterNumber(array $words, int $index): ?string
+    {
+        $skip = ['DEL', 'DELLA', 'DELLO', 'DELL', 'DEI', 'DEGLI', 'DI', 'IN', 'DATA'];
+
+        for ($guard = 0; $guard < 6 && isset($words[$index]); $guard++) {
+            if (in_array($words[$index], $skip, true)) {
+                $index++;
+                continue;
+            }
+
+            if (in_array($words[$index], self::CONJUNCTION_WORDS, true)
+                && isset($words[$index + 1]) && ctype_digit($words[$index + 1])) {
+                $index += 2;
+                continue;
+            }
+
+            break;
+        }
+
+        if (! isset($words[$index + 2])) {
+            return null;
+        }
+
+        [$a, $b, $c] = [$words[$index], $words[$index + 1], $words[$index + 2]];
+
+        if (ctype_digit($a) && ctype_digit($b) && ctype_digit($c)) {
+            if (strlen($a) <= 2 && strlen($b) <= 2 && strlen($c) === 4
+                && checkdate((int) $b, (int) $a, (int) $c)) {
+                return sprintf('%04d-%02d-%02d', (int) $c, (int) $b, (int) $a);
+            }
+
+            if (strlen($a) === 4 && strlen($b) <= 2 && strlen($c) <= 2
+                && checkdate((int) $b, (int) $c, (int) $a)) {
+                return sprintf('%04d-%02d-%02d', (int) $a, (int) $b, (int) $c);
+            }
+        }
+
+        $month = self::MONTH_WORDS[$b] ?? null;
+
+        if ($month !== null && ctype_digit($a) && strlen($a) <= 2
+            && ctype_digit($c) && strlen($c) === 4
+            && checkdate($month, (int) $a, (int) $c)) {
+            return sprintf('%04d-%02d-%02d', (int) $c, $month, (int) $a);
+        }
+
+        return null;
     }
 
     /**

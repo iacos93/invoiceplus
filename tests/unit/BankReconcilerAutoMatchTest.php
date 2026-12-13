@@ -78,6 +78,24 @@ final class BankReconcilerAutoMatchTest extends CIUnitTestCase
         $this->assertSame(['invoice:1'], $r->autoTargetsFor($this->movimento(122.0, 'BONIFICO SALDO FATT 2026/A/447')));
     }
 
+    /**
+     * Due documenti con lo stesso numero in anni diversi: la data citata in
+     * causale dice quale dei due è, e l'omonimo smette di bloccare
+     * l'abbinamento automatico del documento giusto.
+     */
+    public function testNumeroConDataEscludeLomonimoDiUnAltroAnno(): void
+    {
+        $r = $this->riconciliatore([
+            $this->fattura(1, '109', 400.00, 400.00, '2025-12-11'),
+            $this->fattura(2, '109', 400.00, 400.00, '2026-02-11'),
+        ]);
+
+        $this->assertSame(
+            ['invoice:1'],
+            $r->autoTargetsFor($this->movimento(400.00, 'PAGAMENTO FATT. N. 109 DEL 11-12-2025', '2026-02-25'))
+        );
+    }
+
     public function testSoloImportoNonBasta(): void
     {
         $r = $this->riconciliatore([$this->fattura(1, '2026/A/447', 122.0, 122.0)]);

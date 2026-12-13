@@ -46,6 +46,19 @@ final class BankReconcilerMentionsTest extends CIUnitTestCase
         $this->assertFalse($this->mentions('BONIFICO DEL 12/03', '2026/12'));
     }
 
+    /**
+     * Se la causale cita il numero completo con un anno diverso, cita un
+     * altro documento: il solo progressivo non basta a riagganciarlo a
+     * questo, altrimenti gli omonimi di anni diversi si scambiano.
+     */
+    public function testProgressivoConAnnoDiversoNonECitazione(): void
+    {
+        $this->assertFalse($this->mentions('PAGAMENTO FATT 2025/447', '2026/A/447'));
+        $this->assertFalse($this->mentions('PAGAMENTO FATT 447/2025', '2026/A/447'));
+        $this->assertTrue($this->mentions('PAGAMENTO FATT 2026/447', '2026/A/447'));
+        $this->assertTrue($this->mentions('PAGAMENTO FATT 447/2026', '2026/A/447'));
+    }
+
     public function testNumeroSemplice(): void
     {
         $this->assertTrue($this->mentions('FATTURA N. 0447', '447'));
