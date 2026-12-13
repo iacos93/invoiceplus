@@ -48,7 +48,7 @@ class Clients extends BaseController
         $perPage = list_per_page();
         $page    = list_page('ip_clients');
 
-        $ordine = \App\Libraries\ListSort::leggi(['name', 'email', 'phone', 'balance']);
+        $ordine = \App\Libraries\ListSort::leggi(['code', 'name', 'email', 'phone', 'balance']);
 
         $clients = $this->clientModel->withTotalBalance()->getAllOrdered($perPage, $page, $ordine['sort'], $ordine['dir']);
 
@@ -91,7 +91,23 @@ class Clients extends BaseController
             }
 
             if ($this->clientModel->validate($post)) {
-                $dbArray  = $this->clientModel->dbArrayFromPost($post);
+                $dbArray = $this->clientModel->dbArrayFromPost($post);
+
+                // Codice già in uso nella stessa azienda: errore sul campo,
+                // non il generico «salvataggio rifiutato» — chi ha scritto
+                // il codice deve sapere quale cambiare. saveRecord() lo
+                // rifiuta comunque (protegge gli altri percorsi); qui si
+                // dice perché.
+                $code = $dbArray['client_code'] ?? '';
+
+                if ($code !== '' && $this->clientModel->codeInUse($code, $id)) {
+                    $this->clientModel->formValues = $post;
+
+                    return $this->renderForm($id, [
+                        'client_code' => trans('client_code_duplicate', '', 'Questo codice cliente è già usato da un altro cliente di questa azienda.'),
+                    ]);
+                }
+
                 $clientId = $this->saveFormRecord($this->clientModel, $id, $dbArray, [
                     'errore'     => 'Cliente non salvato',
                     'creato'     => 'Cliente creato correttamente',
@@ -137,6 +153,18 @@ class Clients extends BaseController
             // modifica resta invisibile a chi la subisce.
             if (!$this->clientModel->findScoped($id) || !$this->clientModel->prepForm($id)) {
                 throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+            }
+
+            // Righe nate prima della colonna (o scritte grezze): il campo
+            // si apre già con il codice che la scheda mostra, così
+            // salvare senza toccarlo lo fissa in tabella invece di
+            // lasciarlo vuoto.
+            if ((string) $this->clientModel->formValue('client_code') === '') {
+                $this->clientModel->formValues['client_code'] = ClientModel::displayCode([
+                    'client_id'    => $id,
+                    'client_type'  => $this->clientModel->formValue('client_type'),
+                    'client_code'  => '',
+                ]);
             }
 
             // Converte data di nascita nel formato di visualizzazione

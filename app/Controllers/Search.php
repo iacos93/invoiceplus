@@ -163,19 +163,26 @@ class Search extends BaseController
     private function clients(string $query): ?array
     {
         $builder = $this->scoped('ip_clients')
-            ->select('client_id, client_name, client_surname, client_email, client_phone, client_vat_id');
+            ->select('client_id, client_name, client_surname, client_email, client_phone, client_vat_id, client_code, client_type');
 
+        // Il codice cliente si cerca come il nome: è il riferimento con cui
+        // lo si chiede al telefono, e senza sarebbe da aprire la scheda.
         $this->like($builder, "CONCAT_WS('^', ip_clients.client_name, ip_clients.client_surname,
-            ip_clients.client_email, ip_clients.client_phone, ip_clients.client_vat_id)", $query);
+            COALESCE(ip_clients.client_code, ''), ip_clients.client_email, ip_clients.client_phone, ip_clients.client_vat_id)", $query);
 
         $rows = $builder->orderBy('client_name', 'ASC')->limit(self::PER_GROUP)->get()->getResultArray();
 
-        return $this->group(trans('clients', '', 'Clienti'), 'fa-solid fa-user', array_map(static fn ($r) => [
-            'title'    => trim($r['client_name'] . ' ' . $r['client_surname']),
-            'subtitle' => $r['client_email'] ?: ($r['client_phone'] ?: ''),
-            'meta'     => $r['client_vat_id'] ?: '',
-            'url'      => site_url('clients/view/' . (int) $r['client_id']),
-        ], $rows));
+        return $this->group(trans('clients', '', 'Clienti'), 'fa-solid fa-user', array_map(static function ($r) {
+            $contact = $r['client_email'] ?: ($r['client_phone'] ?: '');
+            $code    = \App\Models\ClientModel::displayCode($r);
+
+            return [
+                'title'    => trim($r['client_name'] . ' ' . $r['client_surname']),
+                'subtitle' => $code . ($contact !== '' ? ' · ' . $contact : ''),
+                'meta'     => $r['client_vat_id'] ?: '',
+                'url'      => site_url('clients/view/' . (int) $r['client_id']),
+            ];
+        }, $rows));
     }
 
     private function suppliers(string $query): ?array

@@ -38,7 +38,7 @@ class ClientModel extends IpBaseModel
         'client_auto_reminders',
         'client_default_tax_rate_id', 'client_default_payment_method_id',
         'client_payment_days', 'client_discount_default',
-        'client_sdi_code', 'client_sdi_pec',
+        'client_sdi_code', 'client_sdi_pec', 'client_code',
         'company_id',
     ];
 
@@ -81,6 +81,10 @@ class ClientModel extends IpBaseModel
         'client_discount_default'          => 'permit_empty|decimal',
         'client_sdi_code'                  => 'permit_empty|valid_sdi_code',
         'client_sdi_pec'                   => 'permit_empty|valid_email',
+        // Il codice si legge in contabilità e si detta al telefono: niente
+        // spazi a separarlo, e il trattino resta ammesso per chi arriva da
+        // un altro gestionale con codici già fatti (CLI-2024, e così via).
+        'client_code'                      => 'permit_empty|max_length[32]|regex_match[/^[A-Za-z0-9][A-Za-z0-9._-]*$/]',
     ];
 
     protected $validationMessages = [
@@ -93,6 +97,10 @@ class ClientModel extends IpBaseModel
         'client_sdi_pec' => [
             'valid_email' => "L'indirizzo PEC non e' valido",
         ],
+        'client_code' => [
+            'max_length'  => "Il codice cliente non puo' superare i 32 caratteri",
+            'regex_match' => 'Il codice cliente puo\' contenere solo lettere, numeri, punto, trattino e underscore',
+        ],
     ];
 
     public function validationRulesLegacy(): array
@@ -104,6 +112,12 @@ class ClientModel extends IpBaseModel
      * client_date_created/modified sono NOT NULL senza default: vanno
      * impostati qui perché dbArrayFromPost() non sa se sta per fare un
      * insert o un update (non riceve l'id), mentre saveRecord() sì.
+     *
+     * Qui sta anche il codice cliente: è l'unico punto di passaggio di
+     * form, MCP e importazione delle fatture di vendita, quindi è qui che
+     * si genera quando manca e si rifiuta quando è già in uso nella stessa
+     * azienda. L'importatore CSV dei clienti scrive grezzo e lo genera da
+     * sé (vedi ContactImporter): due strade, un solo formato.
      */
     public function saveRecord(?int $id, array $dbArray)
     {
@@ -112,7 +126,186 @@ class ClientModel extends IpBaseModel
             $dbArray['client_date_created'] = date('Y-m-d H:i:s');
         }
 
+        $companyId = $this->companyForCode($id, $dbArray);
+        $code      = array_key_exists('client_code', $dbArray)
+            ? self::normalizeCode((string) $dbArray['client_code'])
+            : '';
+
+        if ($code !== '') {
+            if ($this->codeInUse($code, $id, $companyId)) {
+                return 0;
+            }
+
+            $dbArray['client_code'] = $code;
+        } elseif (!$id) {
+            // Creazione senza codice scritto a mano: si genera dal tipo
+            // (PA001 per le pubbliche amministrazioni, CLI001 per gli
+            // altri), un progressivo dentro l'azienda attiva.
+            $dbArray['client_code'] = $this->generateCodeFor($dbArray['client_type'] ?? null, $companyId);
+        } elseif (array_key_exists('client_code', $dbArray)) {
+            // In modifica un codice vuoto non cancella quello che c'è:
+            // lo stesso vuoto che nei campi qui sotto significa «usa il
+            // default», non «azzera».
+            unset($dbArray['client_code']);
+        }
+
         return parent::saveRecord($id, $dbArray);
+    }
+
+    /** Prefisso del codice secondo il tipo: le PA hanno una serie loro. */
+    public static function codePrefixForType(?string $type): string
+    {
+        return $type === 'pa' ? 'PA' : 'CLI';
+    }
+
+    public static function formatCode(string $prefix, int $number): string
+    {
+        return self::normalizeCode($prefix) . str_pad((string) max(0, $number), 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Il prossimo codice dopo quelli già in uso: conta solo i codici del
+     * prefisso dato, gli altri sono numeri di un'altra serie. Un codice
+     * scritto a mano più avanti (CLI050) spinge la serie oltre sé, così
+     * il generato non va mai a occupare un numero già preso.
+     *
+     * Statico e su una lista di codici, non sul database: si verifica
+     * senza toccare il database, come splitPaymentApplies().
+     *
+     * @param iterable<mixed> $codes
+     */
+    public static function nextCodeFromCodes(iterable $codes, string $prefix): string
+    {
+        $prefix = self::normalizeCode($prefix);
+        $max    = 0;
+
+        foreach ($codes as $code) {
+            $code = self::normalizeCode((string) $code);
+
+            if (preg_match('/^' . preg_quote($prefix, '/') . '(\d+)$/', $code, $matches)) {
+                $max = max($max, (int) $matches[1]);
+            }
+        }
+
+        return self::formatCode($prefix, $max + 1);
+    }
+
+    /**
+     * Codice normalizzato: maiuscolo e senza spazi intorno. È la forma
+     * che sta in tabella, così il confronto di unicità non dipende dal
+     * motore — su PostgreSQL «cli001» e «CLI001» sarebbero due codici
+     * diversi, su MariaDB uno solo.
+     */
+    public static function normalizeCode(string $code): string
+    {
+        return mb_strtoupper(trim($code));
+    }
+
+    /**
+     * Il codice da mostrare: quello in anagrafica, o per le righe nate
+     * prima della colonna (o scritte grezze) il ripiego sul prefisso del
+     * tipo con l'id — meglio un numero riconoscibile che una cella vuota
+     * nella scheda di un cliente che un codice ce l'ha.
+     *
+     * @param array<string, mixed> $client
+     */
+    public static function displayCode(array $client): string
+    {
+        $code = self::normalizeCode((string) ($client['client_code'] ?? ''));
+
+        if ($code !== '') {
+            return $code;
+        }
+
+        $id = (int) ($client['client_id'] ?? 0);
+
+        return $id > 0
+            ? self::formatCode(self::codePrefixForType($client['client_type'] ?? null), $id)
+            : '';
+    }
+
+    /**
+     * Prossimo codice libero per il tipo dato dentro un'azienda: legge i
+     * codici dell'azienda e lascia contare nextCodeFromCodes(). Un'azienda
+     * nulla è un gruppo a sé, come la colonna: i clienti storici senza
+     * azienda non rubano numeri a quelli delle aziende.
+     */
+    public function generateCodeFor(?string $type, ?int $companyId = null): string
+    {
+        $builder = $this->db->table($this->table)->select('client_code');
+
+        if ($companyId === null) {
+            $companyId = active_company_id() ?: null;
+        }
+
+        if ($companyId === null) {
+            $builder->where('company_id IS NULL', null, false);
+        } else {
+            $builder->where('company_id', $companyId);
+        }
+
+        $codes = array_column($builder->get()->getResultArray(), 'client_code');
+
+        return self::nextCodeFromCodes($codes, self::codePrefixForType($type));
+    }
+
+    /**
+     * Il codice è già in uso da un altro cliente della stessa azienda?
+     * Il perimetro è quello con cui l'elenco lo mostra (uguaglianza):
+     * lo stesso codice in un'altra azienda è un altro cliente, non un
+     * doppione.
+     */
+    public function codeInUse(string $code, ?int $excludeId = null, ?int $companyId = null): bool
+    {
+        if ($companyId === null) {
+            $companyId = $this->companyForCode($excludeId, []);
+        }
+
+        $builder = $this->db->table($this->table)
+            ->where('client_code', self::normalizeCode($code));
+
+        if ($companyId === null) {
+            $builder->where('company_id IS NULL', null, false);
+        } else {
+            $builder->where('company_id', $companyId);
+        }
+
+        if ($excludeId) {
+            $builder->where($this->primaryKey . ' !=', $excludeId);
+        }
+
+        return $builder->countAllResults() > 0;
+    }
+
+    /**
+     * L'azienda di cui il codice deve essere unico: in modifica è quella
+     * della riga (quella attiva potrebbe essere un'altra, e il controllo
+     * guarderebbe nella serie sbagliata), in creazione quella che
+     * withCompany() metterà — quella passata, o l'attiva.
+     *
+     * @param array<string, mixed> $dbArray
+     */
+    private function companyForCode(?int $id, array $dbArray): ?int
+    {
+        if ($id) {
+            $row = $this->db->table($this->table)
+                ->select('company_id')
+                ->where($this->primaryKey, $id)
+                ->get()
+                ->getRowArray();
+
+            if ($row !== null) {
+                return isset($row['company_id']) && $row['company_id'] !== '' ? (int) $row['company_id'] : null;
+            }
+        }
+
+        $companyId = $dbArray['company_id'] ?? null;
+
+        if ($companyId === null || $companyId === '') {
+            $companyId = active_company_id();
+        }
+
+        return $companyId ? (int) $companyId : null;
     }
 
     /**
@@ -201,6 +394,7 @@ class ClientModel extends IpBaseModel
                  ->orderBy('ip_clients.client_surname', 'ASC');
         } else {
             \App\Libraries\ListSort::applica($this, [
+                'code'    => ['ip_clients.client_code'],
                 'name'    => ['ip_clients.client_name', 'ip_clients.client_surname'],
                 'email'   => ['ip_clients.client_email'],
                 'phone'   => ['ip_clients.client_phone'],
@@ -249,7 +443,7 @@ class ClientModel extends IpBaseModel
             $this->likeExpression(
                 "CONCAT_WS('^', LOWER(CONCAT(ip_clients.client_name, ' ', ip_clients.client_surname)),
                     LOWER(ip_clients.client_name), LOWER(ip_clients.client_surname),
-                    LOWER(ip_clients.client_email), ip_clients.client_phone, ip_clients.client_active,
+                    LOWER(COALESCE(ip_clients.client_code, '')), LOWER(ip_clients.client_email), ip_clients.client_phone, ip_clients.client_active,
                     COALESCE((SELECT SUM(invoice_balance) FROM ip_invoice_amounts
                         WHERE invoice_id IN (SELECT invoice_id FROM ip_invoices
                         WHERE ip_invoices.client_id = ip_clients.client_id)), 0))",
@@ -373,6 +567,19 @@ class ClientModel extends IpBaseModel
         }
         if (array_key_exists('client_discount_default', $dbArray) && ($dbArray['client_discount_default'] === '' || $dbArray['client_discount_default'] === null)) {
             $dbArray['client_discount_default'] = null;
+        }
+
+        // Codice cliente: maiuscolo, come sta in tabella (vedi
+        // normalizeCode()). Vuoto significa «non toccare»: in creazione
+        // saveRecord() lo genera, in modifica resta quello che c'è — e
+        // togliere la chiave qui copre anche chi passa da update()
+        // diretto, come update_client dell'MCP, che non vede saveRecord().
+        if (array_key_exists('client_code', $dbArray)) {
+            $dbArray['client_code'] = self::normalizeCode((string) $dbArray['client_code']);
+
+            if ($dbArray['client_code'] === '') {
+                unset($dbArray['client_code']);
+            }
         }
 
         return $dbArray;

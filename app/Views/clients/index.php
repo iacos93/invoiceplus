@@ -25,12 +25,13 @@
         </div>
 
         <div id="clients-table-wrap">
-            <?= \App\Libraries\ListSort::select(['name' => trans('client_name'), 'email' => trans('email'), 'phone' => trans('phone'), 'balance' => trans('balance')], $sort, $dir, current_url()) ?>
+            <?= \App\Libraries\ListSort::select(['name' => trans('client_name'), 'code' => trans('client_code', '', 'Codice cliente'), 'email' => trans('email'), 'phone' => trans('phone'), 'balance' => trans('balance')], $sort, $dir, current_url()) ?>
             <div class="table-responsive">
                 <table class="table table-hover ip-clickable-rows ip-table-card-collapse" id="clients-list-table">
                     <thead>
                     <tr>
                         <?= \App\Libraries\ListSort::th('name', trans('client_name'), $sort, $dir, current_url()) ?>
+                        <?= \App\Libraries\ListSort::th('code', trans('client_code', '', 'Codice cliente'), $sort, $dir, current_url()) ?>
                         <?php // "Email" e "Telefono", non "Indirizzo email" e "Numero di
                               // telefono": sono le stesse colonne dei fornitori, che le
                               // chiamano così, e un'intestazione di tre parole allarga la
@@ -68,6 +69,11 @@
                                 // sinistra, saldo a destra, email sotto).
                                 'cell'   => 'number',
                             ]) ?>
+                            <?php // Codice cliente in colonna propria, come il telefono
+                                  // nascosto sul telefono: è il riferimento con cui
+                                  // lo si cerca in contabilità, e senza colonna
+                                  // l'elenco non lo farebbe mai vedere. ?>
+                            <td class="ip-hide-on-mobile" data-label="<?= esc(trans('client_code', '', 'Codice cliente')) ?>"><?= esc(\App\Models\ClientModel::displayCode($client)) ?></td>
                             <td data-cell="client" data-label="<?= esc(trans('email')) ?>"><?= $client['client_email'] ? esc($client['client_email']) : '<span class="ip-cell-empty">—</span>' ?></td>
                             <?php // Telefono e opzioni restano nella vista tabellare:
                                   // sulla scheda sarebbero due righe in più, e il
@@ -115,7 +121,7 @@
                     ?>
                     <?php if (empty($clients)): ?>
                         <?= $this->include('layout/empty_row', [
-                            'colspan'   => 5,
+                            'colspan'   => 6,
                             'icon'      => 'fa-solid fa-users',
                             'message'   => trans('no_clients'),
                             'cta_url'   => site_url('clients/form'),

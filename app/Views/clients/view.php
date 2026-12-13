@@ -236,9 +236,11 @@ $actions = '<div class="ip-doc-actions">'
                             echo fisc_code_block(trans('sdi_code', '', 'Codice destinatario'), (string) $client['client_sdi_code']);
                         }
                         // Il codice cliente è il numero con cui ci si riferisce a
-                        // lui al telefono o in contabilità: è l'id della scheda,
-                        // lo stesso che compare nell'indirizzo della pagina.
-                        echo fisc_code_block(trans('client_code', '', 'Codice cliente'), (string) (int) $client['client_id']);
+                        // lui al telefono o in contabilità: nasce generato
+                        // (CLI001, PA001 per le PA) e si può cambiare dalla
+                        // scheda; displayCode() ripiega sull'id solo per le
+                        // righe nate prima della colonna.
+                        echo fisc_code_block(trans('client_code', '', 'Codice cliente'), \App\Models\ClientModel::displayCode($client));
                         ?>
                     </div>
                 </div>

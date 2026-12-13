@@ -100,21 +100,45 @@ $this->setVar('pageTitle', $formTitle);
                             </div>
                         </div>
 
-                        <div class="ip-doc-field no-margin">
-                            <label class="ip-doc-label" for="client_language">
-                                <?= trans('language') ?>
-                            </label>
-                            <select name="client_language" id="client_language" class="form-control simple-select">
-                                <option value="system">
-                                    <?= trans('use_system_language') ?>
-                                </option>
-                                <?php foreach ($languages as $code => $label): ?>
-                                    <option value="<?= esc($code) ?>"
-                                        <?php check_select($model->formValue('client_language'), $code) ?>>
-                                        <?= esc($label) ?>
+                        <div class="ip-doc-duo">
+                            <div class="ip-doc-field">
+                                <label class="ip-doc-label" for="client_language">
+                                    <?= trans('language') ?>
+                                </label>
+                                <select name="client_language" id="client_language" class="form-control simple-select">
+                                    <option value="system">
+                                        <?= trans('use_system_language') ?>
                                     </option>
-                                <?php endforeach; ?>
-                            </select>
+                                    <?php foreach ($languages as $code => $label): ?>
+                                        <option value="<?= esc($code) ?>"
+                                            <?php check_select($model->formValue('client_language'), $code) ?>>
+                                            <?= esc($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <?php /* Il codice cliente è il numero con cui ci si
+                                     riferisce al cliente in contabilità: nasce
+                                     generato (CLI001, PA001 per le PA) e si può
+                                     cambiare, ma deve restare unico nell'azienda.
+                                     In modifica il controller lo apre già
+                                     compilato; vuoto vuol dire «non cambiare». */ ?>
+                            <div class="ip-doc-field">
+                                <label class="ip-doc-label" for="client_code">
+                                    <?= trans('client_code', '', 'Codice cliente') ?>
+                                </label>
+                                <input type="text" name="client_code" id="client_code" class="form-control"
+                                       maxlength="32" autocomplete="off"
+                                       placeholder="<?= esc(trans('client_code_placeholder', '', 'Generato automaticamente')) ?>"
+                                       value="<?= esc(old('client_code', $model->formValue('client_code'))) ?>">
+                                <?php if (!empty($errors['client_code'])): ?>
+                                    <span class="ip-field-error"><?= esc($errors['client_code']) ?></span>
+                                <?php endif; ?>
+                                <p class="ip-field-help">
+                                    <?= trans('client_code_help', '', 'Se lo lasci vuoto viene generato alla creazione: CLI001 per aziende e persone fisiche, PA001 per le pubbliche amministrazioni. Deve essere unico tra i clienti di questa azienda; in modifica un valore vuoto non lo cambia.') ?>
+                                </p>
+                            </div>
                         </div>
 
                     </div>

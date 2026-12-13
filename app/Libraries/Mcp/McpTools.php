@@ -75,6 +75,7 @@ class McpTools
             'client_sdi_pec'    => ['type' => 'string', 'description' => 'PEC SdI'],
             'client_iban'       => ['type' => 'string', 'description' => 'IBAN'],
             'client_type'       => ['type' => 'string', 'enum' => ['company', 'person', 'pa'], 'description' => 'Tipo cliente: azienda, persona fisica, pubblica amministrazione'],
+            'client_code'       => ['type' => 'string', 'description' => 'Codice cliente: se omesso viene generato (CLI001, PA001 per le PA); unico dentro l\'azienda'],
             'client_split_payment' => ['type' => 'string', 'enum' => ['auto', 'yes', 'no'], 'description' => 'Split payment (default: auto)'],
             'client_language'   => ['type' => 'string', 'description' => 'Lingua (es. it)'],
         ];

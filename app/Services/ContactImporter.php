@@ -110,6 +110,12 @@ class ContactImporter
             } else {
                 $data['client_date_created'] = $now;
 
+                // Qui l'insert è grezzo e non passa da saveRecord(), dove
+                // il codice si genera: senza questo i clienti importati
+                // sarebbero gli unici senza codice. In aggiornamento il
+                // codice non arriva dal CSV e non si tocca.
+                $data['client_code'] = $clientModel->generateCodeFor($data['client_type'] ?? null, $companyId ? (int) $companyId : null);
+
                 // Niente client_url_key: quella colonna non esiste in
                 // ip_clients (il link pubblico e' una cosa dei documenti, non
                 // dell'anagrafica). Scriverla faceva fallire l'INSERT di ogni

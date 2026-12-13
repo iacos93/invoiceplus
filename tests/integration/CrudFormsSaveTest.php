@@ -996,6 +996,14 @@ final class CrudFormsSaveTest extends CIUnitTestCase
                 // quali dati ci sono nella copia del database.
                 $dati['client_vat_id']   = '';
                 $dati['client_tax_code'] = '';
+
+                // Stesso discorso per il codice cliente: è unico dentro
+                // l'azienda, quindi quello della riga copiata è già in uso
+                // e la creazione (e la modifica della riga appena creata)
+                // verrebbe rifiutata per un doppione che il form vero non
+                // invierebbe mai. Vuoto in creazione lo genera il model,
+                // in modifica lo lascia com'è.
+                $dati['client_code'] = '';
                 break;
 
             case 'ip_users':
