@@ -106,6 +106,15 @@ class F24Model extends IpBaseModel
             $dbArray['bank_account_id'] = null;
         }
 
+        // Stesso motivo per il flag delle righe tolte: la vista non ha una
+        // casella che lo mandi, ma il campo resta fra quelli scrivibili e chi
+        // lo manda vuoto (un importatore, un client) su MariaDB in strict
+        // mode si vede rifiutare l'INSERT — '' non entra in una colonna
+        // intera. Qui diventa un booleano prima di arrivare alla colonna.
+        if (array_key_exists('f24_lines_ignored', $dbArray)) {
+            $dbArray['f24_lines_ignored'] = db_bool($dbArray['f24_lines_ignored']);
+        }
+
         return $dbArray;
     }
 
