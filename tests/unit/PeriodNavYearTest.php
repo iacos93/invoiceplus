@@ -137,4 +137,39 @@ final class PeriodNavYearTest extends CIUnitTestCase
 
         $this->assertStringContainsString('data-year="' . $anno . '"', $html, 'La barra non ripiega sull\'anno in corso');
     }
+
+    /**
+     * La voce del balance nel riepilogo la chiama la lista: «Da incassare»
+     * nelle fatture, «Da pagare» nelle spese — è un residuo ancora aperto, da
+     * una parte o dall'altra, e «Saldo» da solo non dice quale. Senza voce
+     * passata resta il nome generico di prima.
+     */
+    public function testBalanceLabelPassataDallaListaSostituisceSaldo(): void
+    {
+        $base = [
+            'base_url'     => 'invoices/status/all',
+            'year'         => 2026,
+            'month_year'   => 2026,
+            'months'       => [],
+            'totals'       => [
+                'count'   => 2,
+                'net'     => 100.0,
+                'tax'     => 22.0,
+                'total'   => 122.0,
+                'balance' => 50.0,
+            ],
+            'month_totals' => [],
+        ];
+
+        // Prima il default, poi la voce passata: view() condivide il renderer
+        // e i dati della prima chiamata restano nella seconda.
+        $html = (string) view('layout/period_nav', $base);
+
+        $this->assertStringContainsString('>Saldo<', $html, 'Senza voce passata il nome generico deve restare');
+
+        $html = (string) view('layout/period_nav', $base + ['balance_label' => 'Da incassare']);
+
+        $this->assertStringContainsString('>Da incassare<', $html, 'La voce del riepilogo non è quella passata dalla lista');
+        $this->assertStringNotContainsString('>Saldo<', $html, 'Resta «Saldo» invece del residuo da incassare');
+    }
 }

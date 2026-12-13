@@ -49,7 +49,7 @@ class BankTransactionModel extends IpBaseModel
         return in_array($value, ['open', 'done', 'all'], true) ? $value : 'open';
     }
 
-    public function getAll(string $state = '', int $year = 0): array
+    public function getAll(string $state = '', int $year = 0, ?int $perPage = null, int $page = 1): array
     {
         $this->select('ip_bank_transactions.*, ip_bank_accounts.bank_account_name', false)
              ->join('ip_bank_accounts', 'ip_bank_accounts.bank_account_id = ip_bank_transactions.bank_account_id', 'left');
@@ -66,9 +66,56 @@ class BankTransactionModel extends IpBaseModel
             $this->where(year_sql('ip_bank_transactions.transaction_date'), $year);
         }
 
-        return $this->orderBy('ip_bank_transactions.transaction_date', 'DESC')
-                    ->orderBy('ip_bank_transactions.transaction_id', 'DESC')
-                    ->findAll();
+        $this->orderBy('ip_bank_transactions.transaction_date', 'DESC')
+             ->orderBy('ip_bank_transactions.transaction_id', 'DESC');
+
+        return $this->listFetch($perPage, $page, 'ip_bank_transactions');
+    }
+
+    /**
+     * Totali dell'intero filtro, indipendenti dalla pagina mostrata.
+     *
+     * @return array{count: int, open: int, sum_in: float, sum_out: float}
+     */
+    public function getSummary(string $state = '', int $year = 0): array
+    {
+        $builder = $this->db->table($this->table)
+            ->select('COUNT(*) AS transaction_count, '
+                . 'COALESCE(SUM(CASE WHEN transaction_amount >= 0 THEN transaction_amount ELSE 0 END), 0) AS sum_in, '
+                . 'COALESCE(SUM(CASE WHEN transaction_amount < 0 THEN transaction_amount ELSE 0 END), 0) AS sum_out', false);
+
+        scope_builder_to_company($builder, $this->table);
+        $this->filterListBuilder($builder, $state, $year);
+        $row = $builder->get()->getRowArray() ?? [];
+
+        $open = 0;
+        if ($state !== 'done') {
+            $openBuilder = $this->db->table($this->table);
+            scope_builder_to_company($openBuilder, $this->table);
+            $this->filterListBuilder($openBuilder, $state, $year);
+            $open = $openBuilder->where('is_reconciled', false)->countAllResults();
+        }
+
+        return [
+            'count'   => (int) ($row['transaction_count'] ?? 0),
+            'open'    => $open,
+            'sum_in'  => (float) ($row['sum_in'] ?? 0),
+            'sum_out' => (float) ($row['sum_out'] ?? 0),
+        ];
+    }
+
+    /** @param object $builder */
+    private function filterListBuilder($builder, string $state, int $year): void
+    {
+        if ($state === 'open') {
+            $builder->where('is_reconciled', false);
+        } elseif ($state === 'done') {
+            $builder->where('is_reconciled', true);
+        }
+
+        if ($year > 0) {
+            $builder->where(year_sql('transaction_date'), $year);
+        }
     }
 
     /**
@@ -81,7 +128,7 @@ class BankTransactionModel extends IpBaseModel
      *
      * @return int movimenti eliminati
      */
-    public function deleteOpen(?array $ids = null): int
+    public function deleteOpen(?array $ids = null, int $year = 0): int
     {
         if ($ids !== null) {
             $ids = array_values(array_filter(array_map('intval', $ids)));
@@ -97,6 +144,9 @@ class BankTransactionModel extends IpBaseModel
                 ->where('expense_id', null);
         if ($ids !== null) {
             $builder->whereIn('transaction_id', $ids);
+        }
+        if ($year > 0) {
+            $builder->where(year_sql('transaction_date'), $year);
         }
 
         $builder->delete();

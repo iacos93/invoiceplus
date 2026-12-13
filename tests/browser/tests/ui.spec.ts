@@ -452,3 +452,54 @@ test('il cambio anno riapre la pagina in cima', async ({ page }) => {
     expect(await anni.count()).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+// Il pannello Sicurezza del form utente sta fuori dal <form> ma dentro lo
+// stesso #content: lo stacco dalla scheda sopra e' il margine inferiore di
+// quella scheda (--ip-card-gap), che chiude il form. Un margine del pannello
+// si sommava (+16px scritti a mano) e la scheda stava a 28px invece che 12:
+// nella pila di schede lo stesso passo deve valere ovunque.
+test('il pannello Sicurezza sta al passo delle altre schede del form utente', async ({ page }) => {
+    await login(page);
+    await page.goto('/users');
+    const collegamenti = await page.locator('#main-content a[href]').evaluateAll(
+        (a) => a.map((e) => (e as HTMLAnchorElement).pathname)
+    );
+    const primo = collegamenti.find((c) => /\/users\/form\/\d+$/.test(c));
+
+    expect(primo, 'nessun collegamento alla scheda di un utente').toBeTruthy();
+    await page.goto(primo as string);
+
+    const distanze = await page.evaluate(() => {
+        const visibile = (e: Element): boolean => {
+            const r = e.getBoundingClientRect();
+
+            return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+        };
+        const passo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ip-card-gap'));
+        const contenuto = document.querySelector('#main-content');
+        const schede = [...(contenuto?.querySelectorAll('.card') ?? [])]
+            .filter(visibile)
+            .filter((c) => !c.parentElement?.closest('.card'))
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const trovate: number[] = [];
+
+        for (let i = 1; i < schede.length; i++) {
+            const sopra = schede[i - 1].getBoundingClientRect();
+            const sotto = schede[i].getBoundingClientRect();
+            const sovrapposte = Math.min(sopra.right, sotto.right) - Math.max(sopra.left, sotto.left);
+
+            if (sotto.top >= sopra.bottom - 0.5 && sovrapposte > Math.min(sopra.width, sotto.width) * 0.5) {
+                trovate.push(Math.round(sotto.top - sopra.bottom));
+            }
+        }
+
+        return { passo, trovate };
+    });
+
+    expect(distanze.passo).toBeGreaterThan(0);
+    expect(distanze.trovate.length, 'nessuno stacco misurato fra le schede').toBeGreaterThan(0);
+
+    for (const distanza of distanze.trovate) {
+        expect(Math.abs(distanza - distanze.passo), `schede a ${distanza}px invece di ${distanze.passo}`).toBeLessThanOrEqual(1);
+    }
+});

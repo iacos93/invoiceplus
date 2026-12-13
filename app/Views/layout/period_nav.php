@@ -29,6 +29,7 @@
  *   $totals             array   ['count','net','tax','total','balance']
  *   $month_totals       array   [mese => ['net','tax','total','balance']]
  *   $month_total_label  string  descrizione dell'importo sotto il mese
+ *   $balance_label      string  nome della voce balance (default: 'Saldo')
  *   $extra_query        array   filtri da conservare (es. ['fav' => '1'])
  */
 $_pn = (array) ($this->renderVars['options'] ?? []);
@@ -53,6 +54,10 @@ $months = array_values(array_unique(array_filter(
 $totals            = $_pn['totals'] ?? ($totals ?? []);
 $month_totals      = $_pn['month_totals'] ?? ($month_totals ?? []);
 $month_total_label = (string) ($_pn['month_total_label'] ?? ($month_total_label ?? trans('total', '', 'Totale')));
+// Il nome della voce balance lo decide la lista che la chiama: nelle fatture
+// è un residuo da incassare, nelle spese uno da pagare. «Saldo» da solo non
+// dice da che parte sta, e il default resta per chi non lo passa.
+$balance_label = (string) ($_pn['balance_label'] ?? ($balance_label ?? trans('balance', '', 'Saldo')));
 
 $extra = $_pn['extra_query'] ?? ($extra_query ?? []);
 $extra = is_array($extra) ? array_filter(
@@ -245,7 +250,7 @@ $navBase = site_url($base_url);
                 'value' => format_currency($totals['total'] ?? 0),
             ],
             [
-                'label' => trans('balance', '', 'Saldo'),
+                'label' => $balance_label,
                 'value' => array_key_exists('balance', $totals) ? format_currency($totals['balance']) : null,
                 'tone'  => $periodBalance > 0 ? 'warning' : ($periodBalance < 0 ? 'danger' : 'default'),
             ],

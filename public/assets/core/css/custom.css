@@ -10926,9 +10926,13 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
 .tab-rich-content > .card:last-child { margin-bottom: 0 !important; }
 
 /* Pannello Sicurezza sotto il form del profilo utente (users/form): sta
-   nello stesso #content del form, quindi ne eredita i margini; qui solo lo
-   stacco dall'ultima scheda, uguale a quello fra le schede del form. */
-.ip-user-security { margin-top: 16px; }
+   nello stesso #content del form, ma fuori dal <form> (ha form propri).
+   Lo stacco dall'ultima scheda non e' suo: e' il margin-bottom
+   (--ip-card-gap) di quella scheda, che chiude il form. Un margine qui si
+   sommava a quel margine (12 + 16 = 28px misurati in pagina) e la pila
+   aveva due passi diversi secondo la scheda; azzerato, come non ce l'hanno
+   le schede dentro il form, lo stacco resta uno solo e viene dal token. */
+.ip-user-security { margin-top: 0; }
 .ip-user-security__body {
   display: flex;
   flex-wrap: wrap;
@@ -15003,7 +15007,6 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   font-size: var(--ip-text-sm);
   color: var(--ip-text-muted);
 }
-.ip-finance-side .ip-fin-estimate__action { margin-top: var(--ip-space-5); }
 .ip-fin-regime__name,
 .ip-fin-regime__form {
   margin: var(--ip-space-3) 0 0;
@@ -16065,16 +16068,18 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   animation: ip-sub-in 180ms ease-out backwards;
 }
 
-/* Voci della sidebar: l'icona scivola di 2px verso il testo al passaggio, un
-   cenno di direzione che non muove il testo ne' la riga. */
+/* Voci della sidebar: al passaggio l'icona si ingrandisce appena invece di
+   scivolare verso il testo. Cresce attorno al suo centro: la colonna da 18px
+   e la riga restano al loro posto (transform non tocca il layout) e il testo
+   non si sposta. */
 .ip-nav-link i:first-child {
   transition: transform 160ms ease;
 }
 /* Solo con un puntatore vero: sui touch il :hover resta attaccato dopo il
-   tocco, e l'elemento rimaneva spostato finché non si toccava altrove. */
+   tocco, e l'elemento rimaneva ingrandito finché non si toccava altrove. */
 @media (hover: hover) {
   .ip-nav-link:hover i:first-child {
-    transform: translateX(2px);
+    transform: scale(1.2);
   }
 }
 

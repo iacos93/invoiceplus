@@ -18,22 +18,18 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
 <div id="content" class="ip-doc-form">
 
     <?php
-    // Riepilogo del perimetro mostrato: quante righe restano da chiudere e
-    // quanto denaro entra ed esce. Calcolato sui movimenti già caricati per la
-    // vista, quindi segue il filtro di stato e l'anno selezionato.
-    $sumIn = $sumOut = 0.0;
-    $open  = 0;
-    foreach ($transactions as $t) {
-        $a = (float) $t['transaction_amount'];
-        $a >= 0 ? $sumIn += $a : $sumOut += $a;
-        if (!db_bool($t['is_reconciled'])) {
-            $open++;
-        }
-    }
+    // I riepiloghi coprono il filtro intero, non solo i movimenti della pagina.
+    $transactionCount = (int) $summary['count'];
+    $ip_open_count    = (int) $summary['open'];
+    $sumIn            = (float) $summary['sum_in'];
+    $sumOut           = (float) $summary['sum_out'];
+    $deleteAllHelp    = selected_year() > 0
+        ? 'Eliminare tutti i movimenti da abbinare dell\'azienda attiva per l\'anno selezionato? I movimenti già abbinati restano.'
+        : 'Eliminare tutti i movimenti da abbinare dell\'azienda attiva? I movimenti già abbinati restano.';
     ?>
     <?= view('layout/summary_strip', ['items' => [
-        ['label' => trans('transactions', '', 'Movimenti'), 'value' => (string) count($transactions)],
-        ['label' => trans('to_reconcile', '', 'Da abbinare'), 'value' => (string) $open, 'tone' => $open ? 'warning' : 'default'],
+        ['label' => trans('transactions', '', 'Movimenti'), 'value' => (string) $transactionCount],
+        ['label' => trans('to_reconcile', '', 'Da abbinare'), 'value' => (string) $ip_open_count, 'tone' => $ip_open_count ? 'warning' : 'default'],
         ['label' => 'Entrate', 'value' => format_currency($sumIn)],
         ['label' => 'Uscite', 'value' => format_currency($sumOut), 'tone' => $sumOut < 0 ? 'danger' : 'default'],
     ]]) ?>
@@ -110,15 +106,14 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                      elenchi: spinto a destra finiva qui accanto al pulsante e
                      nelle regole in fondo alla testata, due posti diversi
                      per lo stesso dato. */ ?>
-            <span class="ip-doc-section__count"><?= count($transactions) ?></span>
-            <?php $ip_open_count = count(array_filter($transactions, static fn ($t) => !db_bool($t['is_reconciled']))); ?>
+            <span class="ip-doc-section__count"><?= $transactionCount ?></span>
             <?php if ($ip_open_count > 0): ?>
                 <form method="POST" action="<?= site_url('reconciliation/delete') ?>" class="ip-recon-delete-all">
                     <?= csrf_field() ?>
                     <input type="hidden" name="all" value="1">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="confirm"
                             data-confirm-title="<?= esc(trans('confirm', '', 'Conferma'), 'attr') ?>"
-                            data-confirm-body="<?= esc('Eliminare tutti i movimenti da abbinare dell\'azienda attiva? I movimenti già abbinati restano.', 'attr') ?>"
+                            data-confirm-body="<?= esc($deleteAllHelp, 'attr') ?>"
                             data-confirm-ok="<?= esc(trans('delete', '', 'Elimina'), 'attr') ?>" data-confirm-danger="1">
                         <i class="fa fa-solid fa-trash-can" aria-hidden="true"></i> Elimina da abbinare (<?= $ip_open_count ?>)
                     </button>
@@ -372,6 +367,7 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                 </li>
             <?php endif; ?>
         </ul>
+        <?= $this->include('layout/pager_footer', ['group' => 'ip_bank_transactions']) ?>
     </section>
 
     <section class="ip-doc-section">

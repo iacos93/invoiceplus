@@ -806,9 +806,13 @@
 .tab-rich-content > .card:last-child { margin-bottom: 0 !important; }
 
 /* Pannello Sicurezza sotto il form del profilo utente (users/form): sta
-   nello stesso #content del form, quindi ne eredita i margini; qui solo lo
-   stacco dall'ultima scheda, uguale a quello fra le schede del form. */
-.ip-user-security { margin-top: 16px; }
+   nello stesso #content del form, ma fuori dal <form> (ha form propri).
+   Lo stacco dall'ultima scheda non e' suo: e' il margin-bottom
+   (--ip-card-gap) di quella scheda, che chiude il form. Un margine qui si
+   sommava a quel margine (12 + 16 = 28px misurati in pagina) e la pila
+   aveva due passi diversi secondo la scheda; azzerato, come non ce l'hanno
+   le schede dentro il form, lo stacco resta uno solo e viene dal token. */
+.ip-user-security { margin-top: 0; }
 .ip-user-security__body {
   display: flex;
   flex-wrap: wrap;

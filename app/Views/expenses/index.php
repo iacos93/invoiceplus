@@ -117,6 +117,8 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
     // corso con «Tutti gli anni»): il clic su un mese porta con sé quest'anno.
     'month_year'        => $month_year ?? 0,
     'month_total_label' => trans('expenses', '', 'Spese'),
+    // La voce del riepilogo è il residuo ancora da pagare, non un saldo contabile.
+    'balance_label'     => trans('balance_to_pay', '', 'Da pagare'),
     // La barra periodo ricostruisce l'URL da zero: ogni filtro che non
     // viaggia in extra_query sparisce al primo clic su un mese.
     'extra_query'       => array_filter([
@@ -236,7 +238,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                     ?>
                     <?= \App\Libraries\ListSort::th('tax', trans('vat', '', 'IVA'), $sort, $dir, current_url(), 'amount d-none d-xxl-table-cell') ?>
                     <?= \App\Libraries\ListSort::th('total', trans('total', '', 'Totale'), $sort, $dir, current_url(), 'amount') ?>
-                    <th scope="col" class="amount"><?= trans('balance', '', 'Da pagare') ?></th>
+                    <th scope="col" class="amount"><?= trans('balance_to_pay', '', 'Da pagare') ?></th>
                     <th scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr>
                 </thead>
@@ -313,7 +315,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                         // ancora da incassare) e con il vecchio "$open > 0"
                         // spariva dietro un trattino, come se fosse saldata.
                         ?>
-                        <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Da pagare')) ?>"><?= round($open, 2) != 0.0 ? format_currency($open) : '—' ?></td>
+                        <td class="amount" data-cell="balance" data-label="<?= esc(trans('balance_to_pay', '', 'Da pagare')) ?>"><?= round($open, 2) != 0.0 ? format_currency($open) : '—' ?></td>
                         <td data-cell="menu" data-label="<?= esc(trans('options', '', 'Opzioni')) ?>">
                             <div class="options btn-group">
                                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
@@ -374,6 +376,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('expenses/form'
                 ?>
                 <?= $this->include('layout/list_totals', [
                     'totals'        => $period_totals ?? [],
+                    'balance_label' => trans('balance_to_pay', '', 'Da pagare'),
                     // Selezione, data, numero, stato, categoria, fornitore.
                     'label_colspan' => 6,
                     // "Categoria" (dentro le 6) e "Imponibile" sono colonne

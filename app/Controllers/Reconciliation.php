@@ -41,9 +41,12 @@ class Reconciliation extends BaseController
         $request = service('request');
 
         $state = BankTransactionModel::stateFromQuery($request->getGet('state'));
+        $year  = selected_year();
 
-        $transactions = $this->transactionModel->getAll($state, selected_year());
-        $reconciler   = new BankReconciler();
+        $summary     = $this->transactionModel->getSummary($state, $year);
+        $transactions = $this->transactionModel->getAll(
+            $state, $year, list_per_page(), list_page('ip_bank_transactions'));
+        $reconciler = new BankReconciler();
 
         // I candidati si calcolano solo per i movimenti da abbinare: su quelli
         // già chiusi sarebbe lavoro sprecato.
@@ -65,6 +68,8 @@ class Reconciliation extends BaseController
 
         return view('reconciliation/index', [
             'transactions' => $transactions,
+            'summary'      => $summary,
+            'pager'        => $this->transactionModel->pager,
             'links'        => (new BankTransactionLinkModel())->mapForTransactions(
                 array_map('intval', array_column($transactions, 'transaction_id'))),
             'rules'        => (new BankRuleModel())->getAllOrdered(),
@@ -93,10 +98,11 @@ class Reconciliation extends BaseController
             return $this->response->setJSON([]);
         }
 
-        $type       = (string) $request->getGet('type');
-        $perTesto   = [];
+        $type     = (string) $request->getGet('type');
+        $outflow  = $request->getGet('direction') === 'out';
+        $perTesto = [];
         $perImporto = [];
-        $visti      = [];
+        $visti    = [];
 
         $add = static function (array &$text, array &$value, array &$seen, array $entry): void {
             $key = $entry['type'] . ':' . $entry['id'];
@@ -114,17 +120,27 @@ class Reconciliation extends BaseController
             }
         };
 
+        $amountRange = static function (float $amount, int $sign): array {
+            $first = ($amount - 0.02) * $sign;
+            $last  = ($amount + 0.02) * $sign;
+
+            return [
+                number_format(min($first, $last), 2, '.', ''),
+                number_format(max($first, $last), 2, '.', ''),
+            ];
+        };
+
         if ($type !== 'expense') {
+            $invoiceSign = $outflow ? -1 : 1;
             $query = (new InvoiceModel())
                 ->select('ip_invoices.invoice_id, ip_invoices.invoice_number, ip_clients.client_name, ip_invoice_amounts.invoice_total, ip_invoice_amounts.invoice_balance')
                 ->join('ip_clients', 'ip_clients.client_id = ip_invoices.client_id', 'left')
                 ->join('ip_invoice_amounts', 'ip_invoice_amounts.invoice_id = ip_invoices.invoice_id', 'left')
+                ->where('ip_invoices.invoice_status_id <>', 1)
+                ->where('ip_invoice_amounts.invoice_total ' . ($invoiceSign > 0 ? '>' : '<'), 0)
                 ->scopeToCompany();
 
             if (mb_strlen($q) >= 2 || $amount !== null) {
-                $lo = number_format($amount - 0.02, 2, '.', '');
-                $hi = number_format($amount + 0.02, 2, '.', '');
-
                 $query->groupStart();
 
                 if (mb_strlen($q) >= 2) {
@@ -133,6 +149,7 @@ class Reconciliation extends BaseController
                 }
 
                 if ($amount !== null) {
+                    [$lo, $hi] = $amountRange($amount, $invoiceSign);
                     if (mb_strlen($q) >= 2) {
                         $query->orGroupStart();
                     }
@@ -151,7 +168,7 @@ class Reconciliation extends BaseController
                 $open    = (float) ($invoice['invoice_balance'] ?? 0);
                 $byText  = mb_strlen($q) >= 2 && (stripos((string) $invoice['invoice_number'], $q) !== false
                     || stripos((string) ($invoice['client_name'] ?? ''), $q) !== false);
-                $byValue = $amount !== null && (abs($total - $amount) <= 0.02 || abs($open - $amount) <= 0.02);
+                $byValue = $amount !== null && (abs(abs($total) - $amount) <= 0.02 || abs(abs($open) - $amount) <= 0.02);
 
                 if (!$byText && !$byValue) {
                     continue;
@@ -170,12 +187,12 @@ class Reconciliation extends BaseController
         }
 
         if ($type !== 'invoice') {
-            $query = (new ExpenseModel())->scopeToCompany();
+            $expenseSign = $outflow ? 1 : -1;
+            $query = (new ExpenseModel())
+                ->where('expense_total ' . ($expenseSign > 0 ? '>' : '<'), 0)
+                ->scopeToCompany();
 
             if (mb_strlen($q) >= 2 || $amount !== null) {
-                $lo = number_format($amount - 0.02, 2, '.', '');
-                $hi = number_format($amount + 0.02, 2, '.', '');
-
                 $query->groupStart();
 
                 if (mb_strlen($q) >= 2) {
@@ -183,6 +200,7 @@ class Reconciliation extends BaseController
                 }
 
                 if ($amount !== null) {
+                    [$lo, $hi] = $amountRange($amount, $expenseSign);
                     if (mb_strlen($q) >= 2) {
                         $query->orGroupStart();
                     }
@@ -201,7 +219,7 @@ class Reconciliation extends BaseController
                 $open    = round($total - (float) $expense['expense_paid'], 2);
                 $byText  = mb_strlen($q) >= 2 && (stripos((string) $expense['expense_number'], $q) !== false
                     || stripos((string) ($expense['supplier_name'] ?? ''), $q) !== false);
-                $byValue = $amount !== null && (abs($total - $amount) <= 0.02 || abs($open - $amount) <= 0.02);
+                $byValue = $amount !== null && (abs(abs($total) - $amount) <= 0.02 || abs(abs($open) - $amount) <= 0.02);
 
                 if (!$byText && !$byValue) {
                     continue;
@@ -220,7 +238,7 @@ class Reconciliation extends BaseController
         }
 
         $trovati = (new \App\Services\DocumentPicker())
-            ->prepare(array_merge($perTesto, $perImporto), $amount, $request->getGet('direction') === 'out');
+            ->prepare(array_merge($perTesto, $perImporto), $amount, $outflow);
 
         return $this->response->setJSON(array_slice($trovati, 0, 24));
     }
@@ -383,7 +401,7 @@ class Reconciliation extends BaseController
         $all = (string) $request->getPost('all') === '1';
         $ids = $all ? null : array_map('intval', (array) $request->getPost('transaction_ids'));
 
-        $deleted = $this->transactionModel->deleteOpen($ids);
+        $deleted = $this->transactionModel->deleteOpen($ids, $all ? selected_year() : 0);
         $asked   = $all ? null : count(array_filter($ids));
 
         if ($deleted === 0) {
@@ -524,6 +542,11 @@ class Reconciliation extends BaseController
         return redirect()->to('/reconciliation');
     }
 
+    protected function bankRuleModel(): BankRuleModel
+    {
+        return new BankRuleModel();
+    }
+
     /**
      * Elimina la regola. I movimenti già classificati restano come sono:
      * togliere una regola non deve riaprire mesi di riconciliazione.
@@ -534,13 +557,18 @@ class Reconciliation extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $model = new BankRuleModel();
+        $model = $this->bankRuleModel();
 
         if (!$model->findScoped($ruleId)) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $model->delete($ruleId);
+        if (!$model->delete($ruleId)) {
+            session()->setFlashdata('alert_error', 'Regola non eliminata: nessuna modifica è stata salvata. Riprova.');
+
+            return redirect()->to('/reconciliation');
+        }
+
         session()->setFlashdata('alert_success', 'Regola eliminata. I movimenti già classificati restano come sono.');
 
         return redirect()->to('/reconciliation');

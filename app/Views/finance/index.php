@@ -359,10 +359,8 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                 </div>
                 <div class="card-body">
 
-                    <?php /* Prima la risposta (quanto mettere da parte) e il gesto
-                             che ne segue; il come ci si arriva viene sotto. Con la
-                             prosa davanti, il pulsante finiva fuori dallo schermo
-                             in un pannello che resta fermo mentre si scorre. */ ?>
+                    <?php /* Prima la risposta (quanto mettere da parte); il come
+                             ci si arriva viene sotto, nella parte richiudibile. */ ?>
                     <p class="ip-fin-estimate"><?= format_currency($taxTotal) ?></p>
                     <?php if ($taxTotal > 0 && (float) $taxes['taxable'] > 0): ?>
                         <p class="ip-fin-estimate__rate">
@@ -371,20 +369,6 @@ $actions = '<a class="btn btn-sm btn-secondary" href="' . site_url('finance/expo
                                 format_amount($taxTotal / (float) $taxes['taxable'] * 100)
                             )) ?>
                         </p>
-                    <?php endif; ?>
-
-                    <?php
-                    /* L'accantonamento stimato è la cifra che poi si versa con
-                       una delega: portarla nell'F24 evita di ricopiarla a mano
-                       (e di sbagliare una cifra). Resta un suggerimento, la
-                       delega si compila e si conferma nell'altra pagina. */
-                    if ($taxTotal > 0):
-                    ?>
-                        <a class="btn btn-sm btn-primary w-100 ip-fin-estimate__action"
-                           href="<?= site_url('f24/form') ?>?amount=<?= number_format($taxTotal, 2, '.', '') ?>&amp;period=<?= rawurlencode(trans('estimated_taxes', '', 'Imposte stimate') . ' ' . (int) $year) ?>">
-                            <i class="fa fa-solid fa-building-columns" aria-hidden="true"></i>
-                            <?= trans('register_f24', '', 'Registra F24') ?>
-                        </a>
                     <?php endif; ?>
 
                     <?php /* Gli avvisi che cambiano il significato della cifra

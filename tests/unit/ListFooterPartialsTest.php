@@ -83,6 +83,25 @@ final class ListFooterPartialsTest extends CIUnitTestCase
     }
 
     /**
+     * Il nome della voce balance lo decide la lista: nelle fatture è il
+     * residuo «Da incassare», nelle spese quello «Da pagare». Sul telefono il
+     * piede è a blocchi e ogni cifra si presenta con quel nome, quindi deve
+     * seguire la stessa voce del riepilogo in testa e dell'intestazione.
+     */
+    public function testTotalsFooterUsesTheBalanceLabelPassedByTheList(): void
+    {
+        $html = $this->render('layout/list_totals', [
+            'totals'        => ['count' => 3, 'net' => 100.0, 'tax' => 22.0, 'total' => 122.0, 'balance' => 50.0],
+            'label_colspan' => 6,
+            'balance_label' => 'Da incassare',
+        ]);
+
+        // esc(..., 'attr') codifica anche lo spazio: nel markup è &#x20;.
+        $this->assertStringContainsString('data-label="Da&#x20;incassare"', $html);
+        $this->assertStringNotContainsString('data-label="Saldo"', $html);
+    }
+
+    /**
     /**
      * @param list<array<string, string>> $export
      */

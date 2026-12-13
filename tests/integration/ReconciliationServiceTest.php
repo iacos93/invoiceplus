@@ -174,6 +174,130 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertNull($this->rilettura($classificato)['transaction_label']);
     }
 
+    public function testAbbinamentoRifiutaVersoIncompatibileEFattureInBozza(): void
+    {
+        $normale = $this->fattura('RIC-TEST/980', 80.0, '2026-03-01');
+        $bozza   = $this->fattura('RIC-TEST/981', 80.0, '2026-03-01', 1);
+        $nota    = $this->fattura('RIC-TEST/982', -80.0, '2026-03-01');
+        $uscita  = $this->movimento(-80.0, 'PAGAMENTO FATTURA PROVA');
+        $entrata = $this->movimento(80.0, 'RIMBORSO NOTA PROVA');
+        $bozzaMov = $this->movimento(80.0, 'INCASSO BOZZA PROVA');
+        $service = new ReconciliationService();
+
+        $erroreUscita = $service->attach($uscita, ['invoice:' . $normale]);
+        $erroreNota   = $service->attach($entrata, ['invoice:' . $nota]);
+        $erroreBozza  = $service->attach($bozzaMov, ['invoice:' . $bozza]);
+
+        $this->assertStringContainsString('verso del movimento', (string) $erroreUscita);
+        $this->assertStringContainsString('verso del movimento', (string) $erroreNota);
+        $this->assertStringContainsString('fattura in bozza', (string) $erroreBozza);
+        foreach ([$uscita, $entrata, $bozzaMov] as $movimento) {
+            $this->assertFalse(db_bool($this->rilettura($movimento)['is_reconciled']));
+            $this->assertCount(0, $this->collegamenti($movimento));
+        }
+        $this->assertSame(80.0, $this->saldo($normale));
+        $this->assertSame(-80.0, $this->saldo($nota));
+        $this->assertSame(80.0, $this->saldo($bozza));
+
+        $notaMovimento = $this->movimento(-80.0, 'RIMBORSO NOTA CREDITO EMESSA');
+        $rimborso = $this->spesa('RIC-SPESA/986', -80.0, '2026-03-01');
+        $rimborsoMovimento = $this->movimento(80.0, 'RIMBORSO FORNITORE');
+
+        $this->assertNull($service->attach($notaMovimento, ['invoice:' . $nota]));
+        $this->assertNull($service->attach($rimborsoMovimento, ['expense:' . $rimborso]));
+        $this->assertSame(0.0, $this->saldo($nota));
+        $this->assertSame(-80.0, (float) $this->testDb->table('ip_expenses')
+            ->where('expense_id', $rimborso)->get()->getRow('expense_paid'));
+        $this->assertTrue(db_bool($this->rilettura($notaMovimento)['is_reconciled']));
+        $this->assertTrue(db_bool($this->rilettura($rimborsoMovimento)['is_reconciled']));
+        $this->assertFalse(ReconciliationService::directionCompatible(0.0, 'invoice', 80.0));
+    }
+
+    public function testLaRicercaManualeFiltraBozzeEVersoDelDocumento(): void
+    {
+        $fattura    = $this->fattura('RIC-TEST/983', 813.47, '2026-03-01');
+        $bozza      = $this->fattura('RIC-TEST/984', 813.47, '2026-03-01', 1);
+        $nota       = $this->fattura('RIC-TEST/985', -813.47, '2026-03-01');
+        $spesa      = $this->spesa('RIC-SPESA/983', 813.47, '2026-03-01');
+        $rimborso   = $this->spesa('RIC-SPESA/984', -813.47, '2026-03-01');
+
+        $idsFor = function (string $direction): array {
+            $response = $this->withSession([
+                'user_id' => 1, 'user_type' => 1, 'user_name' => 'Admin', 'active_company_id' => 1,
+            ])->get('/reconciliation/documents?amount=813.47&direction=' . $direction);
+
+            $this->assertSame(200, $response->response()->getStatusCode());
+            $items = json_decode((string) $response->response()->getBody(), true) ?: [];
+
+            return array_map(static fn (array $item): string => $item['type'] . ':' . $item['id'], $items);
+        };
+
+        $entrate = $idsFor('in');
+        $uscite  = $idsFor('out');
+
+        $this->assertContains('invoice:' . $fattura, $entrate);
+        $this->assertContains('expense:' . $rimborso, $entrate);
+        $this->assertNotContains('invoice:' . $bozza, $entrate);
+        $this->assertNotContains('invoice:' . $nota, $entrate);
+        $this->assertNotContains('expense:' . $spesa, $entrate);
+
+        $this->assertContains('invoice:' . $nota, $uscite);
+        $this->assertContains('expense:' . $spesa, $uscite);
+        $this->assertNotContains('invoice:' . $bozza, $uscite);
+        $this->assertNotContains('invoice:' . $fattura, $uscite);
+        $this->assertNotContains('expense:' . $rimborso, $uscite);
+    }
+
+    public function testLaListaPaginataMantieneIlRiepilogoDellInteroFiltro(): void
+    {
+        for ($i = 1; $i <= 17; $i++) {
+            $amount = $i % 2 === 1 ? 5.0 : -3.0;
+            $this->movimento($amount, sprintf('RIC-PAG-%03d', $i), sprintf('2098-04-%02d', $i));
+        }
+
+        $model   = new \App\Models\BankTransactionModel();
+        $page    = $model->getAll('open', 2098, 15, 2);
+        $summary = $model->getSummary('open', 2098);
+
+        $this->assertCount(2, $page);
+        $this->assertSame(17, $summary['count']);
+        $this->assertSame(17, $summary['open']);
+        $this->assertSame(45.0, $summary['sum_in']);
+        $this->assertSame(-24.0, $summary['sum_out']);
+
+        $html = (string) $this->withSession([
+            'user_id' => 1, 'user_type' => 1, 'user_name' => 'Admin', 'active_company_id' => 1,
+            'selected_years' => [1 => 0],
+        ])->get('/reconciliation?state=open&per_page=15&page_ip_bank_transactions=2')->response()->getBody();
+
+        $this->assertStringContainsString('RIC-PAG-001', $html);
+        $this->assertStringContainsString('RIC-PAG-002', $html);
+        $this->assertSame(2, substr_count($html, 'class="ip-recon-row'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testEliminazioneRegolaRifiutataMostraErrore(): void
+    {
+        $this->withRoutes([
+            ['POST', 'reconciliation/rules/delete/(:num)', '\ReconciliationRuleDeleteFailsController::deleteRule/$1'],
+        ]);
+
+        $session = [
+            'user_id' => 1, 'user_type' => 1, 'user_name' => 'Admin', 'active_company_id' => 1,
+        ];
+        $page = (string) $this->withSession($session)->get('/reconciliation')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $page, $token);
+        $this->assertNotSame('', $token[1] ?? '', 'Nessun token CSRF nella pagina di riconciliazione');
+
+        $response = $this->withSession($session)->post('/reconciliation/rules/delete/77', [
+            'csrf_test_name' => $token[1],
+        ]);
+
+        $this->assertSame(302, $response->response()->getStatusCode());
+        $this->assertStringContainsString('Regola non eliminata', (string) session()->getFlashdata('alert_error'));
+        $this->assertNull(session()->getFlashdata('alert_success'));
+    }
+
     // -----------------------------------------------------------------
     // Aiuti
     // -----------------------------------------------------------------
@@ -350,6 +474,31 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertNotNull($service->attach($doppio, ['expense:' . $spesa]),
             'Un doppio addebito collegato alla spesa già pagata sparirebbe dalla Prima nota');
         $this->assertFalse(db_bool($this->rilettura($doppio)['is_reconciled']));
+    }
+
+    public function testEliminazioneInBloccoRispettaAnnoSelezionato(): void
+    {
+        $selectedYear = (int) date('Y');
+        $precedente = $this->movimento(-3.0, 'ANNO PRECEDENTE', ($selectedYear - 1) . '-12-31');
+        $selezionato = $this->movimento(-4.0, 'ANNO SELEZIONATO', $selectedYear . '-06-15');
+        $successivo = $this->movimento(-5.0, 'ANNO SUCCESSIVO', ($selectedYear + 1) . '-01-01');
+        $session = [
+            'user_id' => 1, 'user_type' => 1, 'user_name' => 'Admin', 'active_company_id' => 1,
+            'selected_years' => [1 => $selectedYear],
+        ];
+        $page = (string) $this->withSession($session)->get('/reconciliation')->response()->getBody();
+        preg_match('/name="csrf_test_name"[^>]*value="([^"]+)"/', $page, $token);
+        $this->assertNotSame('', $token[1] ?? '', 'Nessun token CSRF nella pagina di riconciliazione');
+
+        $response = $this->withSession($session)->post('/reconciliation/delete', [
+            'all' => '1', 'csrf_test_name' => $token[1],
+        ]);
+
+        $this->assertSame(302, $response->response()->getStatusCode());
+        $this->assertNotEmpty($this->rilettura($precedente));
+        $this->assertSame([], $this->testDb->table('ip_bank_transactions')
+            ->where('transaction_id', $selezionato['transaction_id'])->get()->getResultArray());
+        $this->assertNotEmpty($this->rilettura($successivo));
     }
 
     public function testSiEliminanoSoloIMovimentiApertiDellAzienda(): void
@@ -547,13 +696,13 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertCount(2, $this->testDb->table('ip_bank_transactions')->whereIn('transaction_description', array_column($righe, 'description'))->get()->getResultArray());
     }
 
-    private function fattura(string $numero, float $importo, string $data): int
+    private function fattura(string $numero, float $importo, string $data, int $stato = 2): int
     {
         $this->testDb->table('ip_invoices')->insert([
             'user_id'              => 1,
             'client_id'            => $this->cliente,
             'invoice_group_id'     => 1,
-            'invoice_status_id'    => 2,
+            'invoice_status_id'    => $stato,
             'invoice_date_created' => $data,
             'invoice_date_due'     => $data,
             'invoice_number'       => $numero,
@@ -573,10 +722,28 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         return $id;
     }
 
-    private function movimento(float $importo, string $causale): array
+    private function spesa(string $numero, float $importo, string $data): int
+    {
+        $this->testDb->table('ip_expenses')->insert([
+            'expense_date'         => $data,
+            'expense_number'       => $numero,
+            'supplier_name'        => 'Fornitore ' . $numero,
+            'expense_amount'       => $importo,
+            'expense_tax'          => 0,
+            'expense_total'        => $importo,
+            'expense_paid'         => 0,
+            'expense_source'       => 'manual',
+            'expense_date_created' => $data . ' 00:00:00',
+            'company_id'           => 1,
+        ]);
+
+        return (int) $this->testDb->insertID();
+    }
+
+    private function movimento(float $importo, string $causale, string $data = '2026-03-20'): array
     {
         $this->testDb->table('ip_bank_transactions')->insert([
-            'transaction_date'        => '2026-03-20',
+            'transaction_date'        => $data,
             'transaction_amount'      => $importo,
             'transaction_description' => $causale,
             'transaction_hash'        => hash('sha256', $causale . microtime()),
@@ -624,5 +791,26 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         config('Database')->tests = $this->originalTests;
 
         $this->resetConnections();
+    }
+}
+
+final class ReconciliationRuleDeleteFailsController extends \App\Controllers\Reconciliation
+{
+    protected function bankRuleModel(): \App\Models\BankRuleModel
+    {
+        return new ReconciliationRuleDeleteFailsModel();
+    }
+}
+
+final class ReconciliationRuleDeleteFailsModel extends \App\Models\BankRuleModel
+{
+    public function findScoped(int $id): ?array
+    {
+        return ['rule_id' => $id, 'company_id' => 1];
+    }
+
+    public function delete($id = null, bool $purge = false)
+    {
+        return false;
     }
 }

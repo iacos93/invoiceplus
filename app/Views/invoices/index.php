@@ -225,6 +225,8 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
     // corso con «Tutti gli anni»): il clic su un mese porta con sé quest'anno.
     'month_year'        => $month_year ?? 0,
     'month_total_label' => trans('invoiced', '', 'Fatturato'),
+    // La voce del riepilogo è il residuo ancora aperto, non un saldo contabile.
+    'balance_label'     => trans('balance_to_collect', '', 'Da incassare'),
     // La barra periodo ricostruisce l'URL da zero: ogni filtro che non
     // viaggia in extra_query sparisce al primo clic su un mese. Tipo
     // documento e preferiti devono quindi passare di qui.
@@ -343,7 +345,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
             <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
         </div>
         <div id="filter_results">
-        <?= \App\Libraries\ListSort::select(['number' => trans('invoice', '', 'Fattura'), 'date' => trans('created', '', 'Creata'), 'due' => trans('due_date', '', 'Scadenza'), 'client' => trans('client_name', '', 'Cliente'), 'status' => trans('status', '', 'Stato'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance', '', 'Saldo')], $sort, $dir, current_url()) ?>
+        <?= \App\Libraries\ListSort::select(['number' => trans('invoice', '', 'Fattura'), 'date' => trans('created', '', 'Creata'), 'due' => trans('due_date', '', 'Scadenza'), 'client' => trans('client_name', '', 'Cliente'), 'status' => trans('status', '', 'Stato'), 'total' => trans('total', '', 'Totale'), 'balance' => trans('balance_to_collect', '', 'Da incassare')], $sort, $dir, current_url()) ?>
         <div class="table-responsive">
             <table class="table table-hover ip-table-card-collapse">
 
@@ -374,7 +376,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                     <th class="amount ip-hide-on-mobile ip-col-secondary" scope="col"><?= trans('subtotal', '', 'Imponibile') ?></th>
                     <th class="amount d-none d-xxl-table-cell" scope="col"><?= trans('vat', '', 'IVA') ?></th>
                     <?= \App\Libraries\ListSort::th('total', trans('total', '', 'Totale'), $sort, $dir, current_url(), 'amount') ?>
-                    <?= \App\Libraries\ListSort::th('balance', trans('balance', '', 'Saldo'), $sort, $dir, current_url(), 'amount') ?>
+                    <?= \App\Libraries\ListSort::th('balance', trans('balance_to_collect', '', 'Da incassare'), $sort, $dir, current_url(), 'amount') ?>
                     <th class="ip-hide-on-mobile" scope="col"><?= trans('options', '', 'Opzioni') ?></th>
                 </tr>
                 </thead>
@@ -517,7 +519,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                             <?= format_currency($invoice['invoice_total']) ?>
                         </td>
 
-                        <td class="amount <?= $invoice['invoice_sign'] == '-1' ? 'text-danger' : '' ?>" data-cell="balance" data-label="<?= esc(trans('balance', '', 'Saldo')) ?>">
+                        <td class="amount <?= $invoice['invoice_sign'] == '-1' ? 'text-danger' : '' ?>" data-cell="balance" data-label="<?= esc(trans('balance_to_collect', '', 'Da incassare')) ?>">
                             <?= format_currency($invoice['invoice_balance']) ?><?php if ($splitVat): ?><span class="ip-split-tag" role="img"
                                   title="<?= esc($splitHint, 'attr') ?>"
                                   aria-label="<?= esc($splitHint, 'attr') ?>">SP</span><?php endif; ?>
@@ -619,6 +621,7 @@ $actions = '<a class="btn btn-sm btn-primary" href="' . site_url('invoices/form_
                 ?>
                 <?= $this->include('layout/list_totals', [
                     'totals'        => $period_totals ?? [],
+                    'balance_label' => trans('balance_to_collect', '', 'Da incassare'),
                     'label_colspan' => 7,
                     // "Data" (dentro le 7) e "Imponibile" sono colonne
                     // secondarie: il piede deve sparire con loro.

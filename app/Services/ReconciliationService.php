@@ -148,6 +148,26 @@ final class ReconciliationService
     /* -------------------------------------------------------- abbinamento */
 
     /**
+     * Il verso della registrazione dipende dal tipo di documento: un'entrata
+     * paga una fattura o rimborsa una nota di credito di spesa; un'uscita paga
+     * una spesa o rimborsa una nota di credito emessa.
+     */
+    public static function directionCompatible(float $transactionAmount, string $type, float $documentTotal): bool
+    {
+        if (! in_array($type, ['invoice', 'expense'], true)
+            || abs($transactionAmount) <= 0.004
+            || abs($documentTotal) <= 0.004) {
+            return false;
+        }
+
+        $transactionSign = $transactionAmount < 0 ? -1 : 1;
+        $documentSign    = $documentTotal < 0 ? -1 : 1;
+        $expectedSign    = $type === 'invoice' ? $transactionSign : -$transactionSign;
+
+        return $documentSign === $expectedSign;
+    }
+
+    /**
      * Abbina un movimento a uno o più documenti ("invoice:12", "expense:7").
      *
      * Con un solo documento l'intero importo va su quello, come sempre. Con
@@ -167,6 +187,17 @@ final class ReconciliationService
 
         if ($documents === null) {
             return 'Documento da abbinare non trovato in questa azienda: abbinamento non eseguito.';
+        }
+
+        foreach ($documents as $document) {
+            if ($document['type'] === 'invoice' && (int) $document['row']['invoice_status_id'] === 1) {
+                return 'Una fattura in bozza non può essere abbinata: emettila prima e riprova.';
+            }
+
+            $total = (float) ($document['row'][$document['type'] === 'invoice' ? 'invoice_total' : 'expense_total'] ?? 0);
+            if (! self::directionCompatible((float) $transaction['transaction_amount'], $document['type'], $total)) {
+                return 'Il verso del movimento non è compatibile con il documento scelto: controlla entrate, uscite e note di credito.';
+            }
         }
 
         // Un documento già saldato (fattura importata come pagata, spesa

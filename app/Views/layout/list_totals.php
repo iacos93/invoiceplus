@@ -24,6 +24,7 @@
  *   $has_balance    bool  se mostrare la colonna saldo (default true)
  *   $has_options    bool  se la tabella ha una colonna opzioni in coda
  *                         (default true)
+ *   $balance_label    string  nome della colonna balance (default: 'Saldo')
  *   $secondary_before int quante colonne .ip-col-secondary stanno fra quelle
  *                         coperte dall'etichetta (default 0). Quelle colonne
  *                         spariscono alle larghezze intermedie: un colspan
@@ -62,7 +63,9 @@ $saldo = (float) ($totals['balance'] ?? 0);
 // IVA solo sugli schermi larghi.
 $netClass = 'amount ip-hide-on-mobile' . ($netSecondary ? ' ip-col-secondary' : '');
 $taxClass = 'amount d-none d-xxl-table-cell';
-$balanceLabel = trans('balance', '', 'Saldo');
+// Come in period_nav: il nome della voce lo passa la lista (fatture: «Da
+// incassare», spese: «Da pagare»), il default generico resta per gli altri.
+$balanceLabel = (string) ($_lt['balance_label'] ?? ($balance_label ?? trans('balance', '', 'Saldo')));
 ?>
 <tfoot class="ip-list-totals">
     <tr class="ip-list-totals__row">
