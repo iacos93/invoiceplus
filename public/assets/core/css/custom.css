@@ -79,7 +79,7 @@
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url("../fonts/epilogue-latin.woff2?v=d3cdf248") format("woff2");
+  src: url("../fonts/epilogue-latin.woff2?v=6bdda720") format("woff2");
 }
 
 @font-face {
@@ -16808,11 +16808,14 @@ th[aria-sort="descending"] .ip-sort-link { color: var(--ip-text); }
 .ip-info-tip:focus-within .ip-info-tip__text,
 .ip-info-tip.is-open .ip-info-tip__text { display: block; }
 
-/* Campi di una riga: Safari ritaglia il testo di un input all'altezza della
-   sua riga, e con line-height 1,5 le discendenti di Epilogue (le metriche sono
-   ritoccate per centrare le maiuscole) finivano tagliate: «gg/mm/aaaa»
-   mostrava le g a metà. L'altezza del campo è fissa (--ip-control-h), quindi
-   «normal» non sposta nulla. */
+/* Campi di una riga: Safari ritaglia il testo di un input sul piano della
+   discendente dichiarata dal font, senza che un line-height più alto lo
+   sposti. Le metriche di Epilogue sono ritoccate per centrare le maiuscole
+   (tools/center_font_metrics.py) e ora ascendente e discendente coprono i
+   glifi più estremi: «gg/mm/aaaa» non si vede più a metà, in nessun campo —
+   anche dove la regola qui sotto non arriva, come la ricerca globale.
+   «normal» resta perché tiene il testo centrato nella riga dell'input senza
+   toccare l'altezza fissa del campo (--ip-control-h). */
 input.form-control { line-height: normal; }
 
 /* Spese: il magazzino come seconda riga dello stato, sotto il pagamento.
