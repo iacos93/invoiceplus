@@ -32,7 +32,7 @@ final class LogRotationTest extends CIUnitTestCase
     protected function tearDown(): void
     {
         foreach ([$this->logs, $this->debugbar] as $dir) {
-            foreach (glob($dir . '/*') ?: [] as $file) {
+            foreach (array_merge(glob($dir . '/*') ?: [], glob($dir . '/.htaccess') ?: []) as $file) {
                 unlink($file);
             }
 
@@ -94,6 +94,24 @@ final class LogRotationTest extends CIUnitTestCase
 
         $this->assertFileDoesNotExist($vecchio);
         $this->assertFileExists($nuovo);
+    }
+
+    public function testNonEliminaISegnapostoDellaDebugbar(): void
+    {
+        // index.html è nel repository: cancellarlo sporcava l'albero del
+        // server e fermava il deploy successivo.
+        $segnaposto = $this->debugbar . '/index.html';
+        $htaccess   = $this->debugbar . '/.htaccess';
+        file_put_contents($segnaposto, '');
+        file_put_contents($htaccess, 'Require all denied');
+        touch($segnaposto, time() - 400 * 86400);
+        touch($htaccess, time() - 400 * 86400);
+
+        $result = LogRotation::run($this->logs, $this->debugbar);
+
+        $this->assertFileExists($segnaposto);
+        $this->assertFileExists($htaccess);
+        $this->assertSame(0, $result['deleted']);
     }
 
     public function testCartelleMancantiNonSonoUnErrore(): void

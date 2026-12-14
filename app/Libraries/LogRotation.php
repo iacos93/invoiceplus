@@ -62,8 +62,13 @@ class LogRotation
             }
         }
 
+        // Solo i file che scrive la toolbar (debugbar_<istante>.json). Con
+        // «/*» la rotazione cancellava anche index.html, segnaposto tenuto in
+        // git: dopo quattordici giorni l'albero del server risultava
+        // modificato e ogni deploy si fermava su un file che nessuno aveva
+        // toccato.
         if (is_dir($debugbarDir)) {
-            foreach (glob($debugbarDir . '/*') ?: [] as $file) {
+            foreach (glob($debugbarDir . '/debugbar_*.json') ?: [] as $file) {
                 if (is_file($file) && (int) filemtime($file) < $now - self::DEBUGBAR_DAYS * 86400) {
                     $result[self::remove($file) ? 'deleted' : 'failed']++;
                 }
