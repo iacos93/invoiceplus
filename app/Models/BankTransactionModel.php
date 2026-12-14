@@ -252,4 +252,46 @@ class BankTransactionModel extends IpBaseModel
         return $hashes !== []
             && $this->scopeToCompany()->whereIn('transaction_hash', $hashes)->countAllResults() > 0;
     }
+
+    /**
+     * Le causali dei movimenti già presenti con lo stesso conto, giorno e
+     * importo, dal più vecchio: i candidati a essere lo stesso movimento
+     * scritto da un altro estratto (vedi ReconciliationService::import()).
+     *
+     * Senza conto vale qualunque conto dell'azienda, come in claimExisting();
+     * con il conto vale anche una riga rimasta senza conto. Le righe appena
+     * scritte dallo stesso import non contano: due movimenti uguali nello
+     * stesso estratto sono due movimenti.
+     *
+     * @param list<int> $companyAccountIds i conti dell'azienda attiva
+     * @param list<int> $excludeIds        le righe inserite da questo import
+     *
+     * @return list<string>
+     */
+    public function sameDayAmount(string $date, float $amount, ?int $accountId, array $companyAccountIds, array $excludeIds): array
+    {
+        $query = $this->scopeToCompany()
+            ->select('transaction_description')
+            ->where('transaction_date', $date)
+            ->where('transaction_amount', number_format($amount, 2, '.', ''))
+            ->groupStart()
+                ->where('bank_account_id', null);
+
+        if ($accountId !== null) {
+            $query->orWhere('bank_account_id', $accountId);
+        } elseif ($companyAccountIds !== []) {
+            $query->orWhereIn('bank_account_id', $companyAccountIds);
+        }
+
+        $query->groupEnd();
+
+        if ($excludeIds !== []) {
+            $query->whereNotIn('transaction_id', $excludeIds);
+        }
+
+        return array_map(
+            static fn (array $row): string => (string) $row['transaction_description'],
+            $query->orderBy('transaction_id', 'ASC')->findAll()
+        );
+    }
 }

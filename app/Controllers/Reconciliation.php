@@ -299,7 +299,7 @@ class Reconciliation extends BaseController
             return redirect()->to('/reconciliation');
         }
 
-        session()->setFlashdata($result['auto_failed'] ? 'alert_warning' : ($result['imported'] ? 'alert_success' : 'alert_info'),
+        session()->setFlashdata($result['auto_failed'] || $result['lookalikes'] !== [] ? 'alert_warning' : ($result['imported'] ? 'alert_success' : 'alert_info'),
             self::importMessage($result));
 
         return redirect()->to('/reconciliation');
@@ -310,11 +310,11 @@ class Reconciliation extends BaseController
      * abbinamento automatico fallito lascia il movimento da abbinare e va
      * detto, non taciuto dietro un messaggio verde.
      *
-     * @param array{imported: int, skipped: int, classified: int, auto: int, auto_failed: int} $result
+     * @param array{imported: int, skipped: int, classified: int, auto: int, auto_failed: int, lookalikes: list<array{date: string, amount: float, description: string, existing: string}>} $result
      */
     private static function importMessage(array $result): string
     {
-        $message = $result['imported'] . ' movimenti importati';
+        $message = $result['imported'] === 1 ? '1 movimento importato' : $result['imported'] . ' movimenti importati';
 
         if ($result['skipped']) {
             $message .= ', ' . $result['skipped'] . ' già presenti (saltati)';
@@ -328,8 +328,33 @@ class Reconciliation extends BaseController
         if ($result['auto_failed']) {
             $message .= '. ' . $result['auto_failed'] . ' abbinamenti automatici non riusciti: quei movimenti restano da abbinare';
         }
+        if ($result['lookalikes'] !== []) {
+            $message .= '. ' . self::lookalikesMessage($result['lookalikes']);
+        }
 
         return $message . '.';
+    }
+
+    /**
+     * I doppioni saltati, uno per uno (i primi tre): «non importati» senza
+     * dire quali lascerebbe il dubbio di aver perso un movimento vero.
+     *
+     * @param list<array{date: string, amount: float, description: string, existing: string}> $lookalikes
+     */
+    private static function lookalikesMessage(array $lookalikes): string
+    {
+        $count   = count($lookalikes);
+        $details = array_map(
+            static fn (array $l): string => date_from_mysql($l['date']) . ' ' . format_currency($l['amount'])
+                . ' «' . mb_strimwidth($l['description'], 0, 50, '…') . '», già presente come «'
+                . mb_strimwidth($l['existing'], 0, 50, '…') . '»',
+            array_slice($lookalikes, 0, 3)
+        );
+
+        return ($count === 1 ? '1 movimento non importato perché già presente' : $count . ' movimenti non importati perché già presenti')
+            . ' con un\'altra causale (stesso conto, giorno e importo): '
+            . implode('; ', $details)
+            . ($count > 3 ? ' e altri ' . ($count - 3) : '');
     }
 
     /* -------------------------------------------------------- abbinamento */

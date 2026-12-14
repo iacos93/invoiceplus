@@ -44,31 +44,52 @@ final class ReconciliationService
      * transazione a sé: se uno fallisce il movimento resta da abbinare e lo si
      * conta, senza perdere l'import.
      *
+     * Un movimento con conto, giorno e importo di uno già presente ma con
+     * un'altra causale non si importa e si elenca nel risultato: è lo stesso
+     * movimento scritto da un altro formato d'estratto (lo stesso mese
+     * scaricato due volte, dalla banca e dall'app), che l'impronta non
+     * riconosce perché la causale ne fa parte: le uscite finivano contate
+     * due volte nel saldo.
+     * Ogni movimento già presente assorbe un solo arrivo: due bonifici uguali
+     * nello stesso giorno si importano entrambi, se ne esisteva uno solo.
+     *
      * @param list<array{date: string, amount: float, description: string}> $movements
-     * @return array{imported: int, skipped: int, classified: int, auto: int, auto_failed: int}|null null se l'inserimento è fallito
+     * @return array{imported: int, skipped: int, classified: int, auto: int, auto_failed: int, lookalikes: list<array{date: string, amount: float, description: string, existing: string}>}|null null se l'inserimento è fallito
      */
     public function import(array $movements, ?int $accountId, bool $autoMatch): ?array
     {
-        $result = ['imported' => 0, 'skipped' => 0, 'classified' => 0, 'auto' => 0, 'auto_failed' => 0];
+        $result = ['imported' => 0, 'skipped' => 0, 'classified' => 0, 'auto' => 0, 'auto_failed' => 0, 'lookalikes' => []];
         $newIds = [];
+        // Per giorno e importo, quanti movimenti già presenti sono stati
+        // riconosciuti da questo import (per impronta o come doppioni).
+        $used = [];
 
         $companyAccounts = array_map(
             static fn (array $a): int => (int) $a['bank_account_id'],
             (new BankAccountModel())->getAllOrdered()
         );
 
-        $saved = $this->atomically(function () use ($movements, $accountId, $companyAccounts, &$result, &$newIds): bool {
-            foreach ($movements as $movement) {
-                $hash = $this->transactions->hashFor(
-                    $movement['date'], $movement['amount'], $movement['description'], $accountId);
+        $saved = $this->atomically(function () use ($movements, $accountId, $companyAccounts, &$result, &$newIds, &$used): bool {
+            // Prima i movimenti che l'impronta riconosce, poi gli altri: un
+            // movimento nuovo che nel file viene prima di quello già presente
+            // con lo stesso importo non deve prenderne il posto come doppione.
+            $fresh = [];
 
-                // Estratti conto che si sovrappongono nel periodo sono la
-                // norma: senza l'impronta ogni reimport duplicherebbe i
-                // movimenti.
-                if ($this->transactions->existsByHash($hash)
-                    || $this->transactions->claimExisting(
-                        $movement['date'], $movement['amount'], $movement['description'], $accountId, $hash, $companyAccounts)) {
+            foreach ($movements as $movement) {
+                if ($this->knownByHash($movement, $accountId, $companyAccounts)) {
+                    $key        = self::dayAmountKey($movement);
+                    $used[$key] = ($used[$key] ?? 0) + 1;
                     $result['skipped']++;
+                } else {
+                    $fresh[] = $movement;
+                }
+            }
+
+            foreach ($fresh as $movement) {
+                $lookalike = $this->lookalikeOf($movement, $accountId, $companyAccounts, $newIds, $used);
+
+                if ($lookalike !== null) {
+                    $result['lookalikes'][] = $lookalike;
                     continue;
                 }
 
@@ -77,7 +98,8 @@ final class ReconciliationService
                     'transaction_date'        => $movement['date'],
                     'transaction_amount'      => $movement['amount'],
                     'transaction_description' => $movement['description'],
-                    'transaction_hash'        => $hash,
+                    'transaction_hash'        => $this->transactions->hashFor(
+                        $movement['date'], $movement['amount'], $movement['description'], $accountId),
                     'is_reconciled'           => false,
                     'is_auto_matched'         => false,
                     // insert() non passa da saveRecord(), che assegnerebbe
@@ -107,6 +129,63 @@ final class ReconciliationService
         }
 
         return $result;
+    }
+
+    /**
+     * Lo stesso movimento già importato: stessa impronta, oppure lo stesso
+     * importato prima senza conto (BankTransactionModel::claimExisting()).
+     * Estratti conto che si sovrappongono nel periodo sono la norma: senza
+     * questo ogni reimport duplicherebbe i movimenti.
+     *
+     * @param array{date: string, amount: float, description: string} $movement
+     * @param list<int>                                                 $companyAccounts
+     */
+    private function knownByHash(array $movement, ?int $accountId, array $companyAccounts): bool
+    {
+        $hash = $this->transactions->hashFor($movement['date'], $movement['amount'], $movement['description'], $accountId);
+
+        return $this->transactions->existsByHash($hash)
+            || $this->transactions->claimExisting(
+                $movement['date'], $movement['amount'], $movement['description'], $accountId, $hash, $companyAccounts);
+    }
+
+    /**
+     * Il movimento già presente con conto, giorno e importo uguali e un'altra
+     * causale, se ce n'è uno non ancora riconosciuto da questo import; null
+     * se il movimento è nuovo.
+     *
+     * @param array{date: string, amount: float, description: string} $movement
+     * @param list<int>                                                 $companyAccounts
+     * @param list<int>                                                 $newIds
+     * @param array<string, int>                                        $used giorno e importo => movimenti già presenti riconosciuti
+     *
+     * @return array{date: string, amount: float, description: string, existing: string}|null
+     */
+    private function lookalikeOf(array $movement, ?int $accountId, array $companyAccounts, array $newIds, array &$used): ?array
+    {
+        $key      = self::dayAmountKey($movement);
+        $seen     = $used[$key] ?? 0;
+        $existing = $this->transactions->sameDayAmount(
+            $movement['date'], (float) $movement['amount'], $accountId, $companyAccounts, $newIds);
+
+        if (count($existing) <= $seen) {
+            return null;
+        }
+
+        $used[$key] = $seen + 1;
+
+        return [
+            'date'        => $movement['date'],
+            'amount'      => (float) $movement['amount'],
+            'description' => (string) $movement['description'],
+            'existing'    => $existing[$seen],
+        ];
+    }
+
+    /** @param array{date: string, amount: float, description: string} $movement */
+    private static function dayAmountKey(array $movement): string
+    {
+        return $movement['date'] . '|' . number_format((float) $movement['amount'], 2, '.', '');
     }
 
     /**

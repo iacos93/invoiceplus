@@ -762,6 +762,71 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertCount(2, $this->testDb->table('ip_bank_transactions')->whereIn('transaction_description', array_column($righe, 'description'))->get()->getResultArray());
     }
 
+    public function testLoStessoMovimentoConUnAltraCausaleNonSiImportaDueVolte(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto Doppioni Prova', 'company_id' => 1]);
+        $conto   = (int) $this->testDb->insertID();
+        $service = new ReconciliationService();
+
+        // Lo stesso mese scaricato da due canali: la banca scrive il punto
+        // vendita, l'app il canale di pagamento.
+        $service->import([['date' => '2026-01-14', 'amount' => -500.0, 'description' => 'CARBURANTI ESEMPIO SPA - MILANO']], $conto, false);
+        $esito = $service->import([
+            ['date' => '2026-01-14', 'amount' => -500.0, 'description' => 'CARBURANTI ESEMPIO SPA — Acquisto online'],
+            ['date' => '2026-01-15', 'amount' => -12.0, 'description' => 'NUOVO MOVIMENTO DOPPIONI PROVA'],
+        ], $conto, false);
+
+        $this->assertSame(1, $esito['imported']);
+        $this->assertCount(1, $esito['lookalikes']);
+        $this->assertSame('CARBURANTI ESEMPIO SPA — Acquisto online', $esito['lookalikes'][0]['description']);
+        $this->assertSame('CARBURANTI ESEMPIO SPA - MILANO', $esito['lookalikes'][0]['existing']);
+        $this->assertSame(1, $this->testDb->table('ip_bank_transactions')
+            ->where('bank_account_id', $conto)->where('transaction_date', '2026-01-14')->countAllResults(), 'Nessuna copia');
+    }
+
+    public function testDueMovimentiUgualiNelloStessoGiornoSiImportanoEntrambi(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto Doppioni Prova', 'company_id' => 1]);
+        $conto   = (int) $this->testDb->insertID();
+        $service = new ReconciliationService();
+
+        // Due bonifici veri dello stesso importo nello stesso giorno: nel
+        // primo estratto uno solo, nel secondo tutti e due, e quello nuovo
+        // viene prima nel file. Non è un doppione dell'altro.
+        $service->import([['date' => '2026-02-10', 'amount' => 50.0, 'description' => 'BONIFICO DA CLIENTE UNO PROVA']], $conto, false);
+        $esito = $service->import([
+            ['date' => '2026-02-10', 'amount' => 50.0, 'description' => 'BONIFICO DA CLIENTE DUE PROVA'],
+            ['date' => '2026-02-10', 'amount' => 50.0, 'description' => 'BONIFICO DA CLIENTE UNO PROVA'],
+        ], $conto, false);
+
+        $this->assertSame(1, $esito['imported']);
+        $this->assertSame(1, $esito['skipped']);
+        $this->assertSame([], $esito['lookalikes']);
+
+        // Nello stesso file due movimenti uguali sono due movimenti.
+        $esito = $service->import([
+            ['date' => '2026-02-11', 'amount' => 7.0, 'description' => 'COMMISSIONE PROVA A'],
+            ['date' => '2026-02-11', 'amount' => 7.0, 'description' => 'COMMISSIONE PROVA B'],
+        ], $conto, false);
+        $this->assertSame(2, $esito['imported']);
+        $this->assertSame([], $esito['lookalikes']);
+    }
+
+    public function testUnMovimentoUgualeSuUnAltroContoNonEUnDoppione(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto Doppioni Uno', 'company_id' => 1]);
+        $uno = (int) $this->testDb->insertID();
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto Doppioni Due', 'company_id' => 1]);
+        $due     = (int) $this->testDb->insertID();
+        $service = new ReconciliationService();
+
+        $service->import([['date' => '2026-03-05', 'amount' => -100.0, 'description' => 'GIROCONTO PROVA USCITA']], $uno, false);
+        $esito = $service->import([['date' => '2026-03-05', 'amount' => -100.0, 'description' => 'ALTRA CAUSALE PROVA']], $due, false);
+
+        $this->assertSame(1, $esito['imported']);
+        $this->assertSame([], $esito['lookalikes']);
+    }
+
     private function fattura(string $numero, float $importo, string $data, int $stato = 2): int
     {
         $this->testDb->table('ip_invoices')->insert([
