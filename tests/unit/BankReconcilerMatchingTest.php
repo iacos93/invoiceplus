@@ -109,8 +109,28 @@ final class BankReconcilerMatchingTest extends CIUnitTestCase
         $perTotale  = $r->candidatesFor($this->movimento(1000.00, '2026-03-05'));
 
         $this->assertCount(1, $perResiduo);
-        $this->assertCount(1, $perTotale);
         $this->assertContains('importo corrispondente', $perResiduo[0]['reasons']);
+        // Dopo l'acconto il totale non è più un importo che la fattura possa
+        // ricevere: abbinarlo la pagherebbe 600 € oltre il dovuto.
+        $this->assertSame([], $perTotale);
+    }
+
+    public function testInSplitPaymentCorrispondeIlResiduoNonIlTotale(): void
+    {
+        // Totale 1.220, la PA versa l'imponibile: il residuo è 1.000.
+        $r = $this->riconciliatore([$this->fattura(1, '2026/10', 1220.00, 1000.00, '2026-03-01')]);
+
+        $this->assertCount(1, $r->candidatesFor($this->movimento(1000.00, '2026-03-05')));
+        $this->assertSame([], $r->candidatesFor($this->movimento(1220.00, '2026-03-05')),
+            'Un bonifico pari al totale pagherebbe anche l\'IVA che la PA versa all\'Erario');
+    }
+
+    public function testUnaFatturaSaldataCorrispondeAncoraPerTotale(): void
+    {
+        // Saldata a mano prima dell'import: il movimento si collega come prova.
+        $r = $this->riconciliatore([$this->fattura(1, '2026/10', 1000.00, 0.0, '2026-03-01')]);
+
+        $this->assertCount(1, $r->candidatesFor($this->movimento(1000.00, '2026-03-05')));
     }
 
     public function testIlNumeroNellaCausalePesaPiuDellImporto(): void

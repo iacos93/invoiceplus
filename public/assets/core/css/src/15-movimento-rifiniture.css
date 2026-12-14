@@ -236,9 +236,16 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   /* Tracce fisse per data, importo e azioni, la stessa misura in ogni riga:
      con la larghezza al contenuto l'importo e i comandi partivano da un
      punto diverso a seconda della cifra e la lista si leggeva a scalini.
-     Le azioni non scendono sotto 342px, quanto basta ai loro pulsanti
-     senza che lo stato (che sta nella descrizione) li spezzi su due righe. */
-  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(342px, 42%);
+     La colonna delle azioni però non può avere un numero scritto a mano: i
+     comandi pesano ~355px (due pulsanti di testo, due quadrati, divisore e
+     rientro) e con il minimo a 342 chi li rende un filo più larghi — un
+     carattere di riserva, un motore che risolve il 42% più stringato — li
+     fa sforare la traccia, e la card li taglia al bordo destro. Il minimo
+     è quindi il contenuto stesso (min-content: la traccia non può essere
+     più stretta di ciò che contiene) e il massimo è fisso in rem, così la
+     colonna smette di gonfiarsi con il 42% della card e il vuoto prima dei
+     comandi resta lo stesso a ogni larghezza di finestra. */
+  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(min-content, 24rem);
   align-items: center;
   gap: var(--ip-space-6);
   padding: var(--ip-space-6) var(--ip-card-pad-x);
@@ -251,7 +258,8 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
    elenco di schede, non una tabella. */
 .ip-recon-thead {
   display: grid;
-  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(342px, 42%);
+  /* Stessa griglia delle righe, motivo per cui vale il commento lì sopra. */
+  grid-template-columns: 52px 32px minmax(0, 1fr) 9rem minmax(min-content, 24rem);
   align-items: center;
   gap: var(--ip-space-6);
   padding: var(--ip-space-3) var(--ip-card-pad-x);
@@ -360,11 +368,21 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   border-color: var(--ip-primary);
   color: var(--ip-primary);
 }
-.ip-recon-match .ip-select,
-.ip-recon-match select { flex: 1 1 auto; min-width: 0; }
+/* Tendina fra più candidati, dentro la casella della proposta: il motivo
+   della voce scelta le sta sotto, staccato quanto basta a leggerli come due
+   righe. */
+.ip-recon-suggest.is-choice { gap: var(--ip-space-2); }
+.ip-recon-suggest.is-choice .ip-select { width: 100%; min-width: 0; }
 .ip-recon-match .btn { flex: 0 0 auto; }
+/* La traccia delle azioni parte da min-content (vedi .ip-recon-row): la
+   proposta non deve contare in quel minimo, o la sua riga più lunga — il
+   nome del documento, la voce della tendina — allarga la colonna fino a
+   schiacciare la descrizione a zero e a spingere i comandi oltre il bordo
+   della card. Larga zero in partenza e cresciuta da flex, contribuisce al
+   minimo con il solo bordo e si prende lo spazio che resta. */
 .ip-recon-suggest {
   flex: 1 1 auto;
+  width: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -444,31 +462,12 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   #main-content .ip-recon-row .ip-recon-action .btn.ip-recon-undo,
   #main-content .ip-recon-rules .btn.ip-recon-delete { width: 44px; }
 }
-/* I quadrati di sola icona (Classifica, Annulla abbinamento, Elimina) sono
-   fantasma finché la riga non è sotto il puntatore, come il pulsante
-   «Opzioni» delle altre tabelle: quattro riquadri bordati per movimento,
-   ripetuti per tutta la lista, richiamavano l'occhio più degli importi.
-   Sul tocco non c'è hover, quindi lì restano sempre disegnati. */
-@media (hover: hover) and (pointer: fine) {
-  .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
-  .ip-recon-row .ip-recon-action .btn.ip-recon-delete,
-  .ip-recon-row .ip-recon-action .btn.ip-recon-undo,
-  .ip-recon-rules .btn.ip-recon-delete {
-    background: transparent;
-    border-color: transparent;
-  }
-  .ip-recon-row:hover .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
-  .ip-recon-row:focus-within .ip-recon-action > .btn.ip-recon-classify-btn:not(.ip-recon-expense-btn),
-  .ip-recon-row:hover .ip-recon-action .btn.ip-recon-delete,
-  .ip-recon-row:focus-within .ip-recon-action .btn.ip-recon-delete,
-  .ip-recon-row:hover .ip-recon-action .btn.ip-recon-undo,
-  .ip-recon-row:focus-within .ip-recon-action .btn.ip-recon-undo,
-  .ip-recon-rules > li:hover .btn.ip-recon-delete,
-  .ip-recon-rules > li:focus-within .btn.ip-recon-delete {
-    background: var(--bs-btn-bg);
-    border-color: var(--bs-btn-border-color);
-  }
-}
+/* I quadrati di sola icona (Classifica, Annulla abbinamento, Elimina) hanno
+   sempre bordo e fondo del pulsante secondario. Erano fantasma finché la riga
+   non stava sotto il puntatore: accanto a «Prima nota», disegnato, sembravano
+   icone sparse e non comandi, e chi non passava col mouse su ogni riga non
+   sapeva che si potessero premere. Il cestino resta grigio e vira al rosso
+   solo al passaggio (regola qui sopra), così non ruba l'occhio ad «Abbina». */
 /* Il conteggio sta accanto al titolo: il pulsante va a destra da sé. */
 .ip-recon-delete-all { margin-left: auto; }
 .ip-recon-classify {
@@ -590,11 +589,26 @@ html.ip-theme-changing .ip-sidebar { view-transition-name: none; }
   .ip-recon-action { grid-column: 1 / -1; flex-wrap: wrap; border-left: 0; padding-left: 0; border-top: 1px solid var(--ip-border-soft); padding-top: var(--ip-space-5); }
 }
 @media (max-width: 575.98px) {
+  /* Sul telefono le uscite hanno quattro comandi in 321px: con «Prima nota»
+     a parole il cestino scendeva da solo su una seconda riga. Qui diventa un
+     quadrato come «Classifica» (il testo resta nome accessibile, e il modulo
+     che apre dice subito che registra una spesa), così la fila resta una. */
+  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn.ip-recon-expense-btn {
+    width: var(--ip-control-h-sm);
+    padding-inline: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn.ip-recon-expense-btn .fa { font-size: var(--ip-text-sm); }
   .ip-recon-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--ip-space-5); padding: var(--ip-space-5); }
   .ip-recon-dir { display: none; }
   .ip-recon-amount { font-size: var(--ip-text-md); }
   .ip-recon-classify__form,
   .ip-recon-classify__form.is-rule { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 575.98px) and (pointer: coarse) {
+  #main-content .ip-recon-row .ip-recon-action > .btn.ip-recon-classify-btn.ip-recon-expense-btn { width: 44px; }
 }
 
 /* -----------------------------------------------------------------------------

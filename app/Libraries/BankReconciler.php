@@ -273,6 +273,24 @@ class BankReconciler
         return $total * $sign > 0;
     }
 
+    /**
+     * Gli importi con cui un movimento «corrisponde» a un documento.
+     *
+     * Su un documento ancora aperto solo il residuo: un incasso pari al
+     * totale di una fattura già pagata in parte, o di una in split payment (la
+     * PA versa l'imponibile, il residuo), la pagherebbe più del dovuto — il
+     * form dei pagamenti lo rifiuta, e la proposta non deve suggerirlo. Su un
+     * documento saldato il residuo è zero e il movimento è la prova di un
+     * incasso già registrato: lì valgono il totale e il dovuto.
+     *
+     * @param list<float> $settledAmounts
+     * @return list<float>
+     */
+    private static function comparableAmounts(bool $settled, float $open, array $settledAmounts): array
+    {
+        return $settled ? $settledAmounts : [$open];
+    }
+
     private function matchInvoices(array $transaction, float $amount, int $sign = 1): array
     {
         $candidates = [];
@@ -310,11 +328,14 @@ class BankReconciler
             );
 
             // Importi portati nel verso del movimento: il residuo di una nota
-            // di credito (-1.049) è un rimborso di 1.049.
+            // di credito (-1.049) è un rimborso di 1.049. Il totale e il
+            // dovuto contano solo per una fattura già saldata, a cui il
+            // movimento si collega come prova; su una aperta può arrivare al
+            // massimo il residuo (vedi self::comparableAmounts()).
             $score = $this->score(
                 $transaction,
                 $amount,
-                [$balance * $sign, $total * $sign, $due * $sign],
+                self::comparableAmounts($settled, $balance * $sign, [$total * $sign, $due * $sign]),
                 $number,
                 format_client($invoice),
                 (string) $invoice['invoice_date_created'],
@@ -361,7 +382,7 @@ class BankReconciler
             $score = $this->score(
                 $transaction,
                 $amount,
-                [$open * $sign, $total * $sign],
+                self::comparableAmounts($settled, $open * $sign, [$total * $sign]),
                 (string) ($expense['expense_number'] ?? ''),
                 (string) ($expense['supplier_name'] ?? ''),
                 (string) $expense['expense_date'],
@@ -389,9 +410,9 @@ class BankReconciler
     }
 
     /**
-     * Punteggio di un candidato. $amounts contiene gli importi accettabili
-     * (residuo e totale): un bonifico può saldare l'intera fattura o solo il
-     * residuo dopo un acconto.
+     * Punteggio di un candidato. $amounts contiene gli importi accettabili,
+     * scelti da comparableAmounts(): il residuo di un documento aperto (anche
+     * dopo un acconto), totale e dovuto di uno già saldato.
      *
      * @param list<float> $amounts
      * @param list<string>|null $reasons popolato con le motivazioni

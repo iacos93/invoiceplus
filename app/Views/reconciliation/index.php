@@ -247,15 +247,26 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                         <span class="ip-recon-suggest__why"><?= $strong ? '' : '<strong>' . trans('amount_only', '', 'Solo importo') . '</strong> · ' ?><?= esc(implode(', ', $best['reasons'])) ?></span>
                                     </span>
                                 <?php else: ?>
-                                    <select name="target" class="form-control input-sm simple-select"
-                                            aria-label="<?= esc(trans('match_target', '', 'Documento da abbinare'), 'attr') ?>">
-                                        <?php foreach ($t['candidates'] as $c): ?>
-                                            <option value="<?= esc($c['target'], 'attr') ?>">
-                                                <?= esc($c['label']) ?> — <?= format_currency($c['amount']) ?>
-                                                (<?= esc(implode(', ', $c['reasons'])) ?>)
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
+                                    <?php /* Più candidati: la stessa casella della
+                                             proposta singola, con la tendina al posto
+                                             del nome. Le voci portano documento e
+                                             importo; il perché della voce scelta sta
+                                             sotto, come nella proposta singola. Con i
+                                             motivi dentro la voce la tendina misurava
+                                             quanto la frase più lunga e spingeva i
+                                             comandi fuori dalla card. */ ?>
+                                    <span class="ip-recon-suggest is-choice<?= $strong ? '' : ' is-weak' ?>">
+                                        <select name="target" class="form-control input-sm simple-select"
+                                                aria-label="<?= esc(trans('match_target', '', 'Documento da abbinare'), 'attr') ?>">
+                                            <?php foreach ($t['candidates'] as $c): ?>
+                                                <?php $cStrong = !empty($c['mentioned']) || !empty($c['named']); ?>
+                                                <option value="<?= esc($c['target'], 'attr') ?>"
+                                                        data-why="<?= esc(implode(', ', $c['reasons']), 'attr') ?>"
+                                                        data-strong="<?= $cStrong ? '1' : '0' ?>"><?= esc($c['label']) ?> · <?= format_currency($c['amount']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <span class="ip-recon-suggest__why"><?= $strong ? '' : '<strong>' . trans('amount_only', '', 'Solo importo') . '</strong> · ' ?><?= esc(implode(', ', $best['reasons'])) ?></span>
+                                    </span>
                                 <?php endif; ?>
                                 <button type="submit" class="btn btn-sm <?= $strong ? 'btn-primary' : 'btn-secondary' ?>">
                                     <i class="fa fa-solid fa-check" aria-hidden="true"></i> <?= trans('match', '', 'Abbina') ?>
@@ -281,10 +292,32 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 }
                             }
                             ?>
-                            <?php /* Senza proposta automatica «Scegli documento»
-                                     è l'unica via per abbinare: primario, come
-                                     «Abbina» quando la proposta c'è. */ ?>
-                            <button type="button" class="btn btn-sm <?= $hasCandidates ? 'btn-secondary' : 'btn-primary' ?> ip-recon-pick"
+                            <?php /* La spesa stava in fondo al pannello di
+                                     «Classifica», un quadrato con la sola
+                                     icona delle etichette: chi cercava come
+                                     mettere in prima nota un'uscita senza
+                                     fattura non la trovava. Ora ha un
+                                     pulsante suo, solo sulle uscite, che apre
+                                     un pannello con il solo modulo della spesa.
+                                     Sta in testa ai comandi: c'è solo sulle
+                                     uscite, e in mezzo spostava di una
+                                     posizione «Classifica» ed «Elimina» da una
+                                     riga all'altra. Così «Scegli documento»,
+                                     «Classifica» ed «Elimina» (e «Annulla
+                                     abbinamento» al posto del cestino) cadono
+                                     sempre nello stesso punto. */ ?>
+                            <?php if (!$isIn): ?>
+                                <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn ip-recon-expense-btn"
+                                        aria-expanded="false" aria-controls="<?= $expensePanel ?>"
+                                        data-bs-toggle="tooltip" title="<?= esc(trans('record_expense_hint', '', 'Senza fattura: registra la spesa in prima nota'), 'attr') ?>">
+                                    <i class="fa fa-solid fa-receipt" aria-hidden="true"></i><?= trans('record_in_prima_nota', '', 'Prima nota') ?>
+                                </button>
+                            <?php endif; ?>
+                            <?php /* Secondario anche senza proposta: primario su
+                                     ogni riga aperta, la lista diventava una
+                                     colonna di blocchi blu e l'«Abbina» di un
+                                     riscontro vero non spiccava più. */ ?>
+                            <button type="button" class="btn btn-sm btn-secondary ip-recon-pick"
                                     data-transaction="<?= (int) $t['transaction_id'] ?>"
                                     data-query="<?= esc($pickQuery, 'attr') ?>"
                                     data-amount="<?= esc((string) abs((float) $t['transaction_amount']), 'attr') ?>"
@@ -299,20 +332,6 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                     data-bs-toggle="tooltip" title="<?= esc(trans('classify_hint', '', 'Non è un documento: classifica'), 'attr') ?>">
                                 <i class="fa fa-solid fa-tags" aria-hidden="true"></i><?= trans('classify', '', 'Classifica') ?>
                             </button>
-                            <?php /* La spesa stava in fondo al pannello di
-                                     «Classifica», un quadrato con la sola
-                                     icona delle etichette: chi cercava come
-                                     mettere in prima nota un'uscita senza
-                                     fattura non la trovava. Ora ha un
-                                     pulsante suo, solo sulle uscite, che apre
-                                     un pannello con il solo modulo della spesa. */ ?>
-                            <?php if (!$isIn): ?>
-                                <button type="button" class="btn btn-sm btn-secondary ip-recon-classify-btn ip-recon-expense-btn"
-                                        aria-expanded="false" aria-controls="<?= $expensePanel ?>"
-                                        data-bs-toggle="tooltip" title="<?= esc(trans('record_expense_hint', '', 'Senza fattura: registra la spesa in prima nota'), 'attr') ?>">
-                                    <i class="fa fa-solid fa-receipt" aria-hidden="true"></i><?= trans('record_in_prima_nota', '', 'Prima nota') ?>
-                                </button>
-                            <?php endif; ?>
                             <form method="POST" action="<?= site_url('reconciliation/delete') ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="transaction_ids[]" value="<?= (int) $t['transaction_id'] ?>">
@@ -538,6 +557,33 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
             if (open) {
                 var first = panel.querySelector('input[type="text"]');
                 if (first) { first.focus(); }
+            }
+        });
+
+        // Fra più candidati il perché e il peso del pulsante seguono la voce
+        // scelta: un documento proposto per il solo importo resta un indizio
+        // anche quando lo si sceglie al posto del primo.
+        ipOn(document, 'change', function (e) {
+            var select = e.target;
+            if (!select.matches || !select.matches('.ip-recon-suggest.is-choice select')) { return; }
+            var option = select.options[select.selectedIndex];
+            var box    = select.closest('.ip-recon-suggest');
+            var why    = box ? box.querySelector('.ip-recon-suggest__why') : null;
+            var submit = select.closest('form') ? select.closest('form').querySelector('button[type="submit"]') : null;
+            if (!option || !box || !why) { return; }
+            var strong = option.getAttribute('data-strong') === '1';
+            why.textContent = '';
+            if (!strong) {
+                var tag = document.createElement('strong');
+                tag.textContent = '<?= esc(trans('amount_only', '', 'Solo importo'), 'js') ?>';
+                why.appendChild(tag);
+                why.appendChild(document.createTextNode(' · '));
+            }
+            why.appendChild(document.createTextNode(option.getAttribute('data-why') || ''));
+            box.classList.toggle('is-weak', !strong);
+            if (submit) {
+                submit.classList.toggle('btn-primary', strong);
+                submit.classList.toggle('btn-secondary', !strong);
             }
         });
     }

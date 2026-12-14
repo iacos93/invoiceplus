@@ -250,6 +250,11 @@ final class ReconciliationServiceTest extends CIUnitTestCase
 
     public function testLaListaPaginataMantieneIlRiepilogoDellInteroFiltro(): void
     {
+        // La pagina guarda tutti gli anni (un 2098 senza documenti non è un
+        // anno selezionabile): i movimenti aperti della copia del database
+        // finivano nella lista. Tolti dentro la transazione del test.
+        $this->testDb->table('ip_bank_transactions')->where('company_id', 1)->where('is_reconciled', false)->delete();
+
         for ($i = 1; $i <= 17; $i++) {
             $amount = $i % 2 === 1 ? 5.0 : -3.0;
             $this->movimento($amount, sprintf('RIC-PAG-%03d', $i), sprintf('2098-04-%02d', $i));
@@ -474,6 +479,48 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertNotNull($service->attach($doppio, ['expense:' . $spesa]),
             'Un doppio addebito collegato alla spesa già pagata sparirebbe dalla Prima nota');
         $this->assertFalse(db_bool($this->rilettura($doppio)['is_reconciled']));
+    }
+
+    public function testUnIncassoOltreIlResiduoNonSiAbbinaENienteSiScrive(): void
+    {
+        $fattura = $this->fattura('RIC-TEST/971', 122.0, '2026-03-01');
+        $mov     = $this->movimento(200.0, 'SALDO FATT RIC-TEST/971');
+
+        $errore = (new ReconciliationService())->attach($mov, ['invoice:' . $fattura]);
+
+        $this->assertNotNull($errore, 'La fattura risulterebbe pagata 78 € più del dovuto');
+        $this->assertStringContainsString('supera', $errore);
+        $this->assertSame(122.0, $this->saldo($fattura));
+        $this->assertSame(0, (int) $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->countAllResults());
+        $this->assertFalse(db_bool($this->rilettura($mov)['is_reconciled']));
+    }
+
+    public function testUnUscitaOltreLaSpesaNonPerdeLEccedenzaInSilenzio(): void
+    {
+        $spesa = $this->spesa('RIC-TEST/S72', 100.0, '2026-03-01');
+        $mov   = $this->movimento(-150.0, 'PAGAMENTO RIC-TEST/S72');
+
+        $this->assertNotNull((new ReconciliationService())->attach($mov, ['expense:' . $spesa]),
+            'Pagato fermato a 100 e movimento chiuso: 50 € sparivano dalla Prima nota');
+        $this->assertSame(0.0, round((float) $this->testDb->table('ip_expenses')
+            ->where('expense_id', $spesa)->get()->getRow('expense_paid'), 2));
+        $this->assertFalse(db_bool($this->rilettura($mov)['is_reconciled']));
+    }
+
+    public function testUnaFatturaSaldataInSplitPaymentSiCollegaAlBonificoDellImponibile(): void
+    {
+        // Totale 1.220, la PA ha versato l'imponibile (1.000) e la fattura è
+        // chiusa: il bonifico da 1.000 è la prova di quell'incasso.
+        $fattura = $this->fattura('RIC-TEST/973', 1220.0, '2026-03-01');
+        $this->testDb->table('ip_invoices')->where('invoice_id', $fattura)->update(['invoice_status_id' => 4]);
+        $this->testDb->table('ip_invoice_amounts')->where('invoice_id', $fattura)->update(['invoice_paid' => 1000, 'invoice_balance' => 0]);
+
+        $mov = $this->movimento(1000.0, 'SALDO FATT RIC-TEST/973');
+
+        $this->assertNull((new ReconciliationService())->attach($mov, ['invoice:' . $fattura]));
+        $this->assertTrue(db_bool($this->rilettura($mov)['is_reconciled']));
+        $this->assertSame(0, (int) $this->testDb->table('ip_payments')->where('invoice_id', $fattura)->countAllResults(),
+            'Già saldata: nessun secondo incasso');
     }
 
     public function testEliminazioneInBloccoRispettaAnnoSelezionato(): void

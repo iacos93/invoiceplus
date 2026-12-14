@@ -236,6 +236,17 @@ final class ReconciliationService
         }
 
         $daRipartire = round(max(0.0, $amount - $totaleSaldati), 2);
+        $residui     = round(array_sum($open), 2);
+
+        // Oltre il residuo il denaro non ha dove andare: su una fattura
+        // diventava un incasso superiore al dovuto (il form dei pagamenti lo
+        // rifiuta, qui passava perché PaymentModel::saveRecord() non
+        // valida), su una spesa l'eccedenza spariva in silenzio e il
+        // movimento risultava abbinato per intero. Meglio fermarsi e dirlo.
+        if ($daRipartire > $residui + 0.02) {
+            return self::excessMessage($amount, $daRipartire - $residui, $residui + $totaleSaldati);
+        }
+
         $shares      = array_fill(0, count($documents), 0.0);
 
         foreach (self::allocate($daRipartire, array_values($open)) as $n => $share) {
@@ -362,7 +373,7 @@ final class ReconciliationService
      */
     private function alreadyCovered(array $document): bool
     {
-        $total   = (float) ($document['type'] === 'invoice' ? $document['row']['invoice_total'] : $document['row']['expense_total']);
+        $total   = $this->documentTotal($document);
         $covered = (float) (db_connect()->table('ip_bank_transaction_links')
             ->selectSum('link_amount', 'covered')
             ->where('link_type', $document['type'])->where('document_id', $document['id'])
@@ -395,12 +406,37 @@ final class ReconciliationService
         return $shares;
     }
 
-    /** @param array{type: string, row: array<string, mixed>, open: float} $document */
+    /**
+     * Quanto un documento saldato ha incassato o pagato davvero: è quello
+     * che il movimento collegato rappresenta. Il totale non basta: una
+     * fattura in split payment saldata ha incassato l'imponibile, e
+     * confrontando il totale il bonifico della PA risultava «inferiore ai
+     * documenti già saldati» e non si collegava. Il totale resta il ripiego
+     * per un documento chiuso senza pagato registrato.
+     *
+     * @param array{type: string, row: array<string, mixed>, open: float} $document
+     */
     private function documentTotal(array $document): float
     {
-        $field = $document['type'] === 'invoice' ? 'invoice_total' : 'expense_total';
+        $prefix = $document['type'] === 'invoice' ? 'invoice' : 'expense';
+        $paid   = abs((float) ($document['row'][$prefix . '_paid'] ?? 0));
 
-        return abs((float) ($document['row'][$field] ?? 0));
+        return $paid > 0.004 ? $paid : abs((float) ($document['row'][$prefix . '_total'] ?? 0));
+    }
+
+    /**
+     * Il rifiuto di un abbinamento che supera quanto resta da saldare, con
+     * le cifre per capire che cosa manca: di solito un altro documento pagato
+     * con lo stesso bonifico.
+     */
+    private static function excessMessage(float $amount, float $excess, float $capacity): string
+    {
+        return sprintf(
+            'Il movimento (%s) supera di %s quanto resta da saldare sui documenti scelti (%s): abbinato così, il documento risulterebbe pagato più del dovuto. Scegli anche gli altri documenti saldati da questo movimento, oppure classificalo.',
+            format_currency($amount),
+            format_currency(round($excess, 2)),
+            format_currency(round($capacity, 2))
+        );
     }
 
     /**
