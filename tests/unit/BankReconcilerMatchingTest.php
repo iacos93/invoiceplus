@@ -319,4 +319,35 @@ final class BankReconcilerMatchingTest extends CIUnitTestCase
 
         $this->assertSame([], $r->candidatesFor($this->movimento(100.00, '2026-03-05')));
     }
+
+    public function testUnIncassoDiUnaFatturaAnterioreAllArchivioLoDice(): void
+    {
+        // L'archivio comincia a gennaio 2026: la fattura n. 109 del dicembre
+        // 2025 sta nel gestionale precedente. Prima la riga diceva solo
+        // «Nessun documento corrispondente».
+        $r = $this->riconciliatore([$this->fattura(1, '2026/1', 500.00, 500.00, '2026-01-10')]);
+        $causale = 'COMUNE DI ESEMPIO - Pagamento Fatt. n. 109 del 11-12-2025 - Servizio assistenza MANDATO 116- 1-2026';
+        $movimento = $this->movimento(3510.00, '2026-02-25', $causale);
+
+        $this->assertSame([], $r->candidatesFor($movimento));
+        $this->assertSame('2025-12-11', $r->priorInvoiceDate($movimento));
+        $this->assertSame('2025-12-11', $r->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'BONIFICO FATTURA 2025/109 DEL 11/12/2025')));
+        $this->assertSame('2025-12-11', $r->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'SALDO FT 109/PA DEL 11 DICEMBRE 2025')));
+    }
+
+    public function testNonDiceAnterioreQuandoNonLoE(): void
+    {
+        $r = $this->riconciliatore([$this->fattura(1, '2026/1', 500.00, 500.00, '2026-01-10')]);
+
+        // Fattura dentro l'archivio, uscita, data che non è della fattura,
+        // nessuna data: in tutti questi casi la riga resta com'era.
+        $this->assertNull($r->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'Fatt. n. 9 del 15-01-2026')));
+        $this->assertNull($r->priorInvoiceDate($this->movimento(-10.0, '2026-02-25', 'Fatt. n. 109 del 11-12-2025')));
+        $this->assertNull($r->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'MANDATO 116 DEL 11-12-2025 FATTURA ELETTRONICA')));
+        $this->assertNull($r->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'Pagamento fattura 109')));
+
+        // Archivio vuoto (o solo bozze): non c'è un inizio da cui contare.
+        $vuoto = $this->riconciliatore([$this->fattura(1, '2026/1', 500.00, 500.00, '2026-01-10', 1)]);
+        $this->assertNull($vuoto->priorInvoiceDate($this->movimento(10.0, '2026-02-25', 'Fatt. n. 109 del 11-12-2025')));
+    }
 }

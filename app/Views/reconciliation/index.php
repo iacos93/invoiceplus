@@ -203,10 +203,20 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 </span>
                             <?php elseif (!$hasCandidates): ?>
                                 <?php if (!empty($t['bank_account_name'])): ?><span class="ip-recon-meta-sep" aria-hidden="true">·</span><?php endif; ?>
+                                <?php if (!empty($t['prior_invoice_date'])): ?>
+                                    <?php /* La fattura citata è di prima dell'archivio: non c'è
+                                             niente da cercare, e «Nessun documento» faceva
+                                             pensare a un abbinamento sfuggito. */ ?>
+                                    <span class="ip-recon-none is-prior" title="<?= esc(trans('recon_prior_invoice_hint', '', 'La fattura citata è anteriore alla prima fattura in archivio: classifica il movimento.'), 'attr') ?>">
+                                        <i class="fa fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                                        <?= esc(sprintf(trans('recon_prior_invoice', '', 'Fattura del %s, precedente all\'archivio'), date_from_mysql($t['prior_invoice_date']))) ?>
+                                    </span>
+                                <?php else: ?>
                                 <span class="ip-recon-none">
                                     <i class="fa fa-regular fa-circle-question" aria-hidden="true"></i>
                                     <?= trans('no_candidates', '', 'Nessun documento corrispondente') ?>
                                 </span>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </span>
                     </span>
@@ -360,7 +370,11 @@ $filters = '<div class="btn-group btn-group-sm index-options">'
                                 <?php $fid = 'cl' . (int) $t['transaction_id']; ?>
                                 <div>
                                     <label class="ip-doc-label" for="<?= $fid ?>_label"><?= trans('label', '', 'Etichetta') ?></label>
+                                    <?php /* Etichetta pronta per gli incassi di fatture del
+                                             gestionale precedente: una per anno, così si
+                                             ritrovano insieme. */ ?>
                                     <input type="text" class="form-control" id="<?= $fid ?>_label" name="label" maxlength="100" required
+                                           value="<?= !empty($t['prior_invoice_date']) ? esc(sprintf(trans('recon_prior_invoice_label', '', 'Incasso fatture %s'), substr((string) $t['prior_invoice_date'], 0, 4)), 'attr') : '' ?>"
                                            placeholder="<?= esc('Commissioni bancarie', 'attr') ?>">
                                 </div>
                                 <div>

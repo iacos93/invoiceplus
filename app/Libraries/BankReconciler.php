@@ -135,6 +135,97 @@ class BankReconciler
     }
 
     /**
+     * La data della fattura citata in causale, quando precede l'archivio.
+     *
+     * Le fatture di prima dell'adozione stanno nel gestionale precedente:
+     * l'incasso di febbraio di una fattura di dicembre non trova niente, e la
+     * riga diceva solo «Nessun documento corrispondente», come se mancasse
+     * un documento da cercare. Se la causale cita una fattura con la sua data
+     * («Fatt. n. 109 del 11-12-2025») e quella data è anteriore alla prima
+     * fattura emessa in archivio, il documento non c'è per costruzione: lo si
+     * dice, e il movimento si classifica invece di abbinarlo.
+     *
+     * Solo per gli incassi, e solo con una data attaccata al numero dopo la
+     * parola fattura: una data qualunque nella causale è spesso quella del
+     * mandato o della valuta. Con l'archivio vuoto non si dice niente.
+     *
+     * @return string|null data citata «AAAA-MM-GG»
+     */
+    public function priorInvoiceDate(array $transaction): ?string
+    {
+        if ((float) $transaction['transaction_amount'] <= 0) {
+            return null;
+        }
+
+        $first = $this->firstInvoiceDate();
+        $cited = self::citedInvoiceDate((string) ($transaction['transaction_description'] ?? ''));
+
+        return $first !== null && $cited !== null && $cited < $first ? $cited : null;
+    }
+
+    /** Data della prima fattura emessa (non bozza) dell'azienda attiva. */
+    private function firstInvoiceDate(): ?string
+    {
+        $first = null;
+
+        foreach ($this->invoices() as $invoice) {
+            if ((int) $invoice['invoice_status_id'] === 1 || (float) ($invoice['invoice_total'] ?? 0) <= 0) {
+                continue;
+            }
+
+            $date = substr((string) $invoice['invoice_date_created'], 0, 10);
+
+            if ($date !== '' && ($first === null || $date < $first)) {
+                $first = $date;
+            }
+        }
+
+        return $first;
+    }
+
+    /**
+     * «FATT N 109 DEL 11 12 2025»: dopo la parola fattura, entro poche parole,
+     * un numero seguito dalla sua data. Si prova la data dopo ogni parte
+     * numerica, così vale anche per «Fattura 2025/109 del …».
+     */
+    private static function citedInvoiceDate(string $description): ?string
+    {
+        $words = self::words($description);
+
+        foreach ($words as $i => $word) {
+            if (! in_array($word, self::INVOICE_WORDS, true)) {
+                continue;
+            }
+
+            // Dopo il primo numero la data si cerca dopo ogni parte del
+            // numero citato, cifre o suffisso breve («109/PA del …»); una
+            // parola lunga senza cifre chiude la ricerca: quel che segue non
+            // è più il numero della fattura.
+            $number = false;
+
+            for ($j = $i + 1; $j <= $i + 4 && isset($words[$j]); $j++) {
+                $word = $words[$j];
+
+                if (! $number && in_array($word, self::NUMBER_WORDS, true)) {
+                    continue;
+                }
+
+                if (ctype_digit($word)) {
+                    $number = true;
+                } elseif (! preg_match('/\d/', $word) && strlen($word) > 3) {
+                    break;
+                }
+
+                if ($number && ($date = self::dateAfterNumber($words, $j + 1)) !== null) {
+                    return $date;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Dati che servono a valle oltre al punteggio: il residuo nel verso del
      * movimento (per ripartire un bonifico su più documenti), se il numero è
      * citato e se il movimento chiude esattamente il residuo.

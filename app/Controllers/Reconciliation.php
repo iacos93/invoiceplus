@@ -63,6 +63,13 @@ class Reconciliation extends BaseController
                     : $candidate['type'] . ':' . $candidate['id'];
             }
             unset($candidate);
+
+            // Senza candidati, un incasso che cita una fattura anteriore
+            // all'archivio non è un abbinamento mancato: la fattura sta nel
+            // gestionale precedente, e la riga lo dice (vedi la vista).
+            $transaction['prior_invoice_date'] = $transaction['candidates'] === [] && !db_bool($transaction['is_reconciled'])
+                ? $reconciler->priorInvoiceDate($transaction)
+                : null;
         }
         unset($transaction);
 

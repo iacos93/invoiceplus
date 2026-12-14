@@ -280,6 +280,25 @@ final class ReconciliationServiceTest extends CIUnitTestCase
         $this->assertSame(2, substr_count($html, 'class="ip-recon-row'));
     }
 
+    public function testLaRigaDiceQuandoLaFatturaCitataPrecedeLArchivio(): void
+    {
+        // Una fattura del 2000 fissa l'inizio dell'archivio quale che sia il
+        // contenuto della copia; la causale ne cita una del 1999.
+        $this->testDb->table('ip_bank_transactions')->where('company_id', 1)->where('is_reconciled', false)->delete();
+        $this->fattura('RIC-ARCH/1', 99.0, '2000-01-10');
+        $this->movimento(3510.0, 'COMUNE DI ESEMPIO - Pagamento Fatt. n. 109 del 11-12-1999 - MANDATO 116', '2000-02-25');
+
+        $html = (string) $this->withSession([
+            'user_id' => 1, 'user_type' => 1, 'user_name' => 'Admin', 'active_company_id' => 1,
+            'selected_years' => [1 => 0],
+        ])->get('/reconciliation?state=open')->response()->getBody();
+
+        $this->assertStringContainsString('Fattura del 11/12/1999, precedente all&#039;archivio', $html);
+        $this->assertStringNotContainsString('Nessun documento corrispondente', $html);
+        // «Classifica» arriva con l'etichetta dell'anno già scritta.
+        $this->assertStringContainsString('value="Incasso&#x20;fatture&#x20;1999"', $html);
+    }
+
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
     public function testEliminazioneRegolaRifiutataMostraErrore(): void
     {
