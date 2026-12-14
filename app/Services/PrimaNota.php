@@ -126,13 +126,42 @@ final class PrimaNota
         ?string $kind = null,
         ?int $onlyAccount = null
     ): array {
-        [$ledgers, $sidebar] = self::ledgersByAccount($accounts, $entries, $from, $to, $kind);
+        // Le righe si filtrano per segno solo alla fine. «Tutti i conti»
+        // ricostruisce il saldo progressivo sommando le righe in ordine di
+        // data: filtrarle prima voleva dire un saldo fatto delle sole entrate
+        // (o delle sole uscite), e un saldo finale diverso dalla somma dei
+        // conti. Il filtro sceglie le righe da guardare, non i movimenti.
+        [$ledgers, $sidebar] = self::ledgersByAccount($accounts, $entries, $from, $to, null);
 
-        if ($onlyAccount !== null && isset($ledgers[$onlyAccount])) {
-            return self::forAccount($ledgers[$onlyAccount], $onlyAccount, $accounts, $sidebar);
+        foreach ($sidebar as $i => $item) {
+            $sidebar[$i]['count'] = count(self::ofKind($ledgers[$item['id']]['rows'], $kind));
         }
 
-        return self::merge($ledgers, $accounts, $sidebar);
+        $ledger = $onlyAccount !== null && isset($ledgers[$onlyAccount])
+            ? self::forAccount($ledgers[$onlyAccount], $onlyAccount, $accounts, $sidebar)
+            : self::merge($ledgers, $accounts, $sidebar);
+
+        $ledger['rows'] = self::ofKind($ledger['rows'], $kind);
+
+        return $ledger;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param 'in'|'out'|null            $kind
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function ofKind(array $rows, ?string $kind): array
+    {
+        if ($kind === null) {
+            return $rows;
+        }
+
+        return array_values(array_filter(
+            $rows,
+            static fn (array $row): bool => $kind === 'in' ? $row['amount'] >= 0 : $row['amount'] < 0
+        ));
     }
 
     /**

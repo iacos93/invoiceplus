@@ -2301,6 +2301,7 @@ return array (
   'prima_nota_accounts' => 'Accounts',
   'prima_nota_all_accounts' => 'All accounts',
   'prima_nota_movement_filter' => 'Movement type',
+  'prima_nota_period_apply' => 'Apply',
   'prima_nota_no_account' => 'The cash book needs at least one account to be exported.',
   'prima_nota_no_accounts' => 'The cash book needs at least one bank account.',
   'prima_nota_empty' => 'No payments or expenses on this account in the period.',

@@ -332,6 +332,29 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertSame('<span class="text-muted">—</span>', $celle[2]);
     }
 
+    public function testLaPrimaNotaHaContoETipoComeMenuDellaTestata(): void
+    {
+        $this->testDb->table('ip_bank_accounts')->insert(['bank_account_name' => 'Conto collaudo', 'company_id' => 1]);
+        $idConto = (int) $this->testDb->insertID();
+
+        $html = (string) $this->withSession($this->sessione())->get('/prima_nota?account=all')->response()->getBody();
+
+        // Conto e tipo di movimento sono i menu dei filtri delle altre liste:
+        // prima una tendina che si inviava da sola e una striscia di pulsanti.
+        $this->assertStringNotContainsString('id="pn_account"', $html);
+        $inizio  = strpos($html, 'card-header ip-table-card-header');
+        $fine    = strpos($html, 'class="ip-audit-filters"');
+        $this->assertNotFalse($inizio);
+        $this->assertNotFalse($fine);
+        $testata = html_entity_decode(substr($html, $inizio, $fine - $inizio), ENT_QUOTES | ENT_HTML5);
+        $this->assertStringContainsString('ip-filter-select', $testata);
+        $this->assertStringContainsString('account=' . $idConto, $testata);
+        $this->assertStringContainsString('movement=out', $testata);
+        // Il periodo si applica con «Applica»: «Filtra» è già il pulsante che
+        // sul telefono apre i menu della testata.
+        $this->assertStringContainsString('Applica</button>', $html);
+    }
+
     public function testLaTestataDelF24DiceQualeDelegaEQuantoVale(): void
     {
         $this->testDb->table('ip_f24')->insert([

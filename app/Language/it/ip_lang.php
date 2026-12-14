@@ -2319,6 +2319,7 @@ return array (
   'prima_nota_accounts' => 'Conti',
   'prima_nota_all_accounts' => 'Tutti i conti',
   'prima_nota_movement_filter' => 'Tipo di movimento',
+  'prima_nota_period_apply' => 'Applica',
   'prima_nota_no_account' => 'Per esportare la prima nota serve almeno un conto.',
   'prima_nota_no_accounts' => 'Per tenere la prima nota serve almeno un conto di saldo.',
   'prima_nota_empty' => 'Nessun incasso o spesa su questo conto nel periodo.',

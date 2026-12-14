@@ -26,12 +26,41 @@ $movements = [
     'out' => trans('prima_nota_out', '', 'Uscite'),
 ];
 
+// Conto e tipo di movimento come menu della testata, come i filtri delle
+// altre liste: prima erano una tendina che si inviava da sola al cambio e una
+// striscia di tre pulsanti, due forme diverse per la stessa cosa. Ogni voce è
+// un indirizzo che porta con sé periodo e altre scelte. Il gruppo dei conti
+// non usa ListFilters::gruppo(): qui «nessun parametro» vuol dire il conto
+// predefinito, e «Tutti i conti» è una scelta esplicita (account=all).
+$accountButtons = [[
+    'url'    => site_url('prima_nota') . '?' . $query(['account' => 'all']),
+    'label'  => trans('prima_nota_all_accounts', '', 'Tutti i conti'),
+    'active' => $account === null,
+]];
+foreach ($ledger['accounts'] ?? [] as $a) {
+    $accountButtons[] = [
+        'url'    => site_url('prima_nota') . '?' . $query(['account' => (int) $a['id']]),
+        'label'  => (string) $a['name'],
+        'active' => $account !== null && (int) $a['id'] === (int) $account['bank_account_id'],
+    ];
+}
+$movementButtons = [];
+foreach ($movements as $value => $label) {
+    $movementButtons[] = [
+        'url'    => site_url('prima_nota') . '?' . $query(['movement' => $value !== '' ? $value : null]),
+        'label'  => $label,
+        'active' => ($kind ?? '') === $value,
+    ];
+}
+$filterGroups = [
+    ['label' => trans('bank_account', '', 'Conto'), 'buttons' => $accountButtons],
+    ['label' => trans('prima_nota_movement_filter', '', 'Tipo di movimento'), 'buttons' => $movementButtons],
+];
+
 $euro       = static fn (float $v): string => format_currency($v);
 $totale     = isset($pager) ? $pager->getTotal($group) : 0;
 $contoCol   = $account === null;
 $colspan    = $contoCol ? 6 : 5;
-$contiTotal = array_sum(array_column($ledger['accounts'] ?? [], 'balance'));
-$contiCount = array_sum(array_column($ledger['accounts'] ?? [], 'count'));
 ?>
 <?= $this->include('layout/headerbar', ['title' => trans('prima_nota', '', 'Prima nota')]) ?>
 
@@ -52,34 +81,9 @@ $contiCount = array_sum(array_column($ledger['accounts'] ?? [], 'count'));
                 <span class="ip-table-card-label"><?= esc($account['bank_account_name'] ?? trans('prima_nota_all_accounts', '', 'Tutti i conti')) ?></span>
                 <span class="badge text-bg-secondary"><?= (int) $totale ?></span>
             </div>
-            <div class="ip-prima-nota-controls">
-                <?php if ($accounts !== []): ?>
-                    <form method="get" action="<?= site_url('prima_nota') ?>" class="ip-prima-nota-account">
-                        <?php if ($from !== null): ?>
-                            <input type="hidden" name="from" value="<?= esc($from, 'attr') ?>">
-                        <?php endif; ?>
-                        <?php if ($to !== null): ?>
-                            <input type="hidden" name="to" value="<?= esc($to, 'attr') ?>">
-                        <?php endif; ?>
-                        <?php if ($kind !== null): ?>
-                            <input type="hidden" name="movement" value="<?= esc($kind, 'attr') ?>">
-                        <?php endif; ?>
-                        <label class="visually-hidden" for="pn_account"><?= esc(trans('bank_account', '', 'Conto')) ?></label>
-                        <select id="pn_account" name="account" class="form-control form-control-sm simple-select" data-minimum-results-for-search="Infinity" onchange="this.form.requestSubmit()">
-                            <option value="all"<?= $account === null ? ' selected' : '' ?>><?= esc(trans('prima_nota_all_accounts', '', 'Tutti i conti') . ' — ' . $euro($contiTotal) . ' (' . (int) $contiCount . ')') ?></option>
-                            <?php foreach ($ledger['accounts'] as $a): ?>
-                                <option value="<?= (int) $a['id'] ?>"<?= $account !== null && (int) $a['id'] === (int) $account['bank_account_id'] ? ' selected' : '' ?>><?= esc($a['name'] . ' — ' . $euro($a['balance']) . ' (' . (int) $a['count'] . ')') ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php endif; ?>
-                <div class="btn-group btn-group-sm index-options" role="group" aria-label="<?= esc(trans('prima_nota_movement_filter', '', 'Tipo di movimento'), 'attr') ?>">
-                    <?php foreach ($movements as $value => $label): ?>
-                        <?php $active = ($kind ?? '') === $value; ?>
-                        <a class="btn <?= $active ? 'btn-primary' : 'btn-secondary' ?>" aria-pressed="<?= $active ? 'true' : 'false' ?>" href="<?= site_url('prima_nota') ?>?<?= esc($query(['movement' => $value !== '' ? $value : null]), 'attr') ?>"><?= esc($label) ?></a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
+            <?php if ($accounts !== []): ?>
+                <?= view('layout/list_filters', ['groups' => $filterGroups, 'compact' => true]) ?>
+            <?php endif; ?>
         </div>
 
         <?php if ($accounts !== []): ?>
@@ -97,7 +101,10 @@ $contiCount = array_sum(array_column($ledger['accounts'] ?? [], 'count'));
                     <input type="date" name="to" id="pn_to" class="form-control form-control-sm" value="<?= esc($to ?? '') ?>">
                 </div>
                 <div class="ip-audit-filter ip-audit-filter--actions">
-                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-solid fa-filter" aria-hidden="true"></i> <?= esc(trans('audit_filter_apply', '', 'Filtra')) ?></button>
+                    <?php /* «Applica», non «Filtra»: sul telefono la testata ha già
+                             un «Filtra» che apre i menu, e due pulsanti uguali
+                             uno sotto l'altro facevano cose diverse. */ ?>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-solid fa-check" aria-hidden="true"></i><?= esc(trans('prima_nota_period_apply', '', 'Applica')) ?></button>
                 </div>
             </form>
         <?php endif; ?>

@@ -131,6 +131,27 @@ final class PrimaNotaTest extends CIUnitTestCase
         $this->assertSame([1, 1], array_column($nota['accounts'], 'count'));
     }
 
+    public function testTuttiIContiConIlFiltroPerSegnoTieneIlSaldoVero(): void
+    {
+        // Il saldo progressivo di «Tutti i conti» si ricalcolava sulle sole
+        // righe mostrate: con «Uscite» il saldo finale perdeva le entrate
+        // (250 invece di 280) e con «Entrate» le uscite (330 invece di 280),
+        // mentre sul conto singolo il filtro non toccava il saldo.
+        [$accounts, $entries] = $this->dueConti();
+
+        $uscite  = PrimaNota::buildAll($accounts, $entries, null, null, 'out');
+        $entrate = PrimaNota::buildAll($accounts, $entries, null, null, 'in');
+
+        $this->assertSame(['Spesa banca'], array_column($uscite['rows'], 'description'));
+        $this->assertSame([280.0], array_column($uscite['rows'], 'balance'));
+        $this->assertSame(280.0, $uscite['closing']);
+        $this->assertSame(['Incasso contanti'], array_column($entrate['rows'], 'description'));
+        $this->assertSame([330.0], array_column($entrate['rows'], 'balance'));
+        $this->assertSame(280.0, $entrate['closing']);
+        $this->assertSame(300.0, $entrate['opening']);
+        $this->assertSame([1, 0], array_column($entrate['accounts'], 'count'));
+    }
+
     public function testUnContoSceltoMostraLeSueRigheETieneIlRiepilogoDegliAltri(): void
     {
         [$accounts, $entries] = $this->dueConti();

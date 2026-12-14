@@ -233,11 +233,17 @@ async function difetti(page: Page, tocco: boolean): Promise<string[]> {
             }
         }
 
-        // Prima nota: il conto si sceglie nella testata della card e l'export
-        // sta nel piè con pager e righe per pagina, non nella barra in alto.
-        const selettoreConto = contenuto.querySelector('#pn_account');
-        if (selettoreConto && !selettoreConto.closest('.ip-table-card .card-header')) {
-            trovati.push('selettore del conto fuori dalla testata della card');
+        // Prima nota: il conto si sceglie nella testata della card (un menu
+        // dei filtri, con le voci che puntano ai conti) e l'export sta nel piè
+        // con pager e righe per pagina, non nella barra in alto.
+        // Le pagine del pager portano anche loro il conto: si guardano solo
+        // le voci che non cambiano pagina.
+        const vociConto = [...contenuto.querySelectorAll('a')].filter((a) => {
+            const href = a.getAttribute('href') || '';
+            return /\/prima_nota\?(.*&)?account=/.test(href) && !/page_/.test(href);
+        });
+        if (vociConto.some((a) => !a.closest('.ip-table-card .card-header'))) {
+            trovati.push('scelta del conto fuori dalla testata della card');
         }
         const esporta = [...contenuto.querySelectorAll('a')].find((a) => (a.getAttribute('href') || '').includes('/prima_nota/export'));
         if (esporta && !esporta.closest('.ip-table-card .card-footer')) {
