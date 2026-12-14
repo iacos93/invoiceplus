@@ -320,8 +320,11 @@ body:has(.ip-topbar) {
    lo portiamo sul sistema — sfondo canvas, filetto soft, testo muto.
    Discendente e non figlio diretto: negli elenchi il piè di card sta dentro
    .table-responsive (o dentro #filter_results), e con il selettore a figlio
-   diretto restava con lo sfondo e il rientro di Bootstrap. */
-.card .card-footer {
+   diretto restava con lo sfondo e il rientro di Bootstrap.
+   Anche dentro .ip-doc-section: Riconciliazione è una sezione, non una
+   .card, e il suo pager vi arrivava senza sfondo, filetto né rientro —
+   «Righe per pagina» incollato al bordo sinistro, sotto l'ultima riga. */
+:is(.card, .ip-doc-section) .card-footer {
   background: var(--ip-bg);
   border-top: 1px solid var(--ip-border-soft);
   /* Stesso rientro orizzontale di header e body: il piè di card chiude il
@@ -339,7 +342,7 @@ body:has(.ip-topbar) {
    tabelle senza footer. :last-of-type e non :last-child perché il piè di
    card porta con sé il proprio <script> (il cambio di «Righe per pagina»),
    che lo segue nel DOM e faceva fallire :last-child. */
-.card .card-footer:last-of-type {
+:is(.card, .ip-doc-section) .card-footer:last-of-type {
   border-bottom-left-radius: calc(var(--ip-radius) - 1px);
   border-bottom-right-radius: calc(var(--ip-radius) - 1px);
 }
