@@ -177,11 +177,15 @@ $filterGroups = [
                     return '<span class="badge ip-status text-bg-danger">' . esc($testo) . '</span>';
                 };
                 ?>
+                <?php /* Il piè segue le celle: senza righe tributi in nessuna
+                         delega mostrava «0,00 €» sotto una colonna di tratti,
+                         come se si fosse versato e compensato zero. */ ?>
+                <?php $lineTotal = static fn (float $v): string => $v > 0 ? format_currency($v) : '<span class="text-muted">—</span>'; ?>
                 <tfoot class="ip-list-totals">
                     <tr class="ip-list-totals__row<?= $showOpen ? '' : ' ip-list-totals__row--grand' ?>">
                         <th colspan="2" scope="row" class="ip-list-totals__label"><?= trans('total', '', 'Totale') ?><?php if (!$showOpen): ?> <?= $lateBadge() ?><?php endif; ?></th>
-                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>"><?= format_currency((float) ($period_totals['debit'] ?? 0)) ?></td>
-                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>"><?= format_currency((float) ($period_totals['credit'] ?? 0)) ?></td>
+                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_debit', '', 'A debito'), 'attr') ?>"><?= $lineTotal((float) ($period_totals['debit'] ?? 0)) ?></td>
+                        <td class="amount ip-list-totals__value ip-hide-on-mobile" data-label="<?= esc(trans('f24_line_credit', '', 'A credito'), 'attr') ?>"><?= $lineTotal((float) ($period_totals['credit'] ?? 0)) ?></td>
                         <td class="amount ip-list-totals__value"><?= format_currency($f24Total) ?></td>
                         <td></td><td></td><td></td>
                     </tr>

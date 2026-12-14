@@ -308,6 +308,10 @@ class F24 extends BaseController
             'errors'             => $errors,
             'lines'              => $lines,
             'line_groups'        => self::groupLinesBySection($lines),
+            // Tutte le sezioni con il loro nome, per «Aggiungi sezione»: senza,
+            // a mano si scriveva solo nell'Erario e un contributo INPS si
+            // salvava come tributo erariale.
+            'section_labels'     => array_combine(F24Lines::SECTIONS, array_map(self::sectionLabel(...), F24Lines::SECTIONS)),
             'receipt_note'       => $receiptNote,
             'receipt_note_error' => $receiptNoteError,
             'model'              => $this->model,

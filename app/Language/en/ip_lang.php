@@ -2136,6 +2136,7 @@ return array (
   'f24_line_debit' => 'Debit',
   'f24_line_credit' => 'Credit',
   'f24_line_add' => 'Add tax',
+  'f24_section_add' => 'Add section',
   'f24_line_remove' => 'Remove tax',
   'f24_lines_bad' => 'Check the line amounts.',
   'f24_lines_totals' => 'Line totals',

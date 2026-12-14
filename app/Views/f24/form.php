@@ -188,6 +188,25 @@ $f24Actions = '<div class="ip-doc-actions">'
                         ]) ?>
                     <?php endforeach; ?>
                 </div>
+                <?php /* Le sezioni che il modulo non ha ancora: prima un blocco
+                         nuovo nasceva solo dalla quietanza letta, e a mano si
+                         scriveva soltanto nell'Erario — un contributo INPS o
+                         l'IMU finivano salvati come tributi erariali. Le voci
+                         delle sezioni già presenti si nascondono (script).
+                         Strategia «fixed»: la card ha overflow nascosto e il
+                         menu, aperto in fondo alla sezione, veniva tagliato
+                         dopo la prima voce. */ ?>
+                <div class="dropdown ip-f24-add-section" data-f24-add-section>
+                    <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+                            data-bs-popper-config='{"strategy":"fixed"}'>
+                        <i class="fa fa-solid fa-plus" aria-hidden="true"></i><?= trans('f24_section_add', '', 'Aggiungi sezione') ?>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <?php foreach (($section_labels ?? []) as $sectionKey => $sectionLabel): ?>
+                            <li data-f24-section-item="<?= esc($sectionKey, 'attr') ?>"><button type="button" class="dropdown-item" data-f24-section-add="<?= esc($sectionKey, 'attr') ?>"><?= esc($sectionLabel) ?></button></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
                 <div class="ip-f24-totals" data-f24-totals hidden>
                     <span class="ip-f24-totals__label"><?= trans('f24_lines_totals', '', 'Totali delle righe') ?></span>
                     <dl class="ip-f24-totals__figures">
@@ -274,6 +293,36 @@ $f24Actions = '<div class="ip-doc-actions">'
             return row;
         };
 
+        // Il menu «Aggiungi sezione» offre solo le sezioni che il modulo non
+        // ha: un secondo blocco INPS dividerebbe le righe di una sezione in
+        // due tabelle. Con tutte presenti il menu sparisce.
+        const addSection = box.querySelector('[data-f24-add-section]');
+        const syncSections = () => {
+            if (!addSection) { return; }
+            let missing = 0;
+            addSection.querySelectorAll('[data-f24-section-item]').forEach((item) => {
+                const present = !!blocksEl.querySelector('.ip-f24-block[data-f24-section="' + item.dataset.f24SectionItem + '"]');
+                item.hidden = present;
+                if (!present) { missing++; }
+            });
+            addSection.hidden = missing === 0;
+        };
+
+        // Un blocco nuovo va al suo posto nell'ordine del dettaglio
+        // dell'Agenzia, non in coda: INPS dopo Erario anche se aggiunto dopo IMU.
+        const makeBlock = (section, label) => {
+            const block = blockTpl.content.cloneNode(true).firstElementChild;
+            block.dataset.f24Section = section;
+            block.querySelector('.ip-f24-block__title').textContent = label;
+            return block;
+        };
+        const placeBlock = (block) => {
+            const rank = (s) => { const i = sectionOrder.indexOf(s); return i < 0 ? sectionOrder.length : i; };
+            const next = [...blocksEl.querySelectorAll('.ip-f24-block')]
+                .find((b) => rank(b.dataset.f24Section) > rank(block.dataset.f24Section));
+            blocksEl.insertBefore(block, next || null);
+        };
+
         // Un blocco resta finché ha righe; tolta l'ultima sparisce, tranne
         // quando è l'unico: la sezione vuota deve tenere il suo pulsante.
         const pruneBlocks = () => {
@@ -283,6 +332,7 @@ $f24Actions = '<div class="ip-doc-actions">'
                     if (!block.querySelector('tbody tr')) { block.remove(); }
                 });
             }
+            syncSections();
         };
         const th = box.dataset.thousands || '.';
         const dec = box.dataset.decimal || ',';
@@ -405,6 +455,22 @@ $f24Actions = '<div class="ip-doc-actions">'
                 row.querySelector('input[type="text"]').focus();
                 refresh();
             }
+            const pick = e.target.closest('[data-f24-section-add]');
+            if (pick) {
+                const section = pick.dataset.f24SectionAdd;
+                let block = blocksEl.querySelector('.ip-f24-block[data-f24-section="' + section + '"]');
+                if (!block) {
+                    block = makeBlock(section, pick.textContent.trim());
+                    placeBlock(block);
+                }
+                const row = makeRow({}, section);
+                block.querySelector('tbody').appendChild(row);
+                // Il blocco Erario vuoto di partenza non serve più se si è
+                // scelta un'altra sezione: resterebbe un titolo senza righe.
+                pruneBlocks();
+                row.querySelector('input[type="text"]').focus();
+                refresh();
+            }
             const remove = e.target.closest('[data-f24-remove]');
             if (remove) {
                 remove.closest('tr').remove();
@@ -416,6 +482,7 @@ $f24Actions = '<div class="ip-doc-actions">'
         // Senza righe l'importo si scrive a mano: la testata lo segue anche lì.
         if (amount) { amount.addEventListener('input', syncHeaderTotal); }
         refresh();
+        syncSections();
 
         // Lettura della quietanza appena scelta: i tributi letti dal PDF
         // compilano le righe qui sopra — e l'importo diventa il loro saldo,
@@ -527,12 +594,11 @@ $f24Actions = '<div class="ip-doc-actions">'
                                 .concat([...bySection.keys()].filter((s) => !sectionOrder.includes(s)));
                             ordered.forEach((s) => {
                                 const group = bySection.get(s);
-                                const block = blockTpl.content.cloneNode(true).firstElementChild;
-                                block.dataset.f24Section = s;
-                                block.querySelector('.ip-f24-block__title').textContent = group.label;
+                                const block = makeBlock(s, group.label);
                                 group.lines.forEach((l) => block.querySelector('tbody').appendChild(makeRow(l, s)));
                                 blocksEl.appendChild(block);
                             });
+                            syncSections();
                             // Stesso giro di chi scrive a mano: il saldo delle
                             // righe riscrive l'importo e lo chiude in sola lettura.
                             box.dispatchEvent(new Event('input', { bubbles: true }));

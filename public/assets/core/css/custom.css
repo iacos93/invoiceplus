@@ -9984,10 +9984,14 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
    l'ultima si ferma al cestino: con le misure fisse di prima (208px il
    codice) lo spazio che avanzava finiva tutto nella colonna delle azioni, e a
    1280 restavano 90px di vuoto fra il campo credito e il pulsante. */
-.ip-f24-lines th:nth-child(1) { width: 22%; }
+/* Il codice resta senza larghezza: con table-layout fixed è la colonna
+   automatica che prende quello che avanza. Con 22% le percentuali sommavano
+   88% e il resto finiva nella colonna del cestino, larga 131px a 1440 con
+   90px di vuoto prima del pulsante — proprio il buco che queste misure
+   dovevano togliere. */
 .ip-f24-lines th:nth-child(2) { width: 12%; }
 .ip-f24-lines th:nth-child(3),
-.ip-f24-lines th:nth-child(4) { width: 27%; }
+.ip-f24-lines th:nth-child(4) { width: 30%; }
 .ip-f24-lines th:nth-child(5) { width: calc(var(--ip-control-h-sm) + var(--ip-space-4)); }
 @media (pointer: coarse) {
   .ip-f24-lines th:nth-child(5) { width: 44px; }
@@ -10029,6 +10033,9 @@ html[data-theme="dark"] .ip-bulk-bar__danger:focus-visible { color: var(--ip-bg)
   border-color: var(--ip-danger);
 }
 
+/* «Aggiungi sezione» sotto i blocchi, staccato come un blocco dall'altro. */
+.ip-f24-add-section { margin-top: var(--ip-space-4); }
+.ip-f24-add-section[hidden] { display: none; }
 .ip-f24-lines-help { margin: 0 0 var(--ip-space-4); }
 .ip-f24-credit { margin: var(--ip-space-4) 0 0; }
 .ip-f24-credit .ip-field-error { margin-top: var(--ip-space-2); }

@@ -2154,6 +2154,7 @@ return array (
   'f24_line_debit' => 'A debito',
   'f24_line_credit' => 'A credito',
   'f24_line_add' => 'Aggiungi tributo',
+  'f24_section_add' => 'Aggiungi sezione',
   'f24_line_remove' => 'Togli tributo',
   'f24_lines_bad' => 'Controlla gli importi delle righe.',
   'f24_lines_totals' => 'Totali delle righe',

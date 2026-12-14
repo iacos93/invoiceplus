@@ -300,6 +300,38 @@ final class FiscalAndStockPagesTest extends CIUnitTestCase
         $this->assertSame(1, preg_match('~Credito IVA \d{4}~u', $html));
     }
 
+    public function testIlModuloF24PermetteDiAggiungereOgniSezioneAMano(): void
+    {
+        $html = (string) $this->withSession($this->sessione())->get('/f24/form')->response()->getBody();
+
+        // Prima un blocco nuovo nasceva solo dalla quietanza letta: a mano si
+        // scriveva soltanto nell'Erario, e un contributo INPS o l'IMU si
+        // salvavano come tributi erariali.
+        $this->assertStringContainsString('data-f24-add-section', $html);
+        foreach (\App\Services\F24Lines::SECTIONS as $sezione) {
+            $this->assertStringContainsString('data-f24-section-add="' . $sezione . '"', $html, 'Manca la sezione ' . $sezione);
+        }
+        $this->assertStringContainsString('>IMU e altri tributi locali</button>', $html);
+    }
+
+    public function testIlPieDellElencoF24NonMostraZeroSenzaRigheTributi(): void
+    {
+        // Nessuna delega con righe tributi (dentro la transazione del test):
+        // debito e credito del piè restano il tratto delle celle, non 0,00 €.
+        $this->testDb->table('ip_f24_lines')->where('f24_id >', 0)->delete();
+        $this->testDb->table('ip_f24')->insert([
+            'company_id' => 1, 'f24_due_date' => date('Y-m-d', strtotime('+20 days')), 'f24_amount' => 50.00, 'f24_period' => 'Collaudo piè',
+        ]);
+
+        $html = (string) $this->withSession($this->sessione())->get('/f24')->response()->getBody();
+
+        $this->assertSame(1, preg_match('~<tfoot.*?</tfoot>~s', $html, $piede));
+        // Le celle di debito e credito della riga «Totale» (la prima del piè).
+        $this->assertSame(1, preg_match('~data-label="A&#x20;debito">(.*?)</td>\s*<td[^>]*data-label="A&#x20;credito">(.*?)</td>~s', $piede[0], $celle));
+        $this->assertSame('<span class="text-muted">—</span>', $celle[1]);
+        $this->assertSame('<span class="text-muted">—</span>', $celle[2]);
+    }
+
     public function testLaTestataDelF24DiceQualeDelegaEQuantoVale(): void
     {
         $this->testDb->table('ip_f24')->insert([
